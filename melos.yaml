@@ -1,0 +1,47 @@
+name: mapalus_workspace
+repository: https://github.com/meimodev/mapalus.git
+
+packages:
+  - apps/**
+  - packages/**
+
+ide:
+  intellij:
+    enabled: true
+
+command:
+  bootstrap:
+    runPubGetInParallel: true
+    usePubspecOverrides: false
+
+  version:
+    linkToCommit: false
+
+scripts:
+  analyze:
+    exec: dart analyze --fatal-infos .
+    description: Run static analysis across all packages.
+  format:
+    exec: dart format --set-exit-if-changed .
+    description: Format all Dart files.
+  build_runner:watch:
+    exec: dart run build_runner watch --delete-conflicting-outputs
+    description: Run build_runner in watch mode (per package).
+  build_runner:
+    exec: dart run build_runner build --delete-conflicting-outputs
+    description: Run build_runner code generation (per package).
+  build_runner_clean:
+    exec: dart run build_runner clean
+    description: Clean build_runner generated files.
+  clean:
+    exec: flutter clean
+    description: Clean build artifacts.
+  pub_upgrade:
+    exec: flutter pub upgrade --major-versions
+    description: Upgrade all dependencies to latest compatible versions.
+  gen:
+    exec: dart run build_runner build --delete-conflicting-outputs
+    description: Run code generation.
+  test:
+    exec: flutter test
+    description: Run tests.

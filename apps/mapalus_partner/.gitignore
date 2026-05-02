@@ -48,3 +48,9 @@ app.*.map.json
 
 # FVM Version Cache
 .fvm/
+
+# Generated Files
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+*.config.dart
