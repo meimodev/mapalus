@@ -54,3 +54,13 @@ pubspec.lock
 
 # FVM Version Cache
 .fvm/
+
+# API Keys / Config
+**/ios/Flutter/Config.xcconfig
+**/android/key.properties
+
+# Generated Files
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+*.config.dart
