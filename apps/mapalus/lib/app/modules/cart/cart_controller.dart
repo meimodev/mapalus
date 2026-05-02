@@ -1,0 +1,86 @@
+import 'dart:async';
+
+import 'package:mapalus/app/modules/cart/cart_state.dart';
+import 'package:mapalus_flutter_commons/models/models.dart';
+import 'package:mapalus_flutter_commons/providers.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'cart_controller.g.dart';
+
+@riverpod
+class CartNotifier extends _$CartNotifier {
+  StreamSubscription<List<ProductOrder>?>? _streamLocalProductOrders;
+
+  @override
+  CartState build() {
+    ref.onDispose(() {
+      _streamLocalProductOrders?.cancel();
+    });
+
+    _init();
+    return const CartState();
+  }
+
+  void _init() async {
+    final orderRepo = ref.read(orderRepoProvider);
+    final stream = orderRepo.exposeLocalProductOrders();
+    _streamLocalProductOrders = stream.listen((data) async {
+      if (data != null) {
+        if (data.isEmpty) {
+          orderRepo.updateLocalNote('');
+        }
+        _calculateInfo(data);
+      }
+    });
+
+    final initOrders = await orderRepo.readLocalProductOrders();
+    orderRepo.updateLocalProductOrders(initOrders);
+
+    final note = await orderRepo.readLocalNote();
+    state = state.copyWith(note: note);
+  }
+
+  void _calculateInfo(List<ProductOrder> orders) {
+    int count = 0;
+    double weight = 0;
+    double price = 0;
+
+    for (var element in orders) {
+      count++;
+      weight += element.quantity * element.product.weight;
+      price += element.quantity * element.product.price;
+    }
+    state = state.copyWith(
+      productOrders: orders,
+      count: '$count Produk ',
+      weight: weight > 0 ? weight.toKilogram() : '-',
+      price: price.formatNumberToCurrency(),
+    );
+  }
+
+  void onPressedItemDelete(ProductOrder productOrder) {
+    final orderRepo = ref.read(orderRepoProvider);
+    final newOrders = List.of(state.productOrders);
+    newOrders.remove(productOrder);
+    orderRepo.updateLocalProductOrders(newOrders);
+    _calculateInfo(newOrders);
+  }
+
+  void onChangedNote(String note) {
+    ref.read(orderRepoProvider).updateLocalNote(note);
+    state = state.copyWith(note: note);
+  }
+
+  void onChangedQuantity(ProductOrder altered) {
+    final orderRepo = ref.read(orderRepoProvider);
+    final updated = state.productOrders.map((element) {
+      if (element.product.id == altered.product.id) {
+        return altered;
+      }
+      return element;
+    }).toList();
+    orderRepo.updateLocalProductOrders(updated);
+    _calculateInfo(updated);
+  }
+}
