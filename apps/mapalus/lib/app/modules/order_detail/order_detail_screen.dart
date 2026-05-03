@@ -15,7 +15,7 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final order = GoRouterState.of(context).extra as OrderApp;
-    final asyncState = ref.watch(orderDetailNotifierProvider(order));
+    final asyncState = ref.watch(orderDetailProvider(order));
 
     return asyncState.when(
       data: (state) => ScreenWrapper(
@@ -51,7 +51,7 @@ class OrderDetailScreen extends ConsumerWidget {
                     OrderDataCardWidget(
                       orderApp: state.order,
                       onPressedViewMap: () => ref
-                          .read(orderDetailNotifierProvider(order).notifier)
+                          .read(orderDetailProvider(order).notifier)
                           .onPressedViewMaps(state.order),
                       onPressedCancel: () {},
                       onPressedConfirm: () async {
@@ -60,13 +60,13 @@ class OrderDetailScreen extends ConsumerWidget {
                         );
                         if (result != null) {
                           ref
-                              .read(orderDetailNotifierProvider(order)
+                              .read(orderDetailProvider(order)
                                   .notifier)
                               .onRateOrder(state.order, result);
                         }
                       },
                       onPressedSeeTransferStatus: () => ref
-                          .read(orderDetailNotifierProvider(order).notifier)
+                          .read(orderDetailProvider(order).notifier)
                           .onPressedSeeTransferStatus(state.order),
                     ),
                     Gap.h24,

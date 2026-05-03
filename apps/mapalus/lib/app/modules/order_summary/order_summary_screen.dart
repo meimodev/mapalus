@@ -13,8 +13,8 @@ class OrderSummaryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncState = ref.watch(orderSummaryNotifierProvider);
-    final state = asyncState.valueOrNull;
+    final asyncState = ref.watch(orderSummaryProvider);
+    final state = asyncState.value;
 
     return ScreenWrapper(
       backgroundColor: BaseColor.white,
@@ -78,7 +78,7 @@ class OrderSummaryScreen extends ConsumerWidget {
 
                                   if (location != null) {
                                     ref
-                                        .read(orderSummaryNotifierProvider
+                                        .read(orderSummaryProvider
                                             .notifier)
                                         .onSelectedDeliveryLocation(location);
                                   }
@@ -91,7 +91,7 @@ class OrderSummaryScreen extends ConsumerWidget {
                                   await showDialogDeliveryTimeWidget(
                                     context: context,
                                     onValueSelected: ref
-                                        .read(orderSummaryNotifierProvider
+                                        .read(orderSummaryProvider
                                             .notifier)
                                         .onSelectedDeliveryTime,
                                   );
@@ -105,7 +105,7 @@ class OrderSummaryScreen extends ConsumerWidget {
                                   await showDialogPaymentWidget(
                                     context: context,
                                     onValueSelected: ref
-                                        .read(orderSummaryNotifierProvider
+                                        .read(orderSummaryProvider
                                             .notifier)
                                         .onSelectedPayment,
                                   );
@@ -120,7 +120,7 @@ class OrderSummaryScreen extends ConsumerWidget {
                                   await showDialogVoucherWidget(
                                     context: context,
                                     onValueSelected: ref
-                                        .read(orderSummaryNotifierProvider
+                                        .read(orderSummaryProvider
                                             .notifier)
                                         .onSelectedVoucher,
                                   );
@@ -190,7 +190,7 @@ class OrderSummaryScreen extends ConsumerWidget {
                           ButtonMain(
                             title: "Buat Pesanan",
                             onPressed: () => ref
-                                .read(orderSummaryNotifierProvider
+                                .read(orderSummaryProvider
                                     .notifier)
                                 .onPressedMakeOrder(),
                             enable: state.enableMainButton,

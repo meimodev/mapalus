@@ -12,7 +12,7 @@ class SearchScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stateAsync = ref.watch(searchNotifierProvider(null));
+    final stateAsync = ref.watch(searchProvider(null));
 
     return ScreenWrapper(
       padding: EdgeInsets.zero,
@@ -36,7 +36,7 @@ class SearchScreen extends ConsumerWidget {
                     Expanded(
                       child: CardSearchBar(
                         onChanged: (val) =>
-                            ref.read(searchNotifierProvider(null).notifier).onChangedSearchText(val),
+                            ref.read(searchProvider(null).notifier).onChangedSearchText(val),
                         onSubmitted: (val) {},
                         autoFocus: true,
                       ),
@@ -79,9 +79,9 @@ class SearchScreen extends ConsumerWidget {
             bottom: BaseSize.h24,
             left: BaseSize.w24,
             right: BaseSize.w24,
-            child: stateAsync.valueOrNull != null
+            child: stateAsync.value != null
                 ? CardCartPeak(
-                    productOrders: stateAsync.valueOrNull!.productOrders,
+                    productOrders: stateAsync.value!.productOrders,
                   )
                 : const SizedBox.shrink(),
           ),

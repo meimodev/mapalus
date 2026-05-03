@@ -26,7 +26,7 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final signing = ref.watch(signingNotifierProvider);
+    final signing = ref.watch(signingProvider);
 
     return ScreenWrapper(
       backgroundColor: BaseColor.accent,
@@ -68,13 +68,13 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
                           borderColor: BaseColor.accent,
                           errorText: signing.errorText,
                           onChanged: (v) =>
-                              ref.read(signingNotifierProvider.notifier).onChangedPhone(v),
+                              ref.read(signingProvider.notifier).onChangedPhone(v),
                         ),
                         Gap.h24,
                         ButtonWidget(
                           text: 'Masuk',
                           onPressed: () =>
-                              ref.read(signingNotifierProvider.notifier).onPressedSignIn(),
+                              ref.read(signingProvider.notifier).onPressedSignIn(),
                         ),
                       ],
                     ),
@@ -86,7 +86,7 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
                       label: 'OTP telah terkirim di ${signing.phone}',
                       errorText: signing.errorText,
                       onCompletedPin: (otp) =>
-                          ref.read(signingNotifierProvider.notifier).onCompletedPin(otp),
+                          ref.read(signingProvider.notifier).onCompletedPin(otp),
                     ),
                   if (signing.step != SigningStep.unregistered)
                     const SizedBox()
@@ -108,7 +108,7 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
                           backgroundColor: BaseColor.accent,
                           textColor: BaseColor.primary3,
                           onPressed: () =>
-                              ref.read(signingNotifierProvider.notifier).onPressedRegister(tecName.text.trim()),
+                              ref.read(signingProvider.notifier).onPressedRegister(tecName.text.trim()),
                         ),
                       ],
                     ),

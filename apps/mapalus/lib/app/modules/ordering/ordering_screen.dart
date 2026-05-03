@@ -12,8 +12,8 @@ class OrderingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final order = GoRouterState.of(context).extra as OrderApp;
-    final asyncState = ref.watch(orderingNotifierProvider(order));
-    final state = asyncState.valueOrNull;
+    final asyncState = ref.watch(orderingProvider(order));
+    final state = asyncState.value;
 
     final isTransfer = order.payment.method == PaymentMethod.transfer;
     return ScreenWrapper(

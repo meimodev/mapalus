@@ -54,7 +54,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(mainHomeNotifierProvider);
+    ref.watch(mainHomeProvider);
 
     return SafeArea(
       child: Scaffold(

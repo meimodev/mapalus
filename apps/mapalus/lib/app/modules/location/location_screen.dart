@@ -13,7 +13,7 @@ class LocationScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final locState = ref.watch(locationNotifierProvider(null));
+    final locState = ref.watch(locationProvider(null));
 
     return ScreenWrapper(
       padding: EdgeInsets.zero,
@@ -26,9 +26,9 @@ class LocationScreen extends ConsumerWidget {
             left: 0,
             child: GoogleMapWrapper(
               onCameraIdle: (pos) =>
-                  ref.read(locationNotifierProvider(null).notifier).onCameraIdle(pos),
+                  ref.read(locationProvider(null).notifier).onCameraIdle(pos),
               onMapCreated: (c) =>
-                  ref.read(locationNotifierProvider(null).notifier).onMapCreated(c),
+                  ref.read(locationProvider(null).notifier).onMapCreated(c),
               defaultPosition: locState.origin ??
                   LatLng(
                     locState.fallbackLocation.latitude,
@@ -88,7 +88,7 @@ class LocationScreen extends ConsumerWidget {
   }
 
   void _onPressedSelectLocation(BuildContext context, WidgetRef ref) {
-    final locState = ref.read(locationNotifierProvider(null));
+    final locState = ref.read(locationProvider(null));
     if (locState.destination == null) return;
     final result = Location(
       place: 'Lokasi terpilih',
