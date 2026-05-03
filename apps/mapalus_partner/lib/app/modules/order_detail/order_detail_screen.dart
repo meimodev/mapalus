@@ -15,7 +15,7 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(orderDetailControllerProvider);
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
     final notifier = ref.read(orderDetailControllerProvider.notifier);
 
     if (state?.order == null) {

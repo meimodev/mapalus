@@ -13,7 +13,7 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(dashboardControllerProvider);
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
 
     return ScreenWrapper(
       padding: EdgeInsets.symmetric(

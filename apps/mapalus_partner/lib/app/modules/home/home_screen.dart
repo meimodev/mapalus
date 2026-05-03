@@ -10,7 +10,7 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(homeControllerProvider);
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
     final notifier = ref.read(homeControllerProvider.notifier);
 
     return ScreenWrapper(

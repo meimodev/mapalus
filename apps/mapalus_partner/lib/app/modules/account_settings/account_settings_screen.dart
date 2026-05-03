@@ -11,7 +11,7 @@ class AccountSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(accountSettingsControllerProvider);
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
 
     return ScreenWrapper(
       child: Column(
@@ -37,7 +37,7 @@ class AccountSettingsScreen extends ConsumerWidget {
 
   Widget _buildSignedInBody(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(accountSettingsControllerProvider);
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

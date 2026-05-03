@@ -64,7 +64,7 @@ class HomeController extends _$HomeController {
     );
 
     await flutterLocalNotificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: (NotificationResponse response) async {
         dev.log("notification payload ${response.payload}");
       },
@@ -105,10 +105,10 @@ class HomeController extends _$HomeController {
             NotificationDetails(android: androidNotificationDetails);
 
         flutterLocalNotificationsPlugin.show(
-          notification.hashCode,
-          notification.title,
-          notification.body,
-          notificationDetails,
+          id: notification.hashCode,
+          title: notification.title,
+          body: notification.body,
+          notificationDetails: notificationDetails,
         );
         return;
       }

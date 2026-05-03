@@ -18,7 +18,7 @@ class PartnerSettingsScreen extends ConsumerWidget {
     final partner = GoRouterState.of(context).extra as Partner;
     final partnerId = partner.id;
     final asyncState = ref.watch(partnerSettingsControllerProvider(partnerId));
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
     final notifier = ref.read(
       partnerSettingsControllerProvider(partnerId).notifier,
     );
