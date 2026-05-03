@@ -12,8 +12,8 @@ class AccountSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncState = ref.watch(accountSettingsNotifierProvider);
-    final state = asyncState.valueOrNull;
+    final asyncState = ref.watch(accountSettingsProvider);
+    final state = asyncState.value;
 
     return ScreenWrapper(
       padding: EdgeInsets.zero,
@@ -117,7 +117,7 @@ class AccountSettingsScreen extends ConsumerWidget {
               assetLocation: 'assets/vectors/exit.svg',
               text: 'Keluar',
               onPressed: () => ref
-                  .read(accountSettingsNotifierProvider.notifier)
+                  .read(accountSettingsProvider.notifier)
                   .onPressedSignOut(),
             ),
           ],
@@ -125,7 +125,7 @@ class AccountSettingsScreen extends ConsumerWidget {
         Gap.h12,
         DeleteAccountButton(
           onPressedDelete: (_) => ref
-              .read(accountSettingsNotifierProvider.notifier)
+              .read(accountSettingsProvider.notifier)
               .onPressedDeleteAccount(user.phone),
           userPhone: user.phone,
         ),

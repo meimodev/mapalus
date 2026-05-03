@@ -17,8 +17,8 @@ class FoodScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncState = ref.watch(foodNotifierProvider);
-    final state = asyncState.valueOrNull;
+    final asyncState = ref.watch(foodProvider);
+    final state = asyncState.value;
 
     return ScreenWrapper(
       padding: EdgeInsets.zero,

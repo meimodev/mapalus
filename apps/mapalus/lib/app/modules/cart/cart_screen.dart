@@ -16,7 +16,7 @@ class CartScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(cartNotifierProvider);
+    final state = ref.watch(cartProvider);
 
     return ScreenWrapper(
       padding: EdgeInsets.zero,
@@ -41,9 +41,9 @@ class CartScreen extends ConsumerWidget {
                   index: index,
                   productOrder: state.productOrders[index],
                   onPressedDelete: (p) =>
-                      ref.read(cartNotifierProvider.notifier).onPressedItemDelete(p),
+                      ref.read(cartProvider.notifier).onPressedItemDelete(p),
                   onChangedQuantity: (p) =>
-                      ref.read(cartNotifierProvider.notifier).onChangedQuantity(p),
+                      ref.read(cartProvider.notifier).onChangedQuantity(p),
                 ),
               ),
             ),
@@ -59,7 +59,7 @@ class CartScreen extends ConsumerWidget {
                 CardNoteWidget(
                   note: state.note,
                   onChangedNote: (n) =>
-                      ref.read(cartNotifierProvider.notifier).onChangedNote(n),
+                      ref.read(cartProvider.notifier).onChangedNote(n),
                 ),
                 Gap.h12,
                 Column(

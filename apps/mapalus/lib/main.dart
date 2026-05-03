@@ -27,7 +27,7 @@ Future<void> bootstrap() async {
   ]);
 
   await FirebaseAppCheck.instance.activate(
-    androidProvider: AndroidProvider.playIntegrity,
+    providerAndroid: const AndroidPlayIntegrityProvider(),
   );
   FirebaseMessaging.onBackgroundMessage(_handleBackgroundMessage);
   await Jiffy.setLocale('id');

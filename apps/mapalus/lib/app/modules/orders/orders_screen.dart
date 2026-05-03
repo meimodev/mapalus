@@ -11,7 +11,7 @@ class OrdersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(ordersNotifierProvider);
+    final state = ref.watch(ordersProvider);
 
     return ScreenWrapper(
       child: Column(
@@ -32,7 +32,7 @@ class OrdersScreen extends ConsumerWidget {
                       children: [
                         _BuildOrderStateChipsLayout(
                           onChangedActiveIndex: (status) => ref
-                              .read(ordersNotifierProvider.notifier)
+                              .read(ordersProvider.notifier)
                               .onChangeFilterActiveIndex(status),
                         ),
                         Expanded(

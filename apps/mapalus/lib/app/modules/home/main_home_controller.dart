@@ -51,7 +51,7 @@ class MainHomeNotifier extends _$MainHomeNotifier {
     );
 
     await flutterLocalNotificationsPlugin.initialize(
-      initializationSettings,
+      settings: initializationSettings,
       onDidReceiveNotificationResponse: (response) async {
         log('[MAIN HOME] onDidReceiveNotificationResponse $response');
       },
@@ -104,16 +104,15 @@ class MainHomeNotifier extends _$MainHomeNotifier {
           androidChannel!.id,
           androidChannel.name,
           channelDescription: androidChannel.description,
-          importance: Importance.max,
-          priority: Priority.high,
         );
       }
 
       await flutterLocalNotificationsPlugin.show(
-        notification.hashCode,
-        notification.title,
-        notification.body,
-        NotificationDetails(android: androidNotificationDetails),
+        id: notification.hashCode,
+        title: notification.title,
+        body: notification.body,
+        notificationDetails:
+            NotificationDetails(android: androidNotificationDetails),
       );
     }
   }

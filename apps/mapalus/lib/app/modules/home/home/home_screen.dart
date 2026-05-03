@@ -13,8 +13,8 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncState = ref.watch(homeNotifierProvider);
-    final state = asyncState.valueOrNull;
+    final asyncState = ref.watch(homeProvider);
+    final state = asyncState.value;
 
     return ScreenWrapper(
       child: SingleChildScrollView(
@@ -36,7 +36,7 @@ class HomeScreen extends ConsumerWidget {
                   if (state?.user == null) {
                     await context.pushNamed(Routes.signing);
                     ref
-                        .read(homeNotifierProvider.notifier)
+                        .read(homeProvider.notifier)
                         .notifyUserHasChanged();
                     return;
                   }
@@ -45,7 +45,7 @@ class HomeScreen extends ConsumerWidget {
                     context: context,
                     action: "keluar dari akun ini",
                     onPressedPositive: () =>
-                        ref.read(homeNotifierProvider.notifier).onPressedSignOut(),
+                        ref.read(homeProvider.notifier).onPressedSignOut(),
                   );
                 },
               ),
