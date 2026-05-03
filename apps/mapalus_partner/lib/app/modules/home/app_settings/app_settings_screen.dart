@@ -11,7 +11,7 @@ class AppSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(appSettingsControllerProvider);
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
 
     return ScreenWrapper(
       child: AnimatedSwitcher(

@@ -18,7 +18,7 @@ class ProductDetailScreen extends ConsumerWidget {
     final asyncState = ref.watch(
       productDetailControllerProvider(adding, product),
     );
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
     final notifier = ref.read(
       productDetailControllerProvider(adding, product).notifier,
     );

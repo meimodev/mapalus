@@ -11,7 +11,7 @@ class OrdersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(homeOrdersControllerProvider);
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
 
     return ScreenWrapper(
       padding: EdgeInsets.symmetric(

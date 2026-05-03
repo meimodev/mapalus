@@ -12,7 +12,7 @@ class SigningScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(signingControllerProvider);
-    final state = asyncState.valueOrNull;
+    final state = asyncState.value;
     final notifier = ref.read(signingControllerProvider.notifier);
 
     return ScreenWrapper(

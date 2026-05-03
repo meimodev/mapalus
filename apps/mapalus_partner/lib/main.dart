@@ -24,7 +24,7 @@ Future<void> bootstrap() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await FirebaseAppCheck.instance.activate(
-    androidProvider: AndroidProvider.playIntegrity,
+    providerAndroid: const AndroidPlayIntegrityProvider(),
   );
 
   await Hive.initFlutter();
