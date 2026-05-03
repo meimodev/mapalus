@@ -19,7 +19,8 @@ if (localPropertiesFile.exists()) {
 
 android {
     namespace 'com.meimodev.revamp.mapalus_partner'
-    compileSdk = 35
+    compileSdk = 36
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         coreLibraryDesugaringEnabled = true
@@ -38,6 +39,7 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders = [
+            applicationName: "android.app.Application",
             googleMapsApiKey: localProperties.getProperty('google.maps.api.key', ''),
         ]
     }
