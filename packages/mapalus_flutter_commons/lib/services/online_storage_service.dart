@@ -4,13 +4,7 @@ import 'dart:io';
 import 'package:firebase_storage/firebase_storage.dart';
 
 class OnlineStorageService {
-  static final OnlineStorageService instance = OnlineStorageService._();
-
-  factory OnlineStorageService() {
-    return instance;
-  }
-
-  OnlineStorageService._();
+  OnlineStorageService();
 
   final FirebaseStorage _storage = FirebaseStorage.instance;
 

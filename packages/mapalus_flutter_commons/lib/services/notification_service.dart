@@ -11,11 +11,12 @@ class NotificationService {
     return await buildNotification(req);
   }
 
+  static const _baseUrl = 'https://sendpushnotification-npbv7h5k5q-uc.a.run.app';
+
   Future<String?> buildNotification(PostNotificationRequest req) async {
-    final url = 'https://sendpushnotification-npbv7h5k5q-uc.a.run.app';
     try {
       final response = await http.post(
-        Uri.parse(url),
+        Uri.parse(_baseUrl),
         headers: {
           'Content-Type': 'application/json',
           // 'Accept': 'application/json',

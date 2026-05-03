@@ -9,13 +9,14 @@ class PartnerRepo {
   final FirestoreService _firestore;
 
   final AppRepo _appRepo;
-  final OnlineStorageService _storage = OnlineStorageService();
+  final OnlineStorageService _storage;
 
   Partner? _partner;
 
   PartnerRepo(
     this._appRepo,
     this._firestore,
+    this._storage,
   );
 
   Future<Partner?> getCurrentPartner() async {
