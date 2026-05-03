@@ -5,8 +5,13 @@ import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:uuid/uuid.dart';
 
 class ProductRepo {
-  FirestoreService firestore = FirestoreService();
-  OnlineStorageService onlineStorage = OnlineStorageService.instance;
+  final FirestoreService firestore;
+  final OnlineStorageService onlineStorage;
+
+  ProductRepo({
+    required this.firestore,
+    required this.onlineStorage,
+  });
 
   /// currently using on device search, change later to backend search
   Future<List<Product>> searchProduct(List<Product> allProducts,

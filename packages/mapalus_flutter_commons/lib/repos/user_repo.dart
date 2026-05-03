@@ -8,7 +8,7 @@ import 'package:uuid/uuid.dart';
 abstract class UserRepoContract {}
 
 class UserRepo extends UserRepoContract {
-  final _fireStore = FirestoreService();
+  final FirestoreService _fireStore;
   final _auth = FirebaseAuth.instance;
 
   final AppRepo _appRepo;
@@ -27,10 +27,16 @@ class UserRepo extends UserRepoContract {
 
   final _userAppStream = StreamController<UserApp?>.broadcast();
 
+  void dispose() {
+    _userAppStream.close();
+  }
+
   UserRepo({
+    required FirestoreService fireStore,
     required AppRepo appRepo,
     required LocalStorageService localStorageService,
-  })  : _localStorageService = localStorageService,
+  })  : _fireStore = fireStore,
+        _localStorageService = localStorageService,
         _appRepo = appRepo {
     _auth.authStateChanges().listen((user) async {
       _onAuthStateChanges(user, "authStateChanges()");

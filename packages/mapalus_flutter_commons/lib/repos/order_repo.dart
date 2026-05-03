@@ -38,12 +38,20 @@ import 'package:mapalus_flutter_commons/shared/shared.dart';
 // }
 
 class OrderRepo /*extends OrderRepo*/ {
-  //coupling with service class, remove later!!!!
-  FirestoreService api = FirestoreService();
-  LocalStorageService localStorageService = LocalStorageService();
+  final FirestoreService api;
+  final LocalStorageService localStorageService;
 
-  StreamController<List<ProductOrder>?> localProductOrdersStream =
+  final StreamController<List<ProductOrder>?> localProductOrdersStream =
       StreamController<List<ProductOrder>?>.broadcast();
+
+  OrderRepo({
+    required this.api,
+    required this.localStorageService,
+  });
+
+  void dispose() {
+    localProductOrdersStream.close();
+  }
 
   Future<OrderApp> createOrder(PostOrderRequest req) async {
     await api.createOrUpdateOrder(req);
