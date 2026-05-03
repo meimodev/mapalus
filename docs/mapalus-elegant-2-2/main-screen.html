@@ -1,0 +1,311 @@
+
+<!doctype html>
+<html lang="en">
+<head><script>(function(){
+  function makeStore(){
+    var data = {};
+    var api = {
+      getItem: function(k){ return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+      setItem: function(k, v){ data[k] = String(v); },
+      removeItem: function(k){ delete data[k]; },
+      clear: function(){ data = {}; },
+      key: function(i){ return Object.keys(data)[i] || null; }
+    };
+    Object.defineProperty(api, 'length', { get: function(){ return Object.keys(data).length; } });
+    return api;
+  }
+  function tryShim(name){
+    var works = false;
+    try { works = !!window[name] && typeof window[name].getItem === 'function'; void window[name].length; }
+    catch (_) { works = false; }
+    if (works) return;
+    try { Object.defineProperty(window, name, { configurable: true, value: makeStore() }); }
+    catch (_) { try { window[name] = makeStore(); } catch (__) {} }
+  }
+  tryShim('localStorage');
+  tryShim('sessionStorage');
+})();</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapalus</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #1C1612;
+  --surface: #252018;
+  --fg:      #E8E3D8;
+  --muted:   #8A8078;
+  --border:  #3A342C;
+  --accent:  #F59500;
+  --success: #3AAF7A;
+  --danger:  #E85D48;
+  --r:       12px;
+  --font:    'Inter', system-ui, sans-serif;
+  --serif:   'Iowan Old Style', 'Charter', Georgia, serif;
+}
+
+body {
+  font-family: var(--font);
+  background: #0F0D0A;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.phone {
+  width: 390px;
+  height: 844px;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  pointer-events: none;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 72px;
+  transition: opacity 220ms ease;
+}
+.screen.active { opacity: 1; pointer-events: auto; z-index: 1; }
+.screen.stack  { z-index: 10; background: var(--bg); }
+.screen.stack.active { z-index: 20; }
+
+.tabs {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 72px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-bottom: 10px;
+  z-index: 100;
+}
+.tab {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 500; color: var(--muted);
+  cursor: pointer; border: none; background: none;
+  font-family: var(--font); padding: 4px 16px;
+  transition: color 160ms ease;
+}
+.tab svg { width: 20px; height: 20px; stroke-width: 1.6; }
+.tab.active { color: var(--accent); }
+
+.nav {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 20px 10px;
+  position: sticky; top: 0; z-index: 5;
+  background: var(--bg);
+}
+.back {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--surface);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--fg); flex-shrink: 0;
+}
+.nav-title { font-size: 16px; font-weight: 600; color: var(--fg); }
+
+.label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.h1    { font-size: 26px; font-weight: 700; color: var(--fg); font-family: var(--serif); line-height: 1.15; }
+.h2    { font-size: 17px; font-weight: 600; color: var(--fg); }
+.body  { font-size: 14px; color: var(--fg); line-height: 1.5; }
+.small { font-size: 12px; color: var(--muted); }
+.mono  { font-variant-numeric: tabular-nums; }
+
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 15px 24px; border-radius: var(--r);
+  font-size: 15px; font-weight: 600; cursor: pointer;
+  border: none; font-family: var(--font); transition: opacity 150ms ease;
+}
+.btn:active { opacity: 0.8; }
+.btn-primary { background: var(--accent); color: #1C1612; }
+.btn-ghost   { background: transparent; color: var(--accent); }
+.btn-full    { width: 100%; }
+.btn-sm      { padding: 10px 18px; font-size: 13px; }
+
+.field {
+  width: 100%; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: var(--r);
+  font-size: 15px; font-family: var(--font); color: var(--fg);
+  background: var(--surface); outline: none;
+  transition: border-color 160ms ease;
+}
+.field:focus { border-color: var(--accent); }
+.field::placeholder { color: var(--muted); }
+
+.row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 20px; cursor: pointer;
+  transition: background 120ms ease;
+}
+.row:active { background: rgba(245,149,0,0.05); }
+.row-icon {
+  width: 40px; height: 40px; border-radius: 10px;
+  background: rgba(245,149,0,0.08);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; color: var(--accent);
+}
+.row-body { flex: 1; min-width: 0; }
+.row-title { font-size: 15px; font-weight: 500; color: var(--fg); }
+.row-sub   { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+.pill-green  { background: rgba(58,175,122,0.15); color: var(--success); }
+.pill-orange { background: rgba(245,149,0,0.15); color: var(--accent); }
+.pill-muted  { background: rgba(138,128,120,0.15); color: var(--muted); }
+
+.card { background: var(--surface); border-radius: var(--r); border: 1px solid var(--border); }
+
+.px { padding-left:20px; padding-right:20px; }
+.mt-4  { margin-top:4px; }
+.mt-8  { margin-top:8px; }
+.mt-16 { margin-top:16px; }
+.mt-20 { margin-top:20px; }
+.mb-8  { margin-bottom:8px; }
+.mb-12 { margin-bottom:12px; }
+.mb-16 { margin-bottom:16px; }
+.mb-20 { margin-bottom:20px; }
+.flex  { display:flex; }
+.col   { flex-direction:column; }
+.items-center { align-items:center; }
+.between { justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="phone" id="app">
+
+  <!-- HOME -->
+  <div class="screen active" id="s-home">
+    <div style="padding:24px 20px 0; position:sticky; top:0; background:var(--bg); z-index:5;">
+      <div class="flex between items-center">
+        <div>
+          <div class="label">Selamat pagi</div>
+          <div class="h1 mt-4">Maria R.</div>
+          <div class="flex items-center mt-4" style="gap:6px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8z"/></svg>
+            <span class="small">Megamas, Manado</span>
+          </div>
+        </div>
+        <div style="position:relative;cursor:pointer;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.6"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span style="position:absolute;top:-1px;right:-1px;width:7px;height:7px;border-radius:50%;background:var(--danger);"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Order Card -->
+    <div class="px mt-16">
+      <div class="card" style="padding:14px 16px;cursor:pointer;">
+        <div class="flex between items-center mb-8">
+          <div class="label">Pesanan Aktif</div>
+          <span class="pill pill-orange">Diantar</span>
+        </div>
+        <div style="font-size:15px;font-weight:500;color:var(--fg);margin-bottom:4px;">Bakso MANTAP 99</div>
+        <div class="small mb-8">2× Bakso Urat, 1× Mie Ayam, 1× Es Teh</div>
+        <div class="flex between items-center">
+          <span style="font-size:12px;color:var(--success);font-weight:500;">Estimasi 12 menit</span>
+          <span style="font-size:13px;color:var(--accent);font-weight:500;">Lacak →</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Services -->
+    <div class="px mt-20 mb-8">
+      <div class="label mb-12">Layanan</div>
+      <div class="row" style="padding:12px 0;border-bottom:1px solid var(--border);">
+        <div class="row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8Z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg></div>
+        <div class="row-body"><div class="row-title">Makanan</div><div class="row-sub">Restoran & warung terdekat</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="row" style="padding:12px 0;border-bottom:1px solid var(--border);">
+        <div class="row-icon" style="color:var(--success);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+        <div class="row-body"><div class="row-title">Sembako</div><div class="row-sub">Belanja kebutuhan harian</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="row" style="padding:12px 0;border-bottom:1px solid var(--border);">
+        <div class="row-icon" style="color:var(--muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+        <div class="row-body"><div class="row-title">Laundry</div><div class="row-sub">Cuci, setrika, antar</div></div>
+        <span class="pill pill-muted">Segera</span>
+      </div>
+      <div class="row" style="padding:12px 0;">
+        <div class="row-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="12" rx="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+        <div class="row-body"><div class="row-title">Antar Kota</div><div class="row-sub">Booking advance, harga tetap</div></div>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+    </div>
+
+    <!-- Recent Orders (3 max) -->
+    <div class="px mt-20">
+      <div class="flex between items-center mb-12">
+        <div class="label">Terakhir</div>
+        <button class="btn-ghost btn-sm btn" style="padding:4px 0;">Lihat semua</button>
+      </div>
+      <div class="row" style="padding:12px 0;border-bottom:1px solid var(--border);">
+        <div class="row-body">
+          <div class="flex between items-center mb-4">
+            <div style="font-size:14px;font-weight:500;color:var(--fg);">Manado → Tomohon</div>
+            <span class="small mono">Rp 85.000</span>
+          </div>
+          <div class="small">Kemarin · Standard · 2 penumpang</div>
+        </div>
+      </div>
+      <div class="row" style="padding:12px 0;border-bottom:1px solid var(--border);">
+        <div class="row-body">
+          <div class="flex between items-center mb-4">
+            <div style="font-size:14px;font-weight:500;color:var(--fg);">Fresh Market</div>
+            <span class="small mono">Rp 156.000</span>
+          </div>
+          <div class="small">2 hari lalu · Sayur paket hemat, Beras 5kg</div>
+        </div>
+      </div>
+      <div class="row" style="padding:12px 0;">
+        <div class="row-body">
+          <div class="flex between items-center mb-4">
+            <div style="font-size:14px;font-weight:500;color:var(--fg);">Laundry Kilat</div>
+            <span class="small mono">Rp 45.000</span>
+          </div>
+          <div class="small">3 hari lalu · Cuci kering + setrika 5kg</div>
+        </div>
+      </div>
+    </div>
+    <div style="height:20px;"></div>
+  </div>
+
+  <!-- Bottom Tabs -->
+  <div class="tabs">
+    <button class="tab active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Beranda
+    </button>
+    <button class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Cari
+    </button>
+    <button class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Pesanan
+    </button>
+    <button class="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profil
+    </button>
+  </div>
+
+</div>
+</body>
+</html>
