@@ -5,7 +5,5 @@ part 'update_user_request.freezed.dart';
 
 @freezed
 abstract class UpdateUserRequest with _$UpdateUserRequest {
-  const factory UpdateUserRequest({
-    required UserApp user,
-  }) = _UpdateUserRequest;
+  const factory UpdateUserRequest({required UserApp user}) = _UpdateUserRequest;
 }

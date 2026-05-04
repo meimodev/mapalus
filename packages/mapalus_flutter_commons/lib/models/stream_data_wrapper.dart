@@ -21,10 +21,7 @@ class StreamDataWrapper<T> {
   final StreamDataWrapperOperation operation;
   final T data;
 
-  StreamDataWrapper({
-    required this.operation,
-    required this.data,
-  });
+  StreamDataWrapper({required this.operation, required this.data});
 
   @override
   String toString() {

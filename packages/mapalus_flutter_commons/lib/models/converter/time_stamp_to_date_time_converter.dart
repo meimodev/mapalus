@@ -16,21 +16,14 @@ class TimestampToDateTimeConverter implements JsonConverter<DateTime, dynamic> {
     }
 
     if (timestamp is Map) {
-      return Timestamp(
-        timestamp["seconds"],
-        timestamp["nanoseconds"],
-      ).toDate();
+      return Timestamp(timestamp["seconds"], timestamp["nanoseconds"]).toDate();
     }
 
     if (timestamp is String) {
       if (timestamp.contains("seconds")) {
         return Timestamp(
-          int.parse(
-            timestamp.getStringBetween("seconds=", ","),
-          ),
-          int.parse(
-            timestamp.getStringBetween("nanoseconds=", ")"),
-          ),
+          int.parse(timestamp.getStringBetween("seconds=", ",")),
+          int.parse(timestamp.getStringBetween("nanoseconds=", ")")),
         ).toDate();
       }
       return DateTime.parse(timestamp);

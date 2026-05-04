@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-
 class Utils {
-
   ///[INFO] Result in Kilometer
   static double calculateDistance({
     required double originLatitude,
@@ -33,7 +31,6 @@ class Utils {
     return ((value * mod).round().toDouble() / mod);
   }
 }
-
 
 class Debounce {
   Duration delay;

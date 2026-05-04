@@ -5,11 +5,7 @@ class Validator {
 
   static int errorCount = 0;
 
-  Validator({
-    required this.value,
-    required this.name,
-    this.message = "",
-  });
+  Validator({required this.value, required this.name, this.message = ""});
 
   Validator notEmptyOrZero() {
     if (value.isEmpty) {

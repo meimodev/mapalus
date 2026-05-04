@@ -11,13 +11,15 @@ abstract class Payment with _$Payment {
   // ignore: invalid_annotation_target
   @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
   const factory Payment({
-   required String id,
+    required String id,
     required String orderId,
     required PaymentMethod method,
     required PaymentStatus status,
     @TimestampToDateTimeConverter() required DateTime lastUpdate,
     required double amount,
     required DateTime createdAt,
+    @Default('') String transactionRef,
+    @Default('') String note,
   }) = _Payment;
 
   factory Payment.fromJson(Map<String, Object?> json) =>

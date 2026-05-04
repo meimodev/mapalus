@@ -1,24 +1,23 @@
-import 'dart:developer' as dev;
 import 'dart:io';
 
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-abstract class AppRepoContract {}
-
-class AppRepo /*extends AppRepoContract*/ {
+class AppRepo {
   final FirestoreService firestoreService;
   final NotificationService notificationService;
-  static const String adminPhone = "089503162551";
+  final ScopedLogger _log;
+  static const String adminPhone = '089503162551';
 
   AppRepo({
     required this.firestoreService,
     required this.notificationService,
-  });
+    required ScopedLogger logger,
+  }) : _log = logger;
 
   Future<List<DeliveryTime>> getDeliveryTimes() async {
     final res = await firestoreService.getDeliveryTimes();
-    final data = res as Map<String, dynamic>;
-    final list = List<Map<String, dynamic>>.from(data['deliveries']);
+    if (res == null) return [];
+    final list = List<Map<String, dynamic>>.from(res['deliveries']);
     return list.map(DeliveryTime.fromJson).toList();
   }
 
@@ -29,9 +28,16 @@ class AppRepo /*extends AppRepoContract*/ {
     final Version localVersion = Version.fromList(version.split('.'));
 
     final data = await firestoreService.getAppVersion(isMapalus: isMapalus);
-    final Version remoteVersion = Version.fromMap(data as Map<String, dynamic>);
+    if (data == null) {
+      _log.warning('checkIfLatestVersion', 'could not fetch remote version');
+      return true; // assume latest if we can't check
+    }
+    final Version remoteVersion = Version.fromMap(data);
 
-    dev.log('[APP VERSION] local $localVersion remote $remoteVersion');
+    _log.info(
+      'checkIfLatestVersion',
+      'local $localVersion remote $remoteVersion',
+    );
 
     if (remoteVersion > localVersion) {
       return false;
@@ -44,45 +50,31 @@ class AppRepo /*extends AppRepoContract*/ {
     return 'v${packageInfo.version}';
   }
 
-  Future<DeliveryModifiers> getDeliveryModifiers() async {
+  Future<DeliveryModifiers?> getDeliveryModifiers() async {
     final data = await firestoreService.getDeliveryModifiers();
-    return DeliveryModifiers.fromJson(data as Map<String, dynamic>);
+    if (data == null) return null;
+    return DeliveryModifiers.fromJson(data);
   }
 
   Future<Announcement?> getAppAnnouncement() async {
     final data = await firestoreService.getAppAnnouncement();
-
-    return data != null
-        ? Announcement.fromMap(data as Map<String, dynamic>)
-        : null;
+    return data != null ? Announcement.fromJson(data) : null;
   }
 
   Future<String> getUserDeviceInfo() async {
-    // DeviceInfoPlugin dInfo = DeviceInfoPlugin();
-    String deviceInfoString = "";
-
-    if (Platform.isAndroid) {
-      // AndroidDeviceInfo androidInfo = await dInfo.androidInfo;
-      // deviceInfoString = '${androidInfo.manufacturer} '
-      //     '${androidInfo.model} '
-      //     'SDK:${androidInfo.version.sdkInt} '
-      //     '${androidInfo.version.codename} '
-      //     '${androidInfo.version.release}';
-      deviceInfoString = "Android";
-    }
-    if (Platform.isIOS) {
-      // IosDeviceInfo iosInfo = await dInfo.iosInfo;
-      // deviceInfoString =
-      //     '${iosInfo.utsname.machine} ${iosInfo.model} ${iosInfo.name} ${iosInfo.utsname.version}';
-      deviceInfoString = "iOS";
-    }
-
-    return deviceInfoString;
+    if (Platform.isAndroid) return 'Android';
+    if (Platform.isIOS) return 'iOS';
+    return '';
   }
 
   Future<String> getPushNotificationToken() async {
-    final fcmToken = await FirebaseMessaging.instance.getToken();
-    return fcmToken ?? "";
+    try {
+      final fcmToken = await FirebaseMessaging.instance.getToken();
+      return fcmToken ?? '';
+    } catch (e, st) {
+      _log.error('getPushNotificationToken', error: e, stackTrace: st);
+      return '';
+    }
   }
 
   Future<String?> sendNotification(PostNotificationRequest req) async {

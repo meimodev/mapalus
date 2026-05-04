@@ -7,25 +7,26 @@ import 'package:uuid/uuid.dart';
 class ProductRepo {
   final FirestoreService firestore;
   final OnlineStorageService onlineStorage;
+  final ScopedLogger _log;
 
   ProductRepo({
     required this.firestore,
     required this.onlineStorage,
-  });
+    required ScopedLogger logger,
+  }) : _log = logger;
 
   /// currently using on device search, change later to backend search
-  Future<List<Product>> searchProduct(List<Product> allProducts,
-      String searchText) {
+  Future<List<Product>> searchProduct(
+    List<Product> allProducts,
+    String searchText,
+  ) {
     return Future.value(
       allProducts
           .where(
-            (element) =>
-        searchText.isEmpty
-            ? true
-            : element.name.toLowerCase().contains(
-          searchText.toLowerCase(),
-        ),
-      )
+            (element) => searchText.isEmpty
+                ? true
+                : element.name.toLowerCase().contains(searchText.toLowerCase()),
+          )
           .toList(),
     );
   }
@@ -36,41 +37,66 @@ class ProductRepo {
     );
     if (result.isEmpty) return null;
 
-    return Product.fromJson(result.first as Map<String, dynamic>);
+    return Product.fromJson(result.first);
   }
 
   Future<List<Product>> readProducts(GetProductRequest req) async {
     final result = await firestore.getProducts(req);
-    return result
-        .map((e) => Product.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return result.map(Product.fromJson).toList();
   }
 
   Stream<List<Product>> readProductsStream(GetProductRequest req) {
     final products = firestore.exposeProducts(req);
-    return products.map(
-          (event) => event.map(Product.fromJson).toList(),
-    );
+    return products.map((event) => event.map(Product.fromJson).toList());
   }
 
   Future<Product> updateProduct(Product product) async {
-    final res =
-    await firestore.createOrUpdateProduct(product.toJson(), product.id);
-    final data = Product.fromJson(res as Map<String, dynamic>);
-    return data;
+    _log.info('updateProduct', product.id);
+    try {
+      final res = await firestore.createOrUpdateProduct(
+        product.toJson(),
+        product.id,
+      );
+      if (res == null) return product;
+      return Product.fromJson(res);
+    } catch (e, st) {
+      _log.error('updateProduct', detail: product.id, error: e, stackTrace: st);
+      rethrow;
+    }
   }
 
   Future<Product> createProduct(Product product, String partnerId) async {
-    final alteredProduct =
-    product.copyWith(id: const Uuid().v4(), partnerId: partnerId);
-    final res = await firestore.createOrUpdateProduct(
-        alteredProduct.toJson(), alteredProduct.id);
-    final data = Product.fromJson(res as Map<String, dynamic>);
-    return data;
+    final alteredProduct = product.copyWith(
+      id: const Uuid().v4(),
+      partnerId: partnerId,
+    );
+    _log.info('createProduct', alteredProduct.id);
+    try {
+      final res = await firestore.createOrUpdateProduct(
+        alteredProduct.toJson(),
+        alteredProduct.id,
+      );
+      if (res == null) return alteredProduct;
+      return Product.fromJson(res);
+    } catch (e, st) {
+      _log.error(
+        'createProduct',
+        detail: alteredProduct.id,
+        error: e,
+        stackTrace: st,
+      );
+      rethrow;
+    }
   }
 
   Future<void> deleteProduct(String productId) async {
-    await firestore.deleteProduct(productId);
+    _log.info('deleteProduct', productId);
+    try {
+      await firestore.deleteProduct(productId);
+    } catch (e, st) {
+      _log.error('deleteProduct', detail: productId, error: e, stackTrace: st);
+      rethrow;
+    }
   }
 
   Future<List<String>> getCategories() async {
@@ -83,6 +109,6 @@ class ProductRepo {
   }
 
   Future<bool> deleteProductImage(String productId) async {
-    return await onlineStorage.deleteImage( "products", productId);
+    return await onlineStorage.deleteImage("products", productId);
   }
 }

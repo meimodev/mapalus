@@ -12,9 +12,10 @@ abstract class Rating with _$Rating {
     required String id,
     required String orderId,
     required String userId,
-    @Default("") String message,
+    @Default('') String message,
     @Default(0) double rate,
     @TimestampToDateTimeConverter() required DateTime createdAt,
+    @Default('') String partnerId,
   }) = _Rating;
 
   factory Rating.fromJson(Map<String, Object?> json) => _$RatingFromJson(json);

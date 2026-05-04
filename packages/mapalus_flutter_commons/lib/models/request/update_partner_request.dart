@@ -5,7 +5,6 @@ part 'update_partner_request.freezed.dart';
 
 @freezed
 abstract class UpdatePartnerRequest with _$UpdatePartnerRequest {
-  const factory UpdatePartnerRequest({
-    required Partner partner,
-  }) = _UpdatePartnerRequest;
+  const factory UpdatePartnerRequest({required Partner partner}) =
+      _UpdatePartnerRequest;
 }

@@ -5,9 +5,6 @@ part 'update_order_request.freezed.dart';
 
 @freezed
 abstract class UpdateOrderRequest with _$UpdateOrderRequest {
-  const factory UpdateOrderRequest({
-   required OrderApp orderApp,
-  }) = _UpdateOrderRequest;
-
+  const factory UpdateOrderRequest({required OrderApp orderApp}) =
+      _UpdateOrderRequest;
 }
-

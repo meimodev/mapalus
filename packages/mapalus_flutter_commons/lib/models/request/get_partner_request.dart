@@ -7,8 +7,6 @@ part 'get_partner_request.g.dart';
 abstract class GetPartnerRequest with _$GetPartnerRequest {
   // ignore: invalid_annotation_target
   @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
-  const factory GetPartnerRequest({
-    String? partnerId,
-    @Default(0) int limit,
-  }) = _GetPartnerRequest;
+  const factory GetPartnerRequest({String? partnerId, @Default(0) int limit}) =
+      _GetPartnerRequest;
 }
