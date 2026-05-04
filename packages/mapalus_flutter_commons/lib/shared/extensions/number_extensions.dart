@@ -2,8 +2,8 @@ import 'package:intl/intl.dart';
 
 extension ExtensionDouble on num {
   num toUnitMultiplicationOf(num number) {
-    if(this == 0) return 0;
-    if(number == 0) return 0;
+    if (this == 0) return 0;
+    if (number == 0) return 0;
     final result = (this / number).ceil();
     if (result < 1) return 1;
     return result;

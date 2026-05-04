@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
+/// Generic card menu widget — updated for new design system
 class CardMenu extends StatelessWidget {
   const CardMenu({
     super.key,
@@ -18,8 +19,7 @@ class CardMenu extends StatelessWidget {
     return Material(
       borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       clipBehavior: Clip.hardEdge,
-      elevation: 3,
-      color: BaseColor.white,
+      color: BaseColor.surface,
       child: InkWell(
         onTap: onPressed,
         child: Container(
@@ -27,6 +27,10 @@ class CardMenu extends StatelessWidget {
           padding: EdgeInsets.symmetric(
             horizontal: BaseSize.w12,
             vertical: BaseSize.h12,
+          ),
+          decoration: BoxDecoration(
+            border: Border.all(color: BaseColor.border),
+            borderRadius: BorderRadius.circular(BaseSize.radiusMd),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
@@ -36,7 +40,7 @@ class CardMenu extends StatelessWidget {
               Text(
                 title,
                 overflow: TextOverflow.ellipsis,
-                style: BaseTypography.caption,
+                style: BaseTypography.small,
               ),
             ],
           ),

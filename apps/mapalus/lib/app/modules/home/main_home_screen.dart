@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ionicons/ionicons.dart';
 import 'package:mapalus/app/modules/home/widgets/widgets.dart';
 import 'package:mapalus/app/modules/modules.dart';
-import 'package:mapalus/shared/model/screen.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 class MainHomeScreen extends ConsumerStatefulWidget {
@@ -14,12 +12,10 @@ class MainHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
-  late final PageController _pageController = PageController(
-    initialPage: 0,
-    keepPage: true,
-  );
-
+  int _currentIndex = 0;
   DateTime? _currentBackPressTime;
+
+  late final PageController _pageController = PageController(initialPage: 0);
 
   @override
   void dispose() {
@@ -27,28 +23,8 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
     super.dispose();
   }
 
-  final List<Screen> _screens = [
-    Screen(
-      title: 'Home',
-      widget: const HomeScreen(),
-      activeIconData: Ionicons.home,
-      iconData: Ionicons.home_outline,
-    ),
-    Screen(
-      title: 'Promo',
-      widget: const PromoScreen(),
-      activeIconData: Ionicons.pricetag,
-      iconData: Ionicons.pricetag_outline,
-    ),
-    Screen(
-      title: 'Order',
-      widget: const OrderScreen(),
-      activeIconData: Ionicons.cart,
-      iconData: Ionicons.cart_outline,
-    ),
-  ];
-
-  void _navigateTo(int index) {
+  void _onTabSelected(int index) {
+    setState(() => _currentIndex = index);
     _pageController.jumpToPage(index);
   }
 
@@ -56,44 +32,79 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
   Widget build(BuildContext context) {
     ref.watch(mainHomeProvider);
 
-    return SafeArea(
-      child: Scaffold(
-        body: PopScope(
-          onPopInvokedWithResult: (_, _) {
-            final now = DateTime.now();
-            if (_currentBackPressTime == null ||
-                now.difference(_currentBackPressTime!) >
-                    const Duration(seconds: 2)) {
-              _currentBackPressTime = now;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Tekan lagi untuk keluar'),
-                  backgroundColor: BaseColor.primary3,
-                  behavior: SnackBarBehavior.floating,
+    return Scaffold(
+      backgroundColor: BaseColor.background,
+      body: PopScope(
+        onPopInvokedWithResult: (_, _) {
+          final now = DateTime.now();
+          if (_currentBackPressTime == null ||
+              now.difference(_currentBackPressTime!) >
+                  const Duration(seconds: 2)) {
+            _currentBackPressTime = now;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Tekan lagi untuk keluar',
+                  style: BaseTypography.body.toForeground,
                 ),
-              );
-              return;
-            }
-            Navigator.pop(context);
-          },
-          canPop: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: PageView(
-                  allowImplicitScrolling: false,
-                  physics: const NeverScrollableScrollPhysics(),
-                  controller: _pageController,
-                  children: _screens.map((e) => e.widget).toList(),
-                ),
+                backgroundColor: BaseColor.surface,
+                behavior: SnackBarBehavior.floating,
               ),
-              BottomNavBar(
-                activeIndex: 0,
-                onPressed: _navigateTo,
-                screens: _screens,
+            );
+            return;
+          }
+          Navigator.pop(context);
+        },
+        canPop: false,
+        child: Stack(
+          children: [
+            PageView(
+              physics: const NeverScrollableScrollPhysics(),
+              controller: _pageController,
+              children: const [
+                HomeScreen(),
+                _PlaceholderTab(title: 'Cari', icon: Icons.search_rounded),
+                OrdersScreen(),
+                AccountSettingsScreen(),
+              ],
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: MapalusBottomNav(
+                currentIndex: _currentIndex,
+                onTap: _onTabSelected,
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Placeholder tab for screens not yet implemented
+class _PlaceholderTab extends StatelessWidget {
+  const _PlaceholderTab({required this.title, required this.icon});
+
+  final String title;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: BaseColor.background,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: BaseColor.muted),
+            Gap.h12,
+            Text(title, style: BaseTypography.heading.toMuted),
+            Gap.h4,
+            Text('Segera hadir', style: BaseTypography.small),
+          ],
         ),
       ),
     );

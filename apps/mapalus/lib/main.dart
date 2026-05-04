@@ -1,4 +1,4 @@
-import 'dart:developer' show log;
+import 'dart:developer' as dev;
 
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -11,16 +11,25 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'firebase_options.dart';
 
+// Background handler runs in a separate isolate; uses dev.log directly.
+@pragma('vm:entry-point')
 Future<void> _handleBackgroundMessage(RemoteMessage message) async {
-  log('[FCM Background] Received message: ${message.messageId}');
+  dev.log(
+    'Received background message: ${message.messageId}',
+    name: 'MESSAGING',
+  );
 }
 
 Future<void> bootstrap() async {
+  final log = LoggingService().logger(LogCategory.general);
+
   await HiveService().init();
+  log.info('HiveService.init');
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  log.info('Firebase.initializeApp');
 
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
@@ -29,14 +38,21 @@ Future<void> bootstrap() async {
   await FirebaseAppCheck.instance.activate(
     providerAndroid: const AndroidPlayIntegrityProvider(),
   );
+  log.info('FirebaseAppCheck.activate');
+
   FirebaseMessaging.onBackgroundMessage(_handleBackgroundMessage);
+  log.info('FirebaseMessaging.onBackgroundMessage registered');
+
   await Jiffy.setLocale('id');
 
   if (defaultTargetPlatform == TargetPlatform.iOS) {
     await FirebaseMessaging.instance.getAPNSToken();
+    log.info('getAPNSToken');
   }
   await FirebaseMessaging.instance.setAutoInitEnabled(true);
+  log.info('setAutoInitEnabled');
   await FirebaseMessaging.instance.subscribeToTopic('mapalus');
+  log.info('subscribeToTopic mapalus');
 }
 
 void main() async {

@@ -15,14 +15,9 @@ GoRouter appRouter(Ref ref) {
         builder: (_, _) => const MainHomeScreen(),
       ),
       GoRoute(
-        path: '/account-setting',
-        name: 'account-setting',
-        builder: (_, _) => const AccountSettingsScreen(),
-      ),
-      GoRoute(
-        path: '/orders',
-        name: 'orders',
-        builder: (_, _) => const OrdersScreen(),
+        path: '/signing',
+        name: 'signing',
+        builder: (_, _) => const SigningScreen(),
       ),
       GoRoute(
         path: '/order-detail',
@@ -30,59 +25,21 @@ GoRouter appRouter(Ref ref) {
         builder: (_, _) => const OrderDetailScreen(),
       ),
       GoRoute(
-        path: '/cart',
-        name: 'cart',
-        builder: (_, _) => const CartScreen(),
-      ),
-      GoRoute(
-        path: '/location',
-        name: 'location',
-        builder: (_, _) => const LocationScreen(),
-      ),
-      GoRoute(
-        path: '/ordering',
-        name: 'ordering',
-        builder: (_, _) => const OrderingScreen(),
-      ),
-      GoRoute(
-        path: '/order-summary',
-        name: 'order-summary',
-        builder: (_, _) => const OrderSummaryScreen(),
-      ),
-      GoRoute(
-        path: '/signing',
-        name: 'signing',
-        builder: (_, _) => const SigningScreen(),
-      ),
-      GoRoute(
-        path: '/update-app',
-        name: 'update-app',
-        builder: (_, _) => const UpdateAppScreen(),
-      ),
-      GoRoute(
-        path: '/payment',
-        name: 'payment',
-        builder: (_, _) => const PaymentScreen(),
-      ),
-      GoRoute(
-        path: '/grocery',
-        name: 'grocery',
-        builder: (_, _) => const GroceryScreen(),
-      ),
-      GoRoute(
-        path: '/food',
-        name: 'food',
-        builder: (_, _) => const FoodScreen(),
-      ),
-      GoRoute(
-        path: '/laundry',
-        name: 'laundry',
-        builder: (_, _) => const LaundryScreen(),
-      ),
-      GoRoute(
         path: '/search',
         name: 'search',
         builder: (_, _) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: '/ordering-flow',
+        name: 'ordering-flow',
+        builder: (_, state) => OrderingFlowScreen(
+          initialType: state.uri.queryParameters['type'],
+        ),
+      ),
+      GoRoute(
+        path: '/notifications',
+        name: 'notifications',
+        builder: (_, _) => const NotificationScreen(),
       ),
     ],
   );

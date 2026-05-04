@@ -83,4 +83,25 @@ class CartNotifier extends _$CartNotifier {
     orderRepo.updateLocalProductOrders(updated);
     _calculateInfo(updated);
   }
+
+  void addOrUpdateProduct(ProductOrder productOrder) {
+    final orderRepo = ref.read(orderRepoProvider);
+    final updated = List<ProductOrder>.from(state.productOrders);
+    final idx = updated.indexWhere(
+      (po) => po.product.id == productOrder.product.id,
+    );
+
+    if (productOrder.quantity <= 0) {
+      updated.removeWhere(
+        (po) => po.product.id == productOrder.product.id,
+      );
+    } else if (idx >= 0) {
+      updated[idx] = productOrder;
+    } else {
+      updated.add(productOrder);
+    }
+
+    orderRepo.updateLocalProductOrders(updated);
+    _calculateInfo(updated);
+  }
 }
