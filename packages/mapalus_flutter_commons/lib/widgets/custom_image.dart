@@ -22,10 +22,7 @@ class CustomImage extends StatelessWidget {
     }
 
     if (assetPath != null) {
-      return Image.asset(
-        assetPath!,
-        fit: fit ?? BoxFit.cover,
-      );
+      return Image.asset(assetPath!, fit: fit ?? BoxFit.cover);
     }
 
     return Stack(
@@ -33,7 +30,7 @@ class CustomImage extends StatelessWidget {
       children: [
         const Center(
           child: CircularProgressIndicator(
-            color: BaseColor.primary3,
+            color: BaseColor.accent,
             strokeWidth: 1,
           ),
         ),
@@ -41,21 +38,21 @@ class CustomImage extends StatelessWidget {
           imageUrl: imageUrl,
           fadeInDuration: const Duration(milliseconds: 400),
           fit: fit ?? BoxFit.cover,
-          placeholder: (context, _) => Container(
-            color: Colors.transparent,
-          ),
+          placeholder: (context, _) => Container(color: Colors.transparent),
           errorWidget: (context, _, _) => Container(
-            color: BaseColor.accent,
+            color: BaseColor.surface,
             child: Center(
               child: SvgPicture.asset(
                 'assets/images/mapalus.svg',
-                colorFilter:
-                    const ColorFilter.mode(BaseColor.primary3, BlendMode.srcIn),
+                colorFilter: const ColorFilter.mode(
+                  BaseColor.accent,
+                  BlendMode.srcIn,
+                ),
                 width: BaseSize.w64,
               ),
             ),
           ),
-        )
+        ),
       ],
     );
   }
@@ -72,7 +69,7 @@ class CustomImage extends StatelessWidget {
         child: Icon(
           Icons.photo,
           size: BaseSize.customRadius(30),
-          color: BaseColor.primary3,
+          color: BaseColor.accent,
         ),
       ),
     );

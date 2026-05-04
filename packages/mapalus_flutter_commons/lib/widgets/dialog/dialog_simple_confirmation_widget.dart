@@ -38,30 +38,24 @@ class _DialogSimpleConfirmationWidget extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.warning_amber_rounded,
-              color: BaseColor.negative,
-            ),
+            const Icon(Icons.warning_amber_rounded, color: BaseColor.danger),
             Gap.w4,
             Text(
               "Lanjut untuk $action ?",
               textAlign: TextAlign.center,
-              style: BaseTypography.bodySmall,
+              style: BaseTypography.body,
             ),
           ],
         ),
         Gap.h24,
         ButtonWidget(
           text: "Lanjut",
-          padding: EdgeInsets.symmetric(
-            vertical: BaseSize.h8,
-          ),
-          backgroundColor: BaseColor.primary3,
-          textColor: BaseColor.white,
+          padding: EdgeInsets.symmetric(vertical: BaseSize.h8),
+          backgroundColor: BaseColor.accent,
+          textColor: BaseColor.background,
           onPressed: onPressedPositive,
         ),
         Gap.h24,
-
       ],
     );
   }

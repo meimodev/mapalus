@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
-// import 'package:palakat/core/assets/assets.dart';
-// import 'package:palakat/core/constants/constants.dart';
-// import 'package:palakat/core/widgets/divider/divider_widget.dart';
-
 class InputVariantDropdownWidget extends StatefulWidget {
   const InputVariantDropdownWidget({
     super.key,
@@ -54,15 +50,13 @@ class _InputVariantDropdownWidgetState
       child: Material(
         clipBehavior: Clip.hardEdge,
         shape: ContinuousRectangleBorder(
-          borderRadius: BorderRadius.circular(
-            BaseSize.radiusLg,
-          ),
+          borderRadius: BorderRadius.circular(BaseSize.radiusLg),
           side: BorderSide(
             color: widget.borderColor ?? Colors.transparent,
             width: 2,
           ),
         ),
-        color: widget.backgroundColor ?? BaseColor.cardBackground1,
+        color: widget.backgroundColor ?? BaseColor.surface,
         child: InkWell(
           onTap: () async {
             final String? result = await widget.onPressedWithResult();
@@ -88,19 +82,12 @@ class _InputVariantDropdownWidgetState
                     ),
                   ),
                   Gap.w8,
-                  Container(
-                    color: BaseColor.primaryText,
-                    width: 2,
-                  ),
+                  Container(color: BaseColor.foreground, width: 2),
                   Gap.w8,
                   Icon(
                     widget.endIcon ?? Icons.keyboard_arrow_down_rounded,
                     size: BaseSize.w12,
                   ),
-                  // (widget.endIcon ?? Assets.icons.line.chevronDownOutline).svg(
-                  //   width: BaseSize.w12,
-                  //   height: BaseSize.w12,
-                  // ),
                 ],
               ),
             ),

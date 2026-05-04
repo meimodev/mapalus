@@ -5,11 +5,7 @@ import 'input_variant_binary_option_widget.dart';
 import 'input_variant_dropdown_widget.dart';
 import 'input_variant_text_widget.dart';
 
-enum InputWidgetVariant {
-  text,
-  dropdown,
-  binaryOption,
-}
+enum InputWidgetVariant { text, dropdown, binaryOption }
 
 class InputWidget extends StatefulWidget {
   const InputWidget.text({
@@ -28,9 +24,9 @@ class InputWidget extends StatefulWidget {
     this.backgroundColor,
     this.autoValidateMode = AutovalidateMode.always,
     this.validators,
-  })  : onPressedWithResult = null,
-        options = null,
-        variant = InputWidgetVariant.text;
+  }) : onPressedWithResult = null,
+       options = null,
+       variant = InputWidgetVariant.text;
 
   const InputWidget.dropdown({
     super.key,
@@ -46,11 +42,11 @@ class InputWidget extends StatefulWidget {
     this.backgroundColor,
     this.autoValidateMode = AutovalidateMode.always,
     this.validators,
-  })  : controller = null,
-        maxLines = 1,
-        textInputType = null,
-        borderColor = null,
-        variant = InputWidgetVariant.dropdown;
+  }) : controller = null,
+       maxLines = 1,
+       textInputType = null,
+       borderColor = null,
+       variant = InputWidgetVariant.dropdown;
 
   const InputWidget.binaryOption({
     super.key,
@@ -62,17 +58,19 @@ class InputWidget extends StatefulWidget {
     this.autoValidateMode = AutovalidateMode.always,
     this.validators,
     this.backgroundColor,
-  })  : variant = InputWidgetVariant.binaryOption,
-        endIcon = null,
-        startIcon = null,
-        maxLines = null,
-        hint = null,
-        controller = null,
-        onPressedWithResult = null,
-        borderColor = null,
-        textInputType = null,
-        assert(options != null && options.length > 0,
-            "options cannot be null or empty");
+  }) : variant = InputWidgetVariant.binaryOption,
+       endIcon = null,
+       startIcon = null,
+       maxLines = null,
+       hint = null,
+       controller = null,
+       onPressedWithResult = null,
+       borderColor = null,
+       textInputType = null,
+       assert(
+         options != null && options.length > 0,
+         "options cannot be null or empty",
+       );
 
   final int? maxLines;
   final String? hint;
@@ -131,7 +129,7 @@ class _InputWidgetState extends State<InputWidget> {
   }
 
   Color? get borderColor => errorMessage.isNotEmpty
-      ? BaseColor.error.withValues(alpha: .5)
+      ? BaseColor.danger.withValues(alpha: .5)
       : widget.borderColor;
 
   @override
@@ -181,8 +179,6 @@ class _InputWidgetState extends State<InputWidget> {
                 borderColor: borderColor,
                 backgroundColor: widget.backgroundColor,
                 currentInputValue: currentInputValue,
-                // autoValidateMode: widget.autoValidateMode,
-                // validators: widget.validators,
               )
             : const SizedBox(),
         _buildErrorWidget(),
@@ -201,7 +197,7 @@ class _InputWidgetState extends State<InputWidget> {
           widget.label!,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: BaseTypography.bodySmall.toSecondary,
+          style: BaseTypography.small.toMuted,
         ),
         Gap.h6,
       ],
@@ -214,15 +210,13 @@ class _InputWidgetState extends State<InputWidget> {
     }
 
     return Padding(
-      padding: EdgeInsets.only(
-        top: BaseSize.customHeight(3),
-      ),
+      padding: EdgeInsets.only(top: BaseSize.customHeight(3)),
       child: Text(
         errorMessage,
         maxLines: 1,
         textAlign: TextAlign.left,
         overflow: TextOverflow.ellipsis,
-        style: BaseTypography.bodySmall.toError,
+        style: BaseTypography.small.toDanger,
       ),
     );
   }

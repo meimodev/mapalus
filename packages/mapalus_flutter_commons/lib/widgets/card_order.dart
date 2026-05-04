@@ -3,11 +3,7 @@ import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 class CardOrder extends StatelessWidget {
-  const CardOrder({
-    super.key,
-    required this.order,
-    required this.onPressed,
-  });
+  const CardOrder({super.key, required this.order, required this.onPressed});
 
   final OrderApp order;
   final VoidCallback onPressed;
@@ -16,7 +12,7 @@ class CardOrder extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-      color: BaseColor.cardBackground1,
+      color: BaseColor.surface,
       clipBehavior: Clip.hardEdge,
       child: InkWell(
         onTap: onPressed,
@@ -32,13 +28,10 @@ class CardOrder extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'dipesan',
-                      style: BaseTypography.captionSmall.toBold,
-                    ),
+                    Text('dipesan', style: BaseTypography.small.bold),
                     Text(
                       order.createdAt.EddMMMHHmm,
-                      style: BaseTypography.bodySmall,
+                      style: BaseTypography.small,
                     ),
                   ],
                 ),
@@ -50,11 +43,11 @@ class CardOrder extends StatelessWidget {
                   children: [
                     Text(
                       '${order.products.length} produk',
-                      style: BaseTypography.captionSmall,
+                      style: BaseTypography.small,
                     ),
                     Text(
                       order.payment.amount.formatNumberToCurrency(),
-                      style: BaseTypography.bodySmall,
+                      style: BaseTypography.small,
                     ),
                   ],
                 ),
@@ -78,41 +71,40 @@ class CardOrder extends StatelessWidget {
       case OrderStatus.placed:
         return const _BuildCardOrderStatus(
           title: "Menunggu Konfirmasi",
-          textColor: BaseColor.primary3,
-          underlineColor: BaseColor.primary3,
+          textColor: BaseColor.accent,
+          underlineColor: BaseColor.accent,
         );
       case OrderStatus.accepted:
         return const _BuildCardOrderStatus(
           title: "Sedang Diproses",
-          // subTitle: order.lastUpdate.EddMMMHHmm,
           underlineColor: BaseColor.accent,
         );
       case OrderStatus.rejected:
         return _BuildCardOrderStatus(
           title: "Ditolak",
           subTitle: order.lastUpdate.EddMMMHHmm,
-          textColor: BaseColor.negative,
-          underlineColor: BaseColor.negative,
+          textColor: BaseColor.danger,
+          underlineColor: BaseColor.danger,
         );
       case OrderStatus.delivered:
         return _BuildCardOrderStatus(
           title: "Diantar",
           subTitle: order.lastUpdate.EddMMMHHmm,
-          textColor: BaseColor.positive,
-          underlineColor: BaseColor.positive,
+          textColor: BaseColor.success,
+          underlineColor: BaseColor.success,
         );
       case OrderStatus.finished:
         return _BuildCardOrderStatus(
           title: "Selesai",
           subTitle: order.lastUpdate.EddMMMHHmm,
-          underlineColor: BaseColor.primaryText,
+          underlineColor: BaseColor.foreground,
         );
       case OrderStatus.canceled:
         return _BuildCardOrderStatus(
           title: "Dibatalkan",
-          textColor: BaseColor.negative,
+          textColor: BaseColor.danger,
           subTitle: order.lastUpdate.EddMMMHHmm,
-          underlineColor: BaseColor.negative,
+          underlineColor: BaseColor.danger,
         );
     }
   }
@@ -138,19 +130,16 @@ class _BuildCardOrderStatus extends StatelessWidget {
       children: [
         Text(
           title,
-          style: BaseTypography.captionSmall.toBold.copyWith(
-            color: textColor ?? BaseColor.primaryText,
+          style: BaseTypography.small.bold.copyWith(
+            color: textColor ?? BaseColor.foreground,
           ),
         ),
         subTitle != null
-            ? Text(subTitle!, style: BaseTypography.bodySmall)
+            ? Text(subTitle!, style: BaseTypography.small)
             : const SizedBox(),
         Gap.h4,
         underlineColor != null
-            ? Container(
-                height: 1,
-                color: underlineColor!,
-              )
+            ? Container(height: 1, color: underlineColor!)
             : const SizedBox(),
       ],
     );

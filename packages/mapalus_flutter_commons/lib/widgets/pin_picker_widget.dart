@@ -26,7 +26,7 @@ class PinPickerWidget extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: BaseTypography.bodySmall.toSecondary,
+          style: BaseTypography.small.toMuted,
         ),
         Gap.h6,
         Pinput(
@@ -34,14 +34,14 @@ class PinPickerWidget extends StatelessWidget {
           autofocus: true,
           keyboardType: TextInputType.number,
           defaultPinTheme: PinTheme(
-            textStyle: BaseTypography.bodyMedium.toBold,
+            textStyle: BaseTypography.bodyMedium.bold,
             padding: EdgeInsets.symmetric(
               vertical: BaseSize.h12,
               horizontal: BaseSize.w12,
             ),
             decoration: BoxDecoration(
-              color: BaseColor.editable,
-              border: Border.all(color: BaseColor.primary3),
+              color: BaseColor.surface,
+              border: Border.all(color: BaseColor.accent),
               borderRadius: BorderRadius.circular(BaseSize.radiusMd),
             ),
           ),
@@ -53,7 +53,7 @@ class PinPickerWidget extends StatelessWidget {
             ? const SizedBox()
             : Text(
                 errorText!,
-                style: BaseTypography.bodySmall.toNegative,
+                style: BaseTypography.small.toDanger,
                 textAlign: TextAlign.center,
               ),
         Gap.h12,

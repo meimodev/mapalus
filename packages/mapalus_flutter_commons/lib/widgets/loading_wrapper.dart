@@ -22,22 +22,21 @@ class LoadingWrapper extends StatelessWidget {
       duration: const Duration(milliseconds: 400),
       child: loading
           ? Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            addedWidget != null ? addedWidget! : const SizedBox(),
-            addedWidget != null ? Gap.h12 : const SizedBox(),
-            SizedBox(
-              width: size,
-              height: size,
-              child: const CircularProgressIndicator(
-                color: BaseColor.primary3,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  addedWidget != null ? addedWidget! : const SizedBox(),
+                  addedWidget != null ? Gap.h12 : const SizedBox(),
+                  SizedBox(
+                    width: size,
+                    height: size,
+                    child: const CircularProgressIndicator(
+                      color: BaseColor.accent,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
-
-      )
+            )
           : child,
     );
   }

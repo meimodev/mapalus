@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 class InputVariantTextWidget extends StatelessWidget {
-  const InputVariantTextWidget(
-      {super.key,
-      this.controller,
-      this.onChanged,
-      this.maxLines,
-      this.hint,
-      this.endIcon,
-      this.textInputType,
-      this.borderColor,
-      this.startIcon,
-      this.backgroundColor,
-        this.currentInputValue,
-      });
+  const InputVariantTextWidget({
+    super.key,
+    this.controller,
+    this.onChanged,
+    this.maxLines,
+    this.hint,
+    this.endIcon,
+    this.textInputType,
+    this.borderColor,
+    this.startIcon,
+    this.backgroundColor,
+    this.currentInputValue,
+  });
 
   final TextEditingController? controller;
   final void Function(String value)? onChanged;
@@ -32,11 +32,9 @@ class InputVariantTextWidget extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: BaseSize.w12),
       decoration: BoxDecoration(
-        color: backgroundColor ?? BaseColor.cardBackground1,
+        color: backgroundColor ?? BaseColor.surface,
         border: Border.all(color: borderColor ?? Colors.transparent),
-        borderRadius: BorderRadius.circular(
-          BaseSize.radiusMd,
-        ),
+        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -59,8 +57,11 @@ class InputVariantTextWidget extends StatelessWidget {
       decoration: InputDecoration(
         hintText: hint,
         border: InputBorder.none,
+        enabledBorder: InputBorder.none,
         focusedBorder: InputBorder.none,
-        fillColor: BaseColor.cardBackground1,
+        errorBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+        fillColor: BaseColor.surface,
       ),
     );
   }

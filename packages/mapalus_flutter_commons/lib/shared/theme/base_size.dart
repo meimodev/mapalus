@@ -24,7 +24,6 @@ class BaseSize {
   static final w6 = 6.0.w;
   static var w3 = 3.0.w;
 
-
   // [INFO]
   // Sizes that related with height
   static final h4 = 4.0.h;
@@ -47,13 +46,11 @@ class BaseSize {
   static final h96 = 96.0.h;
   static final h6 = 6.0.h;
 
-
   // [INFO]
   // Sizes that related with radius
   static final radiusSm = 6.r;
   static final radiusMd = 12.r;
   static final radiusLg = 24.r;
-
 
   /// [INFO]
   /// Sizes for custom width or height outside the 8 pixel rules
