@@ -17,6 +17,35 @@ else
   FLUTTER="flutter"
 fi
 
+usage() {
+  echo "Usage: $0 [<app> <platform>]"
+  echo ""
+  echo "  app:      mapalus | mapalus_partner"
+  echo "  platform: android | ios"
+  echo ""
+  echo "  Without arguments, runs in interactive mode."
+  echo "  With both arguments, skips prompts and auto-selects the first available device."
+  exit 1
+}
+
+# ── Parse arguments ──────────────────────────────────────────────────
+NONINTERACTIVE=false
+if [ $# -eq 2 ]; then
+  NONINTERACTIVE=true
+  case "$1" in
+    mapalus) APP="mapalus"; APP_DIR="$SCRIPT_DIR/apps/mapalus" ;;
+    mapalus_partner) APP="mapalus_partner"; APP_DIR="$SCRIPT_DIR/apps/mapalus_partner" ;;
+    *) echo -e "${RED}Unknown app: $1${NC}"; echo ""; usage ;;
+  esac
+  case "$2" in
+    android) PLATFORM="android"; PLATFORM_LABEL="Android"; EMU_PLATFORM="android" ;;
+    ios) PLATFORM="ios"; PLATFORM_LABEL="iOS"; EMU_PLATFORM="ios" ;;
+    *) echo -e "${RED}Unknown platform: $2${NC}"; echo ""; usage ;;
+  esac
+elif [ $# -gt 0 ]; then
+  usage
+fi
+
 echo -e "${BOLD}${CYAN}╔══════════════════════════════════════╗${NC}"
 echo -e "${BOLD}${CYAN}║        Mapalus App Launcher          ║${NC}"
 echo -e "${BOLD}${CYAN}╚══════════════════════════════════════╝${NC}"
@@ -67,37 +96,41 @@ select_from_list() {
   done
 }
 
-# ── Step 1: Select app ──────────────────────────────────────────────
-echo -e "${BOLD}Select app:${NC}"
-echo -e "  ${GREEN}1${NC}) mapalus"
-echo -e "  ${GREEN}2${NC}) mapalus_partner"
-echo ""
-while true; do
-  read -r -p "$(echo -e "${YELLOW}Enter choice [1-2]:${NC} ")" app_choice
-  case "$app_choice" in
-    1) APP="mapalus"; APP_DIR="$SCRIPT_DIR/apps/mapalus"; break ;;
-    2) APP="mapalus_partner"; APP_DIR="$SCRIPT_DIR/apps/mapalus_partner"; break ;;
-    *) echo -e "${RED}Invalid choice. Please enter 1 or 2.${NC}" ;;
-  esac
-done
-echo -e "${GREEN}✓ Selected app: ${BOLD}$APP${NC}"
-echo ""
+# ── Step 1: Select app (interactive only) ───────────────────────────
+if [ "$NONINTERACTIVE" = false ]; then
+  echo -e "${BOLD}Select app:${NC}"
+  echo -e "  ${GREEN}1${NC}) mapalus"
+  echo -e "  ${GREEN}2${NC}) mapalus_partner"
+  echo ""
+  while true; do
+    read -r -p "$(echo -e "${YELLOW}Enter choice [1-2]:${NC} ")" app_choice
+    case "$app_choice" in
+      1) APP="mapalus"; APP_DIR="$SCRIPT_DIR/apps/mapalus"; break ;;
+      2) APP="mapalus_partner"; APP_DIR="$SCRIPT_DIR/apps/mapalus_partner"; break ;;
+      *) echo -e "${RED}Invalid choice. Please enter 1 or 2.${NC}" ;;
+    esac
+  done
+  echo -e "${GREEN}✓ Selected app: ${BOLD}$APP${NC}"
+  echo ""
+fi
 
-# ── Step 2: Select platform ─────────────────────────────────────────
-echo -e "${BOLD}Select platform:${NC}"
-echo -e "  ${GREEN}1${NC}) Android"
-echo -e "  ${GREEN}2${NC}) iOS"
-echo ""
-while true; do
-  read -r -p "$(echo -e "${YELLOW}Enter choice [1-2]:${NC} ")" plat_choice
-  case "$plat_choice" in
-    1) PLATFORM="android"; PLATFORM_LABEL="Android"; EMU_PLATFORM="android"; break ;;
-    2) PLATFORM="ios"; PLATFORM_LABEL="iOS"; EMU_PLATFORM="ios"; break ;;
-    *) echo -e "${RED}Invalid choice. Please enter 1 or 2.${NC}" ;;
-  esac
-done
-echo -e "${GREEN}✓ Selected platform: ${BOLD}$PLATFORM_LABEL${NC}"
-echo ""
+# ── Step 2: Select platform (interactive only) ──────────────────────
+if [ "$NONINTERACTIVE" = false ]; then
+  echo -e "${BOLD}Select platform:${NC}"
+  echo -e "  ${GREEN}1${NC}) Android"
+  echo -e "  ${GREEN}2${NC}) iOS"
+  echo ""
+  while true; do
+    read -r -p "$(echo -e "${YELLOW}Enter choice [1-2]:${NC} ")" plat_choice
+    case "$plat_choice" in
+      1) PLATFORM="android"; PLATFORM_LABEL="Android"; EMU_PLATFORM="android"; break ;;
+      2) PLATFORM="ios"; PLATFORM_LABEL="iOS"; EMU_PLATFORM="ios"; break ;;
+      *) echo -e "${RED}Invalid choice. Please enter 1 or 2.${NC}" ;;
+    esac
+  done
+  echo -e "${GREEN}✓ Selected platform: ${BOLD}$PLATFORM_LABEL${NC}"
+  echo ""
+fi
 
 cd "$APP_DIR"
 
@@ -156,7 +189,6 @@ if [ "$DEV_COUNT" -eq 0 ]; then
 
   echo -e "${YELLOW}Waiting for emulator to boot (this may take 30-60s)...${NC}"
 
-  # Wait for the emulator to appear in device list
   MAX_WAIT=90
   WAITED=0
   while [ "$WAITED" -lt "$MAX_WAIT" ]; do
@@ -184,17 +216,24 @@ if [ "$DEV_COUNT" -eq 0 ]; then
   echo -e "${GREEN}✓ Emulator ready: ${BOLD}$SELECTED_DEVICE${NC}"
   echo ""
 else
-  echo -e "${BOLD}Select device:${NC}"
-  SELECTED_DEVICE=$(select_from_list "Enter choice")
-  SELECTED_NAME=""
-  for i in "${!DEVICE_IDS[@]}"; do
-    if [ "${DEVICE_IDS[$i]}" == "$SELECTED_DEVICE" ]; then
-      SELECTED_NAME="${DEVICE_NAMES[$i]}"
-      break
-    fi
-  done
-  echo -e "${GREEN}✓ Selected device: ${BOLD}$SELECTED_NAME${NC}"
-  echo ""
+  if [ "$NONINTERACTIVE" = true ]; then
+    SELECTED_DEVICE="${DEVICE_IDS[0]}"
+    SELECTED_NAME="${DEVICE_NAMES[0]}"
+    echo -e "${GREEN}✓ Auto-selected device: ${BOLD}$SELECTED_NAME${NC}"
+    echo ""
+  else
+    echo -e "${BOLD}Select device:${NC}"
+    SELECTED_DEVICE=$(select_from_list "Enter choice")
+    SELECTED_NAME=""
+    for i in "${!DEVICE_IDS[@]}"; do
+      if [ "${DEVICE_IDS[$i]}" == "$SELECTED_DEVICE" ]; then
+        SELECTED_NAME="${DEVICE_NAMES[$i]}"
+        break
+      fi
+    done
+    echo -e "${GREEN}✓ Selected device: ${BOLD}$SELECTED_NAME${NC}"
+    echo ""
+  fi
 fi
 
 # ── Step 4: Run ─────────────────────────────────────────────────────
