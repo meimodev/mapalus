@@ -1,35 +1,37 @@
 import 'package:flutter/material.dart';
-import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
-import 'package:mapalus_flutter_commons/widgets/custom_image.dart';
+import 'package:mapalus_flutter_commons/widgets/widgets.dart';
 
 class CardPartnerInfoWidget extends StatelessWidget {
   const CardPartnerInfoWidget({
     super.key,
-    required this.onPressed,
-    this.partner,
+    required this.name,
+    required this.location,
+    this.imageUrl = '',
+    this.onPressed,
   });
 
-  final VoidCallback onPressed;
-  final Partner? partner;
+  final String name;
+  final String location;
+  final String imageUrl;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    if (partner == null) {
-      return const SizedBox();
-    }
     return Material(
-      color: BaseColor.primaryText,
+      color: BaseColor.surface,
       clipBehavior: Clip.hardEdge,
-      borderRadius: BorderRadius.circular(
-        BaseSize.radiusMd,
-      ),
+      borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       child: InkWell(
         onTap: onPressed,
         child: Container(
           padding: EdgeInsets.symmetric(
             horizontal: BaseSize.w12,
             vertical: BaseSize.h12,
+          ),
+          decoration: BoxDecoration(
+            border: Border.all(color: BaseColor.border),
+            borderRadius: BorderRadius.circular(BaseSize.radiusMd),
           ),
           child: Row(
             children: [
@@ -38,35 +40,27 @@ class CardPartnerInfoWidget extends StatelessWidget {
                 height: BaseSize.w48,
                 clipBehavior: Clip.hardEdge,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(
-                    BaseSize.radiusMd,
-                  ),
+                  color: BaseColor.background,
+                  borderRadius: BorderRadius.circular(BaseSize.radiusMd),
                 ),
-                child: CustomImage(
-                  imageUrl: partner!.image,
-                ),
+                child: imageUrl.isNotEmpty
+                    ? CustomImage(imageUrl: imageUrl)
+                    : const Icon(Icons.store_rounded, color: BaseColor.muted),
               ),
               Gap.w12,
               Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      partner!.name,
-                      style: BaseTypography.bodyMedium.toBold.toPrimary,
-                    ),
-                    Text(
-                      partner!.location!.place,
-                      style: BaseTypography.bodySmall.toCardBackground1,
-                    ),
+                    Text(name, style: BaseTypography.bodyMedium.bold),
+                    Text(location, style: BaseTypography.small.toMuted),
                   ],
                 ),
               ),
-              Gap.w12,
-              const Icon(
-                Icons.edit_rounded,
-                color: BaseColor.primary3,
-              ),
+              if (onPressed != null) ...[
+                Gap.w12,
+                const Icon(Icons.edit_rounded, color: BaseColor.accent),
+              ],
             ],
           ),
         ),

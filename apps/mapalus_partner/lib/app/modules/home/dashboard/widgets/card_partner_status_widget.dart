@@ -18,35 +18,28 @@ class CardPartnerStatusWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: BaseColor.white,
+      color: BaseColor.surface,
       clipBehavior: Clip.hardEdge,
       borderOnForeground: false,
       shape: ContinuousRectangleBorder(
-        side: BorderSide(
-          color: color ?? BaseColor.white,
-          width: 3,
-        ),
-        borderRadius: BorderRadius.circular(
-          BaseSize.radiusMd,
-        ),
+        side: BorderSide(color: color ?? BaseColor.border, width: 3),
+        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       ),
       child: InkWell(
         onTap: onPressed,
-        child: Container(
+        child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: BaseSize.w12,
             vertical: BaseSize.h12,
           ),
           child: Column(
             children: [
-              Text(
-                title,
-                style: BaseTypography.bodyMedium,
-              ),
+              Text(title, style: BaseTypography.small.toMuted),
+              Gap.h4,
               Text(
                 value,
-                style: BaseTypography.headlineMedium.toBold.copyWith(
-                  color: color ?? BaseColor.primaryText,
+                style: BaseTypography.heading.bold.copyWith(
+                  color: color ?? BaseColor.foreground,
                 ),
               ),
             ],
