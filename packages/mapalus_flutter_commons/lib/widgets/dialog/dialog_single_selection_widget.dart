@@ -50,7 +50,7 @@ class _DialogSingleSelectionWidget<T> extends StatelessWidget {
         return Material(
           clipBehavior: Clip.hardEdge,
           borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-          color: BaseColor.white,
+          color: BaseColor.surface,
           child: InkWell(
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -59,12 +59,10 @@ class _DialogSingleSelectionWidget<T> extends StatelessWidget {
               ),
               child: Text(
                 getDisplayText(items[index]).capitalizeByWord,
-                style: BaseTypography.headlineMedium,
+                style: BaseTypography.heading,
               ),
             ),
-            onTap: () => onSelectItem(
-              items[index],
-            ),
+            onTap: () => onSelectItem(items[index]),
           ),
         );
       },

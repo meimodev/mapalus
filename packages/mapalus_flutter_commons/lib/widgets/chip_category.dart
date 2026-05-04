@@ -18,10 +18,7 @@ class ChipCategory extends StatelessWidget {
         color: BaseColor.accent,
         borderRadius: BorderRadius.circular(BaseSize.radiusSm),
       ),
-      child: Text(
-        category,
-        style: BaseTypography.labelSmall.toBold.toPrimary,
-      ),
+      child: Text(category, style: BaseTypography.label.bold.toBackground),
     );
   }
 }

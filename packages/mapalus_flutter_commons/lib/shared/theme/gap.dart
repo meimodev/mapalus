@@ -24,7 +24,6 @@ class Gap {
 
   static final w3 = SizedBox(width: BaseSize.w3);
 
-
   /// [INFO]
   /// Gaps that related with height
   static final h4 = SizedBox(height: BaseSize.h4);
@@ -46,11 +45,9 @@ class Gap {
 
   static final h6 = SizedBox(height: BaseSize.h6);
 
-
   /// [INFO]
   /// Gaps for custom width or height outside the 8 pixel rules
   static Widget customGapWidth(double value) => SizedBox(width: value.w);
 
   static Widget customGapHeight(double value) => SizedBox(height: value.h);
-
 }

@@ -48,20 +48,17 @@ class _CheckBoxWidgetState extends State<CheckBoxWidget> {
   Widget build(BuildContext context) {
     return Material(
       clipBehavior: Clip.hardEdge,
-      color: widget.backgroundColor ?? BaseColor.cardBackground1,
+      color: widget.backgroundColor ?? BaseColor.surface,
       borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       child: InkWell(
         onTap: () => onChange(!value),
         child: Row(
           children: [
             Gap.w8,
-            Text(
-              widget.title,
-              style: BaseTypography.caption,
-            ),
+            Text(widget.title, style: BaseTypography.small),
             Checkbox(
-              activeColor: BaseColor.primary3,
-              checkColor: BaseColor.accent,
+              activeColor: BaseColor.accent,
+              checkColor: BaseColor.background,
               visualDensity: VisualDensity.comfortable,
               value: value,
               onChanged: onChange,

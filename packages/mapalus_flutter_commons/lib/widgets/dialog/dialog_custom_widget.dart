@@ -29,12 +29,7 @@ Future<T?> showDialogCustomWidget<T>({
           Gap.h12,
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: BaseTypography.bodyMedium,
-                ),
-              ),
+              Expanded(child: Text(title, style: BaseTypography.bodyMedium)),
               IconButton(
                 onPressed: () {
                   Navigator.pop(context);

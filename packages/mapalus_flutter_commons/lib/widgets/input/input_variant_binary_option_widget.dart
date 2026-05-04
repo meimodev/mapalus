@@ -68,8 +68,8 @@ class _InputVariantBinaryOptionWidgetState
                   ),
                 ),
                 color: e == active
-                    ? BaseColor.primary3
-                    : widget.backgroundColor ?? BaseColor.cardBackground1,
+                    ? BaseColor.accent
+                    : widget.backgroundColor ?? BaseColor.surface,
                 child: InkWell(
                   onTap: e == active
                       ? null
@@ -80,9 +80,7 @@ class _InputVariantBinaryOptionWidgetState
                           widget.onChanged(e);
                         },
                   child: Container(
-                    padding: EdgeInsets.all(
-                      BaseSize.w12,
-                    ),
+                    padding: EdgeInsets.all(BaseSize.w12),
                     child: Center(
                       child: Text(
                         e,

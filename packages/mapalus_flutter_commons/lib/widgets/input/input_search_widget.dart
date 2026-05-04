@@ -66,11 +66,9 @@ class InputSearchWidget extends StatelessWidget {
   final Widget? suffixIcon;
 
   static final _border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(BaseSize.radiusLg),
-      borderSide: BorderSide(
-        color: BaseColor.neutral.shade200,
-        width: 1,
-      ));
+    borderRadius: BorderRadius.circular(BaseSize.radiusLg),
+    borderSide: const BorderSide(color: BaseColor.border, width: 1),
+  );
 
   static final BoxConstraints _iconConstraints = BoxConstraints(
     minWidth: BaseSize.w16,
@@ -85,46 +83,36 @@ class InputSearchWidget extends StatelessWidget {
       onChanged: onChanged,
       onSubmitted: onSubmitted,
       onEditingComplete: onEditingComplete,
-      style: BaseTypography.bodyMedium.fontColor(BaseColor.neutral.shade700),
+      style: BaseTypography.bodyMedium.withColor(BaseColor.foreground),
       decoration: InputDecoration(
-        fillColor: BaseColor.white,
+        fillColor: BaseColor.surface,
         filled: true,
         border: _border,
         enabledBorder: _border,
         focusedBorder: _border,
         hintText: hint,
-        hintStyle:
-            BaseTypography.bodyMedium.fontColor(BaseColor.neutral.shade400),
+        hintStyle: BaseTypography.bodyMedium.withColor(BaseColor.muted),
         contentPadding: EdgeInsets.zero,
-        constraints: constraints ??
-            BoxConstraints(
-              minHeight: BaseSize.h52,
-              maxHeight: BaseSize.h52,
-            ),
+        constraints:
+            constraints ??
+            BoxConstraints(minHeight: BaseSize.h52, maxHeight: BaseSize.h52),
         prefixIcon: Padding(
           padding: EdgeInsets.only(
             left: BaseSize.w16,
             right: BaseSize.w8,
             bottom: BaseSize.customHeight(2),
           ),
-          child: Icon(
-            Icons.search,
-            size: BaseSize.w20,
-            color: BaseColor.neutral.shade400,
-          ),
+          child: Icon(Icons.search, size: BaseSize.w20, color: BaseColor.muted),
         ),
         prefixIconConstraints: _iconConstraints,
         suffixIcon: isShowClearButton || suffixIcon != null
             ? suffixIcon ??
-                IconButton(
-                  splashColor: Colors.transparent,
-                  highlightColor: Colors.transparent,
-                  onPressed: onTapClear,
-                  icon: Icon(
-                    Icons.close,
-                    color: BaseColor.neutral.shade50,
-                  ),
-                )
+                  IconButton(
+                    splashColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    onPressed: onTapClear,
+                    icon: const Icon(Icons.close, color: BaseColor.muted),
+                  )
             : null,
       ),
     );

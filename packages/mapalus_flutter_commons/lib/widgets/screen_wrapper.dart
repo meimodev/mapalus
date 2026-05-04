@@ -18,7 +18,7 @@ class ScreenWrapper extends StatelessWidget {
     return SafeArea(
       child: Scaffold(
         resizeToAvoidBottomInset: true,
-        backgroundColor: backgroundColor ?? BaseColor.cardBackground1,
+        backgroundColor: backgroundColor ?? BaseColor.background,
         body: Padding(
           padding: padding ?? EdgeInsets.only(top: BaseSize.h24),
           child: child,
