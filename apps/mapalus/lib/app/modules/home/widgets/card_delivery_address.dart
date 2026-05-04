@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:ionicons/ionicons.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
+/// Delivery address card — updated for new design system
 class CardDeliveryAddress extends StatelessWidget {
   const CardDeliveryAddress({
     super.key,
@@ -15,22 +15,25 @@ class CardDeliveryAddress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      shape: ContinuousRectangleBorder(
-        borderRadius: BorderRadius.circular(BaseSize.roundnessSmall),
-        side: const BorderSide(color: BaseColor.accent),
-      ),
+      color: BaseColor.surface,
+      borderRadius: BorderRadius.circular(BaseSize.radiusMd),
+      clipBehavior: Clip.hardEdge,
       child: InkWell(
         onTap: onPressed,
-        child: Padding(
+        child: Container(
           padding: EdgeInsets.symmetric(
             horizontal: BaseSize.w12,
             vertical: BaseSize.h12,
           ),
+          decoration: BoxDecoration(
+            border: Border.all(color: BaseColor.border),
+            borderRadius: BorderRadius.circular(BaseSize.radiusMd),
+          ),
           child: Row(
             children: [
               const Icon(
-                Ionicons.map_outline,
-                color: BaseColor.primary3,
+                Icons.map_outlined,
+                color: BaseColor.accent,
               ),
               Gap.w12,
               Expanded(
@@ -39,14 +42,12 @@ class CardDeliveryAddress extends StatelessWidget {
                   children: [
                     Text(
                       "Alamat Pengantaran",
-                      style: BaseTypography.titleLarge,
+                      style: BaseTypography.bodyMedium,
                     ),
                     Text(
                       address,
                       overflow: TextOverflow.ellipsis,
-                      style: BaseTypography.titleLarge.copyWith(
-                        color: BaseColor.secondaryText,
-                      ),
+                      style: BaseTypography.small,
                     ),
                   ],
                 ),

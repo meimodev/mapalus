@@ -39,7 +39,7 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
               vertical: BaseSize.h24,
             ),
             decoration: BoxDecoration(
-              color: BaseColor.white,
+              color: BaseColor.surface,
               borderRadius: BorderRadius.vertical(
                 top: Radius.circular(BaseSize.radiusMd),
               ),
@@ -64,7 +64,7 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
                           hint: 'Nomor Hand Phone',
                           currentInputValue: signing.phone,
                           textInputType: TextInputType.phone,
-                          backgroundColor: BaseColor.editable,
+                          backgroundColor: BaseColor.background,
                           borderColor: BaseColor.accent,
                           errorText: signing.errorText,
                           onChanged: (v) =>
@@ -98,7 +98,7 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
                           label: 'Masukkan nama untuk mempermudah pengantaran',
                           hint: 'Nama',
                           controller: tecName,
-                          backgroundColor: BaseColor.editable,
+                          backgroundColor: BaseColor.background,
                           borderColor: BaseColor.accent,
                           errorText: signing.errorText,
                         ),
@@ -106,7 +106,7 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
                         ButtonWidget(
                           text: 'Daftar & Masuk',
                           backgroundColor: BaseColor.accent,
-                          textColor: BaseColor.primary3,
+                          textColor: BaseColor.background,
                           onPressed: () =>
                               ref.read(signingProvider.notifier).onPressedRegister(tecName.text.trim()),
                         ),

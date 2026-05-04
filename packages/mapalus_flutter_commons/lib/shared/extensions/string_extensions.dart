@@ -12,8 +12,10 @@ extension StringExtension on String {
     if (trimmed.contains(' ')) {
       return trimmed
           .split(' ')
-          .map((element) =>
-              "${element[0].toUpperCase()}${element.substring(1).toLowerCase()}")
+          .map(
+            (element) =>
+                "${element[0].toUpperCase()}${element.substring(1).toLowerCase()}",
+          )
           .join(" ");
     }
 
@@ -37,9 +39,7 @@ extension StringExtension on String {
       return 0;
     }
 
-    return double.parse(
-      replaceAll("Rp. ", "").replaceAll(".", ""),
-    );
+    return double.parse(replaceAll("Rp. ", "").replaceAll(".", ""));
   }
 
   String getStringBetween(String start, String end) {
@@ -57,7 +57,7 @@ extension StringExtension on String {
   }
 
   String get toInitials {
-    if (contains(" ")){
+    if (contains(" ")) {
       return split(" ").map((e) => e[0]).join().toUpperCase();
     }
     return substring(0, 2).toUpperCase();

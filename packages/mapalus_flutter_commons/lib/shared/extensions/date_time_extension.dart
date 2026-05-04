@@ -10,10 +10,7 @@ extension XDateTime on DateTime {
   }
 
   bool isSameDay(DateTime dateTime) {
-    return toJiffy.isSame(
-      dateTime.toJiffy,
-      unit: Unit.day,
-    );
+    return toJiffy.isSame(dateTime.toJiffy, unit: Unit.day);
   }
 
   bool isOnThisWeek(DateTime dateTime) {
@@ -76,15 +73,15 @@ extension XDateTime on DateTime {
     return [
       ...List.generate(
         1,
-        (index) => toJiffy.startOf(Unit.day).dateTime.subtract(
-              Duration(days: index + 1),
-            ),
+        (index) => toJiffy
+            .startOf(Unit.day)
+            .dateTime
+            .subtract(Duration(days: index + 1)),
       ).reversed,
       ...List.generate(
         6,
-        (index) => toJiffy.startOf(Unit.day).dateTime.add(
-              Duration(days: index),
-            ),
+        (index) =>
+            toJiffy.startOf(Unit.day).dateTime.add(Duration(days: index)),
       ),
     ];
   }
@@ -159,13 +156,7 @@ extension XDateTime on DateTime {
     final int minutes = int.parse(parts[1]);
 
     // Create a new DateTime with the same date and the specified time
-    final DateTime newDateTime = DateTime(
-      year,
-      month,
-      day,
-      hours,
-      minutes,
-    );
+    final DateTime newDateTime = DateTime(year, month, day, hours, minutes);
 
     return newDateTime;
   }

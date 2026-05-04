@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mapalus/app/widgets/button_main.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 import 'package:mapalus_flutter_commons/widgets/widgets.dart';
@@ -70,8 +69,8 @@ class _DialogSelectVoucherWidget extends State<DialogSelectVoucherWidget> {
               onChanged: (String value) => voucher = value,
             ),
             Gap.h24,
-            ButtonMain(
-              title: "Gunakan Voucher",
+            ButtonWidget(
+              text: "Gunakan Voucher",
               onPressed: onPressedCheckVoucher,
             ),
             Gap.h12,

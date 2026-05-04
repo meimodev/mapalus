@@ -23,12 +23,14 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
     );
     final modifiers = await appRepo.getDeliveryModifiers();
     final user = await userRepo.getSignedUser();
+    final deliveryTimes = await appRepo.getDeliveryTimes();
 
     return OrderSummaryState(
       products: products,
       partner: partner,
       modifiers: modifiers,
       user: user,
+      deliveryTimes: deliveryTimes,
     );
   }
 

@@ -21,6 +21,7 @@ abstract class OrderSummaryState with _$OrderSummaryState {
     @Default(0) double distance,
     @Default(0) double deliveryFee,
     UserApp? user,
+    @Default([]) List<DeliveryTime> deliveryTimes,
   }) = _OrderSummaryState;
 }
 

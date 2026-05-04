@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer' show log;
 
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -10,6 +9,8 @@ part 'main_home_controller.g.dart';
 class MainHomeNotifier extends _$MainHomeNotifier {
   StreamSubscription<List<ProductOrder>?>? _notificationSub;
 
+  ScopedLogger get _log => ref.read(loggingServiceProvider).logger(LogCategory.messaging);
+
   @override
   Future<void> build() async {
     ref.onDispose(() {
@@ -19,7 +20,6 @@ class MainHomeNotifier extends _$MainHomeNotifier {
     final appRepo = ref.read(appRepoProvider);
     final latestVersion = await appRepo.checkIfLatestVersion(false);
     if (!latestVersion) {
-      // Will redirect via go_router
       return;
     }
 
@@ -53,7 +53,7 @@ class MainHomeNotifier extends _$MainHomeNotifier {
     await flutterLocalNotificationsPlugin.initialize(
       settings: initializationSettings,
       onDidReceiveNotificationResponse: (response) async {
-        log('[MAIN HOME] onDidReceiveNotificationResponse $response');
+        _log.info('onDidReceiveNotificationResponse', response.toString());
       },
     );
 
@@ -64,7 +64,7 @@ class MainHomeNotifier extends _$MainHomeNotifier {
 
     final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null) {
-      log('[MAIN HOME] Initial Message is not null $initialMessage');
+      _log.info('initialMessage', initialMessage.messageId);
       await _handleMessage(
         message: initialMessage,
         flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
@@ -73,7 +73,7 @@ class MainHomeNotifier extends _$MainHomeNotifier {
     }
 
     FirebaseMessaging.onMessage.listen((event) {
-      log('[MAIN HOME] onMessage data $event');
+      _log.info('onMessage', event.messageId);
       _handleMessage(
         message: event,
         flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
@@ -81,7 +81,7 @@ class MainHomeNotifier extends _$MainHomeNotifier {
       );
     });
     FirebaseMessaging.onMessageOpenedApp.listen((event) {
-      log('[MAIN HOME] onMessageOpenedApp data $event');
+      _log.info('onMessageOpenedApp', event.messageId);
       _handleMessage(
         message: event,
         flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
@@ -113,6 +113,42 @@ class MainHomeNotifier extends _$MainHomeNotifier {
         body: notification.body,
         notificationDetails:
             NotificationDetails(android: androidNotificationDetails),
+      );
+
+      unawaited(_persistNotificationToFirestore(message));
+    }
+  }
+
+  Future<void> _persistNotificationToFirestore(RemoteMessage message) async {
+    try {
+      final userRepo = ref.read(userRepoProvider);
+      final notificationRepo = ref.read(notificationRepoProvider);
+
+      final user = await userRepo.getSignedUser();
+      if (user == null) return;
+
+      final notification = message.notification;
+      final data = message.data;
+
+      NotificationType type = NotificationType.system;
+      if (data['type'] == 'order_update') {
+        type = NotificationType.orderUpdate;
+      } else if (data['type'] == 'promo') {
+        type = NotificationType.promo;
+      }
+
+      await notificationRepo.createNotification(
+        userId: user.documentId,
+        title: notification?.title ?? 'Notifikasi',
+        body: notification?.body ?? '',
+        type: type,
+        payload: data,
+      );
+    } catch (e, st) {
+      _log.error(
+        'persistNotification',
+        error: e,
+        stackTrace: st,
       );
     }
   }
