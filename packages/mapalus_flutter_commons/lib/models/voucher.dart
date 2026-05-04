@@ -1,7 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mapalus_flutter_commons/models/converter/converter.dart';
 
 part 'voucher.freezed.dart';
-
 part 'voucher.g.dart';
 
 @freezed
@@ -12,6 +12,11 @@ abstract class Voucher with _$Voucher {
     required String id,
     required String code,
     required double discount,
+    @Default('') String description,
+    @Default(0) double minimumOrder,
+    @Default(0) double maximumDiscount,
+    @Default(true) bool isActive,
+    @TimestampToDateTimeConverter() DateTime? expiresAt,
   }) = _Voucher;
 
   factory Voucher.fromJson(Map<String, Object?> json) =>

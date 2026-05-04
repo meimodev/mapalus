@@ -1,7 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
-class StringHourToDateTimeConverter
-    implements JsonConverter<DateTime, String> {
+class StringHourToDateTimeConverter implements JsonConverter<DateTime, String> {
   const StringHourToDateTimeConverter();
 
   @override

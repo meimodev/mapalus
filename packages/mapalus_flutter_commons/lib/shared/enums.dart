@@ -12,14 +12,14 @@ enum OrderStatus {
   @JsonValue("FINISHED")
   finished,
   @JsonValue("CANCELED")
-  canceled
+  canceled,
 }
 
 enum ProductStatus {
   @JsonValue("AVAILABLE")
   available,
   @JsonValue("UNAVAILABLE")
-  unavailable
+  unavailable,
 }
 
 extension XProductStatus on ProductStatus {
@@ -41,7 +41,7 @@ enum ProductType {
   @JsonValue("GROCERY")
   grocery,
   @JsonValue("LAUNDRY")
-  laundry
+  laundry,
 }
 
 extension XProductType on ProductType {
@@ -106,12 +106,7 @@ enum PaymentStatus {
   canceled,
 }
 
-enum StreamDataWrapperOperation {
-  create,
-  read,
-  update,
-  delete,
-}
+enum StreamDataWrapperOperation { create, read, update, delete }
 
 enum DeliveryTimeName {
   @JsonValue("NOW")

@@ -1,4 +1,3 @@
-import 'dart:developer' show log;
 import 'dart:io';
 
 import 'package:mapalus_flutter_commons/models/models.dart';
@@ -10,28 +9,26 @@ class PartnerRepo {
 
   final AppRepo _appRepo;
   final OnlineStorageService _storage;
+  final ScopedLogger _log;
 
   Partner? _partner;
 
   PartnerRepo(
     this._appRepo,
     this._firestore,
-    this._storage,
-  );
+    this._storage, {
+    required ScopedLogger logger,
+  }) : _log = logger;
 
   Future<Partner?> getCurrentPartner() async {
     if (_partner == null) {
-      log("[PARTNER REPO] Partner not logged in, call setCurrentPartnerFirst()");
+      _log.warning('getCurrentPartner', 'Partner not logged in, call setCurrentPartnerFirst()');
     }
-    return _partner!;
+    return _partner;
   }
 
   Future<Partner?> setCurrentPartner(String partnerId) async {
-    final partner = await getPartners(
-      GetPartnerRequest(
-        partnerId: partnerId,
-      ),
-    );
+    final partner = await getPartners(GetPartnerRequest(partnerId: partnerId));
     _partner = partner;
     return partner;
   }
@@ -41,13 +38,13 @@ class PartnerRepo {
     if (res.isEmpty) {
       return null;
     }
-    return Partner.fromJson(res.first as Map<String, dynamic>);
+    return Partner.fromJson(res.first);
   }
 
   Future<Partner> updatePartner(UpdatePartnerRequest req) async {
     final res = await _firestore.updatePartner(req);
-    final data = res as Map<String, dynamic>;
-    return Partner.fromJson(data);
+    if (res == null) return req.partner;
+    return Partner.fromJson(res);
   }
 
   Future<Partner> updatePartnerMetaData(Partner partner) async {
@@ -67,32 +64,30 @@ class PartnerRepo {
     return await _storage.uploadImage(image, "partners", partnerId);
   }
 
-  Future<DeliveryModifiers> getDeliveryModifiers() async {
+  Future<DeliveryModifiers?> getDeliveryModifiers() async {
     final result = await _firestore.readDeliveryModifiers();
-    final res = result as Map<String, dynamic>;
-    return DeliveryModifiers.fromJson(res);
+    if (result == null) return null;
+    return DeliveryModifiers.fromJson(result);
   }
 
   Future<void> setDeliveryModifiers(DeliveryModifiers data) async {
     await _firestore.createDeliveryModifiers(data.toJson());
   }
 
-  Future<UsersInfo> getUsersInfo() async {
+  Future<UsersInfo?> getUsersInfo() async {
     final result = await _firestore.getUsersInfo();
-    final res = result as Map<String, dynamic>;
-    return UsersInfo.fromMap(res);
+    if (result == null) return null;
+    return UsersInfo.fromMap(result);
   }
 
-  Future<UsersInfo> queryUsersInfo(String dateTimeString) async {
+  Future<UsersInfo?> queryUsersInfo(String dateTimeString) async {
     final result = await _firestore.queryUsersInfo(dateTimeString);
-    final res = result as Map<String, dynamic>;
-    return UsersInfo.fromMap(res);
+    if (result == null) return null;
+    return UsersInfo.fromMap(result);
   }
 
   Future<List<Partner>> readPartnersForHome() async {
     final result = await _firestore.getPartners(const GetPartnerRequest());
-    return result
-        .map((e) => Partner.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return result.map(Partner.fromJson).toList();
   }
 }

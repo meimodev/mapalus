@@ -1,25 +1,24 @@
-class Announcement {
-  final String title;
-  final String description;
-  final String imageUrl;
-  final bool activated;
+import 'package:freezed_annotation/freezed_annotation.dart';
 
-  Announcement({
-    required this.title,
-    required this.description,
-    required this.imageUrl,
-    required this.activated,
-  });
+part 'announcement.freezed.dart';
+part 'announcement.g.dart';
 
-  factory Announcement.fromMap(Map<String, dynamic> data) => Announcement(
-        title: data['title'],
-        description: data['description'],
-        imageUrl: data['image_url'],
-        activated: data['activated'],
-      );
+@freezed
+abstract class Announcement with _$Announcement {
+  // ignore: invalid_annotation_target
+  @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
+  const factory Announcement({
+    @Default('') String title,
+    @Default('') String description,
+    @Default('') String imageUrl,
+    @Default(false) bool activated,
+  }) = _Announcement;
 
-  @override
-  String toString() {
-    return 'Announcement{title: $title, description: $description, urlImg: $imageUrl, activated: $activated}';
-  }
+  factory Announcement.fromJson(Map<String, Object?> json) =>
+      _$AnnouncementFromJson(json);
+
+  /// Backward-compatible factory for existing code using `fromMap`.
+  // ignore: invalid_annotation_target
+  factory Announcement.fromMap(Map<String, dynamic> data) =>
+      Announcement.fromJson(data.cast<String, Object?>());
 }

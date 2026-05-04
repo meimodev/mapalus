@@ -17,18 +17,18 @@ class PricingModifier {
   });
 
   factory PricingModifier.fromJson(Map<String, dynamic> map) => PricingModifier(
-    distancePrice:double.parse( map['distance_price'].toString()),
-        weightPrice: double.parse(map['weight_price'].toString()),
-        distanceUnit: double.parse(map['distance_unit'].toString()),
-        weightUnit: double.parse(map['weight_unit'].toString()),
-      );
+    distancePrice: double.parse(map['distance_price'].toString()),
+    weightPrice: double.parse(map['weight_price'].toString()),
+    distanceUnit: double.parse(map['distance_unit'].toString()),
+    weightUnit: double.parse(map['weight_unit'].toString()),
+  );
 
   Map<String, dynamic> get toMap => {
-        'distance_price': distancePrice,
-        'weight_price': weightPrice,
-        'distance_unit': distanceUnit,
-        'weight_unit': weightUnit,
-      };
+    'distance_price': distancePrice,
+    'weight_price': weightPrice,
+    'distance_unit': distanceUnit,
+    'weight_unit': weightUnit,
+  };
 
   @override
   String toString() {

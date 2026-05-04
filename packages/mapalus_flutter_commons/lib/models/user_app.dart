@@ -17,6 +17,10 @@ abstract class UserApp with _$UserApp {
     String? partnerId,
     required String phone,
     required String uid,
+    @Default('') String email,
+    @Default('') String profileImage,
+    @Default(0) int orderCount,
+    @TimestampToDateTimeConverter() DateTime? createdAt,
   }) = _UserApp;
 
   factory UserApp.fromJson(Map<String, Object?> json) =>

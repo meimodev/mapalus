@@ -1,26 +1,36 @@
 import 'dart:convert';
-import 'dart:developer' show log;
 
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
+import 'package:mapalus_flutter_commons/services/logging_service.dart';
 
 /// Bad implementation, because of the limited time span
 /// the author just choose to using the coupling implementation
 /// to save time but sacrifice good practices
 class LocalStorageService {
+  final ScopedLogger _log;
+
+  LocalStorageService({required ScopedLogger logger}) : _log = logger;
+
   final _boxProductOrders = Hive.box<String>(HiveKeys.boxProductOrders);
   final _boxNote = Hive.box<String>(HiveKeys.boxNote);
   final _boxUser = Hive.box<String>(HiveKeys.boxUserApp);
+  final _boxPartner = Hive.box<String>(HiveKeys.boxPartner);
+
+  String _safeEncode(dynamic object) {
+    return jsonEncode(object, toEncodable: (dynamic item) {
+      if (item is DateTime) return item.toIso8601String();
+      return item;
+    });
+  }
 
   Future<void> saveProductOrders(List<ProductOrder> productOrders) async {
-    final listMap =
-        productOrders.map<Map<String, dynamic>>((e) => e.toJson()).toList();
+    final listMap = productOrders
+        .map<Map<String, dynamic>>((e) => e.toJson())
+        .toList();
 
-    log("[LOCAL STORAGE] saveProductOrders $listMap");
-    await _boxProductOrders.put(
-      HiveKeys.productOrders,
-      jsonEncode(listMap),
-    );
+    _log.info('saveProductOrders', 'count=${listMap.length}');
+    await _boxProductOrders.put(HiveKeys.productOrders, _safeEncode(listMap));
   }
 
   Future<List<ProductOrder>> readProductOrders() async {
@@ -28,7 +38,7 @@ class LocalStorageService {
     if (jsonString == null) {
       return [];
     }
-    log("[LOCAL STORAGE] readProductOrders $jsonString");
+    _log.debug('readProductOrders', 'count=${jsonString.length}chars');
     final List<ProductOrder> po = (jsonDecode(jsonString) as List<dynamic>)
         .map((e) => ProductOrder.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -68,14 +78,29 @@ class LocalStorageService {
   void saveUser(UserApp user) async {
     await _boxUser.put(
       HiveKeys.userApp,
-      jsonEncode(
-        user.copyWith(lastActiveTimeStamp: null).toJson(),
-      ),
+      _safeEncode(user.copyWith(lastActiveTimeStamp: null).toJson()),
     );
   }
 
   Future<void> deleteUser() async {
     await _boxUser.clear();
+  }
+
+  Partner? readPartner() {
+    final String? jsonString = _boxPartner.get(HiveKeys.partner);
+    if (jsonString == null) return null;
+    return Partner.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
+  }
+
+  void savePartner(Partner partner) async {
+    await _boxPartner.put(
+      HiveKeys.partner,
+      _safeEncode(partner.toJson()),
+    );
+  }
+
+  Future<void> deletePartner() async {
+    await _boxPartner.clear();
   }
 }
 
@@ -83,10 +108,12 @@ class HiveKeys {
   static const String boxProductOrders = "box_product_orders";
   static const String boxNote = "box_note";
   static const String boxUserApp = "box_user_app";
+  static const String boxPartner = "box_partner";
 
   static const String productOrders = "product_orders";
   static const String note = "note";
   static const String userApp = "user_app";
+  static const String partner = "partner";
 }
 
 class HiveService {
@@ -95,6 +122,7 @@ class HiveService {
     await Hive.openBox<String>(HiveKeys.boxProductOrders);
     await Hive.openBox<String>(HiveKeys.boxNote);
     await Hive.openBox<String>(HiveKeys.boxUserApp);
+    await Hive.openBox<String>(HiveKeys.boxPartner);
   }
 
   Future<void> close() async {

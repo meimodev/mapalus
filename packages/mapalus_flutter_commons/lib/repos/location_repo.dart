@@ -38,7 +38,6 @@ class LocationRepo extends LocationRepoContract {
 
   @override
   Future<double> getDeviceLatitude() async {
-
     await _initLocation();
     return position!.latitude;
   }

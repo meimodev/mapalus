@@ -10,8 +10,6 @@ abstract class PostOrderRequest with _$PostOrderRequest {
     // required UserApp user,
     // required OrderInfo orderInfo,
     // required String note,
-   required OrderApp order,
+    required OrderApp order,
   }) = _PostOrderRequest;
-
 }
-

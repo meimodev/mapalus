@@ -1,18 +1,15 @@
 import 'dart:async';
-import 'dart:developer' show log;
 
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:uuid/uuid.dart';
 
-
-abstract class UserRepoContract {}
-
-class UserRepo extends UserRepoContract {
+class UserRepo {
   final FirestoreService _fireStore;
   final _auth = FirebaseAuth.instance;
 
   final AppRepo _appRepo;
   final LocalStorageService _localStorageService;
+  final ScopedLogger _log;
 
   UserApp? _signedUser;
   int? _resendToken;
@@ -35,9 +32,11 @@ class UserRepo extends UserRepoContract {
     required FirestoreService fireStore,
     required AppRepo appRepo,
     required LocalStorageService localStorageService,
-  })  : _fireStore = fireStore,
-        _localStorageService = localStorageService,
-        _appRepo = appRepo {
+    required ScopedLogger logger,
+  }) : _fireStore = fireStore,
+       _localStorageService = localStorageService,
+       _log = logger,
+       _appRepo = appRepo {
     _auth.authStateChanges().listen((user) async {
       _onAuthStateChanges(user, "authStateChanges()");
     });
@@ -49,23 +48,21 @@ class UserRepo extends UserRepoContract {
   void _onAuthStateChanges(User? user, String source) async {
     _debounce.call(() async {
       if (user == null) {
-        log('[USER REPO] $source user = null');
+        _log.info('$source user = null');
         _signedUser = null;
         return;
       }
 
       _firebaseUser = user;
 
-      log('[USER REPO] $source, Phone number confirmed ${user.phoneNumber}');
+      _log.info('$source Phone number confirmed ${user.phoneNumber}');
 
       final UserApp? resultUser = await getUser(
-        GetUserRequest(
-          phone: user.phoneNumber!,
-        ),
+        GetUserRequest(phone: user.phoneNumber!),
       );
 
       if (resultUser != null) {
-        log('[USER REPO] $source signed success $resultUser');
+        _log.info('$source signed success $resultUser');
         await _signing(resultUser);
         return;
       }
@@ -78,7 +75,7 @@ class UserRepo extends UserRepoContract {
       }
       _signedUser = null;
       // _shouldCallIdChange = true;
-      log('[USER REPO] $source Phone is not registered ${user.phoneNumber!}');
+      _log.info('$source Phone is not registered ${user.phoneNumber!}');
     });
   }
 
@@ -116,8 +113,8 @@ class UserRepo extends UserRepoContract {
 
   Future<UserApp> updateUser(PostUserRequest req) async {
     final res = await _fireStore.createOrUpdateUser(req);
-    final data = res as Map<String, dynamic>;
-    return UserApp.fromJson(data);
+    if (res == null) return req.user;
+    return UserApp.fromJson(res);
   }
 
   /// Get the current signed in User
@@ -126,22 +123,20 @@ class UserRepo extends UserRepoContract {
 
     final localUser = _localStorageService.readUser();
     if (localUser != null) {
-      log("[USER REPO] getCurrentUser() retrieved from localStorage");
+      _log.info('getCurrentUser() retrieved from localStorage');
       return localUser;
     }
 
     if (_firebaseUser != null) {
       final result = await getUser(
-        GetUserRequest(
-          phone: _firebaseUser!.phoneNumber!,
-        ),
+        GetUserRequest(phone: _firebaseUser!.phoneNumber!),
       );
       if (result != null) {
-        log("[USER REPO] getCurrentUser() retrieved from remote database");
+        _log.info('getCurrentUser() retrieved from remote database');
         return result;
       }
     }
-    log("[USER REPO] getCurrentUser() no user signed in");
+    _log.info('getCurrentUser() no user signed in');
     return null;
   }
 
@@ -157,52 +152,60 @@ class UserRepo extends UserRepoContract {
       fcmToken: await _appRepo.getPushNotificationToken(),
       documentId: const Uuid().v4(),
       lastActiveTimeStamp: DateTime.now(),
+      createdAt: DateTime.now(),
     );
     await _signing(userApp);
     final res = await _fireStore.createOrUpdateUser(
       PostUserRequest(user: userApp),
     );
-    final data = res as Map<String, dynamic>;
-    return UserApp.fromJson(data);
+    if (res == null) return userApp;
+    return UserApp.fromJson(res);
   }
 
   Future<void> requestOTP(
-      String phone, Function(Result result) onResult) async {
+    String phone,
+    Function(Result result) onResult,
+  ) async {
     try {
       await _auth.verifyPhoneNumber(
         phoneNumber: phone.phoneCleanUseCountryCode,
         verificationCompleted: (PhoneAuthCredential credential) async {
           await _auth.signInWithCredential(credential);
-          log('[USER REPO] requestOtp VERIFICATION AUTOMATICALLY RETRIEVED');
+          _log.info('requestOtp VERIFICATION AUTOMATICALLY RETRIEVED');
           onResult(Result(message: "PROCEED", error: false));
         },
         verificationFailed: (FirebaseAuthException e) async {
-          log('[USER REPO] requestOtp VERIFICATION FAILED - AUTH EXCEPTION $e');
-          onResult(Result(
+          _log.warning('requestOtp VERIFICATION FAILED', 'AUTH EXCEPTION $e');
+          onResult(
+            Result(
               message: "Verifikasi gagal, silahkan coba sesaat lagi",
-              error: true));
+              error: true,
+            ),
+          );
         },
         codeSent: (String id, int? token) {
           _verificationId = id;
           _resendToken = token;
 
-          log('[USER REPO] requestOtp CODE SENT');
+          _log.info('requestOtp CODE SENT');
           onResult(Result(message: "SENT", error: false));
         },
         codeAutoRetrievalTimeout: (String verificationId) {
-          log('[USER REPO] requestOtp AUTO RETRIEVAL FAILED, VERIFY MANUALLY');
+          _log.info('requestOtp AUTO RETRIEVAL FAILED, VERIFY MANUALLY');
           onResult(Result(message: "MANUAL_VERIFICATION", error: false));
         },
         forceResendingToken: _resendToken,
       );
-    } catch (e) {
-      log("[USER REPO] requestOtp UNKNOWN ERROR OCCURRED $e");
+    } catch (e, st) {
+      _log.error('requestOtp UNKNOWN ERROR', error: e, stackTrace: st);
       onResult(Result(message: "UNKNOWN_ERROR", error: true));
     }
   }
 
   Future<void> verifyOTP(
-      String smsCode, void Function(Result result) onResult) async {
+    String smsCode,
+    void Function(Result result) onResult,
+  ) async {
     final PhoneAuthCredential credential = PhoneAuthProvider.credential(
       verificationId: _verificationId!,
       smsCode: smsCode,
@@ -210,46 +213,54 @@ class UserRepo extends UserRepoContract {
 
     try {
       await _auth.signInWithCredential(credential);
-      log('[USER REPO] verifyOTP MANUAL SIGNING SUCCESSFUL');
+      _log.info('verifyOTP MANUAL SIGNING SUCCESSFUL');
       onResult(Result(message: "PROCEED", error: false));
-    } on FirebaseAuthException catch (e) {
-      log('[USER REPO] verifyOTP AuthException $e');
+    } on FirebaseAuthException catch (e, st) {
+      _log.error('verifyOTP AuthException', error: e, stackTrace: st);
 
       if (e.code == "invalid-verification-code") {
-        log('[USER REPO] verifyOTP INVALID CODE');
+        _log.info('verifyOTP INVALID CODE');
 
-        onResult(Result(
-          message: "Kode OTP salah, silahkan periksa & coba masukkan kembali",
-          error: true,
-        ));
+        onResult(
+          Result(
+            message: "Kode OTP salah, silahkan periksa & coba masukkan kembali",
+            error: true,
+          ),
+        );
       } else if (e.code == "invalid-verification-id") {
-        log('[USER REPO] verifyOTP INVALID VERIFICATION ID');
+        _log.info('verifyOTP INVALID VERIFICATION ID');
 
-        onResult(Result(
-          message: "Terjadi Kesalahan Silahkan Coba Kembali",
-          error: true,
-        ));
+        onResult(
+          Result(
+            message: "Terjadi Kesalahan Silahkan Coba Kembali",
+            error: true,
+          ),
+        );
       } else if (e.code == 'session-expired') {
-        log('[USER REPO] verifyOTP SESSION EXPIRED');
+        _log.info('verifyOTP SESSION EXPIRED');
 
-        onResult(Result(
-          message: "Kode kadaluarsa, Silahkan kembali dan nomor HP kembali",
-          error: true,
-        ));
+        onResult(
+          Result(
+            message: "Kode kadaluarsa, Silahkan kembali dan nomor HP kembali",
+            error: true,
+          ),
+        );
       } else {
-        log('[USER REPO] verifyOTP UNKNOWN ERROR OCCURRED $e');
+        _log.info('verifyOTP UNKNOWN ERROR $e');
 
-        onResult(Result(
-          message:
-              "Koneksi kami dengan anda sedang bermasalah, silahkan coba sesaat lagi",
-          error: true,
-        ));
+        onResult(
+          Result(
+            message:
+                "Koneksi kami dengan anda sedang bermasalah, silahkan coba sesaat lagi",
+            error: true,
+          ),
+        );
       }
     }
   }
 
   Future<void> signOut() async {
-    log('[USER REPO] signing out ...');
+    _log.info('signing out...');
 
     await FirebaseAuth.instance.signOut();
     _signedUser = null;
@@ -282,7 +293,7 @@ class UserRepo extends UserRepoContract {
     final res = await _fireStore.getUsers(req);
     if (res.isEmpty) return null;
 
-    return UserApp.fromJson(res.first as Map<String, dynamic>);
+    return UserApp.fromJson(res.first);
   }
 
   Stream<UserApp?> get userAppStream => _userAppStream.stream;

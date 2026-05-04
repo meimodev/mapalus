@@ -3,9 +3,5 @@ class Category {
   String imageUrl;
   String? asset;
 
-  Category({
-    required this.name,
-     this.imageUrl = "",
-     this.asset,
-  });
+  Category({required this.name, this.imageUrl = "", this.asset});
 }

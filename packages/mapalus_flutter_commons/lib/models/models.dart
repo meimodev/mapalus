@@ -18,6 +18,7 @@ export 'response/response.dart';
 export 'result.dart';
 export 'stream_data_wrapper.dart';
 export 'user_app.dart';
+export 'user_notification.dart';
 export 'users_info.dart';
 export 'version.dart';
 export 'voucher.dart';
