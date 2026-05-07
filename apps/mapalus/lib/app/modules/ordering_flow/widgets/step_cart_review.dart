@@ -4,11 +4,7 @@ import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 class StepCartReview extends ConsumerWidget {
-  const StepCartReview({
-    super.key,
-    required this.onNext,
-    required this.onBack,
-  });
+  const StepCartReview({super.key, required this.onNext, required this.onBack});
 
   final VoidCallback onNext;
   final VoidCallback onBack;
@@ -50,10 +46,7 @@ class StepCartReview extends ConsumerWidget {
                 ),
               ),
               Gap.w12,
-              Text(
-                'Detail Pesanan',
-                style: BaseTypography.heading,
-              ),
+              Text('Detail Pesanan', style: BaseTypography.heading),
               const Spacer(),
               Text(
                 '${items.length} produk',
@@ -107,7 +100,8 @@ class StepCartReview extends ConsumerWidget {
                       onIncrement: () => notifier.onChangedQuantity(
                         items[index].copyWith(
                           quantity: items[index].quantity + 1,
-                          totalPrice: (items[index].quantity + 1) *
+                          totalPrice:
+                              (items[index].quantity + 1) *
                               items[index].product.price,
                         ),
                       ),
@@ -118,7 +112,8 @@ class StepCartReview extends ConsumerWidget {
                           notifier.onChangedQuantity(
                             items[index].copyWith(
                               quantity: items[index].quantity - 1,
-                              totalPrice: (items[index].quantity - 1) *
+                              totalPrice:
+                                  (items[index].quantity - 1) *
                                   items[index].product.price,
                             ),
                           );
@@ -168,8 +163,7 @@ class StepCartReview extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
                     decoration: BoxDecoration(
                       color: BaseColor.accent,
-                      borderRadius:
-                          BorderRadius.circular(BaseSize.radiusMd),
+                      borderRadius: BorderRadius.circular(BaseSize.radiusMd),
                     ),
                     child: Center(
                       child: Text(
@@ -331,10 +325,7 @@ class _CartStepper extends StatelessWidget {
           ),
         ),
         Gap.w8,
-        Text(
-          '$quantity',
-          style: BaseTypography.small.bold,
-        ),
+        Text('$quantity', style: BaseTypography.small.bold),
         Gap.w8,
         GestureDetector(
           onTap: onIncrement,
@@ -377,11 +368,7 @@ class _NoteField extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.notes_rounded,
-                size: 14,
-                color: BaseColor.muted,
-              ),
+              const Icon(Icons.notes_rounded, size: 14, color: BaseColor.muted),
               Gap.w8,
               Text(
                 'Catatan untuk penjual (opsional)',

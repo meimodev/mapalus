@@ -28,10 +28,7 @@ Future<T?> showDialogVoucherWidget<T>({
 }
 
 class DialogSelectVoucherWidget extends StatefulWidget {
-  const DialogSelectVoucherWidget({
-    super.key,
-    required this.onValueSelected,
-  });
+  const DialogSelectVoucherWidget({super.key, required this.onValueSelected});
 
   final OnValueSelectedCallbackVoucherTypeDef onValueSelected;
 

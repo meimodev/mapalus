@@ -63,10 +63,7 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
     final cartState = ref.watch(cartProvider);
 
     if (foodAsync.isLoading) {
-      return const LoadingWrapper(
-        loading: true,
-        child: SizedBox.shrink(),
-      );
+      return const LoadingWrapper(loading: true, child: SizedBox.shrink());
     }
 
     if (foodAsync.hasError) {
@@ -76,11 +73,17 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.error_outline_rounded, size: 48, color: BaseColor.danger),
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 48,
+                color: BaseColor.danger,
+              ),
               Gap.h12,
               Text(
                 'Gagal memuat produk',
-                style: BaseTypography.bodyMedium.copyWith(color: BaseColor.danger),
+                style: BaseTypography.bodyMedium.copyWith(
+                  color: BaseColor.danger,
+                ),
               ),
               Gap.h8,
               Text(
@@ -150,12 +153,9 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
                         )
                       : null,
                   border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(
-                    vertical: BaseSize.h4,
-                  ),
+                  contentPadding: EdgeInsets.symmetric(vertical: BaseSize.h4),
                 ),
-                onChanged: (value) =>
-                    setState(() => _searchQuery = value),
+                onChanged: (value) => setState(() => _searchQuery = value),
               ),
             ),
           ),
@@ -172,15 +172,13 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
                 _CategoryPill(
                   label: 'Semua',
                   active: _selectedType == null,
-                  onTap: () =>
-                      setState(() => _selectedType = null),
+                  onTap: () => setState(() => _selectedType = null),
                 ),
                 Gap.w8,
                 _CategoryPill(
                   label: 'Makanan',
                   active: _selectedType == ProductType.food,
-                  onTap: () =>
-                      setState(() => _selectedType = ProductType.food),
+                  onTap: () => setState(() => _selectedType = ProductType.food),
                 ),
                 Gap.w8,
                 _CategoryPill(
@@ -225,11 +223,11 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
                     ),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.72,
-                    ),
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.72,
+                        ),
                     itemCount: displayedProducts.length,
                     itemBuilder: (_, index) => _ProductCard(
                       product: displayedProducts[index],
@@ -261,8 +259,9 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
                         ),
                         decoration: BoxDecoration(
                           color: BaseColor.accent,
-                          borderRadius:
-                              BorderRadius.circular(BaseSize.radiusMd),
+                          borderRadius: BorderRadius.circular(
+                            BaseSize.radiusMd,
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -274,7 +273,8 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
                             Gap.w8,
                             Expanded(
                               child: _BouncyPrice(
-                                text: '$cartCount item · ${cartPrice.formatNumberToCurrency()}',
+                                text:
+                                    '$cartCount item · ${cartPrice.formatNumberToCurrency()}',
                               ),
                             ),
                             Text(
@@ -337,10 +337,7 @@ class _CategoryPill extends StatelessWidget {
 }
 
 class _ProductCard extends ConsumerWidget {
-  const _ProductCard({
-    required this.product,
-    required this.cartState,
-  });
+  const _ProductCard({required this.product, required this.cartState});
 
   final Product product;
   final CartState cartState;
@@ -348,15 +345,13 @@ class _ProductCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final existing = cartState.productOrders.cast<ProductOrder?>().firstWhere(
-          (po) => po?.product.id == product.id,
-          orElse: () => null,
-        );
+      (po) => po?.product.id == product.id,
+      orElse: () => null,
+    );
     final quantity = existing?.quantity ?? 0;
 
     return GestureDetector(
-      onTap: quantity == 0
-          ? () => _addToCart(ref, 1)
-          : null,
+      onTap: quantity == 0 ? () => _addToCart(ref, 1) : null,
       child: Container(
         decoration: BoxDecoration(
           color: BaseColor.surface,
@@ -448,13 +443,15 @@ class _ProductCard extends ConsumerWidget {
   }
 
   void _addToCart(WidgetRef ref, int newQty) {
-    ref.read(cartProvider.notifier).addOrUpdateProduct(
-      ProductOrder(
-        product: product,
-        quantity: newQty.toDouble().clamp(0, double.infinity),
-        totalPrice: newQty * product.price,
-      ),
-    );
+    ref
+        .read(cartProvider.notifier)
+        .addOrUpdateProduct(
+          ProductOrder(
+            product: product,
+            quantity: newQty.toDouble().clamp(0, double.infinity),
+            totalPrice: newQty * product.price,
+          ),
+        );
   }
 }
 
@@ -474,11 +471,7 @@ class _AddButton extends StatelessWidget {
           color: BaseColor.accentSubtle,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: const Icon(
-          Icons.add_rounded,
-          size: 16,
-          color: BaseColor.accent,
-        ),
+        child: const Icon(Icons.add_rounded, size: 16, color: BaseColor.accent),
       ),
     );
   }
@@ -517,10 +510,7 @@ class _Stepper extends StatelessWidget {
           ),
         ),
         Gap.w8,
-        Text(
-          '$quantity',
-          style: BaseTypography.small.bold.toAccent,
-        ),
+        Text('$quantity', style: BaseTypography.small.bold.toAccent),
         Gap.w8,
         GestureDetector(
           onTap: onIncrement,
@@ -586,10 +576,7 @@ class _BouncyPriceState extends State<_BouncyPrice>
     return AnimatedBuilder(
       animation: _controller,
       builder: (_, child) => Transform.translate(
-        offset: Offset(
-          0,
-          -6 * Curves.elasticOut.transform(_controller.value),
-        ),
+        offset: Offset(0, -6 * Curves.elasticOut.transform(_controller.value)),
         child: child,
       ),
       child: Text(

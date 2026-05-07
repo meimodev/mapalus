@@ -38,8 +38,9 @@ class SearchNotifier extends _$SearchNotifier {
       );
     }
 
-    final tempProducts =
-        await productRepo.readProducts(const GetProductRequest());
+    final tempProducts = await productRepo.readProducts(
+      const GetProductRequest(),
+    );
 
     if (partnerId == null) {
       products = tempProducts;
@@ -64,10 +65,7 @@ class SearchNotifier extends _$SearchNotifier {
                 element.name.toLowerCase().contains(value.toLowerCase()),
           )
           .toList();
-      state = AsyncData(current.copyWith(
-        products: filtered,
-        loading: false,
-      ));
+      state = AsyncData(current.copyWith(products: filtered, loading: false));
     });
   }
 }

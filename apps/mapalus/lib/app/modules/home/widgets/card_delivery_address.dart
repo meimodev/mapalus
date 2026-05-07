@@ -31,10 +31,7 @@ class CardDeliveryAddress extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(
-                Icons.map_outlined,
-                color: BaseColor.accent,
-              ),
+              const Icon(Icons.map_outlined, color: BaseColor.accent),
               Gap.w12,
               Expanded(
                 child: Column(

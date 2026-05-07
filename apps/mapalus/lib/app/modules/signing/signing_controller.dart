@@ -46,23 +46,17 @@ class SigningNotifier extends _$SigningNotifier {
       return;
     }
 
-    await userRepo.requestOTP(
-      state.phone,
-      (result) async {
-        if (result.error) {
-          state = state.copyWith(errorText: result.message);
-          await _loading(false);
-          return;
-        }
-        if (result.message.contains('MANUAL_VERIFICATION')) {
-          state = state.copyWith(
-            step: SigningStep.otp,
-            errorText: '',
-          );
-          await _loading(false);
-        }
-      },
-    );
+    await userRepo.requestOTP(state.phone, (result) async {
+      if (result.error) {
+        state = state.copyWith(errorText: result.message);
+        await _loading(false);
+        return;
+      }
+      if (result.message.contains('MANUAL_VERIFICATION')) {
+        state = state.copyWith(step: SigningStep.otp, errorText: '');
+        await _loading(false);
+      }
+    });
   }
 
   void onChangedPhone(String value) {
@@ -72,16 +66,13 @@ class SigningNotifier extends _$SigningNotifier {
   void onCompletedPin(String otp) async {
     final userRepo = ref.read(userRepoProvider);
     await _loading(true);
-    await userRepo.verifyOTP(
-      otp,
-      (result) async {
-        if (result.error) {
-          state = state.copyWith(errorText: result.message);
-          await _loading(false);
-          return;
-        }
-      },
-    );
+    await userRepo.verifyOTP(otp, (result) async {
+      if (result.error) {
+        state = state.copyWith(errorText: result.message);
+        await _loading(false);
+        return;
+      }
+    });
   }
 
   void onPressedRegister(String name) async {

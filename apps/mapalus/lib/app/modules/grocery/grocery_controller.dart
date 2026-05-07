@@ -51,18 +51,16 @@ class GroceryNotifier extends _$GroceryNotifier {
     ];
     categories.shuffle();
 
-    return GroceryState(
-      categories: categories,
-      canLoadingMain: true,
-    );
+    return GroceryState(categories: categories, canLoadingMain: true);
   }
 
   void addToCart(ProductOrder productOrder) {
     final current = state.value;
     if (current == null) return;
 
-    final index = current.productOrders
-        .indexWhere((e) => e.product == productOrder.product);
+    final index = current.productOrders.indexWhere(
+      (e) => e.product == productOrder.product,
+    );
     final exist = index != -1 ? current.productOrders[index] : null;
     if (exist != null) {
       _calculateCartData(current.productOrders);
@@ -70,10 +68,9 @@ class GroceryNotifier extends _$GroceryNotifier {
     }
 
     final updated = [...current.productOrders, productOrder];
-    state = AsyncData(current.copyWith(
-      productOrders: updated,
-      isCardCartVisible: true,
-    ));
+    state = AsyncData(
+      current.copyWith(productOrders: updated, isCardCartVisible: true),
+    );
     _calculateCartData(updated);
   }
 
@@ -81,7 +78,8 @@ class GroceryNotifier extends _$GroceryNotifier {
     final current = state.value;
     if (current == null) return;
 
-    final updated = List<ProductOrder>.of(current.productOrders)..remove(productOrder);
+    final updated = List<ProductOrder>.of(current.productOrders)
+      ..remove(productOrder);
     _calculateCartData(updated);
   }
 
@@ -98,12 +96,14 @@ class GroceryNotifier extends _$GroceryNotifier {
       weight += e.quantity;
     }
 
-    state = AsyncData(current.copyWith(
-      productOrders: orders,
-      totalPrice: total.formatNumberToCurrency(),
-      cartOverview: '$count Produk, $weight Kilogram',
-      isCardCartVisible: count > 0,
-    ));
+    state = AsyncData(
+      current.copyWith(
+        productOrders: orders,
+        totalPrice: total.formatNumberToCurrency(),
+        cartOverview: '$count Produk, $weight Kilogram',
+        isCardCartVisible: count > 0,
+      ),
+    );
   }
 
   void onChangedSearchText(String text) async {
@@ -114,12 +114,12 @@ class GroceryNotifier extends _$GroceryNotifier {
 
     if (text.length > 1) {
       final searched = current.tempSearchedProducts.where((e) {
-        final nameMatch =
-            e.name.toLowerCase().trim().contains(text.toLowerCase().trim());
-        final catMatch = e.category
-            .toLowerCase()
-            .trim()
-            .contains(text.toLowerCase().trim());
+        final nameMatch = e.name.toLowerCase().trim().contains(
+          text.toLowerCase().trim(),
+        );
+        final catMatch = e.category.toLowerCase().trim().contains(
+          text.toLowerCase().trim(),
+        );
         return nameMatch || catMatch;
       }).toList();
 
@@ -127,23 +127,27 @@ class GroceryNotifier extends _$GroceryNotifier {
           ? searched.sublist(0, _pageSize)
           : searched;
 
-      state = AsyncData(current.copyWith(
-        tempProducts: searched,
-        displayProducts: display,
-        currentIndex: display.length > _pageSize ? _pageSize : display.length,
-        isNoMoreProductsToDisplay: searched.length <= _pageSize,
-        canLoadingMain: false,
-      ));
+      state = AsyncData(
+        current.copyWith(
+          tempProducts: searched,
+          displayProducts: display,
+          currentIndex: display.length > _pageSize ? _pageSize : display.length,
+          isNoMoreProductsToDisplay: searched.length <= _pageSize,
+          canLoadingMain: false,
+        ),
+      );
     } else {
-      state = AsyncData(current.copyWith(
-        tempProducts: List.from(current.tempSearchedProducts),
-        displayProducts: current.tempSearchedProducts.length > _pageSize
-            ? current.tempSearchedProducts.sublist(0, _pageSize)
-            : current.tempSearchedProducts,
-        currentIndex: 0,
-        isNoMoreProductsToDisplay: false,
-        canLoadingMain: false,
-      ));
+      state = AsyncData(
+        current.copyWith(
+          tempProducts: List.from(current.tempSearchedProducts),
+          displayProducts: current.tempSearchedProducts.length > _pageSize
+              ? current.tempSearchedProducts.sublist(0, _pageSize)
+              : current.tempSearchedProducts,
+          currentIndex: 0,
+          isNoMoreProductsToDisplay: false,
+          canLoadingMain: false,
+        ),
+      );
     }
   }
 

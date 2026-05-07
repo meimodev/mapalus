@@ -9,7 +9,11 @@ class OrdersNotifier extends _$OrdersNotifier {
   @override
   OrdersState build() {
     final dummyOrders = _generateDummyOrders();
-    return OrdersState(orders: dummyOrders, tempOrders: dummyOrders, isLoading: false);
+    return OrdersState(
+      orders: dummyOrders,
+      tempOrders: dummyOrders,
+      isLoading: false,
+    );
   }
 
   List<OrderApp> _generateDummyOrders() {
@@ -63,7 +67,6 @@ class OrdersNotifier extends _$OrdersNotifier {
         hoursAgo: 12,
       ),
     ];
-
   }
 
   OrderApp _makeOrder({
@@ -80,11 +83,13 @@ class OrdersNotifier extends _$OrdersNotifier {
     return OrderApp(
       id: id,
       products: productNames
-          .map((name) => ProductOrder(
-                product: Product(name: name, partnerId: partnerName, price: 0),
-                quantity: 1,
-                totalPrice: 0,
-              ))
+          .map(
+            (name) => ProductOrder(
+              product: Product(name: name, partnerId: partnerName, price: 0),
+              quantity: 1,
+              totalPrice: 0,
+            ),
+          )
           .toList(),
       partnerId: partnerName,
       status: status,
@@ -111,10 +116,7 @@ class OrdersNotifier extends _$OrdersNotifier {
 
   void onChangeFilterActiveIndex(OrderStatus? status) {
     if (status == null) {
-      state = state.copyWith(
-        orders: state.tempOrders,
-        activeFilter: null,
-      );
+      state = state.copyWith(orders: state.tempOrders, activeFilter: null);
       return;
     }
     if (state.tempOrders.length != state.orders.length) {

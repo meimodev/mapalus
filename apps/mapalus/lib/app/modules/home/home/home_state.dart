@@ -5,8 +5,6 @@ part 'home_state.freezed.dart';
 
 @freezed
 abstract class HomeState with _$HomeState {
-  const factory HomeState({
-    UserApp? user,
-    @Default(true) bool loading,
-  }) = _HomeState;
+  const factory HomeState({UserApp? user, @Default(true) bool loading}) =
+      _HomeState;
 }
