@@ -11,25 +11,29 @@ part 'app_router.g.dart';
 class _RouterNotifier extends ChangeNotifier {
   _RouterNotifier(this._ref) {
     _ref.listen(partnerAuthProvider, (_, _) => notifyListeners());
+    _ref.listen(partnerModeProvider, (_, _) => notifyListeners());
   }
 
   final Ref _ref;
 
   String? redirect(BuildContext context, GoRouterState routerState) {
     final authStatus = _ref.read(partnerAuthProvider);
+    final mode = _ref.read(partnerModeProvider);
     final location = routerState.matchedLocation;
     final isOnSigning = location == '/signing';
+    final isOnModeGate = location == '/mode-gate';
 
     switch (authStatus) {
       case PartnerAuthStatus.loading:
-        // Stay on current route while we determine auth state.
         return null;
       case PartnerAuthStatus.unauthenticated:
-        // Send to signing screen for any protected route.
         return isOnSigning ? null : '/signing';
       case PartnerAuthStatus.authenticated:
-        // Already authenticated — don't stay on signing screen.
-        return isOnSigning ? '/' : null;
+        if (mode == null) {
+          return isOnModeGate ? null : '/mode-gate';
+        }
+        if (isOnSigning || isOnModeGate) return '/';
+        return null;
     }
   }
 }
@@ -56,6 +60,11 @@ GoRouter appRouter(Ref ref) {
         path: '/signing',
         name: 'signing',
         builder: (_, _) => const SigningScreen(),
+      ),
+      GoRoute(
+        path: '/mode-gate',
+        name: 'mode-gate',
+        builder: (_, _) => const PartnerModeGateScreen(),
       ),
       GoRoute(
         path: '/settings',

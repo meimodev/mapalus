@@ -3,23 +3,90 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-class StepCartReview extends ConsumerWidget {
+/// Cart review — Mapalus Revamp `screens-flows.jsx` ScrCart + voucher chip
+/// from `screens-extras.jsx`.
+class StepCartReview extends ConsumerStatefulWidget {
   const StepCartReview({super.key, required this.onNext, required this.onBack});
 
   final VoidCallback onNext;
   final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StepCartReview> createState() => _StepCartReviewState();
+}
+
+class _StepCartReviewState extends ConsumerState<StepCartReview> {
+  String? _voucherCode;
+  double _voucherDiscount = 0;
+  late final TextEditingController _noteCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _noteCtrl = TextEditingController(text: ref.read(cartProvider).note);
+  }
+
+  @override
+  void dispose() {
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openVoucherSheet() async {
+    final ctrl = TextEditingController();
+    await showMSheet<void>(
+      context: context,
+      builder: (sheetCtx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20.w,
+          0,
+          20.w,
+          MediaQuery.of(sheetCtx).viewInsets.bottom + 24.h,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const MSheetHeader(title: 'Pakai voucher'),
+            MField(
+              label: 'Kode voucher',
+              placeholder: 'Misal: HEMAT10',
+              controller: ctrl,
+              autofocus: true,
+            ),
+            SizedBox(height: 16.h),
+            MButton(
+              full: true,
+              size: MButtonSize.lg,
+              label: 'Pasang voucher',
+              onPressed: () {
+                final code = ctrl.text.trim();
+                if (code.isEmpty) return;
+                setState(() {
+                  _voucherCode = code.toUpperCase();
+                  _voucherDiscount = 10000;
+                });
+                Navigator.of(sheetCtx).pop();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final cartState = ref.watch(cartProvider);
     final notifier = ref.read(cartProvider.notifier);
-
     final items = cartState.productOrders;
     final isEmpty = items.isEmpty;
-    final totalPrice = items.fold<double>(
+
+    final subtotal = items.fold<double>(
       0,
       (total, po) => total + (po.quantity * po.product.price),
     );
+    final total = (subtotal - _voucherDiscount).clamp(0, double.infinity);
     final totalWeight = items.fold<double>(
       0,
       (total, po) => total + (po.quantity * po.product.weight),
@@ -27,158 +94,221 @@ class StepCartReview extends ConsumerWidget {
 
     return Column(
       children: [
-        // ── Header ───────────────────────────────────────────────────────
         Padding(
-          padding: EdgeInsets.fromLTRB(
-            BaseSize.w20,
-            BaseSize.h16,
-            BaseSize.w20,
-            0,
-          ),
+          padding: EdgeInsets.fromLTRB(8.w, 4.h, 16.w, 0),
           child: Row(
             children: [
-              GestureDetector(
-                onTap: onBack,
-                child: const Icon(
-                  Icons.arrow_back_rounded,
-                  color: BaseColor.muted,
-                  size: 22,
-                ),
-              ),
-              Gap.w12,
-              Text('Detail Pesanan', style: BaseTypography.heading),
+              MCircleBack(onTap: widget.onBack),
+              SizedBox(width: 12.w),
+              Text('Keranjang', style: BaseTypography.h2),
               const Spacer(),
-              Text(
-                '${items.length} produk',
-                style: BaseTypography.small.toMuted,
-              ),
+              Text('${items.length} produk', style: BaseTypography.caption),
             ],
           ),
         ),
-
-        Gap.h12,
-
-        // ── Cart Items List ──────────────────────────────────────────────
+        SizedBox(height: 12.h),
         Expanded(
           child: isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.shopping_cart_outlined,
-                        size: 48,
-                        color: BaseColor.muted,
-                      ),
-                      Gap.h12,
-                      Text(
-                        'Keranjang kosong',
-                        style: BaseTypography.heading.toMuted,
-                      ),
-                      Gap.h4,
-                      Text(
-                        'Tambahkan produk terlebih dahulu',
-                        style: BaseTypography.small,
-                      ),
-                    ],
-                  ),
+              ? const MEmptyState(
+                  icon: Icons.shopping_cart_outlined,
+                  title: 'Keranjang kosong',
+                  subtitle: 'Tambahkan produk terlebih dahulu.',
                 )
-              : ListView.separated(
+              : ListView(
                   physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.symmetric(horizontal: BaseSize.w20),
-                  itemCount: items.length + 1,
-                  separatorBuilder: (_, _) => Gap.h8,
-                  itemBuilder: (_, index) {
-                    if (index == items.length) {
-                      return _NoteField(
-                        note: cartState.note,
-                        onChanged: notifier.onChangedNote,
-                      );
-                    }
-                    return _CartItem(
-                      productOrder: items[index],
-                      onIncrement: () => notifier.onChangedQuantity(
-                        items[index].copyWith(
-                          quantity: items[index].quantity + 1,
-                          totalPrice:
-                              (items[index].quantity + 1) *
-                              items[index].product.price,
-                        ),
-                      ),
-                      onDecrement: () {
-                        if (items[index].quantity.toInt() <= 1) {
-                          notifier.onPressedItemDelete(items[index]);
-                        } else {
-                          notifier.onChangedQuantity(
-                            items[index].copyWith(
-                              quantity: items[index].quantity - 1,
-                              totalPrice:
-                                  (items[index].quantity - 1) *
-                                  items[index].product.price,
-                            ),
-                          );
-                        }
-                      },
-                    );
-                  },
-                ),
-        ),
-
-        // ── Bottom Bar ───────────────────────────────────────────────────
-        if (!isEmpty)
-          Container(
-            padding: EdgeInsets.fromLTRB(
-              BaseSize.w20,
-              BaseSize.h12,
-              BaseSize.w20,
-              BaseSize.h12 + MediaQuery.of(context).padding.bottom,
-            ),
-            decoration: const BoxDecoration(
-              color: BaseColor.surface,
-              border: Border(
-                top: BorderSide(color: BaseColor.border, width: 1),
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
                   children: [
-                    Text(
-                      '${items.length} produk · ${totalWeight > 0 ? totalWeight.toKilogram() : '-'}',
-                      style: BaseTypography.small.toMuted,
+                    for (final po in items) ...[
+                      _CartItem(
+                        productOrder: po,
+                        onIncrement: () => notifier.onChangedQuantity(
+                          po.copyWith(
+                            quantity: po.quantity + 1,
+                            totalPrice: (po.quantity + 1) * po.product.price,
+                          ),
+                        ),
+                        onDecrement: () {
+                          if (po.quantity.toInt() <= 1) {
+                            notifier.onPressedItemDelete(po);
+                          } else {
+                            notifier.onChangedQuantity(
+                              po.copyWith(
+                                quantity: po.quantity - 1,
+                                totalPrice:
+                                    (po.quantity - 1) * po.product.price,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                      SizedBox(height: 8.h),
+                    ],
+                    SizedBox(height: 4.h),
+                    _VoucherRow(
+                      code: _voucherCode,
+                      onAdd: _openVoucherSheet,
+                      onRemove: () => setState(() {
+                        _voucherCode = null;
+                        _voucherDiscount = 0;
+                      }),
                     ),
-                    Text(
-                      totalPrice.formatNumberToCurrency(),
-                      style: BaseTypography.bodyMedium.bold.toAccent,
+                    SizedBox(height: 16.h),
+                    MField(
+                      label: 'Catatan untuk penjual',
+                      placeholder: 'Tidak pedas, ganti ayam jadi sapi...',
+                      controller: _noteCtrl,
+                      multiline: true,
+                      onChanged: notifier.onChangedNote,
                     ),
                   ],
                 ),
-                Gap.h12,
-                GestureDetector(
-                  onTap: onNext,
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-                    decoration: BoxDecoration(
-                      color: BaseColor.accent,
-                      borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-                    ),
-                    child: Center(
-                      child: Text(
-                        'Lanjutkan Pesanan',
-                        style: BaseTypography.button.copyWith(
-                          color: BaseColor.background,
+        ),
+        if (!isEmpty)
+          Container(
+            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 12.h),
+            decoration: const BoxDecoration(
+              color: BaseColor.surface,
+              border: Border(top: BorderSide(color: BaseColor.border)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${items.length} produk · ${totalWeight > 0 ? totalWeight.toKilogram() : '-'}',
+                          style: BaseTypography.caption,
                         ),
                       ),
-                    ),
+                      if (_voucherDiscount > 0) ...[
+                        Text(
+                          '-${_voucherDiscount.formatNumberToCurrency()}',
+                          style: BaseTypography.bodyStrong.copyWith(
+                            color: BaseColor.brand,
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                      ],
+                      Text(
+                        total.toDouble().formatNumberToCurrency(),
+                        style: BaseTypography.h3.copyWith(
+                          color: BaseColor.brand,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 12.h),
+                  MButton(
+                    full: true,
+                    size: MButtonSize.lg,
+                    label: 'Lanjutkan',
+                    onPressed: widget.onNext,
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _VoucherRow extends StatelessWidget {
+  const _VoucherRow({
+    required this.code,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final String? code;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    if (code == null) {
+      return MCard(
+        onTap: onAdd,
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
+        child: Row(
+          children: [
+            Icon(
+              Icons.confirmation_number_outlined,
+              size: 18.sp,
+              color: BaseColor.brand,
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                'Tambah kode voucher',
+                style: BaseTypography.bodyStrong.copyWith(
+                  color: BaseColor.inkHi,
+                ),
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_rounded,
+              size: 16.sp,
+              color: BaseColor.inkLo,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+      decoration: BoxDecoration(
+        color: BaseColor.brandSoft,
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(
+          color: BaseColor.brand.withValues(alpha: 0.6),
+          style: BorderStyle.solid,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.local_offer_rounded, size: 16.sp, color: BaseColor.brand),
+          SizedBox(width: 10.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Voucher dipakai',
+                  style: BaseTypography.caption.copyWith(
+                    color: BaseColor.brand,
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  code!,
+                  style: BaseTypography.bodyStrong.copyWith(
+                    color: BaseColor.brand,
                   ),
                 ),
               ],
             ),
           ),
-      ],
+          GestureDetector(
+            onTap: onRemove,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+              child: Text(
+                'Lepas',
+                style: BaseTypography.bodyStrong.copyWith(
+                  color: BaseColor.brand,
+                  fontSize: 13.sp,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -198,209 +328,76 @@ class _CartItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtotal = productOrder.quantity * productOrder.product.price;
 
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w8),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
-      ),
+    return MCard(
+      padding: EdgeInsets.all(10.w),
       child: Row(
         children: [
-          // ── Product Thumbnail ──────────────────────────────────────────
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10.r),
             child: SizedBox(
-              width: 48,
-              height: 48,
+              width: 56.w,
+              height: 56.w,
               child: productOrder.product.image.isNotEmpty
                   ? CachedNetworkImage(
                       imageUrl: productOrder.product.image,
                       fit: BoxFit.cover,
-                      placeholder: (_, _) => Container(
-                        color: BaseColor.background,
-                        child: const Icon(
-                          Icons.image_outlined,
-                          size: 16,
-                          color: BaseColor.muted,
-                        ),
-                      ),
+                      placeholder: (_, _) =>
+                          Container(color: BaseColor.surfaceAlt),
                       errorWidget: (_, _, _) => Container(
-                        color: BaseColor.background,
+                        color: BaseColor.surfaceAlt,
                         child: const Icon(
                           Icons.image_outlined,
                           size: 16,
-                          color: BaseColor.muted,
+                          color: BaseColor.inkLo,
                         ),
                       ),
                     )
                   : Container(
-                      color: BaseColor.background,
+                      color: BaseColor.surfaceAlt,
                       child: const Icon(
                         Icons.image_outlined,
                         size: 16,
-                        color: BaseColor.muted,
+                        color: BaseColor.inkLo,
                       ),
                     ),
             ),
           ),
-
-          Gap.w8,
-
-          // ── Product Info + Stepper ─────────────────────────────────────
+          SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   productOrder.product.name,
-                  style: BaseTypography.small.w500,
+                  style: BaseTypography.bodyMedium.copyWith(fontSize: 13.sp),
                 ),
-                if (productOrder.product.unit != null)
-                  Text(
-                    'per ${productOrder.product.unit!.translate}',
-                    style: BaseTypography.tab.toMuted,
-                  ),
-                Gap.h4,
+                SizedBox(height: 2.h),
                 Text(
-                  '${productOrder.product.price.formatNumberToCurrency()} / ${productOrder.product.unit?.translate ?? 'item'}',
-                  style: BaseTypography.small.toMuted,
+                  '${productOrder.product.price.formatNumberToCurrency()} / '
+                  '${productOrder.product.unit?.translate ?? 'item'}',
+                  style: BaseTypography.caption,
                 ),
-                Gap.h4,
+                SizedBox(height: 8.h),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _CartStepper(
-                      quantity: productOrder.quantity.toInt(),
-                      onDecrement: onDecrement,
-                      onIncrement: onIncrement,
+                    MQtyStepper(
+                      qty: productOrder.quantity.toInt(),
+                      minQty: 1,
+                      onAdd: onIncrement,
+                      onSub: onDecrement,
                     ),
                     Text(
                       subtotal.formatNumberToCurrency(),
-                      style: BaseTypography.small.bold.toAccent,
+                      style: BaseTypography.bodyStrong.copyWith(
+                        color: BaseColor.inkHi,
+                        fontSize: 14.sp,
+                      ),
                     ),
                   ],
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CartStepper extends StatelessWidget {
-  const _CartStepper({
-    required this.quantity,
-    required this.onDecrement,
-    required this.onIncrement,
-  });
-
-  final int quantity;
-  final VoidCallback onDecrement;
-  final VoidCallback onIncrement;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        GestureDetector(
-          onTap: onDecrement,
-          child: Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: BaseColor.accentSubtle,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(
-              quantity <= 1
-                  ? Icons.delete_outline_rounded
-                  : Icons.remove_rounded,
-              size: 14,
-              color: quantity <= 1 ? BaseColor.danger : BaseColor.accent,
-            ),
-          ),
-        ),
-        Gap.w8,
-        Text('$quantity', style: BaseTypography.small.bold),
-        Gap.w8,
-        GestureDetector(
-          onTap: onIncrement,
-          child: Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: BaseColor.accentSubtle,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: const Icon(
-              Icons.add_rounded,
-              size: 14,
-              color: BaseColor.accent,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _NoteField extends StatelessWidget {
-  const _NoteField({required this.note, required this.onChanged});
-
-  final String note;
-  final void Function(String) onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w12),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.notes_rounded, size: 14, color: BaseColor.muted),
-              Gap.w8,
-              Text(
-                'Catatan untuk penjual (opsional)',
-                style: BaseTypography.small.toMuted,
-              ),
-            ],
-          ),
-          Gap.h8,
-          TextField(
-            controller: TextEditingController(text: note),
-            style: BaseTypography.small,
-            cursorColor: BaseColor.accent,
-            maxLines: 2,
-            decoration: InputDecoration(
-              hintText: 'Contoh: tidak pedas, ganti ayam jadi sapi...',
-              hintStyle: BaseTypography.small.toMuted,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: BaseColor.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: BaseColor.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: BaseColor.accent),
-              ),
-              contentPadding: EdgeInsets.all(BaseSize.w8),
-              isDense: true,
-            ),
-            onChanged: onChanged,
           ),
         ],
       ),

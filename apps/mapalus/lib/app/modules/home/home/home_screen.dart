@@ -3,399 +3,236 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus/shared/shared.dart';
-import 'package:mapalus_flutter_commons/shared/shared.dart';
-import 'package:mapalus_flutter_commons/widgets/widgets.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Home tab — matches the reference design from main-screen.html
+/// Home tab — Mapalus Revamp screens.html (ScrHome).
 ///
 /// Layout:
-/// - Sticky header with greeting, user name, location, notification bell
-/// - Active order card (conditionally shown)
-/// - Services list (Makanan, Sembako, Laundry, Antar Kota)
-/// - Recent orders
+/// - Header: location pill (`Antar ke ...`) + notification bell.
+/// - Editorial greeting (Fraunces 300, brand-coloured first name).
+/// - Four service cards: Makanan, Belanja, Laundry, Antar Kota.
+/// - "Pesan lagi" recap section (recent activity, single quiet row group).
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(homeProvider);
-    final state = asyncState.value;
-    final user = state?.user;
+    final user = asyncState.value?.user;
+    final greeting = _greeting();
+    final firstName = (user?.name ?? 'Kawan').split(' ').first;
 
     return Scaffold(
-      backgroundColor: BaseColor.background,
-      body: CustomScrollView(
-        slivers: [
-          // ── Sticky Header ───────────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Container(
-              color: BaseColor.background,
-              padding: EdgeInsets.fromLTRB(
-                BaseSize.w20,
-                MediaQuery.of(context).padding.top + BaseSize.h24,
-                BaseSize.w20,
-                0,
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? 'Pengguna',
-                          style: BaseTypography.display,
-                        ),
-                        Gap.h4,
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on,
-                              size: 13,
-                              color: BaseColor.accent,
-                            ),
-                            const SizedBox(width: 6),
-                            Text('Manado', style: BaseTypography.small),
-                          ],
-                        ),
-                      ],
-                    ),
+      backgroundColor: BaseColor.canvas,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: EdgeInsets.only(bottom: 120.h),
+          children: [
+            _Header(),
+            SizedBox(height: 32.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20.w),
+              child: RichText(
+                text: TextSpan(
+                  style: BaseTypography.displayLg.copyWith(
+                    fontSize: 32.sp,
+                    height: 36 / 32,
+                    letterSpacing: -1.2,
                   ),
-                  // Notification bell
-                  _NotificationBell(),
-                ],
+                  children: [
+                    TextSpan(text: '$greeting,\n'),
+                    TextSpan(
+                      text: '$firstName.',
+                      style: const TextStyle(color: BaseColor.brand),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-
-          // ── Active Order Card ────────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                BaseSize.w20,
-                BaseSize.h16,
-                BaseSize.w20,
-                0,
+            SizedBox(height: 10.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20.w),
+              child: Text(
+                'Mau pesan apa hari ini?',
+                style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
               ),
-              child: _ActiveOrderCard(),
             ),
-          ),
-
-          // ── Services Section ─────────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                BaseSize.w20,
-                BaseSize.h20,
-                BaseSize.w20,
-                0,
-              ),
+            SizedBox(height: 28.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: EdgeInsets.only(bottom: BaseSize.h12),
-                    child: Text('LAYANAN', style: BaseTypography.label),
-                  ),
-                  _ServiceRow(
-                    icon: Icons.coffee_rounded,
-                    iconColor: BaseColor.accent,
-                    title: 'Makanan',
-                    subtitle: 'Restoran & warung terdekat',
-                    trailing: const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 16,
-                      color: BaseColor.muted,
-                    ),
+                  MServiceCard(
+                    icon: Icons.restaurant_rounded,
+                    label: 'Makanan',
+                    subtitle: 'Khas Manado & sekitar',
                     onTap: () => context.pushNamed(
                       'ordering-flow',
                       queryParameters: {'type': 'food'},
                     ),
-                    showBorder: true,
                   ),
-                  _ServiceRow(
-                    icon: Icons.shopping_bag_rounded,
-                    iconColor: BaseColor.success,
-                    title: 'Sembako',
-                    subtitle: 'Belanja kebutuhan harian',
-                    trailing: const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 16,
-                      color: BaseColor.muted,
-                    ),
+                  SizedBox(height: 10.h),
+                  MServiceCard(
+                    icon: Icons.shopping_basket_rounded,
+                    label: 'Belanja',
+                    subtitle: 'Sembako & kebutuhan',
                     onTap: () => context.pushNamed(
                       'ordering-flow',
                       queryParameters: {'type': 'grocery'},
                     ),
-                    showBorder: true,
                   ),
-                  _ServiceRow(
-                    icon: Icons.access_time_rounded,
-                    iconColor: BaseColor.muted,
-                    title: 'Laundry',
-                    subtitle: 'Cuci, setrika, antar',
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: BaseColor.mutedPill,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text('Segera', style: BaseTypography.tab.toMuted),
+                  SizedBox(height: 10.h),
+                  MServiceCard(
+                    icon: Icons.dry_cleaning_rounded,
+                    label: 'Laundry',
+                    subtitle: 'Cuci, jemput, antar',
+                    onTap: () => context.pushNamed(
+                      'ordering-flow',
+                      queryParameters: {'type': 'laundry'},
                     ),
-                    onTap: () {},
-                    showBorder: true,
                   ),
-                  _ServiceRow(
+                  SizedBox(height: 10.h),
+                  MServiceCard(
                     icon: Icons.directions_car_rounded,
-                    iconColor: BaseColor.accent,
-                    title: 'Antar Kota',
-                    subtitle: 'Booking advance, harga tetap',
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: BaseColor.mutedPill,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text('Segera', style: BaseTypography.tab.toMuted),
-                    ),
+                    label: 'Antar Kota',
+                    subtitle: 'Manado · Tomohon · Bitung',
                     onTap: () {},
-                    showBorder: false,
                   ),
                 ],
               ),
             ),
-          ),
-
-          // ── Recent Orders Section ────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                BaseSize.w20,
-                BaseSize.h20,
-                BaseSize.w20,
-                0,
-              ),
+            const MSectionHeader(label: 'Pesan lagi'),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20.w),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('TERAKHIR', style: BaseTypography.label),
-                      GestureDetector(
-                        onTap: () => context.pushNamed(Routes.orders),
-                        child: Text(
-                          'Lihat semua',
-                          style: BaseTypography.small.toAccent.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Gap.h12,
-                  const _RecentOrderRow(
-                    title: 'Belum ada pesanan',
-                    subtitle: 'Pesan sekarang untuk mulai',
-                    price: '',
-                    showBorder: false,
-                  ),
+                  if (user == null)
+                    _SignInRow(
+                      onTap: () async {
+                        await context.pushNamed(Routes.signing);
+                        ref.read(homeProvider.notifier).notifyUserHasChanged();
+                      },
+                    )
+                  else
+                    _RecapRow(
+                      icon: Icons.restaurant_rounded,
+                      title: 'Belum ada riwayat',
+                      meta: 'Pesanan terakhirmu akan tampil di sini',
+                      onTapPesan: () => context.pushNamed(Routes.orders),
+                    ),
                 ],
               ),
             ),
-          ),
+          ],
+        ),
+      ),
+    );
+  }
 
-          // ── Bottom padding for nav bar ───────────────────────────────────
-          const SliverToBoxAdapter(child: SizedBox(height: 92)),
+  String _greeting() {
+    final h = DateTime.now().hour;
+    if (h < 11) return 'Selamat pagi';
+    if (h < 15) return 'Selamat siang';
+    if (h < 18) return 'Selamat sore';
+    return 'Selamat malam';
+  }
+}
 
-          // ── User account action ─────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: BaseSize.w20),
-              child: GestureDetector(
-                onTap: () async {
-                  if (user == null) {
-                    await context.pushNamed(Routes.signing);
-                    ref.read(homeProvider.notifier).notifyUserHasChanged();
-                    return;
-                  }
-                  await showSimpleConfirmationDialogWidget(
-                    context: context,
-                    action: "keluar dari akun ini",
-                    onPressedPositive: () =>
-                        ref.read(homeProvider.notifier).onPressedSignOut(),
-                  );
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: BaseSize.w16,
-                    vertical: BaseSize.h12,
+class _Header extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'ANTAR KE',
+                  style: BaseTypography.overline.copyWith(
+                    fontSize: 11.sp,
+                    color: BaseColor.inkLo,
+                    letterSpacing: 0.4,
                   ),
-                  decoration: BoxDecoration(
-                    color: BaseColor.surface,
-                    border: Border.all(color: BaseColor.border),
-                    borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        user == null
-                            ? Icons.login_rounded
-                            : Icons.logout_rounded,
-                        color: user == null
-                            ? BaseColor.accent
-                            : BaseColor.danger,
-                        size: 20,
-                      ),
-                      SizedBox(width: BaseSize.w12),
-                      Expanded(
-                        child: Text(
-                          user == null
-                              ? 'Masuk ke akun'
-                              : 'Keluar (${user.phone})',
-                          style: BaseTypography.bodyMedium.copyWith(
-                            color: user == null
-                                ? BaseColor.accent
-                                : BaseColor.danger,
-                          ),
+                ),
+                SizedBox(height: 4.h),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_rounded,
+                      size: 14.sp,
+                      color: BaseColor.brand,
+                    ),
+                    SizedBox(width: 4.w),
+                    Flexible(
+                      child: Text(
+                        'Megamas, Manado',
+                        overflow: TextOverflow.ellipsis,
+                        style: BaseTypography.bodyStrong.copyWith(
+                          fontSize: 14.sp,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    Icon(
+                      Icons.expand_more_rounded,
+                      size: 16.sp,
+                      color: BaseColor.inkLo,
+                    ),
+                  ],
                 ),
-              ),
+              ],
             ),
           ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 120)),
+          _NotificationBell(),
         ],
       ),
     );
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// Private widgets
-// ═══════════════════════════════════════════════════════════════════════════
-
-/// Active order card — shown at top when user has an active order
-class _ActiveOrderCard extends StatelessWidget {
+class _NotificationBell extends ConsumerWidget {
   @override
-  Widget build(BuildContext context) {
-    // TODO: Wire up to real active order data
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w16),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        border: Border.all(color: BaseColor.border),
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('PESANAN AKTIF', style: BaseTypography.label),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: BaseColor.accentPill,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text('Diantar', style: BaseTypography.tab.toAccent),
-              ),
-            ],
-          ),
-          Gap.h8,
-          Text('Bakso MANTAP 99', style: BaseTypography.bodyMedium),
-          Gap.h4,
-          Text(
-            '2× Bakso Urat, 1× Mie Ayam, 1× Es Teh',
-            style: BaseTypography.small,
-          ),
-          Gap.h8,
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Estimasi 12 menit',
-                style: BaseTypography.small.toSuccess.w500,
-              ),
-              Text('Lacak →', style: BaseTypography.body.toAccent.w500),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unreadAsync = ref.watch(unreadNotificationCountProvider);
+    final unread = unreadAsync.value ?? 0;
 
-/// A row item in the services list
-class _ServiceRow extends StatelessWidget {
-  const _ServiceRow({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    required this.subtitle,
-    required this.trailing,
-    required this.onTap,
-    required this.showBorder,
-  });
-
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final String subtitle;
-  final Widget trailing;
-  final VoidCallback onTap;
-  final bool showBorder;
-
-  @override
-  Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () => context.pushNamed(Routes.notifications),
       behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
+        width: 36.w,
+        height: 36.w,
         decoration: BoxDecoration(
-          border: showBorder
-              ? const Border(
-                  bottom: BorderSide(color: BaseColor.border, width: 1),
-                )
-              : null,
+          color: BaseColor.transparent,
+          shape: BoxShape.circle,
+          border: Border.all(color: BaseColor.border),
         ),
-        child: Row(
+        alignment: Alignment.center,
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: BaseColor.accentSubtle,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 18, color: iconColor),
+            Icon(
+              Icons.notifications_none_rounded,
+              size: 16.sp,
+              color: BaseColor.inkHi,
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: BaseTypography.bodyMedium),
-                  const SizedBox(height: 1),
-                  Text(subtitle, style: BaseTypography.small),
-                ],
+            if (unread > 0)
+              Positioned(
+                top: -4,
+                right: -4,
+                child: Container(
+                  width: 8.w,
+                  height: 8.w,
+                  decoration: const BoxDecoration(
+                    color: BaseColor.brand,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ),
-            ),
-            trailing,
           ],
         ),
       ),
@@ -403,84 +240,95 @@ class _ServiceRow extends StatelessWidget {
   }
 }
 
-/// A compact row for recent orders
-class _RecentOrderRow extends StatelessWidget {
-  const _RecentOrderRow({
+class _RecapRow extends StatelessWidget {
+  const _RecapRow({
+    required this.icon,
     required this.title,
-    required this.subtitle,
-    required this.price,
-    required this.showBorder,
+    required this.meta,
+    this.onTapPesan,
   });
 
+  final IconData icon;
   final String title;
-  final String subtitle;
-  final String price;
-  final bool showBorder;
+  final String meta;
+  final VoidCallback? onTapPesan;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-      decoration: BoxDecoration(
-        border: showBorder
-            ? const Border(
-                bottom: BorderSide(color: BaseColor.border, width: 1),
-              )
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.symmetric(vertical: 14.h),
+      child: Row(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(title, style: BaseTypography.body.w500),
-              if (price.isNotEmpty) Text(price, style: BaseTypography.mono),
-            ],
+          Container(
+            width: 36.w,
+            height: 36.w,
+            decoration: BoxDecoration(
+              color: BaseColor.surfaceAlt,
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, size: 16.sp, color: BaseColor.inkHi),
           ),
-          Gap.h4,
-          Text(subtitle, style: BaseTypography.small),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: BaseTypography.bodyMedium.copyWith(fontSize: 13.sp),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  meta,
+                  style: BaseTypography.caption.copyWith(
+                    color: BaseColor.inkLo,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: onTapPesan,
+            behavior: HitTestBehavior.opaque,
+            child: Text(
+              'Pesan',
+              style: BaseTypography.bodyStrong.copyWith(
+                color: BaseColor.brand,
+                fontSize: 12.sp,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Notification bell with unread counter badge
-class _NotificationBell extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final unreadCountAsync = ref.watch(unreadNotificationCountProvider);
-    final unreadCount = unreadCountAsync.value ?? 0;
+class _SignInRow extends StatelessWidget {
+  const _SignInRow({required this.onTap});
+  final VoidCallback onTap;
 
-    return GestureDetector(
-      onTap: () => context.pushNamed(Routes.notifications),
-      child: Stack(
-        clipBehavior: Clip.none,
+  @override
+  Widget build(BuildContext context) {
+    return MCard(
+      onTap: onTap,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+      child: Row(
         children: [
-          const Icon(
-            Icons.notifications_none_rounded,
-            size: 22,
-            color: BaseColor.muted,
-          ),
-          if (unreadCount > 0)
-            Positioned(
-              top: -4,
-              right: -4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                decoration: const BoxDecoration(
-                  color: BaseColor.danger,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  unreadCount > 99 ? '99+' : unreadCount.toString(),
-                  style: BaseTypography.tab.toWhite,
-                  textAlign: TextAlign.center,
-                ),
-              ),
+          Icon(Icons.login_rounded, color: BaseColor.brand, size: 20.sp),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Text(
+              'Masuk untuk mulai pesan',
+              style: BaseTypography.bodyMedium.copyWith(color: BaseColor.brand),
             ),
+          ),
+          Icon(
+            Icons.arrow_forward_rounded,
+            color: BaseColor.brand,
+            size: 16.sp,
+          ),
         ],
       ),
     );

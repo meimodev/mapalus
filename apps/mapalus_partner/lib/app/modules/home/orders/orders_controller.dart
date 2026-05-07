@@ -20,7 +20,9 @@ class OrdersNotifier extends _$OrdersNotifier {
       return const OrdersState(isLoading: false);
     }
 
-    debugPrint('[Orders] subscribing to Firestore stream for partnerId=$partnerId');
+    debugPrint(
+      '[Orders] subscribing to Firestore stream for partnerId=$partnerId',
+    );
 
     ref.onDispose(() {
       debugPrint('[Orders] disposing stream subscription');
@@ -39,28 +41,31 @@ class OrdersNotifier extends _$OrdersNotifier {
             dateRange: DateTimeRange(start: todayStart, end: todayEnd),
           ),
         )
-        .listen((orders) {
-          debugPrint('[Orders] stream received ${orders.length} orders');
+        .listen(
+          (orders) {
+            debugPrint('[Orders] stream received ${orders.length} orders');
 
-          orders.sort((a, b) {
-            final aW = _statusWeight(a.status);
-            final bW = _statusWeight(b.status);
-            if (aW != bW) return aW.compareTo(bW);
-            return b.createdAt.compareTo(a.createdAt);
-          });
+            orders.sort((a, b) {
+              final aW = _statusWeight(a.status);
+              final bW = _statusWeight(b.status);
+              if (aW != bW) return aW.compareTo(bW);
+              return b.createdAt.compareTo(a.createdAt);
+            });
 
-          final filtered = state.activeFilter == null
-              ? orders
-              : orders.where((o) => o.status == state.activeFilter).toList();
+            final filtered = state.activeFilter == null
+                ? orders
+                : orders.where((o) => o.status == state.activeFilter).toList();
 
-          state = state.copyWith(
-            allOrders: orders,
-            filteredOrders: filtered,
-            isLoading: false,
-          );
-        }, onError: (error, stackTrace) {
-          debugPrint('[Orders] stream error: $error');
-        });
+            state = state.copyWith(
+              allOrders: orders,
+              filteredOrders: filtered,
+              isLoading: false,
+            );
+          },
+          onError: (error, stackTrace) {
+            debugPrint('[Orders] stream error: $error');
+          },
+        );
 
     return const OrdersState();
   }

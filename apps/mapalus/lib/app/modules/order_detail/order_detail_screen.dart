@@ -1,30 +1,340 @@
 import 'package:flutter/material.dart';
-import 'package:mapalus_flutter_commons/shared/shared.dart';
-import 'package:mapalus_flutter_commons/widgets/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Placeholder — OrderDetailScreen widgets deleted, will be rebuilt
-class OrderDetailScreen extends StatelessWidget {
-  const OrderDetailScreen({super.key});
+import 'order_detail_controller.dart';
+
+/// Order detail / live tracking — Mapalus Revamp `screens-pesanan-profil.jsx`
+/// ScrPesananDetailAktif.
+class OrderDetailScreen extends ConsumerWidget {
+  const OrderDetailScreen({super.key, this.order});
+
+  final OrderApp? order;
 
   @override
-  Widget build(BuildContext context) {
-    return ScreenWrapper(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.receipt_long_rounded,
-              size: 48,
-              color: BaseColor.muted,
-            ),
-            Gap.h12,
-            Text('Detail Pesanan', style: BaseTypography.heading),
-            Gap.h4,
-            Text('Segera hadir', style: BaseTypography.small),
-          ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final initialOrder = order;
+    if (initialOrder == null) {
+      return const Scaffold(
+        backgroundColor: BaseColor.canvas,
+        appBar: MAppBar(title: 'Detail pesanan'),
+        body: MEmptyState(
+          icon: Icons.inbox_outlined,
+          title: 'Pesanan tidak ditemukan',
+          subtitle: 'Buka pesanan dari daftar Pesanan.',
         ),
+      );
+    }
+
+    final stateAsync = ref.watch(orderDetailProvider(initialOrder));
+
+    return Scaffold(
+      backgroundColor: BaseColor.canvas,
+      appBar: const MAppBar(title: 'Detail pesanan'),
+      body: stateAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: BaseColor.brand),
+        ),
+        error: (e, _) => Padding(
+          padding: EdgeInsets.all(20.w),
+          child: MEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: 'Gagal memuat',
+            subtitle: '$e',
+          ),
+        ),
+        data: (state) {
+          final order = state.order;
+          final status = order.status;
+          final isActive =
+              status != OrderStatus.finished && status != OrderStatus.canceled;
+
+          return ListView(
+            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 32.h),
+            children: [
+              MToast(
+                tone: status == OrderStatus.canceled
+                    ? MToastTone.danger
+                    : status == OrderStatus.finished
+                    ? MToastTone.success
+                    : MToastTone.info,
+                title: _statusTitle(status),
+                message: _statusBlurb(status),
+                icon: _statusIcon(status),
+              ),
+              if (isActive) ...[
+                SizedBox(height: 16.h),
+                MButton(
+                  full: true,
+                  label: 'Lacak di peta',
+                  leading: const Icon(Icons.map_rounded),
+                  onPressed: () {},
+                ),
+              ],
+              SizedBox(height: 20.h),
+              const MSectionHeader(label: 'Status', padding: EdgeInsets.zero),
+              SizedBox(height: 8.h),
+              MCard(
+                child: MStatusTimeline(
+                  activeIndex: _statusIndex(status),
+                  steps: const [
+                    MTimelineStep(title: 'Pesanan diterima'),
+                    MTimelineStep(title: 'Sedang diproses penjual'),
+                    MTimelineStep(title: 'Driver dalam perjalanan'),
+                    MTimelineStep(title: 'Pesanan selesai'),
+                  ],
+                ),
+              ),
+              SizedBox(height: 20.h),
+              const MSectionHeader(label: 'Penjual', padding: EdgeInsets.zero),
+              SizedBox(height: 8.h),
+              MCard(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40.w,
+                      height: 40.w,
+                      decoration: BoxDecoration(
+                        color: BaseColor.surfaceAlt,
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.storefront_rounded,
+                        color: BaseColor.inkHi,
+                        size: 20,
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Text(
+                        order.partnerName.isEmpty ? '—' : order.partnerName,
+                        style: BaseTypography.bodyStrong,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 20.h),
+              const MSectionHeader(
+                label: 'Pengantaran',
+                padding: EdgeInsets.zero,
+              ),
+              SizedBox(height: 8.h),
+              MCard(
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40.w,
+                      height: 40.w,
+                      decoration: BoxDecoration(
+                        color: BaseColor.brandSoft,
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.location_on_outlined,
+                        color: BaseColor.brand,
+                        size: 20,
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Text(
+                        order.delivery?.destination.place ?? '—',
+                        style: BaseTypography.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 20.h),
+              const MSectionHeader(
+                label: 'Item pesanan',
+                padding: EdgeInsets.zero,
+              ),
+              SizedBox(height: 8.h),
+              MCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < order.products.length; i++)
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 14.w,
+                          vertical: 12.h,
+                        ),
+                        decoration: BoxDecoration(
+                          border: i == order.products.length - 1
+                              ? null
+                              : const Border(
+                                  bottom: BorderSide(color: BaseColor.border),
+                                ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 28.w,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                '${order.products[i].quantity.toInt()}×',
+                                style: BaseTypography.bodyStrong.copyWith(
+                                  color: BaseColor.brand,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                order.products[i].product.name,
+                                style: BaseTypography.body,
+                              ),
+                            ),
+                            Text(
+                              order.products[i].totalPrice
+                                  .formatNumberToCurrency(),
+                              style: BaseTypography.bodyStrong,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 20.h),
+              Builder(
+                builder: (_) {
+                  final subtotal = order.products.fold<double>(
+                    0,
+                    (s, po) => s + po.totalPrice,
+                  );
+                  final discount = order.voucher?.discount ?? 0;
+                  return MCard(
+                    child: Column(
+                      children: [
+                        _kv('Subtotal', subtotal.formatNumberToCurrency()),
+                        SizedBox(height: 8.h),
+                        _kv(
+                          'Ongkos kirim',
+                          order.deliveryFee.formatNumberToCurrency(),
+                        ),
+                        if (discount > 0) ...[
+                          SizedBox(height: 8.h),
+                          _kv(
+                            'Diskon',
+                            '-${discount.formatNumberToCurrency()}',
+                            valueColor: BaseColor.brand,
+                          ),
+                        ],
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12.h),
+                          child: Container(height: 1, color: BaseColor.border),
+                        ),
+                        _kv(
+                          'Total',
+                          order.totalAmount.formatNumberToCurrency(),
+                          bold: true,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              if (isActive) ...[
+                SizedBox(height: 20.h),
+                MButton(
+                  full: true,
+                  variant: MButtonVariant.tertiary,
+                  label: 'Bantuan untuk pesanan ini',
+                  onPressed: () {},
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
+  }
+
+  Widget _kv(String k, String v, {bool bold = false, Color? valueColor}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          k,
+          style: bold
+              ? BaseTypography.bodyStrong
+              : BaseTypography.body.copyWith(color: BaseColor.ink),
+        ),
+        Text(
+          v,
+          style: (bold ? BaseTypography.h3 : BaseTypography.bodyStrong)
+              .copyWith(color: valueColor ?? BaseColor.inkHi),
+        ),
+      ],
+    );
+  }
+
+  int _statusIndex(OrderStatus s) {
+    switch (s) {
+      case OrderStatus.placed:
+        return 0;
+      case OrderStatus.accepted:
+        return 1;
+      case OrderStatus.delivered:
+        return 2;
+      case OrderStatus.finished:
+        return 3;
+      case OrderStatus.canceled:
+      case OrderStatus.rejected:
+        return 0;
+    }
+  }
+
+  String _statusTitle(OrderStatus s) {
+    switch (s) {
+      case OrderStatus.canceled:
+      case OrderStatus.rejected:
+        return 'Pesanan dibatalkan';
+      case OrderStatus.finished:
+        return 'Pesanan selesai';
+      case OrderStatus.delivered:
+        return 'Driver dalam perjalanan';
+      case OrderStatus.accepted:
+        return 'Sedang diproses';
+      case OrderStatus.placed:
+        return 'Pesanan diterima';
+    }
+  }
+
+  String _statusBlurb(OrderStatus s) {
+    switch (s) {
+      case OrderStatus.canceled:
+      case OrderStatus.rejected:
+        return 'Pesanan ini sudah dibatalkan.';
+      case OrderStatus.finished:
+        return 'Selamat menikmati! Bantu beri rating pesanan ini.';
+      case OrderStatus.delivered:
+        return 'Driver sudah ambil pesananmu, sedang menuju lokasi.';
+      case OrderStatus.accepted:
+        return 'Penjual sedang menyiapkan pesananmu.';
+      case OrderStatus.placed:
+        return 'Penjual akan segera mengkonfirmasi pesananmu.';
+    }
+  }
+
+  IconData _statusIcon(OrderStatus s) {
+    switch (s) {
+      case OrderStatus.canceled:
+      case OrderStatus.rejected:
+        return Icons.cancel_outlined;
+      case OrderStatus.finished:
+        return Icons.check_circle_outline_rounded;
+      case OrderStatus.delivered:
+        return Icons.delivery_dining_rounded;
+      case OrderStatus.accepted:
+        return Icons.outdoor_grill_rounded;
+      case OrderStatus.placed:
+        return Icons.inbox_rounded;
+    }
   }
 }

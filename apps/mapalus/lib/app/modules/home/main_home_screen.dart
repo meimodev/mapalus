@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/home/widgets/widgets.dart';
 import 'package:mapalus/app/modules/modules.dart';
-import 'package:mapalus_flutter_commons/shared/shared.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
+/// Bottom-tab host. 4 slots: Beranda, Cari, Pesanan, Profil.
 class MainHomeScreen extends ConsumerStatefulWidget {
   const MainHomeScreen({super.key});
 
@@ -33,7 +34,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
     ref.watch(mainHomeProvider);
 
     return Scaffold(
-      backgroundColor: BaseColor.background,
+      backgroundColor: BaseColor.canvas,
       body: PopScope(
         onPopInvokedWithResult: (_, _) {
           final now = DateTime.now();
@@ -45,9 +46,9 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
               SnackBar(
                 content: Text(
                   'Tekan lagi untuk keluar',
-                  style: BaseTypography.body.toForeground,
+                  style: BaseTypography.body.copyWith(color: BaseColor.inkHi),
                 ),
-                backgroundColor: BaseColor.surface,
+                backgroundColor: BaseColor.surfaceHi,
                 behavior: SnackBarBehavior.floating,
               ),
             );
@@ -63,7 +64,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
               controller: _pageController,
               children: const [
                 HomeScreen(),
-                _PlaceholderTab(title: 'Cari', icon: Icons.search_rounded),
+                SearchScreen(),
                 OrdersScreen(),
                 AccountSettingsScreen(),
               ],
@@ -77,33 +78,6 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
                 onTap: _onTabSelected,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Placeholder tab for screens not yet implemented
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({required this.title, required this.icon});
-
-  final String title;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: BaseColor.background,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: BaseColor.muted),
-            Gap.h12,
-            Text(title, style: BaseTypography.heading.toMuted),
-            Gap.h4,
-            Text('Segera hadir', style: BaseTypography.small),
           ],
         ),
       ),
