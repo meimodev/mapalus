@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "firebase-mapalus": {
+      "type": "stdio",
+      "command": "firebase",
+      "args": [
+        "mcp",
+        "--dir",
+        "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus"
+      ],
+      "env": {}
+    },
+    "firebase-partner": {
+      "type": "stdio",
+      "command": "firebase",
+      "args": [
+        "mcp",
+        "--dir",
+        "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus_partner"
+      ],
+      "env": {}
+    }
+  }
+}
