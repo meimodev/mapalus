@@ -20,7 +20,7 @@ abstract class Product with _$Product {
     @Default('') String partnerId,
     @Default(0) double price,
     ProductStatus? status,
-    ProductType? type,
+    @ProductTypeConverter() ProductType? type,
     ProductUnit? unit,
     @Default(0) double weight,
     @Default('') String partnerName,

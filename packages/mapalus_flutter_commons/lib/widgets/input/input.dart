@@ -4,8 +4,9 @@ import 'package:mapalus_flutter_commons/shared/shared.dart';
 import 'input_variant_binary_option_widget.dart';
 import 'input_variant_dropdown_widget.dart';
 import 'input_variant_text_widget.dart';
+import 'input_variant_time_picker_widget.dart';
 
-enum InputWidgetVariant { text, dropdown, binaryOption }
+enum InputWidgetVariant { text, dropdown, binaryOption, timePicker }
 
 class InputWidget extends StatefulWidget {
   const InputWidget.text({
@@ -27,6 +28,26 @@ class InputWidget extends StatefulWidget {
   }) : onPressedWithResult = null,
        options = null,
        variant = InputWidgetVariant.text;
+
+  const InputWidget.timePicker({
+    super.key,
+    required this.label,
+    required this.hint,
+    this.onChanged,
+    this.currentInputValue,
+    this.endIcon,
+    this.errorText,
+    this.backgroundColor,
+    this.autoValidateMode = AutovalidateMode.always,
+    this.validators,
+  }) : controller = null,
+       maxLines = 1,
+       textInputType = null,
+       borderColor = null,
+       options = null,
+       onPressedWithResult = null,
+       startIcon = null,
+       variant = InputWidgetVariant.timePicker;
 
   const InputWidget.dropdown({
     super.key,
@@ -163,6 +184,16 @@ class _InputWidgetState extends State<InputWidget> {
                 currentInputValue: widget.currentInputValue,
                 onChanged: onChanged,
                 onPressedWithResult: widget.onPressedWithResult!,
+                endIcon: widget.endIcon,
+                borderColor: borderColor,
+                backgroundColor: widget.backgroundColor,
+              )
+            : const SizedBox(),
+        widget.variant == InputWidgetVariant.timePicker
+            ? InputVariantTimePickerWidget(
+                hint: widget.hint ?? '',
+                currentInputValue: widget.currentInputValue,
+                onChanged: onChanged,
                 endIcon: widget.endIcon,
                 borderColor: borderColor,
                 backgroundColor: widget.backgroundColor,
