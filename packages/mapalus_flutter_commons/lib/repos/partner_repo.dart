@@ -20,17 +20,36 @@ class PartnerRepo {
     required ScopedLogger logger,
   }) : _log = logger;
 
+  String? get currentPartnerId => _partner?.id;
+
   Future<Partner?> getCurrentPartner() async {
     if (_partner == null) {
-      _log.warning('getCurrentPartner', 'Partner not logged in, call setCurrentPartnerFirst()');
+      _log.warning(
+        'getCurrentPartner',
+        'Partner not logged in, call setCurrentPartnerFirst()',
+      );
     }
     return _partner;
+  }
+
+  Stream<Partner?> watchPartner(String partnerId) {
+    return _firestore.exposePartner(partnerId).map((data) {
+      if (data == null) return null;
+      return Partner.fromJson(data);
+    });
   }
 
   Future<Partner?> setCurrentPartner(String partnerId) async {
     final partner = await getPartners(GetPartnerRequest(partnerId: partnerId));
     _partner = partner;
     return partner;
+  }
+
+  Future<Partner?> fetchPartner(String partnerId) async {
+    _log.info('fetchPartner', partnerId);
+    final data = await _firestore.getPartnerKey(partnerId);
+    if (data == null) return null;
+    return Partner.fromJson(data);
   }
 
   Future<Partner?> getPartners(GetPartnerRequest req) async {
@@ -42,9 +61,12 @@ class PartnerRepo {
   }
 
   Future<Partner> updatePartner(UpdatePartnerRequest req) async {
+    _log.info('updatePartner', req.partner.id);
     final res = await _firestore.updatePartner(req);
     if (res == null) return req.partner;
-    return Partner.fromJson(res);
+    final updated = Partner.fromJson(res);
+    _partner = updated;
+    return updated;
   }
 
   Future<Partner> updatePartnerMetaData(Partner partner) async {
@@ -62,6 +84,10 @@ class PartnerRepo {
 
   Future<String?> uploadImage(File image, String partnerId) async {
     return await _storage.uploadImage(image, "partners", partnerId);
+  }
+
+  Future<bool> deleteImage(String partnerId) async {
+    return await _storage.deleteImage("partners", partnerId);
   }
 
   Future<DeliveryModifiers?> getDeliveryModifiers() async {

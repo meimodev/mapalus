@@ -3,65 +3,127 @@ import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 class CardOrder extends StatelessWidget {
-  const CardOrder({super.key, required this.order, required this.onPressed});
+  const CardOrder({
+    super.key,
+    required this.order,
+    required this.onPressed,
+    this.customerName,
+    this.itemSummary,
+    this.showActions = false,
+    this.onAccept,
+    this.onReject,
+  });
 
   final OrderApp order;
   final VoidCallback onPressed;
+  final String? customerName;
+  final String? itemSummary;
+  final bool showActions;
+  final VoidCallback? onAccept;
+  final VoidCallback? onReject;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-      color: BaseColor.surface,
-      clipBehavior: Clip.hardEdge,
-      child: InkWell(
-        onTap: onPressed,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: BaseSize.w6,
-            vertical: BaseSize.w6,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('dipesan', style: BaseTypography.small.bold),
-                    Text(
-                      order.createdAt.EddMMMHHmm,
-                      style: BaseTypography.small,
-                    ),
-                  ],
-                ),
-              ),
-              Gap.w8,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${order.products.length} produk',
-                      style: BaseTypography.small,
-                    ),
-                    Text(
-                      order.payment.amount.formatNumberToCurrency(),
-                      style: BaseTypography.small,
-                    ),
-                  ],
-                ),
-              ),
-              Gap.w3,
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: BaseSize.customWidth(100),
-                ),
-                child: _buildCardOrderStatus(),
-              ),
+    final hasMeta = customerName != null || itemSummary != null;
+    final hasActions =
+        showActions &&
+        order.status == OrderStatus.placed &&
+        onAccept != null &&
+        onReject != null;
+
+    return Container(
+      padding: EdgeInsets.all(BaseSize.w12),
+      decoration: BoxDecoration(
+        color: BaseColor.surface,
+        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
+        border: Border.all(color: BaseColor.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (hasMeta) ...[
+            if (customerName != null)
+              Text(customerName!, style: BaseTypography.bodyMedium.bold),
+            if (itemSummary != null) ...[
+              Gap.h4,
+              Text(itemSummary!, style: BaseTypography.small.toMuted),
             ],
+            Gap.h8,
+          ],
+          Material(
+            borderRadius: BorderRadius.circular(BaseSize.radiusSm),
+            color: BaseColor.surface,
+            clipBehavior: Clip.hardEdge,
+            child: InkWell(
+              onTap: onPressed,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: BaseSize.w6,
+                  vertical: BaseSize.w6,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('dipesan', style: BaseTypography.small.bold),
+                          Text(
+                            order.createdAt.EddMMMHHmm,
+                            style: BaseTypography.small,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Gap.w8,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${order.products.length} produk',
+                            style: BaseTypography.small,
+                          ),
+                          Text(
+                            order.payment.amount.formatNumberToCurrency(),
+                            style: BaseTypography.small,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Gap.w3,
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: BaseSize.customWidth(100),
+                      ),
+                      child: _buildCardOrderStatus(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
+          if (hasActions) ...[
+            Gap.h8,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                _ActionButton(
+                  label: 'Tolak',
+                  color: BaseColor.danger,
+                  onPressed: onReject!,
+                ),
+                Gap.w8,
+                _ActionButton(
+                  label: 'Terima',
+                  color: BaseColor.success,
+                  onPressed: onAccept!,
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -142,6 +204,37 @@ class _BuildCardOrderStatus extends StatelessWidget {
             ? Container(height: 1, color: underlineColor!)
             : const SizedBox(),
       ],
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: BaseSize.w12,
+          vertical: BaseSize.h4,
+        ),
+        decoration: BoxDecoration(
+          color: color.withAlpha(30),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withAlpha(80)),
+        ),
+        child: Text(label, style: BaseTypography.small.copyWith(color: color)),
+      ),
     );
   }
 }

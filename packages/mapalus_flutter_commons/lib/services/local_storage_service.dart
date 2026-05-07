@@ -18,10 +18,13 @@ class LocalStorageService {
   final _boxPartner = Hive.box<String>(HiveKeys.boxPartner);
 
   String _safeEncode(dynamic object) {
-    return jsonEncode(object, toEncodable: (dynamic item) {
-      if (item is DateTime) return item.toIso8601String();
-      return item;
-    });
+    return jsonEncode(
+      object,
+      toEncodable: (dynamic item) {
+        if (item is DateTime) return item.toIso8601String();
+        return item;
+      },
+    );
   }
 
   Future<void> saveProductOrders(List<ProductOrder> productOrders) async {
@@ -93,10 +96,7 @@ class LocalStorageService {
   }
 
   void savePartner(Partner partner) async {
-    await _boxPartner.put(
-      HiveKeys.partner,
-      _safeEncode(partner.toJson()),
-    );
+    await _boxPartner.put(HiveKeys.partner, _safeEncode(partner.toJson()));
   }
 
   Future<void> deletePartner() async {

@@ -341,6 +341,15 @@ class FirestoreService {
     return partnerList;
   }
 
+  Stream<Map<String, dynamic>?> exposePartner(String partnerId) {
+    _log.info('exposePartner', partnerId);
+    return fireStore
+        .collection(_keyCollectionPartners)
+        .doc(partnerId)
+        .snapshots()
+        .map((doc) => doc.data());
+  }
+
   Future<Map<String, dynamic>?> updatePartner(UpdatePartnerRequest req) async {
     final partners = fireStore.collection(_keyCollectionPartners);
     await _run(
