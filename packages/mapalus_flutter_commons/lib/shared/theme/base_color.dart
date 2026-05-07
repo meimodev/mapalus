@@ -2,58 +2,68 @@ import 'package:flutter/material.dart';
 
 /// Mapalus Design System — Color Tokens
 ///
-/// Dark theme palette with warm brown base and restrained orange accent.
-/// Derived from: docs/mapalus-elegant-2-2/mapalus-design-system/index.html
+/// Dark-only mobile palette. Warm charcoal canvas + amber accent.
+/// Source of truth: `mapalus-revamp/project/tokens.jsx` (screens.html bundle).
 class BaseColor {
   BaseColor._();
 
-  // ── Core palette ──────────────────────────────────────────────────────
+  // ── Canvas (most-recessed → most-elevated) ──────────────────────────
+  static const Color canvas = Color(0xFF1A1B1F);
+  static const Color surface = Color(0xFF2C2E33);
+  static const Color surfaceAlt = Color(0xFF34363C);
+  static const Color surfaceHi = Color(0xFF3D4046);
 
-  /// Main background color — warm dark brown
-  static const Color background = Color(0xFF1C1612);
+  /// Page/scaffold background. Alias of [canvas].
+  static const Color background = canvas;
 
-  /// Cards, elevated surfaces, bottom nav
-  static const Color surface = Color(0xFF252018);
+  // ── Lines & dividers ────────────────────────────────────────────────
+  static const Color border = Color(0xFF3A3D44);
+  static const Color borderStrong = Color(0xFF4A4E57);
+  static const Color overlay = Color(0x8C000000); // rgba(0,0,0,0.55)
 
-  /// Primary text color — warm off-white
-  static const Color foreground = Color(0xFFE8E3D8);
+  // ── Ink (text) ──────────────────────────────────────────────────────
+  static const Color inkHi = Color(0xFFF5F2EC);
+  static const Color ink = Color(0xFFD7D3CB);
+  static const Color inkLo = Color(0xFF9A968D);
+  static const Color inkDim = Color(0xFF6A675F);
 
-  /// Secondary text, labels, placeholders
-  static const Color muted = Color(0xFF8A8078);
+  /// Primary text. Alias of [inkHi].
+  static const Color foreground = inkHi;
 
-  /// Hairline dividers, card borders
-  static const Color border = Color(0xFF3A342C);
+  /// Secondary/muted text. Alias of [inkLo].
+  static const Color muted = inkLo;
 
-  // ── Accent ────────────────────────────────────────────────────────────
+  // ── Brand ───────────────────────────────────────────────────────────
+  static const Color brand = Color(0xFFF59500);
+  static const Color brandHi = Color(0xFFFFAD33);
+  static const Color brandLo = Color(0xFFC77700);
+  static const Color brandSoft = Color(0x24F59500); // ~14% alpha
+  static const Color brandRing = Color(0x52F59500); // ~32% alpha
+  static const Color onBrand = Color(0xFF1A1206);
 
-  /// Primary actions, active states, CTA buttons
-  static const Color accent = Color(0xFFF59500);
+  /// Primary action. Alias of [brand].
+  static const Color accent = brand;
+  static const Color accentSubtle = brandSoft;
+  static const Color accentPill = brandSoft;
 
-  /// 8% opacity accent — for icon backgrounds and subtle highlights
-  static const Color accentSubtle = Color(0x14F59500);
+  // ── Semantic ────────────────────────────────────────────────────────
+  static const Color success = Color(0xFF46C28C);
+  static const Color successSoft = Color(0x2446C28C);
+  static const Color successPill = successSoft;
 
-  /// 15% opacity accent — for status pills
-  static const Color accentPill = Color(0x26F59500);
+  static const Color warning = Color(0xFFF0B429);
+  static const Color warningSoft = Color(0x24F0B429);
 
-  // ── Semantic ──────────────────────────────────────────────────────────
+  static const Color danger = Color(0xFFE5484D);
+  static const Color dangerSoft = Color(0x24E5484D);
 
-  /// Success states, confirmations, active driver
-  static const Color success = Color(0xFF3AAF7A);
+  static const Color info = Color(0xFF7AA2F7);
+  static const Color infoSoft = Color(0x247AA2F7);
 
-  /// 15% opacity success — for status pills
-  static const Color successPill = Color(0x263AAF7A);
+  static const Color mutedPill = Color(0x269A968D);
 
-  /// Errors, destructive actions, danger
-  static const Color danger = Color(0xFFE85D48);
-
-  // ── Utility ───────────────────────────────────────────────────────────
-
+  // ── Utility ─────────────────────────────────────────────────────────
   static const Color white = Color(0xFFFFFFFF);
   static const Color black = Color(0xFF000000);
   static const Color transparent = Color(0x00000000);
-
-  // ── Muted pill (for "coming soon" style badges) ───────────────────────
-
-  /// 15% opacity muted — for muted status pills
-  static const Color mutedPill = Color(0x268A8078);
 }

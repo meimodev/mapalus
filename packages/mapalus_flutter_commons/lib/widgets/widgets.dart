@@ -8,6 +8,7 @@ export 'dialog/dialog.dart';
 export 'image_picker_widget.dart';
 export 'input/input.dart';
 export 'loading_wrapper.dart';
+export 'mapalus_ds/mapalus_ds.dart';
 export 'pin_picker_widget.dart';
 export 'screen_wrapper.dart';
 export 'shimmer_partner_info_card.dart';
