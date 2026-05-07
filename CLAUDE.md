@@ -1,0 +1,78 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository layout
+
+Melos-managed Dart/Flutter monorepo (workspace declared in root `pubspec.yaml`):
+
+- `apps/mapalus` — consumer mobile app
+- `apps/mapalus_partner` — partner/merchant mobile app (also contains a Firebase Cloud Functions JS project under `apps/mapalus_partner/functions`)
+- `packages/mapalus_flutter_commons` — shared models, repos, services, theme, widgets, and Riverpod providers used by both apps
+- `docs/Mapalus_UI_UX_Architecture.md` — design tokens, navigation model, and per-screen UX spec; treat as source of truth for UI/UX decisions
+
+The two apps consume `mapalus_flutter_commons` via path/workspace dependency. Cross-app behavior changes that touch models, repos, or services almost always belong in the commons package, not in an app.
+
+## Common commands
+
+Use FVM (`.fvmrc` is checked in). All `flutter`/`dart` commands below assume `fvm flutter` / `fvm dart` if FVM is installed.
+
+Bootstrap & codegen:
+- `melos bootstrap` — resolve all packages
+- `melos gen` — run `build_runner build --delete-conflicting-outputs` across packages (Freezed, json_serializable, riverpod_generator)
+- `melos run build_runner:watch` — same in watch mode
+- `melos run build_runner_clean` — clean generated files
+
+Quality:
+- `melos analyze` — `dart analyze --fatal-infos .` across all packages
+- `melos format` — `dart format --set-exit-if-changed .`
+- `melos test` — `flutter test` per package
+- Run a single test: `cd apps/mapalus && fvm flutter test test/path/to_test.dart --plain-name "test name"`
+
+Run an app:
+- `./run_app.sh` — interactive: pick app (`mapalus` | `mapalus_partner`), platform (`android` | `ios`), and device. Auto-detects FVM.
+- `./run_app.sh mapalus android` — non-interactive, picks first available device
+- Direct: `cd apps/mapalus && fvm flutter run`
+
+After editing any file with `part '*.g.dart'` or `part '*.freezed.dart'` (controllers, states, models, providers), re-run `melos gen` before analyzing or running.
+
+## Architecture
+
+### Per-app module pattern
+
+Each app organizes features under `lib/app/modules/<feature>/` (sometimes nested, e.g. `home/home/`, `home/order/`). A typical module contains:
+
+- `<name>_controller.dart` + `<name>_controller.g.dart` — Riverpod notifier/provider (generated via `riverpod_generator`)
+- `<name>_state.dart` + `<name>_state.freezed.dart` — immutable state class (Freezed)
+- `<name>_screen.dart` — UI consuming the controller
+- `widgets/` — module-private widgets
+
+State management is **Riverpod 3** (`flutter_riverpod`, `riverpod_annotation`). Navigation is **go_router 17**. Despite legacy directory names like `bindings/` in some places, there is no GetX — do not introduce it.
+
+### Shared package (`mapalus_flutter_commons`)
+
+- `models/` — Freezed/json_serializable DTOs split into `request/`, `response/`, `converter/`
+- `repos/` — repository interfaces + Firebase-backed implementations (data access boundary; UI never calls Firebase directly)
+- `services/` — cross-cutting services (image picker, image optimization, time picker, etc.)
+- `widgets/` — reusable widgets including `input/` and `dialog/`
+- `shared/theme/` — design tokens; mirror values from `docs/Mapalus_UI_UX_Architecture.md`
+- `shared/extensions/` — Dart/Flutter extensions
+- `providers.dart` (+ `providers.g.dart`) — central Riverpod providers exposing repos/services to apps
+
+Barrel export is `mapalus_flutter_commons.dart`. Import that in apps rather than reaching into subpaths when possible.
+
+### Backend
+
+- **Firebase**: `firebase_core`, `firebase_auth`, `firebase_messaging`, `firebase_storage`, `firebase_app_check` (App Check is configured in both apps). Each app needs its own `google-services.json` (`apps/<app>/android/app/`) and `GoogleService-Info.plist` (`apps/<app>/ios/Runner/`).
+- **Cloud Functions** (partner only): JS project at `apps/mapalus_partner/functions/`.
+- **Google Maps**: API keys live in platform-native config (Android manifest, iOS `AppDelegate`); see README "API Keys" section.
+
+### Lints
+
+`analysis_options.yaml` at repo root is shared by all packages via `flutter_lints`. `melos analyze` uses `--fatal-infos`, so info-level lints break CI.
+
+## Conventions
+
+- New shared models, repos, services, or widgets go in `mapalus_flutter_commons` — not duplicated per app.
+- Follow the design tokens in `docs/Mapalus_UI_UX_Architecture.md` (color palette, 8pt spacing grid, 12/16px radii, typography scale) when building UI.
+- Generated files (`*.g.dart`, `*.freezed.dart`) are committed; regenerate via `melos gen` after changes — do not hand-edit.
