@@ -22,7 +22,6 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
     super.dispose();
   }
 
-
   void _requestOTP() {
     FocusScope.of(context).unfocus();
     final phone = _phoneController.text.trim();
@@ -43,15 +42,23 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
     });
   }
 
+  bool _isOtpStep = false;
+
   @override
   Widget build(BuildContext context) {
     final signingState = ref.watch(signingControllerProvider);
 
+    if (signingState is SigningStateOtpSent) {
+      _isOtpStep = true;
+    } else if (signingState is SigningStateIdle) {
+      _isOtpStep = false;
+    }
+
     final isLoading = signingState is SigningStateLoading;
-    final isOtpStep = signingState is SigningStateOtpSent ||
-        (signingState is SigningStateError && _sentPhone != null);
-    final errorMessage =
-        signingState is SigningStateError ? signingState.message : null;
+    final isOtpStep = _isOtpStep;
+    final errorMessage = signingState is SigningStateError
+        ? signingState.message
+        : null;
 
     return ScreenWrapper(
       backgroundColor: BaseColor.accent,
@@ -87,7 +94,7 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
                 ),
                 Gap.h4,
                 Text(
-                  'Platform mitra Mapalus Indonesia',
+                  'Platform mitra Mapalus',
                   style: BaseTypography.small.copyWith(
                     color: BaseColor.background.withAlpha(180),
                   ),
@@ -102,12 +109,13 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 320),
               transitionBuilder: (child, anim) => SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0.08, 0),
-                  end: Offset.zero,
-                ).animate(
-                  CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                ),
+                position:
+                    Tween<Offset>(
+                      begin: const Offset(0.08, 0),
+                      end: Offset.zero,
+                    ).animate(
+                      CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
+                    ),
                 child: FadeTransition(opacity: anim, child: child),
               ),
               child: isOtpStep
@@ -170,12 +178,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
             style: BaseTypography.display,
             textAlign: TextAlign.center,
           ),
-          Gap.h4,
-          Text(
-            'Masuk dengan nomor HP yang terdaftar sebagai mitra',
-            style: BaseTypography.small.toMuted,
-            textAlign: TextAlign.center,
-          ),
+
           Gap.h24,
           InputWidget.text(
             label: 'Nomor Hand Phone',
@@ -193,7 +196,8 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
           Gap.h12,
           ButtonWidget(
             text: widget.isLoading ? 'Mengirim OTP...' : 'Kirim Kode OTP',
-            enable: widget.controller.text.trim().length >= 10 && !widget.isLoading,
+            enable:
+                widget.controller.text.trim().length >= 10 && !widget.isLoading,
             onPressed: widget.isLoading ? null : widget.onSubmit,
           ),
           Gap.h12,
@@ -268,16 +272,26 @@ class _OtpStep extends StatelessWidget {
             style: BaseTypography.bodyMedium.bold.toAccent,
             textAlign: TextAlign.center,
           ),
-          PinPickerWidget(
-            label: 'Masukkan 6 digit kode OTP',
-            onCompletedPin: onCompleted,
-          ),
+          if (isLoading) ...[
+            Gap.h32,
+            const Center(
+              child: CircularProgressIndicator(color: BaseColor.accent),
+            ),
+            Gap.h16,
+            Text(
+              'Memverifikasi...',
+              style: BaseTypography.small.toMuted,
+              textAlign: TextAlign.center,
+            ),
+            Gap.h32,
+          ] else ...[
+            PinPickerWidget(
+              label: 'Masukkan 6 digit kode OTP',
+              onCompletedPin: onCompleted,
+            ),
+          ],
           if (errorMessage != null) ...[
             _ErrorBanner(message: errorMessage!),
-            Gap.h12,
-          ],
-          if (isLoading) ...[
-            const Center(child: CircularProgressIndicator(color: BaseColor.accent)),
             Gap.h12,
           ],
           Gap.h8,
@@ -334,9 +348,7 @@ class _ErrorBanner extends StatelessWidget {
             size: 16,
           ),
           Gap.w8,
-          Expanded(
-            child: Text(message, style: BaseTypography.small.toDanger),
-          ),
+          Expanded(child: Text(message, style: BaseTypography.small.toDanger)),
         ],
       ),
     );

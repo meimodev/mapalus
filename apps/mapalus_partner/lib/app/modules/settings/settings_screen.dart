@@ -1,9 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/auth/partner_auth_notifier.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_controller.dart';
@@ -20,8 +17,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _placeController = TextEditingController();
 
-  TimeOfDay _openTime = const TimeOfDay(hour: 8, minute: 0);
-  TimeOfDay _closeTime = const TimeOfDay(hour: 22, minute: 0);
+  String _openTime = "08:00";
+  String _closeTime = "22:00";
 
   bool _initialized = false;
 
@@ -39,86 +36,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     _nameController.text = partner.name;
     _placeController.text = partner.location?.place ?? '';
-    _openTime = _parseTime(partner.openHour) ?? const TimeOfDay(hour: 8, minute: 0);
-    _closeTime = _parseTime(partner.closeHour) ?? const TimeOfDay(hour: 22, minute: 0);
+    _openTime = partner.openHour.isNotEmpty ? partner.openHour : "08:00";
+    _closeTime = partner.closeHour.isNotEmpty ? partner.closeHour : "22:00";
     _initialized = true;
-  }
-
-  TimeOfDay? _parseTime(String time) {
-    if (time.isEmpty) return null;
-    final parts = time.split(':');
-    final h = int.tryParse(parts.first);
-    final m = parts.length > 1 ? int.tryParse(parts[1]) : 0;
-    if (h == null) return null;
-    return TimeOfDay(hour: h, minute: m ?? 0);
-  }
-
-  String _formatTime(TimeOfDay tod) {
-    final h = tod.hour.toString().padLeft(2, '0');
-    final m = tod.minute.toString().padLeft(2, '0');
-    return '$h:$m';
-  }
-
-  Future<void> _pickOpenTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _openTime,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          timePickerTheme: const TimePickerThemeData(
-            backgroundColor: BaseColor.surface,
-            dialHandColor: BaseColor.accent,
-            hourMinuteColor: BaseColor.accent,
-            dayPeriodColor: BaseColor.accentSubtle,
-          ),
-        ),
-        child: child!,
-      ),
-    );
-    if (picked != null) {
-      setState(() => _openTime = picked);
-    }
-  }
-
-  Future<void> _pickCloseTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _closeTime,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          timePickerTheme: const TimePickerThemeData(
-            backgroundColor: BaseColor.surface,
-            dialHandColor: BaseColor.accent,
-            hourMinuteColor: BaseColor.accent,
-            dayPeriodColor: BaseColor.accentSubtle,
-          ),
-        ),
-        child: child!,
-      ),
-    );
-    if (picked != null) {
-      setState(() => _closeTime = picked);
-    }
-  }
-
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 80,
-    );
-    if (picked == null) return;
-
-    final controller = ref.read(settingsControllerProvider.notifier);
-    await controller.uploadImage(File(picked.path));
   }
 
   Future<void> _onSave() async {
     final controller = ref.read(settingsControllerProvider.notifier);
     await controller.save(
       name: _nameController.text.trim(),
-      openHour: _formatTime(_openTime),
-      closeHour: _formatTime(_closeTime),
+      openHour: _openTime,
+      closeHour: _closeTime,
       place: _placeController.text.trim(),
     );
 
@@ -193,9 +121,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             textColor: BaseColor.danger,
             enable: !state.isSaving,
             onPressed: () async {
-              await ref
-                  .read(partnerAuthProvider.notifier)
-                  .signOut();
+              await ref.read(partnerAuthProvider.notifier).signOut();
             },
           ),
           Gap.h24,
@@ -242,44 +168,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: state.isUploadingImage ? null : _pickImage,
-            child: Stack(
-              children: [
-                Container(
-                  width: BaseSize.w64,
-                  height: BaseSize.w64,
-                  clipBehavior: Clip.hardEdge,
-                  decoration: BoxDecoration(
-                    color: BaseColor.background,
-                    borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-                  ),
-                  child: imageUrl.isNotEmpty
-                      ? CustomImage(imageUrl: imageUrl)
-                      : const Icon(
-                          Icons.store_rounded,
-                          color: BaseColor.muted,
-                          size: 32,
-                        ),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: BaseColor.accent,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Icon(
-                      Icons.camera_alt_rounded,
-                      color: BaseColor.background,
-                      size: 14,
-                    ),
-                  ),
-                ),
-              ],
+          ImagePickerWidget(
+            currentImageUrl: imageUrl,
+            onImagePicked: (file) {
+              final controller = ref.read(settingsControllerProvider.notifier);
+              controller.uploadImage(file);
+            },
+            width: BaseSize.w64,
+            height: BaseSize.w64,
+            enabled: !state.isUploadingImage,
+            placeholder: const Icon(
+              Icons.store_rounded,
+              color: BaseColor.muted,
+              size: 32,
             ),
           ),
           Gap.w16,
@@ -327,64 +228,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
       child: Column(
         children: [
-          _buildTimeRow(
-            icon: Icons.login_rounded,
-            iconColor: BaseColor.success,
+          InputWidget.timePicker(
             label: 'Jam Buka',
-            time: _openTime,
-            onTap: _pickOpenTime,
+            hint: 'Pilih jam buka',
+            currentInputValue: _openTime,
+            onChanged: (val) => setState(() => _openTime = val),
           ),
           Gap.h12,
-          _buildTimeRow(
-            icon: Icons.logout_rounded,
-            iconColor: BaseColor.danger,
+          InputWidget.timePicker(
             label: 'Jam Tutup',
-            time: _closeTime,
-            onTap: _pickCloseTime,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTimeRow({
-    required IconData icon,
-    required Color iconColor,
-    required String label,
-    required TimeOfDay time,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: BaseSize.w40,
-            height: BaseSize.w40,
-            decoration: BoxDecoration(
-              color: iconColor.withAlpha(30),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 20, color: iconColor),
-          ),
-          Gap.w12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: BaseTypography.bodyMedium),
-                Gap.h4,
-                Text(
-                  time.format(context),
-                  style: BaseTypography.body.toAccent.bold,
-                ),
-              ],
-            ),
-          ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: BaseColor.muted,
+            hint: 'Pilih jam tutup',
+            currentInputValue: _closeTime,
+            onChanged: (val) => setState(() => _closeTime = val),
           ),
         ],
       ),
@@ -453,7 +308,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline_rounded, size: 48, color: BaseColor.danger),
+          const Icon(
+            Icons.error_outline_rounded,
+            size: 48,
+            color: BaseColor.danger,
+          ),
           Gap.h16,
           Text(
             'Gagal memuat data',
@@ -486,9 +345,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             size: 18,
           ),
           Gap.w8,
-          Expanded(
-            child: Text(message, style: BaseTypography.small.toDanger),
-          ),
+          Expanded(child: Text(message, style: BaseTypography.small.toDanger)),
         ],
       ),
     );

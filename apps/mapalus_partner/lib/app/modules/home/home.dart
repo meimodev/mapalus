@@ -1,4 +1,12 @@
+export 'dashboard/dashboard_controller.dart';
 export 'dashboard/dashboard_screen.dart';
+export 'dashboard/dashboard_state.dart';
 export 'home_screen.dart';
+export 'orders/orders_controller.dart';
 export 'orders/orders_screen.dart';
+export 'orders/orders_state.dart';
+export 'products/product_detail_controller.dart';
+export 'products/product_detail_screen.dart';
+export 'products/product_detail_state.dart';
+export 'products/products_controller.dart';
 export 'products/products_screen.dart';

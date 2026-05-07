@@ -1,1 +1,3 @@
-// order_detail widgets — all deleted, will be rebuilt in next iteration
+export 'order_action_bar.dart';
+export 'order_section_card.dart';
+export 'order_status_timeline.dart';

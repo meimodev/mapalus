@@ -1,72 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:mapalus_flutter_commons/shared/shared.dart';
-import 'package:mapalus_flutter_commons/widgets/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-// ── Dummy data ────────────────────────────────────────────────────────────────
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-class _DummyOrder {
-  final String id;
-  final String customerName;
-  final String items;
-  final String total;
-  final String time;
-  final _OrderStatus status;
+import 'orders_controller.dart';
 
-  const _DummyOrder({
-    required this.id,
-    required this.customerName,
-    required this.items,
-    required this.total,
-    required this.time,
-    required this.status,
-  });
-}
-
-enum _OrderStatus { pending, processing, done }
-
-const _dummyOrders = [
-  _DummyOrder(
-    id: '#ORD-001',
-    customerName: 'Budi Santoso',
-    items: 'Nasi Kuning, Ayam Rica, Es Teh',
-    total: 'Rp 45.000',
-    time: '08:32',
-    status: _OrderStatus.pending,
-  ),
-  _DummyOrder(
-    id: '#ORD-002',
-    customerName: 'Sari Dewi',
-    items: 'Nasi Goreng Spesial, Jus Alpukat',
-    total: 'Rp 38.000',
-    time: '09:15',
-    status: _OrderStatus.processing,
-  ),
-  _DummyOrder(
-    id: '#ORD-003',
-    customerName: 'Andi Pratama',
-    items: 'Mie Cakalang, Teh Manis',
-    total: 'Rp 27.000',
-    time: '09:47',
-    status: _OrderStatus.done,
-  ),
-  _DummyOrder(
-    id: '#ORD-004',
-    customerName: 'Lina Mokoagow',
-    items: 'Tinutuan, Perkedel Jagung, Air Mineral',
-    total: 'Rp 32.000',
-    time: '10:05',
-    status: _OrderStatus.pending,
-  ),
-];
-
-// ── Screen ────────────────────────────────────────────────────────────────────
-
-class OrdersScreen extends StatelessWidget {
+class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return ScreenWrapper(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ordersState = ref.watch(ordersProvider);
+    final now = DateTime.now();
+    final dateFmt = DateFormat('EEEE, dd MMMM yyyy', 'id');
+
+    return Padding(
       padding: EdgeInsets.symmetric(horizontal: BaseSize.w24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,25 +36,210 @@ class OrdersScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '${_dummyOrders.length} hari ini',
+                  '${ordersState.allOrders.length} hari ini',
                   style: BaseTypography.small.toAccent,
                 ),
               ),
             ],
           ),
           Gap.h4,
-          Text(
-            'Sabtu, 03 Mei 2025',
-            style: BaseTypography.small.toMuted,
-          ),
+          Text(dateFmt.format(now), style: BaseTypography.small.toMuted),
           Gap.h16,
           Expanded(
-            child: ListView.separated(
-              physics: const BouncingScrollPhysics(),
-              itemCount: _dummyOrders.length,
-              separatorBuilder: (_, _) => Gap.h12,
-              itemBuilder: (_, index) =>
-                  _OrderCard(order: _dummyOrders[index]),
+            child: ordersState.isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(color: BaseColor.accent),
+                  )
+                : ordersState.filteredOrders.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.receipt_long_rounded,
+                          size: 48,
+                          color: BaseColor.muted,
+                        ),
+                        Gap.h12,
+                        Text(
+                          'Belum ada pesanan hari ini',
+                          style: BaseTypography.body.toMuted,
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.separated(
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: ordersState.filteredOrders.length,
+                    separatorBuilder: (_, _) => Gap.h12,
+                    itemBuilder: (_, index) =>
+                        _OrderCard(order: ordersState.filteredOrders[index]),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Order Card ──────────────────────────────────────────────────────────────
+
+class _OrderCard extends ConsumerWidget {
+  const _OrderCard({required this.order});
+  final OrderApp order;
+
+  Color get _statusColor => switch (order.status) {
+    OrderStatus.placed => BaseColor.accent,
+    OrderStatus.accepted => const Color(0xFF3B82F6),
+    OrderStatus.delivered => BaseColor.success,
+    OrderStatus.finished => BaseColor.muted,
+    OrderStatus.rejected => BaseColor.danger,
+    OrderStatus.canceled => BaseColor.danger,
+  };
+
+  String get _statusLabel => switch (order.status) {
+    OrderStatus.placed => 'Menunggu',
+    OrderStatus.accepted => 'Diproses',
+    OrderStatus.delivered => 'Diantar',
+    OrderStatus.finished => 'Selesai',
+    OrderStatus.rejected => 'Ditolak',
+    OrderStatus.canceled => 'Dibatalkan',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final timeFmt = DateFormat('HH:mm');
+    final numFmt = NumberFormat('#,###', 'id');
+    final items = order.products.map((p) => p.product.name).join(', ');
+
+    return GestureDetector(
+      onTap: () => context.push('/order-detail', extra: order.id),
+      child: Container(
+        padding: EdgeInsets.all(BaseSize.w12),
+        decoration: BoxDecoration(
+          color: BaseColor.surface,
+          borderRadius: BorderRadius.circular(BaseSize.radiusMd),
+          border: Border.all(color: BaseColor.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  '#${order.id.length > 8 ? order.id.substring(0, 8) : order.id}',
+                  style: BaseTypography.mono.toMuted,
+                ),
+                Gap.w8,
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: BaseSize.w8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _statusColor.withAlpha(30),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _statusLabel,
+                    style: BaseTypography.tab.copyWith(color: _statusColor),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  timeFmt.format(order.createdAt),
+                  style: BaseTypography.small.toMuted,
+                ),
+              ],
+            ),
+            Gap.h8,
+            Text(order.orderBy.name, style: BaseTypography.bodyMedium.bold),
+            Gap.h4,
+            Text(
+              items,
+              style: BaseTypography.small.toMuted,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Gap.h8,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Rp ${numFmt.format(order.totalAmount.toInt())}',
+                  style: BaseTypography.body.toAccent.bold,
+                ),
+                if (order.status == OrderStatus.placed)
+                  Row(
+                    children: [
+                      _QuickAction(
+                        label: 'Tolak',
+                        color: BaseColor.danger,
+                        onPressed: () => _showRejectDialog(context, ref),
+                      ),
+                      Gap.w8,
+                      _QuickAction(
+                        label: 'Terima',
+                        color: BaseColor.success,
+                        onPressed: () => ref
+                            .read(ordersProvider.notifier)
+                            .acceptOrder(order),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showRejectDialog(BuildContext context, WidgetRef ref) {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: BaseColor.surface,
+        title: Text('Tolak Pesanan', style: BaseTypography.heading),
+        content: TextField(
+          controller: controller,
+          style: BaseTypography.body,
+          maxLines: 3,
+          decoration: InputDecoration(
+            hintText: 'Alasan penolakan...',
+            hintStyle: BaseTypography.body.toMuted,
+            filled: true,
+            fillColor: BaseColor.background,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
+              borderSide: const BorderSide(color: BaseColor.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
+              borderSide: const BorderSide(color: BaseColor.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
+              borderSide: const BorderSide(color: BaseColor.accent),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text('Batal', style: BaseTypography.body.toMuted),
+          ),
+          TextButton(
+            onPressed: () {
+              final reason = controller.text.trim();
+              if (reason.isEmpty) return;
+              ref.read(ordersProvider.notifier).rejectOrder(order, reason);
+              Navigator.of(ctx).pop();
+            },
+            child: Text(
+              'Tolak',
+              style: BaseTypography.body.copyWith(color: BaseColor.danger),
             ),
           ),
         ],
@@ -114,93 +248,8 @@ class OrdersScreen extends StatelessWidget {
   }
 }
 
-// ── Order Card ────────────────────────────────────────────────────────────────
-
-class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order});
-  final _DummyOrder order;
-
-  Color get _statusColor => switch (order.status) {
-        _OrderStatus.pending => BaseColor.accent,
-        _OrderStatus.processing => BaseColor.success,
-        _OrderStatus.done => BaseColor.muted,
-      };
-
-  String get _statusLabel => switch (order.status) {
-        _OrderStatus.pending => 'Menunggu',
-        _OrderStatus.processing => 'Diproses',
-        _OrderStatus.done => 'Selesai',
-      };
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w12),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(order.id, style: BaseTypography.mono.toMuted),
-              Gap.w8,
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: BaseSize.w8,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: _statusColor.withAlpha(30),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  _statusLabel,
-                  style: BaseTypography.tab.copyWith(color: _statusColor),
-                ),
-              ),
-              const Spacer(),
-              Text(order.time, style: BaseTypography.small.toMuted),
-            ],
-          ),
-          Gap.h8,
-          Text(order.customerName, style: BaseTypography.bodyMedium.bold),
-          Gap.h4,
-          Text(order.items, style: BaseTypography.small.toMuted),
-          Gap.h8,
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(order.total, style: BaseTypography.body.toAccent.bold),
-              if (order.status == _OrderStatus.pending)
-                Row(
-                  children: [
-                    _ActionButton(
-                      label: 'Tolak',
-                      color: BaseColor.danger,
-                      onPressed: () {},
-                    ),
-                    Gap.w8,
-                    _ActionButton(
-                      label: 'Terima',
-                      color: BaseColor.success,
-                      onPressed: () {},
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
     required this.label,
     required this.color,
     required this.onPressed,
@@ -223,10 +272,7 @@ class _ActionButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: color.withAlpha(80)),
         ),
-        child: Text(
-          label,
-          style: BaseTypography.small.copyWith(color: color),
-        ),
+        child: Text(label, style: BaseTypography.small.copyWith(color: color)),
       ),
     );
   }

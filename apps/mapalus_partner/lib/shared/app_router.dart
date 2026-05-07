@@ -45,15 +45,12 @@ GoRouter appRouter(Ref ref) {
     refreshListenable: notifier,
     redirect: notifier.redirect,
     routes: [
-      GoRoute(
-        path: '/',
-        name: 'home',
-        builder: (_, _) => const HomeScreen(),
-      ),
+      GoRoute(path: '/', name: 'home', builder: (_, _) => const HomeScreen()),
       GoRoute(
         path: '/order-detail',
         name: 'order-detail',
-        builder: (_, _) => const OrderDetailScreen(),
+        builder: (_, state) =>
+            OrderDetailScreen(orderId: state.extra as String),
       ),
       GoRoute(
         path: '/signing',
@@ -64,6 +61,12 @@ GoRouter appRouter(Ref ref) {
         path: '/settings',
         name: 'settings',
         builder: (_, _) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/product-detail',
+        name: 'product-detail',
+        builder: (_, state) =>
+            ProductDetailScreen(productId: state.extra as String?),
       ),
     ],
   );

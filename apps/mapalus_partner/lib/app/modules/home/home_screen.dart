@@ -17,7 +17,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _currentIndex = 0;
   final _pageController = PageController();
 
-
   void _onNavTap(int index) {
     setState(() => _currentIndex = index);
     _pageController.jumpToPage(index);
@@ -73,10 +72,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Container(
             decoration: const BoxDecoration(
               color: BaseColor.surface,
-              border: Border(top: BorderSide(color: BaseColor.border, width: 1)),
+              border: Border(
+                top: BorderSide(color: BaseColor.border, width: 1),
+              ),
             ),
             child: NavigationBar(
-              labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+              labelBehavior:
+                  NavigationDestinationLabelBehavior.onlyShowSelected,
               onDestinationSelected: _onNavTap,
               backgroundColor: BaseColor.surface,
               indicatorColor: BaseColor.accentSubtle,
@@ -84,17 +86,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               destinations: const [
                 NavigationDestination(
                   icon: Icon(Icons.dashboard_rounded, color: BaseColor.muted),
-                  selectedIcon: Icon(Icons.dashboard_rounded, color: BaseColor.accent),
+                  selectedIcon: Icon(
+                    Icons.dashboard_rounded,
+                    color: BaseColor.accent,
+                  ),
                   label: 'Dashboard',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.receipt_rounded, color: BaseColor.muted),
-                  selectedIcon: Icon(Icons.receipt_rounded, color: BaseColor.accent),
+                  selectedIcon: Icon(
+                    Icons.receipt_rounded,
+                    color: BaseColor.accent,
+                  ),
                   label: 'Orders',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.inventory_2_rounded, color: BaseColor.muted),
-                  selectedIcon: Icon(Icons.inventory_2_rounded, color: BaseColor.accent),
+                  selectedIcon: Icon(
+                    Icons.inventory_2_rounded,
+                    color: BaseColor.accent,
+                  ),
                   label: 'Products',
                 ),
               ],
