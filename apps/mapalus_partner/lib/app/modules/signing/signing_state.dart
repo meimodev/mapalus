@@ -11,10 +11,12 @@ sealed class SigningState with _$SigningState {
   const factory SigningState.loading() = SigningStateLoading;
 
   /// OTP code has been sent to the phone number
-  const factory SigningState.otpSent({required String phone}) = SigningStateOtpSent;
+  const factory SigningState.otpSent({required String phone}) =
+      SigningStateOtpSent;
 
   /// Something went wrong (displayed as an error banner)
-  const factory SigningState.error({required String message}) = SigningStateError;
+  const factory SigningState.error({required String message}) =
+      SigningStateError;
 
   /// Sign-in fully succeeded — router redirect will navigate to home
   const factory SigningState.authenticated() = SigningStateAuthenticated;

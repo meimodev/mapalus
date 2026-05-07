@@ -1,6 +1,5 @@
 import 'dart:developer' show log;
 
-import 'package:camera/camera.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -16,14 +15,8 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   log('[FCM Background Partner] Received message: ${message.messageId}');
 }
 
-List<CameraDescription> cameras = [];
-
-final camerasProvider = Provider<List<CameraDescription>>((ref) => cameras);
-
 Future<void> bootstrap() async {
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   // Debug mode → debug provider; release → Play Integrity.
   await FirebaseAppCheck.instance.activate(
@@ -41,11 +34,7 @@ Future<void> bootstrap() async {
   await FirebaseMessaging.instance.setAutoInitEnabled(true);
   await FirebaseMessaging.instance.subscribeToTopic('mapalus_partner');
 
-  cameras = await availableCameras();
-
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-  ]);
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 }
 
 void main() async {
@@ -72,8 +61,9 @@ class MyApp extends ConsumerWidget {
         debugShowCheckedModeBanner: false,
         routerConfig: router,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.0)),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.0)),
           child: child!,
         ),
       ),

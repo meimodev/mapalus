@@ -1,5 +1,6 @@
 export 'auth/partner_auth_notifier.dart';
 export 'home/home.dart';
+export 'order_detail/order_detail_controller.dart';
 export 'order_detail/order_detail_screen.dart';
 export 'settings/settings_controller.dart';
 export 'settings/settings_screen.dart';

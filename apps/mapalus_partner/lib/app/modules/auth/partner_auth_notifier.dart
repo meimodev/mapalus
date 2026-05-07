@@ -20,7 +20,9 @@ class PartnerAuthNotifier extends _$PartnerAuthNotifier {
   @override
   PartnerAuthStatus build() {
     // Listen for Firebase token revocation so we can react immediately.
-    final sub = FirebaseAuth.instance.authStateChanges().listen(_onFirebaseAuthChange);
+    final sub = FirebaseAuth.instance.authStateChanges().listen(
+      _onFirebaseAuthChange,
+    );
     ref.onDispose(sub.cancel);
 
     // Kick off the startup check asynchronously.
