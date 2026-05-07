@@ -32,9 +32,8 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/ordering-flow',
         name: 'ordering-flow',
-        builder: (_, state) => OrderingFlowScreen(
-          initialType: state.uri.queryParameters['type'],
-        ),
+        builder: (_, state) =>
+            OrderingFlowScreen(initialType: state.uri.queryParameters['type']),
       ),
       GoRoute(
         path: '/notifications',

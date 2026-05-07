@@ -17,9 +17,7 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
 
     final products = await orderRepo.readLocalProductOrders();
     final partner = await partnerRepo.getPartners(
-      GetPartnerRequest(
-        partnerId: products.first.product.partnerId,
-      ),
+      GetPartnerRequest(partnerId: products.first.product.partnerId),
     );
     final modifiers = await appRepo.getDeliveryModifiers();
     final user = await userRepo.getSignedUser();
@@ -52,40 +50,39 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
   void onSelectedPayment(PaymentMethod value, String title) {
     final current = state.value;
     if (current == null) return;
-    state = AsyncData(current.copyWith(
-      paymentMethod: value,
-      paymentMethodText: title,
-    ));
+    state = AsyncData(
+      current.copyWith(paymentMethod: value, paymentMethodText: title),
+    );
     _calculateOutputs();
   }
 
   void onSelectedDeliveryTime(DeliveryTime value, String title) {
     final current = state.value;
     if (current == null) return;
-    state = AsyncData(current.copyWith(
-      deliveryTime: value,
-      deliveryTimeText: title,
-    ));
+    state = AsyncData(
+      current.copyWith(deliveryTime: value, deliveryTimeText: title),
+    );
     _calculateOutputs();
   }
 
   OrderSummaryState _recomputeDeliveryFee(OrderSummaryState s) {
-    if (s.deliveryLocation == null || s.modifiers == null || s.productWeight == 0) {
+    if (s.deliveryLocation == null ||
+        s.modifiers == null ||
+        s.productWeight == 0) {
       return s.copyWith(deliveryFee: 0, distance: 0);
     }
     final distance = s.computeDistance();
-    final fee = ref.read(orderRepoProvider).calculateDeliveryFee(
-      distance,
-      s.modifiers!,
-      s.productWeight,
-    );
+    final fee = ref
+        .read(orderRepoProvider)
+        .calculateDeliveryFee(distance, s.modifiers!, s.productWeight);
     return s.copyWith(distance: distance, deliveryFee: fee);
   }
 
   void _calculateOutputs() {
     final current = state.value;
     if (current == null) return;
-    final enable = current.deliveryLocation != null &&
+    final enable =
+        current.deliveryLocation != null &&
         current.deliveryTime != null &&
         current.paymentMethod != null;
     state = AsyncData(current.copyWith(enableMainButton: enable));

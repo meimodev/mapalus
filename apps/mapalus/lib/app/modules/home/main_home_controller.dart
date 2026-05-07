@@ -9,7 +9,8 @@ part 'main_home_controller.g.dart';
 class MainHomeNotifier extends _$MainHomeNotifier {
   StreamSubscription<List<ProductOrder>?>? _notificationSub;
 
-  ScopedLogger get _log => ref.read(loggingServiceProvider).logger(LogCategory.messaging);
+  ScopedLogger get _log =>
+      ref.read(loggingServiceProvider).logger(LogCategory.messaging);
 
   @override
   Future<void> build() async {
@@ -40,8 +41,9 @@ class MainHomeNotifier extends _$MainHomeNotifier {
 
     final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
-    const initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const initializationSettingsAndroid = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
 
     const initializationSettingsIos = DarwinInitializationSettings();
 
@@ -59,7 +61,8 @@ class MainHomeNotifier extends _$MainHomeNotifier {
 
     await flutterLocalNotificationsPlugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(androidChannel);
 
     final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
@@ -111,8 +114,9 @@ class MainHomeNotifier extends _$MainHomeNotifier {
         id: notification.hashCode,
         title: notification.title,
         body: notification.body,
-        notificationDetails:
-            NotificationDetails(android: androidNotificationDetails),
+        notificationDetails: NotificationDetails(
+          android: androidNotificationDetails,
+        ),
       );
 
       unawaited(_persistNotificationToFirestore(message));
@@ -145,11 +149,7 @@ class MainHomeNotifier extends _$MainHomeNotifier {
         payload: data,
       );
     } catch (e, st) {
-      _log.error(
-        'persistNotification',
-        error: e,
-        stackTrace: st,
-      );
+      _log.error('persistNotification', error: e, stackTrace: st);
     }
   }
 }

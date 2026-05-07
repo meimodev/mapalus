@@ -140,8 +140,7 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
                 padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
                 decoration: BoxDecoration(
                   color: BaseColor.accent,
-                  borderRadius:
-                      BorderRadius.circular(BaseSize.radiusMd),
+                  borderRadius: BorderRadius.circular(BaseSize.radiusMd),
                 ),
                 child: Center(
                   child: Text(
@@ -165,8 +164,10 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
     CartState cartState,
     OrderSummaryState? state,
   ) async {
-    if (state == null || state.deliveryLocation == null ||
-        state.deliveryTime == null || state.paymentMethod == null) {
+    if (state == null ||
+        state.deliveryLocation == null ||
+        state.deliveryTime == null ||
+        state.paymentMethod == null) {
       return;
     }
 
@@ -183,12 +184,9 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
       lastUpdate: now,
       createdAt: now,
       note: note,
-      orderBy: state.user ?? const UserApp(
-        documentId: '',
-        name: 'Pengguna',
-        phone: '',
-        uid: '',
-      ),
+      orderBy:
+          state.user ??
+          const UserApp(documentId: '', name: 'Pengguna', phone: '', uid: ''),
       payment: Payment(
         id: '',
         orderId: '',
@@ -223,7 +221,12 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
       orderRepo.clearLocalNote();
 
       if (!mounted) return;
-      _showSuccess(context, createdOrder.id.isNotEmpty ? createdOrder.id : '#ORD-${now.millisecondsSinceEpoch}');
+      _showSuccess(
+        context,
+        createdOrder.id.isNotEmpty
+            ? createdOrder.id
+            : '#ORD-${now.millisecondsSinceEpoch}',
+      );
     } catch (e) {
       if (!mounted) return;
       _showError(context, e.toString());
@@ -264,10 +267,7 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
                 textAlign: TextAlign.center,
               ),
               Gap.h8,
-              Text(
-                orderId,
-                style: BaseTypography.mono.toMuted,
-              ),
+              Text(orderId, style: BaseTypography.mono.toMuted),
               Gap.h20,
               GestureDetector(
                 onTap: () {
@@ -279,8 +279,7 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
                   padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
                   decoration: BoxDecoration(
                     color: BaseColor.accent,
-                    borderRadius:
-                        BorderRadius.circular(BaseSize.radiusMd),
+                    borderRadius: BorderRadius.circular(BaseSize.radiusMd),
                   ),
                   child: Center(
                     child: Text(
@@ -302,10 +301,7 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
   void _showError(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          message,
-          style: BaseTypography.small,
-        ),
+        content: Text(message, style: BaseTypography.small),
         backgroundColor: BaseColor.danger,
         behavior: SnackBarBehavior.floating,
       ),

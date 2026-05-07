@@ -121,10 +121,7 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
 }
 
 class _StepIndicator extends StatelessWidget {
-  const _StepIndicator({
-    required this.currentStep,
-    required this.onStepTapped,
-  });
+  const _StepIndicator({required this.currentStep, required this.onStepTapped});
 
   final int currentStep;
   final void Function(int) onStepTapped;
@@ -142,9 +139,7 @@ class _StepIndicator extends StatelessWidget {
       ),
       decoration: const BoxDecoration(
         color: BaseColor.background,
-        border: Border(
-          bottom: BorderSide(color: BaseColor.border, width: 1),
-        ),
+        border: Border(bottom: BorderSide(color: BaseColor.border, width: 1)),
       ),
       child: Row(
         children: List.generate(4, (index) {

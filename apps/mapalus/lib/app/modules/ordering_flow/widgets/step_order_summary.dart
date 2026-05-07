@@ -15,8 +15,7 @@ class StepOrderSummary extends ConsumerStatefulWidget {
   final VoidCallback onBack;
 
   @override
-  ConsumerState<StepOrderSummary> createState() =>
-      StepOrderSummaryState();
+  ConsumerState<StepOrderSummary> createState() => StepOrderSummaryState();
 }
 
 class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
@@ -65,10 +64,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                         ),
                       ),
                       Gap.w12,
-                      Text(
-                        'Ringkasan Pesanan',
-                        style: BaseTypography.heading,
-                      ),
+                      Text('Ringkasan Pesanan', style: BaseTypography.heading),
                     ],
                   ),
 
@@ -156,9 +152,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                   Text('VOUCHER', style: BaseTypography.label),
                   Gap.h8,
                   _SectionCard(
-                    onTap: () => _openVoucherDialog(
-                      context, ref, notifier,
-                    ),
+                    onTap: () => _openVoucherDialog(context, ref, notifier),
                     child: Row(
                       children: [
                         Container(
@@ -179,8 +173,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                           child: Text(
                             state?.voucher != null
                                 ? '${state!.voucher!.code} '
-                                    '(-${state.voucher!.discount
-                                        .formatNumberToCurrency()})'
+                                      '(-${state.voucher!.discount.formatNumberToCurrency()})'
                                 : 'Pilih voucher',
                             style: state?.voucher != null
                                 ? BaseTypography.bodyMedium.toSuccess
@@ -220,10 +213,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                       isSuccess: true,
                     ),
                   Gap.h8,
-                  Container(
-                    height: 1,
-                    color: BaseColor.border,
-                  ),
+                  Container(height: 1, color: BaseColor.border),
                   Gap.h8,
                   _PriceRow(
                     label: 'Total',
@@ -256,8 +246,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                 padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
                 decoration: BoxDecoration(
                   color: canOrder ? BaseColor.accent : BaseColor.surface,
-                  borderRadius:
-                      BorderRadius.circular(BaseSize.radiusMd),
+                  borderRadius: BorderRadius.circular(BaseSize.radiusMd),
                   border: Border.all(
                     color: canOrder ? BaseColor.accent : BaseColor.border,
                   ),
@@ -266,9 +255,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                   child: Text(
                     'Pesan Sekarang',
                     style: BaseTypography.button.copyWith(
-                      color: canOrder
-                          ? BaseColor.background
-                          : BaseColor.muted,
+                      color: canOrder ? BaseColor.background : BaseColor.muted,
                     ),
                   ),
                 ),
@@ -280,12 +267,14 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     );
   }
 
-  void _openLocationPicker(
-      WidgetRef ref, OrderSummaryNotifier notifier) async {
+  void _openLocationPicker(WidgetRef ref, OrderSummaryNotifier notifier) async {
     final result = await Navigator.of(context).push<Location>(
       MaterialPageRoute(
         builder: (_) => _LocationPickerScreen(
-          initialLocation: ref.read(orderSummaryProvider).value?.deliveryLocation,
+          initialLocation: ref
+              .read(orderSummaryProvider)
+              .value
+              ?.deliveryLocation,
         ),
       ),
     );
@@ -320,10 +309,7 @@ class _LocationPickerScreen extends StatefulWidget {
 }
 
 class _LocationPickerScreenState extends State<_LocationPickerScreen> {
-  LatLng _pickedPosition = const LatLng(
-    1.3020014,
-    124.9030992,
-  );
+  LatLng _pickedPosition = const LatLng(1.3020014, 124.9030992);
   GoogleMapController? _mapController;
 
   @override
@@ -349,15 +335,9 @@ class _LocationPickerScreenState extends State<_LocationPickerScreen> {
       backgroundColor: BaseColor.background,
       appBar: AppBar(
         backgroundColor: BaseColor.background,
-        title: Text(
-          'Pilih Lokasi',
-          style: BaseTypography.heading,
-        ),
+        title: Text('Pilih Lokasi', style: BaseTypography.heading),
         leading: IconButton(
-          icon: const Icon(
-            Icons.close_rounded,
-            color: BaseColor.muted,
-          ),
+          icon: const Icon(Icons.close_rounded, color: BaseColor.muted),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -407,7 +387,8 @@ class _LocationPickerScreenState extends State<_LocationPickerScreen> {
                   Location(
                     latitude: _pickedPosition.latitude,
                     longitude: _pickedPosition.longitude,
-                    place: '${_pickedPosition.latitude.toStringAsFixed(4)}, '
+                    place:
+                        '${_pickedPosition.latitude.toStringAsFixed(4)}, '
                         '${_pickedPosition.longitude.toStringAsFixed(4)}',
                   ),
                 );
@@ -417,8 +398,7 @@ class _LocationPickerScreenState extends State<_LocationPickerScreen> {
                 padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
                 decoration: BoxDecoration(
                   color: BaseColor.accent,
-                  borderRadius:
-                      BorderRadius.circular(BaseSize.radiusMd),
+                  borderRadius: BorderRadius.circular(BaseSize.radiusMd),
                 ),
                 child: Center(
                   child: Text(
@@ -455,24 +435,28 @@ class _DeliveryTimePills extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final hasOperationalHours = (partner?.openHour.isNotEmpty == true &&
-        partner!.closeHour.isNotEmpty);
+    final hasOperationalHours =
+        (partner?.openHour.isNotEmpty == true && partner!.closeHour.isNotEmpty);
 
-    final openTime = hasOperationalHours
-        ? _parseHour(partner!.openHour)
-        : null;
+    final openTime = hasOperationalHours ? _parseHour(partner!.openHour) : null;
     final closeTime = hasOperationalHours
         ? _parseHour(partner!.closeHour)
         : null;
 
-    final isWithinHours = openTime != null &&
+    final isWithinHours =
+        openTime != null &&
         closeTime != null &&
         !now.isBefore(openTime) &&
         now.isBefore(closeTime);
 
-    final nowSlot = times.where((t) => t.name == DeliveryTimeName.now && t.available);
-    final scheduleSlots = times.where((t) => t.name != DeliveryTimeName.now && t.available).toList()
-      ..sort((a, b) => a.start.hour.compareTo(b.start.hour));
+    final nowSlot = times.where(
+      (t) => t.name == DeliveryTimeName.now && t.available,
+    );
+    final scheduleSlots =
+        times
+            .where((t) => t.name != DeliveryTimeName.now && t.available)
+            .toList()
+          ..sort((a, b) => a.start.hour.compareTo(b.start.hour));
 
     final pills = <Widget>[];
 
@@ -486,56 +470,58 @@ class _DeliveryTimePills extends StatelessWidget {
           ? null
           : '${slot.start.HHmm}–${slot.end.HHmm}';
 
-      pills.add(_buildPill(
-        slot: slot,
-        label: label,
-        subLabel: subLabel,
-        active: active,
-        isNow: true,
-        disabled: false,
-        onTap: () => onSelected(slot, label),
-      ));
+      pills.add(
+        _buildPill(
+          slot: slot,
+          label: label,
+          subLabel: subLabel,
+          active: active,
+          isNow: true,
+          disabled: false,
+          onTap: () => onSelected(slot, label),
+        ),
+      );
     }
 
     // ── Schedule Slots ───────────────────────────────────────────────────
     for (final slot in scheduleSlots) {
-      final slotEnd = DateTime(now.year, now.month, now.day,
-          slot.end.hour, slot.end.minute);
+      final slotEnd = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        slot.end.hour,
+        slot.end.minute,
+      );
 
       final isPassed = now.isAfter(slotEnd);
       final active = selected?.id == slot.id;
       final label = slot.name.translate;
       final subLabel = '${slot.start.HHmm}–${slot.end.HHmm}';
 
-      pills.add(_buildPill(
-        slot: slot,
-        label: label,
-        subLabel: subLabel,
-        active: active,
-        isNow: false,
-        disabled: isPassed,
-        onTap: isPassed ? null : () => onSelected(slot, label),
-      ));
+      pills.add(
+        _buildPill(
+          slot: slot,
+          label: label,
+          subLabel: subLabel,
+          active: active,
+          isNow: false,
+          disabled: isPassed,
+          onTap: isPassed ? null : () => onSelected(slot, label),
+        ),
+      );
     }
 
     if (pills.isEmpty) {
       final emptyText = hasOperationalHours
           ? 'Buka pukul ${partner!.openHour}–${partner!.closeHour}'
           : 'Tidak ada jadwal tersedia';
-      return Text(
-        emptyText,
-        style: BaseTypography.small.toMuted,
-      );
+      return Text(emptyText, style: BaseTypography.small.toMuted);
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: BaseSize.w8,
-          runSpacing: BaseSize.h8,
-          children: pills,
-        ),
+        Wrap(spacing: BaseSize.w8, runSpacing: BaseSize.h8, children: pills),
         if (hasOperationalHours)
           Padding(
             padding: EdgeInsets.only(top: BaseSize.h8),
@@ -581,15 +567,15 @@ class _DeliveryTimePills extends StatelessWidget {
           color: disabled
               ? BaseColor.surface
               : active
-                  ? (isNow ? BaseColor.success : BaseColor.accent)
-                  : BaseColor.surface,
+              ? (isNow ? BaseColor.success : BaseColor.accent)
+              : BaseColor.surface,
           borderRadius: BorderRadius.circular(BaseSize.radiusMd),
           border: Border.all(
             color: disabled
                 ? BaseColor.border
                 : active
-                    ? (isNow ? BaseColor.success : BaseColor.accent)
-                    : BaseColor.border,
+                ? (isNow ? BaseColor.success : BaseColor.accent)
+                : BaseColor.border,
           ),
         ),
         child: Column(
@@ -605,24 +591,24 @@ class _DeliveryTimePills extends StatelessWidget {
                     child: Icon(
                       Icons.rocket_launch_rounded,
                       size: 14,
-                      color: active
-                          ? BaseColor.white
-                          : BaseColor.success,
+                      color: active ? BaseColor.white : BaseColor.success,
                     ),
                   ),
                 Text(
                   label,
-                  style: (disabled
-                          ? BaseTypography.small.toMuted
-                          : active
+                  style:
+                      (disabled
+                              ? BaseTypography.small.toMuted
+                              : active
                               ? BaseTypography.small.w600.copyWith(
                                   color: BaseColor.white,
                                 )
                               : BaseTypography.small)
-                      .copyWith(
-                    decoration:
-                        disabled ? TextDecoration.lineThrough : null,
-                  ),
+                          .copyWith(
+                            decoration: disabled
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
                 ),
               ],
             ),
@@ -633,10 +619,9 @@ class _DeliveryTimePills extends StatelessWidget {
                   color: disabled
                       ? BaseColor.muted
                       : active
-                          ? BaseColor.white.withAlpha(200)
-                          : BaseColor.muted,
-                  decoration:
-                      disabled ? TextDecoration.lineThrough : null,
+                      ? BaseColor.white.withAlpha(200)
+                      : BaseColor.muted,
+                  decoration: disabled ? TextDecoration.lineThrough : null,
                 ),
               ),
           ],
@@ -807,23 +792,24 @@ class _PriceRow extends StatelessWidget {
             style: isTotal
                 ? BaseTypography.bodyMedium.bold
                 : muted
-                    ? BaseTypography.small.toMuted
-                    : BaseTypography.small,
+                ? BaseTypography.small.toMuted
+                : BaseTypography.small,
           ),
           Text(
             value,
-            style: (isTotal
-                    ? BaseTypography.bodyMedium.bold
-                    : BaseTypography.small.w500)
-                .copyWith(
-              color: isSuccess
-                  ? BaseColor.success
-                  : isAccent
-                      ? BaseColor.accent
-                      : muted
+            style:
+                (isTotal
+                        ? BaseTypography.bodyMedium.bold
+                        : BaseTypography.small.w500)
+                    .copyWith(
+                      color: isSuccess
+                          ? BaseColor.success
+                          : isAccent
+                          ? BaseColor.accent
+                          : muted
                           ? BaseColor.muted
                           : BaseColor.foreground,
-            ),
+                    ),
           ),
         ],
       ),

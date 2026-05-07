@@ -368,7 +368,9 @@ class _ServiceRow extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
         decoration: BoxDecoration(
           border: showBorder
-              ? const Border(bottom: BorderSide(color: BaseColor.border, width: 1))
+              ? const Border(
+                  bottom: BorderSide(color: BaseColor.border, width: 1),
+                )
               : null,
         ),
         child: Row(
@@ -421,7 +423,9 @@ class _RecentOrderRow extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
       decoration: BoxDecoration(
         border: showBorder
-            ? const Border(bottom: BorderSide(color: BaseColor.border, width: 1))
+            ? const Border(
+                bottom: BorderSide(color: BaseColor.border, width: 1),
+              )
             : null,
       ),
       child: Column(

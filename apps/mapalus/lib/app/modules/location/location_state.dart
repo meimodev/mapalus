@@ -12,11 +12,9 @@ abstract class LocationState with _$LocationState {
     @Default(true) bool loading,
     LatLng? origin,
     LatLng? destination,
-    @Default(Location(
-      place: 'Tondano',
-      latitude: 1.3020014,
-      longitude: 124.9030992,
-    ))
+    @Default(
+      Location(place: 'Tondano', latitude: 1.3020014, longitude: 124.9030992),
+    )
     Location fallbackLocation,
   }) = _LocationState;
 }

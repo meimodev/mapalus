@@ -2,7 +2,6 @@ import 'package:mapalus/app/modules/ordering/ordering_state.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-
 part 'ordering_controller.g.dart';
 
 @riverpod
@@ -22,7 +21,8 @@ class OrderingNotifier extends _$OrderingNotifier {
     await appRepo.sendNotification(
       PostNotificationRequest(
         title: 'PESANAN BARU',
-        body: 'Rp. ${order.payment.amount.formatNumberToCurrency()} - '
+        body:
+            'Rp. ${order.payment.amount.formatNumberToCurrency()} - '
             '${order.products.length} Produk - '
             'Antar ${order.delivery!.selectedTime.name.translate}',
         destination: partner!.fcmToken,

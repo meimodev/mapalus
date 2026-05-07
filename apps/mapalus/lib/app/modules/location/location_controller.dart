@@ -27,10 +27,7 @@ class LocationNotifier extends _$LocationNotifier {
 
   void onCameraIdle(LatLng? pos) {
     if (pos != null) {
-      state = state.copyWith(
-        destination: pos,
-        dragging: false,
-      );
+      state = state.copyWith(destination: pos, dragging: false);
       return;
     }
     state = state.copyWith(dragging: true);
@@ -61,8 +58,8 @@ class LocationNotifier extends _$LocationNotifier {
       return;
     }
 
-    final locationPermissionGranted =
-        await locationRepo.isLocationPermissionGranted();
+    final locationPermissionGranted = await locationRepo
+        .isLocationPermissionGranted();
     if (!locationPermissionGranted) {
       final granted = await locationRepo.requestLocationPermission();
       if (!granted) return;

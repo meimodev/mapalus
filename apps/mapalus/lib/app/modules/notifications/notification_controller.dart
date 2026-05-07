@@ -36,15 +36,15 @@ class NotificationsNotifier extends _$NotificationsNotifier {
     });
 
     final completer = Completer<List<UserNotification>>();
-    _subscription = notificationRepo.streamNotifications(user.documentId).listen(
-      (notifications) {
-        if (!completer.isCompleted) {
-          completer.complete(notifications);
-        } else {
-          state = AsyncData(notifications);
-        }
-      },
-    );
+    _subscription = notificationRepo
+        .streamNotifications(user.documentId)
+        .listen((notifications) {
+          if (!completer.isCompleted) {
+            completer.complete(notifications);
+          } else {
+            state = AsyncData(notifications);
+          }
+        });
 
     return completer.future;
   }

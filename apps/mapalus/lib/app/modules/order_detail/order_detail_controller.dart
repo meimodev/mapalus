@@ -24,17 +24,12 @@ class OrderDetailNotifier extends _$OrderDetailNotifier {
 
   void listenToOrderDetail(String orderId) {
     final orderRepo = ref.read(orderRepoProvider);
-    _orderStream = orderRepo.readOrderDetailStream(orderId).listen(
-      (event) {
-        final current = state.value;
-        if (current != null) {
-          state = AsyncData(current.copyWith(
-            order: event,
-            loading: false,
-          ));
-        }
-      },
-    );
+    _orderStream = orderRepo.readOrderDetailStream(orderId).listen((event) {
+      final current = state.value;
+      if (current != null) {
+        state = AsyncData(current.copyWith(order: event, loading: false));
+      }
+    });
   }
 
   void onPressedViewMaps(OrderApp order) {
@@ -75,7 +70,8 @@ class OrderDetailNotifier extends _$OrderDetailNotifier {
 
   void onPressedSeeTransferStatus(OrderApp order) {
     final adminPhone = AppRepo.adminPhone.phoneCleanUseCountryCode;
-    final message = '*VERIFY TRANSFER*\n'
+    final message =
+        '*VERIFY TRANSFER*\n'
         '${order.id}\n\n'
         '${order.orderBy.name} - ${order.orderBy.phone.phoneCleanUseZero}\n'
         '${order.payment.amount.formatNumberToCurrency()}\n\n'

@@ -33,7 +33,10 @@ class OrdersScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('Pesanan', style: BaseTypography.display.toAccent),
+                    child: Text(
+                      'Pesanan',
+                      style: BaseTypography.display.toAccent,
+                    ),
                   ),
                   Container(
                     padding: EdgeInsets.symmetric(
@@ -55,10 +58,7 @@ class OrdersScreen extends ConsumerWidget {
             Gap.h4,
             Padding(
               padding: EdgeInsets.symmetric(horizontal: BaseSize.w20),
-              child: Text(
-                _todayLabel(),
-                style: BaseTypography.small.toMuted,
-              ),
+              child: Text(_todayLabel(), style: BaseTypography.small.toMuted),
             ),
             Gap.h12,
             _FilterChips(
@@ -98,7 +98,10 @@ class OrdersScreen extends ConsumerWidget {
 }
 
 class _FilterChips extends StatelessWidget {
-  const _FilterChips({required this.activeFilter, required this.onFilterChanged});
+  const _FilterChips({
+    required this.activeFilter,
+    required this.onFilterChanged,
+  });
 
   final OrderStatus? activeFilter;
   final void Function(OrderStatus?) onFilterChanged;
@@ -160,22 +163,22 @@ class _OrderCard extends StatelessWidget {
   final VoidCallback onTap;
 
   Color get _statusColor => switch (order.status) {
-        OrderStatus.placed => BaseColor.accent,
-        OrderStatus.accepted => BaseColor.success,
-        OrderStatus.rejected => BaseColor.danger,
-        OrderStatus.delivered => BaseColor.accent,
-        OrderStatus.finished => BaseColor.muted,
-        OrderStatus.canceled => BaseColor.danger,
-      };
+    OrderStatus.placed => BaseColor.accent,
+    OrderStatus.accepted => BaseColor.success,
+    OrderStatus.rejected => BaseColor.danger,
+    OrderStatus.delivered => BaseColor.accent,
+    OrderStatus.finished => BaseColor.muted,
+    OrderStatus.canceled => BaseColor.danger,
+  };
 
   String get _statusLabel => switch (order.status) {
-        OrderStatus.placed => 'Menunggu',
-        OrderStatus.accepted => 'Diproses',
-        OrderStatus.rejected => 'Ditolak',
-        OrderStatus.delivered => 'Diantar',
-        OrderStatus.finished => 'Selesai',
-        OrderStatus.canceled => 'Dibatalkan',
-      };
+    OrderStatus.placed => 'Menunggu',
+    OrderStatus.accepted => 'Diproses',
+    OrderStatus.rejected => 'Ditolak',
+    OrderStatus.delivered => 'Diantar',
+    OrderStatus.finished => 'Selesai',
+    OrderStatus.canceled => 'Dibatalkan',
+  };
 
   String get _productsSummary =>
       order.products.map((p) => p.product.name).join(', ');
@@ -274,10 +277,7 @@ class _EmptyOrders extends StatelessWidget {
               color: BaseColor.muted,
             ),
             Gap.h12,
-            Text(
-              'Belum ada pesanan',
-              style: BaseTypography.heading.toMuted,
-            ),
+            Text('Belum ada pesanan', style: BaseTypography.heading.toMuted),
             Gap.h4,
             Text(
               'Pesanan Anda akan muncul di sini',

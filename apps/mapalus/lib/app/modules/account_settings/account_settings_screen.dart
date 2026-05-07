@@ -109,8 +109,9 @@ class AccountSettingsScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: BaseColor.surface,
                             border: Border.all(color: BaseColor.border),
-                            borderRadius:
-                                BorderRadius.circular(BaseSize.radiusMd),
+                            borderRadius: BorderRadius.circular(
+                              BaseSize.radiusMd,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -154,8 +155,9 @@ class AccountSettingsScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: BaseColor.surface,
                             border: Border.all(color: BaseColor.border),
-                            borderRadius:
-                                BorderRadius.circular(BaseSize.radiusMd),
+                            borderRadius: BorderRadius.circular(
+                              BaseSize.radiusMd,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -199,12 +201,12 @@ class _ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final initials = user?.name.isNotEmpty == true
         ? user!.name
-            .split(' ')
-            .where((s) => s.isNotEmpty)
-            .map((s) => s[0])
-            .take(2)
-            .join()
-            .toUpperCase()
+              .split(' ')
+              .where((s) => s.isNotEmpty)
+              .map((s) => s[0])
+              .take(2)
+              .join()
+              .toUpperCase()
         : '?';
 
     return Container(
@@ -224,10 +226,7 @@ class _ProfileHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(BaseSize.radiusMd),
             ),
             child: Center(
-              child: Text(
-                initials,
-                style: BaseTypography.heading.toAccent,
-              ),
+              child: Text(initials, style: BaseTypography.heading.toAccent),
             ),
           ),
           SizedBox(width: BaseSize.w16),
@@ -274,11 +273,7 @@ class _SignInPrompt extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.login_rounded,
-              color: BaseColor.accent,
-              size: 20,
-            ),
+            const Icon(Icons.login_rounded, color: BaseColor.accent, size: 20),
             SizedBox(width: BaseSize.w12),
             Expanded(
               child: Text(
@@ -310,10 +305,12 @@ class _MenuRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-        decoration: BoxDecoration(
-          border: showBorder
-              ? const Border(bottom: BorderSide(color: BaseColor.border, width: 1))
-              : null,
+      decoration: BoxDecoration(
+        border: showBorder
+            ? const Border(
+                bottom: BorderSide(color: BaseColor.border, width: 1),
+              )
+            : null,
       ),
       child: Row(
         children: [
@@ -327,9 +324,7 @@ class _MenuRow extends StatelessWidget {
             child: Icon(icon, size: 18, color: BaseColor.muted),
           ),
           const SizedBox(width: 14),
-          Expanded(
-            child: Text(title, style: BaseTypography.bodyMedium),
-          ),
+          Expanded(child: Text(title, style: BaseTypography.bodyMedium)),
           Text(subtitle, style: BaseTypography.small),
         ],
       ),

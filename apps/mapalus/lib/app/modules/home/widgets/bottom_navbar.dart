@@ -24,9 +24,7 @@ class MapalusBottomNav extends StatelessWidget {
       height: 72 + bottomPadding,
       decoration: const BoxDecoration(
         color: BaseColor.surface,
-        border: Border(
-          top: BorderSide(color: BaseColor.border, width: 1),
-        ),
+        border: Border(top: BorderSide(color: BaseColor.border, width: 1)),
       ),
       padding: EdgeInsets.only(bottom: bottomPadding),
       child: Row(
@@ -87,10 +85,7 @@ class _NavItem extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: color),
             const SizedBox(height: 4),
-            Text(
-              label,
-              style: BaseTypography.tab.copyWith(color: color),
-            ),
+            Text(label, style: BaseTypography.tab.copyWith(color: color)),
           ],
         ),
       ),

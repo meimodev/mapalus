@@ -92,9 +92,7 @@ class CartNotifier extends _$CartNotifier {
     );
 
     if (productOrder.quantity <= 0) {
-      updated.removeWhere(
-        (po) => po.product.id == productOrder.product.id,
-      );
+      updated.removeWhere((po) => po.product.id == productOrder.product.id);
     } else if (idx >= 0) {
       updated[idx] = productOrder;
     } else {

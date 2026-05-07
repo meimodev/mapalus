@@ -13,7 +13,11 @@ class FoodScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.restaurant_rounded, size: 48, color: BaseColor.muted),
+            const Icon(
+              Icons.restaurant_rounded,
+              size: 48,
+              color: BaseColor.muted,
+            ),
             Gap.h12,
             Text('Food', style: BaseTypography.heading),
             Gap.h4,

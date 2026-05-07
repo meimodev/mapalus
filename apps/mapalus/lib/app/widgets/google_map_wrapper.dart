@@ -22,10 +22,8 @@ class GoogleMapWrapper extends StatefulWidget {
 }
 
 class _GoogleMapWrapperState extends State<GoogleMapWrapper> {
-  CameraPosition get _startingPosition => CameraPosition(
-        target: widget.defaultPosition,
-        zoom: 16,
-      );
+  CameraPosition get _startingPosition =>
+      CameraPosition(target: widget.defaultPosition, zoom: 16);
 
   LatLng pickedPosition = const LatLng(1.3033882088016162, 124.9106824813296);
   bool isCameraIdle = true;

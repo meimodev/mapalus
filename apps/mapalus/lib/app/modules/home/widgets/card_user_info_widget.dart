@@ -4,11 +4,7 @@ import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 /// User info card — updated for new design system
 class CardUserInfoWidget extends StatelessWidget {
-  const CardUserInfoWidget({
-    super.key,
-    required this.onPressed,
-    this.user,
-  });
+  const CardUserInfoWidget({super.key, required this.onPressed, this.user});
 
   final VoidCallback onPressed;
   final UserApp? user;
@@ -79,14 +75,8 @@ class CardUserInfoWidget extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                user!.name,
-                style: BaseTypography.bodyMedium.bold,
-              ),
-              Text(
-                user!.phone,
-                style: BaseTypography.small,
-              ),
+              Text(user!.name, style: BaseTypography.bodyMedium.bold),
+              Text(user!.phone, style: BaseTypography.small),
             ],
           ),
         ),

@@ -6,7 +6,7 @@ class Screen {
   final IconData iconData;
   final IconData? activeIconData;
 
-  Screen( {
+  Screen({
     required this.title,
     required this.widget,
     required this.iconData,

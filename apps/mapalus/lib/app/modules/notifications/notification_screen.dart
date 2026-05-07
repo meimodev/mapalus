@@ -37,10 +37,12 @@ class NotificationScreen extends ConsumerWidget {
         ],
       ),
       body: asyncState.isLoading
-          ? const Center(child: CircularProgressIndicator(color: BaseColor.accent))
+          ? const Center(
+              child: CircularProgressIndicator(color: BaseColor.accent),
+            )
           : notifications.isEmpty
-              ? _EmptyState()
-              : _NotificationList(notifications: notifications),
+          ? _EmptyState()
+          : _NotificationList(notifications: notifications),
     );
   }
 }
@@ -89,10 +91,7 @@ class _NotificationList extends StatelessWidget {
           Gap.h8,
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(
-              entry.key,
-              style: BaseTypography.label,
-            ),
+            child: Text(entry.key, style: BaseTypography.label),
           ),
           for (final notification in entry.value)
             _NotificationItem(notification: notification),
@@ -116,7 +115,11 @@ class _NotificationList extends StatelessWidget {
     };
 
     for (final n in notifications) {
-      final date = DateTime(n.timestamp.year, n.timestamp.month, n.timestamp.day);
+      final date = DateTime(
+        n.timestamp.year,
+        n.timestamp.month,
+        n.timestamp.day,
+      );
       if (date == today) {
         grouped['Hari Ini']!.add(n);
       } else if (date == yesterday) {
@@ -182,7 +185,10 @@ class _NotificationItem extends ConsumerWidget {
           color: BaseColor.danger.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(BaseSize.radiusMd),
         ),
-        child: const Icon(Icons.delete_outline_rounded, color: BaseColor.danger),
+        child: const Icon(
+          Icons.delete_outline_rounded,
+          color: BaseColor.danger,
+        ),
       ),
       onDismissed: (_) {
         ref
@@ -201,7 +207,9 @@ class _NotificationItem extends ConsumerWidget {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: notification.isRead ? BaseColor.background : BaseColor.surface,
+            color: notification.isRead
+                ? BaseColor.background
+                : BaseColor.surface,
             border: Border.all(color: BaseColor.border),
             borderRadius: BorderRadius.circular(BaseSize.radiusMd),
           ),
