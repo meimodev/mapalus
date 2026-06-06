@@ -64,3 +64,8 @@ pubspec.lock
 *.freezed.dart
 *.mocks.dart
 *.config.dart
+
+# Agent / Tool local files
+.claude/
+.opencode/
+graphify-out/cache/
