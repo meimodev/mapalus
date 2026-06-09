@@ -84,6 +84,17 @@ class CartNotifier extends _$CartNotifier {
     _calculateInfo(updated);
   }
 
+  void applyVoucher(String code, double discount) {
+    state = state.copyWith(
+      voucherCode: code.toUpperCase(),
+      voucherDiscount: discount,
+    );
+  }
+
+  void removeVoucher() {
+    state = state.copyWith(voucherCode: '', voucherDiscount: 0);
+  }
+
   void addOrUpdateProduct(ProductOrder productOrder) {
     final orderRepo = ref.read(orderRepoProvider);
     final updated = List<ProductOrder>.from(state.productOrders);

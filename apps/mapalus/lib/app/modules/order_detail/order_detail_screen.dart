@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'order_detail_controller.dart';
@@ -245,7 +247,17 @@ class OrderDetailScreen extends ConsumerWidget {
                   full: true,
                   variant: MButtonVariant.tertiary,
                   label: 'Bantuan untuk pesanan ini',
-                  onPressed: () {},
+                  onPressed: () =>
+                      context.pushNamed(Routes.orderHelp, extra: order.id),
+                ),
+              ] else if (status == OrderStatus.finished) ...[
+                SizedBox(height: 20.h),
+                MButton(
+                  full: true,
+                  label: 'Beri rating pesanan',
+                  leading: const Icon(Icons.star_rounded),
+                  onPressed: () =>
+                      context.pushNamed(Routes.orderRating, extra: order),
                 ),
               ],
             ],

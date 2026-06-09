@@ -9,10 +9,15 @@ class StepProductSelection extends ConsumerStatefulWidget {
     super.key,
     required this.initialType,
     required this.onNext,
+    this.partnerId,
   });
 
   final String? initialType;
   final VoidCallback onNext;
+
+  /// When set, the grid is scoped to a single merchant's menu (food flow,
+  /// step "Menu") and the food/grocery type chips are hidden.
+  final String? partnerId;
 
   @override
   ConsumerState<StepProductSelection> createState() =>
@@ -42,7 +47,11 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
 
   List<Product> _filterProducts(List<Product> products) {
     var filtered = products;
-    if (_selectedType != null) {
+    if (widget.partnerId != null) {
+      filtered = filtered
+          .where((p) => p.partnerId == widget.partnerId)
+          .toList();
+    } else if (_selectedType != null) {
       filtered = filtered.where((p) => p.type == _selectedType).toList();
     }
     if (_searchQuery.isNotEmpty) {
@@ -97,34 +106,37 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
             ),
           ),
           SizedBox(height: 12.h),
-          SizedBox(
-            height: 36.h,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              children: [
-                MChip(
-                  label: 'Semua',
-                  active: _selectedType == null,
-                  onTap: () => setState(() => _selectedType = null),
-                ),
-                SizedBox(width: 8.w),
-                MChip(
-                  label: 'Makanan',
-                  active: _selectedType == ProductType.food,
-                  onTap: () => setState(() => _selectedType = ProductType.food),
-                ),
-                SizedBox(width: 8.w),
-                MChip(
-                  label: 'Sembako',
-                  active: _selectedType == ProductType.grocery,
-                  onTap: () =>
-                      setState(() => _selectedType = ProductType.grocery),
-                ),
-              ],
+          if (widget.partnerId == null) ...[
+            SizedBox(
+              height: 36.h,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: 20.w),
+                children: [
+                  MChip(
+                    label: 'Semua',
+                    active: _selectedType == null,
+                    onTap: () => setState(() => _selectedType = null),
+                  ),
+                  SizedBox(width: 8.w),
+                  MChip(
+                    label: 'Makanan',
+                    active: _selectedType == ProductType.food,
+                    onTap: () =>
+                        setState(() => _selectedType = ProductType.food),
+                  ),
+                  SizedBox(width: 8.w),
+                  MChip(
+                    label: 'Sembako',
+                    active: _selectedType == ProductType.grocery,
+                    onTap: () =>
+                        setState(() => _selectedType = ProductType.grocery),
+                  ),
+                ],
+              ),
             ),
-          ),
-          SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
+          ],
           Expanded(
             child: displayed.isEmpty
                 ? const MEmptyState(

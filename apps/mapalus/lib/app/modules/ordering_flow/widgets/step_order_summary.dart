@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
@@ -235,7 +234,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
   void _openLocationPicker(OrderSummaryNotifier notifier) async {
     final result = await Navigator.of(context).push<Location>(
       MaterialPageRoute(
-        builder: (_) => _LocationPickerScreen(
+        builder: (_) => LocationPickerScreen(
           initialLocation: ref
               .read(orderSummaryProvider)
               .value
@@ -601,102 +600,6 @@ class _PriceRow extends StatelessWidget {
                       ? BaseColor.inkLo
                       : BaseColor.inkHi,
                 ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LocationPickerScreen extends StatefulWidget {
-  const _LocationPickerScreen({this.initialLocation});
-
-  final Location? initialLocation;
-
-  @override
-  State<_LocationPickerScreen> createState() => _LocationPickerScreenState();
-}
-
-class _LocationPickerScreenState extends State<_LocationPickerScreen> {
-  LatLng _pickedPosition = const LatLng(1.3020014, 124.9030992);
-  GoogleMapController? _mapController;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialLocation != null) {
-      _pickedPosition = LatLng(
-        widget.initialLocation!.latitude,
-        widget.initialLocation!.longitude,
-      );
-    }
-  }
-
-  @override
-  void dispose() {
-    _mapController?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: BaseColor.canvas,
-      appBar: MAppBar(
-        title: 'Pilih lokasi',
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: BaseColor.inkLo),
-          onPressed: () => Navigator.pop(context),
-        ),
-        showBack: false,
-      ),
-      body: Stack(
-        children: [
-          GoogleMap(
-            initialCameraPosition: CameraPosition(
-              target: _pickedPosition,
-              zoom: 16,
-            ),
-            onMapCreated: (c) => _mapController = c,
-            onCameraMove: (pos) => _pickedPosition = pos.target,
-            minMaxZoomPreference: const MinMaxZoomPreference(5, 19),
-            mapToolbarEnabled: false,
-            zoomControlsEnabled: false,
-            myLocationEnabled: true,
-            myLocationButtonEnabled: false,
-            tiltGesturesEnabled: false,
-            compassEnabled: false,
-            rotateGesturesEnabled: false,
-            trafficEnabled: false,
-            buildingsEnabled: false,
-          ),
-          const Center(
-            child: Icon(
-              Icons.location_on_rounded,
-              color: BaseColor.brand,
-              size: 40,
-            ),
-          ),
-          Positioned(
-            left: 20.w,
-            right: 20.w,
-            bottom: 24.h + MediaQuery.of(context).padding.bottom,
-            child: MButton(
-              full: true,
-              size: MButtonSize.lg,
-              label: 'Konfirmasi lokasi',
-              onPressed: () {
-                Navigator.pop(
-                  context,
-                  Location(
-                    latitude: _pickedPosition.latitude,
-                    longitude: _pickedPosition.longitude,
-                    place:
-                        '${_pickedPosition.latitude.toStringAsFixed(4)}, ${_pickedPosition.longitude.toStringAsFixed(4)}',
-                  ),
-                );
-              },
-            ),
           ),
         ],
       ),

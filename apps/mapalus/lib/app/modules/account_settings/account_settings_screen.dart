@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus/app/modules/account_settings/account_settings_controller.dart';
+import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
+/// Profil hub — bottom-tab anchor. Maps to `screens-flows.jsx` ScrProfile.
 class AccountSettingsScreen extends ConsumerWidget {
   const AccountSettingsScreen({super.key});
 
@@ -17,174 +19,154 @@ class AccountSettingsScreen extends ConsumerWidget {
     return LoadingWrapper(
       loading: state?.loading ?? true,
       child: Scaffold(
-        backgroundColor: BaseColor.background,
-        body: Column(
+        backgroundColor: BaseColor.canvas,
+        body: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            MediaQuery.of(context).padding.top + 12.h,
+            16.w,
+            96.h,
+          ),
           children: [
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  BaseSize.w20,
-                  MediaQuery.of(context).padding.top + BaseSize.h24,
-                  BaseSize.w20,
-                  BaseSize.h24,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // ── Profile Header ────────────────────────────────────────
-                    Text('Profil', style: BaseTypography.display.toAccent),
-                    Gap.h20,
-                    _ProfileHeader(user: user),
-
-                    Gap.h28,
-
-                    // ── Akun Saya Section ──────────────────────────────────────
-                    Padding(
-                      padding: EdgeInsets.only(bottom: BaseSize.h12),
-                      child: Text('AKUN SAYA', style: BaseTypography.label),
-                    ),
-                    _MenuRow(
-                      icon: Icons.person_outline_rounded,
-                      title: 'Nama',
-                      subtitle: user?.name ?? '-',
-                    ),
-                    _MenuRow(
-                      icon: Icons.phone_outlined,
-                      title: 'Nomor Telepon',
-                      subtitle: user?.phone ?? '-',
-                      showBorder: false,
-                    ),
-
-                    if (user == null) ...[
-                      Gap.h20,
-                      _SignInPrompt(
-                        onTap: () async {
-                          await context.pushNamed(Routes.signing);
-                          ref.invalidate(accountSettingsProvider);
-                        },
-                      ),
-                    ],
-
-                    Gap.h28,
-
-                    // ── Lainnya Section ────────────────────────────────────────
-                    Padding(
-                      padding: EdgeInsets.only(bottom: BaseSize.h12),
-                      child: Text('LAINNYA', style: BaseTypography.label),
-                    ),
-                    const _MenuRow(
-                      icon: Icons.help_outline_rounded,
-                      title: 'Pusat Bantuan',
-                      subtitle: 'Segera hadir',
-                    ),
-                    _MenuRow(
-                      icon: Icons.info_outline_rounded,
-                      title: 'Versi Aplikasi',
-                      subtitle: state?.currentVersion ?? '-',
-                      showBorder: false,
-                    ),
-
-                    if (user != null) ...[
-                      Gap.h28,
-
-                      // ── Sign Out ──────────────────────────────────────────
-                      GestureDetector(
-                        onTap: () async {
-                          await showSimpleConfirmationDialogWidget(
-                            context: context,
-                            action: 'keluar dari akun ini',
-                            onPressedPositive: () {
-                              ref
-                                  .read(accountSettingsProvider.notifier)
-                                  .onPressedSignOut();
-                            },
-                          );
-                        },
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: BaseSize.w16,
-                            vertical: BaseSize.h12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: BaseColor.surface,
-                            border: Border.all(color: BaseColor.border),
-                            borderRadius: BorderRadius.circular(
-                              BaseSize.radiusMd,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.logout_rounded,
-                                color: BaseColor.danger,
-                                size: 20,
-                              ),
-                              SizedBox(width: BaseSize.w12),
-                              Expanded(
-                                child: Text(
-                                  'Keluar',
-                                  style: BaseTypography.bodyMedium.toDanger,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                      Gap.h12,
-
-                      // ── Delete Account ────────────────────────────────────
-                      GestureDetector(
-                        onTap: () async {
-                          await showSimpleConfirmationDialogWidget(
-                            context: context,
-                            action: 'menghapus akun ini secara permanen',
-                            onPressedPositive: () {
-                              ref
-                                  .read(accountSettingsProvider.notifier)
-                                  .onPressedDeleteAccount(user.phone);
-                            },
-                          );
-                        },
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: BaseSize.w16,
-                            vertical: BaseSize.h12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: BaseColor.surface,
-                            border: Border.all(color: BaseColor.border),
-                            borderRadius: BorderRadius.circular(
-                              BaseSize.radiusMd,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.delete_outline_rounded,
-                                color: BaseColor.danger,
-                                size: 20,
-                              ),
-                              SizedBox(width: BaseSize.w12),
-                              Expanded(
-                                child: Text(
-                                  'Hapus Akun',
-                                  style: BaseTypography.bodyMedium.toDanger,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+            // ── Large title ─────────────────────────────────────
+            Padding(
+              padding: EdgeInsets.only(left: 4.w, bottom: 16.h),
+              child: Text('Profil', style: BaseTypography.displayMd),
             ),
 
-            // ── Bottom spacing for nav bar ──────────────────────────────────
-            SizedBox(height: 72 + MediaQuery.of(context).padding.bottom),
+            // ── Profile card → Edit ─────────────────────────────
+            MCard(
+              onTap: user == null
+                  ? () async {
+                      await context.pushNamed(Routes.signing);
+                      ref.invalidate(accountSettingsProvider);
+                    }
+                  : () => context.pushNamed(Routes.accountEdit),
+              padding: EdgeInsets.all(16.w),
+              child: Row(
+                children: [
+                  _Avatar(name: user?.name),
+                  SizedBox(width: 14.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user?.name ?? 'Masuk ke akun',
+                          style: BaseTypography.bodyLg.copyWith(
+                            color: BaseColor.inkHi,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          user?.phone ?? 'Daftar atau masuk untuk mulai',
+                          style: BaseTypography.caption.copyWith(
+                            color: BaseColor.inkLo,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18.sp,
+                    color: BaseColor.inkLo,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 20.h),
+
+            // ── Akun ────────────────────────────────────────────
+            const ProfilSectionLabel('Akun'),
+            ProfilGroup(
+              children: [
+                ProfilRow(
+                  icon: Icons.location_on_rounded,
+                  label: 'Alamat tersimpan',
+                  detail: '3 alamat',
+                  onTap: () => context.pushNamed(Routes.accountAddresses),
+                ),
+                ProfilRow(
+                  icon: Icons.account_balance_wallet_rounded,
+                  label: 'Metode pembayaran',
+                  detail: 'OVO, DANA, QRIS',
+                  onTap: () => context.pushNamed(Routes.accountPaymentMethods),
+                ),
+                ProfilRow(
+                  icon: Icons.confirmation_number_rounded,
+                  label: 'Voucher saya',
+                  detail: '3 aktif',
+                  onTap: () => context.pushNamed(Routes.accountVouchers),
+                ),
+                ProfilRow(
+                  icon: Icons.notifications_rounded,
+                  label: 'Notifikasi',
+                  detail: 'Aktif',
+                  onTap: () => context.pushNamed(Routes.accountNotifications),
+                ),
+              ],
+            ),
+            SizedBox(height: 16.h),
+
+            // ── Bantuan ─────────────────────────────────────────
+            const ProfilSectionLabel('Bantuan'),
+            ProfilGroup(
+              children: [
+                ProfilRow(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  label: 'Pusat bantuan',
+                  onTap: () => context.pushNamed(Routes.accountHelp),
+                ),
+                ProfilRow(
+                  icon: Icons.settings_rounded,
+                  label: 'Pengaturan aplikasi',
+                  detail: 'Versi ${state?.currentVersion ?? '-'}',
+                  onTap: () => context.pushNamed(Routes.accountSettings),
+                ),
+              ],
+            ),
+
+            if (user != null) ...[
+              SizedBox(height: 20.h),
+              MButton(
+                full: true,
+                variant: MButtonVariant.tertiary,
+                label: 'Keluar',
+                onPressed: () async {
+                  await showSimpleConfirmationDialogWidget(
+                    context: context,
+                    action: 'keluar dari akun ini',
+                    onPressedPositive: () {
+                      ref
+                          .read(accountSettingsProvider.notifier)
+                          .onPressedSignOut();
+                    },
+                  );
+                },
+              ),
+              SizedBox(height: 4.h),
+              TextButton(
+                onPressed: () async {
+                  await showSimpleConfirmationDialogWidget(
+                    context: context,
+                    action: 'menghapus akun ini secara permanen',
+                    onPressedPositive: () {
+                      ref
+                          .read(accountSettingsProvider.notifier)
+                          .onPressedDeleteAccount(user.phone);
+                    },
+                  );
+                },
+                child: Text(
+                  'Hapus akun',
+                  style: BaseTypography.caption.copyWith(
+                    color: BaseColor.danger,
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -192,15 +174,15 @@ class AccountSettingsScreen extends ConsumerWidget {
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.user});
+class _Avatar extends StatelessWidget {
+  const _Avatar({this.name});
 
-  final UserApp? user;
+  final String? name;
 
   @override
   Widget build(BuildContext context) {
-    final initials = user?.name.isNotEmpty == true
-        ? user!.name
+    final initials = (name != null && name!.trim().isNotEmpty)
+        ? name!
               .split(' ')
               .where((s) => s.isNotEmpty)
               .map((s) => s[0])
@@ -210,123 +192,23 @@ class _ProfileHeader extends StatelessWidget {
         : '?';
 
     return Container(
-      padding: EdgeInsets.all(BaseSize.w16),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: BaseColor.accentSubtle,
-              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-            ),
-            child: Center(
-              child: Text(initials, style: BaseTypography.heading.toAccent),
-            ),
-          ),
-          SizedBox(width: BaseSize.w16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user?.name ?? 'Pengguna',
-                  style: BaseTypography.display.customHeight(1.2),
-                ),
-                Gap.h4,
-                Text(
-                  user?.phone ?? 'Masuk untuk melihat profil',
-                  style: BaseTypography.small.toMuted,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SignInPrompt extends StatelessWidget {
-  const _SignInPrompt({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: BaseSize.w16,
-          vertical: BaseSize.h12,
-        ),
-        decoration: BoxDecoration(
-          color: BaseColor.surface,
-          border: Border.all(color: BaseColor.border),
-          borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.login_rounded, color: BaseColor.accent, size: 20),
-            SizedBox(width: BaseSize.w12),
-            Expanded(
-              child: Text(
-                'Masuk ke akun',
-                style: BaseTypography.bodyMedium.toAccent,
-              ),
-            ),
-          ],
+      width: 56.w,
+      height: 56.w,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [BaseColor.brand, BaseColor.brandLo],
         ),
       ),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.showBorder = true,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool showBorder;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-      decoration: BoxDecoration(
-        border: showBorder
-            ? const Border(
-                bottom: BorderSide(color: BaseColor.border, width: 1),
-              )
-            : null,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: BaseColor.accentSubtle,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 18, color: BaseColor.muted),
-          ),
-          const SizedBox(width: 14),
-          Expanded(child: Text(title, style: BaseTypography.bodyMedium)),
-          Text(subtitle, style: BaseTypography.small),
-        ],
+      alignment: Alignment.center,
+      child: Text(
+        initials,
+        style: BaseTypography.h3.copyWith(
+          color: BaseColor.onBrand,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

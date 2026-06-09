@@ -5,83 +5,90 @@ import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-class OrdersScreen extends ConsumerWidget {
+/// Pesanan list — bottom-tab anchor. Maps to `screens-flows.jsx` ScrOrders:
+/// two segments, Aktif (placed/accepted/delivered) and Riwayat
+/// (finished/canceled/rejected).
+class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(ordersProvider);
-    final notifier = ref.read(ordersProvider.notifier);
+  ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
+}
 
-    final allOrders = state.tempOrders;
-    final filteredOrders = state.orders;
+class _OrdersScreenState extends ConsumerState<OrdersScreen> {
+  int _tab = 0;
+
+  static bool _isActive(OrderStatus s) =>
+      s == OrderStatus.placed ||
+      s == OrderStatus.accepted ||
+      s == OrderStatus.delivered;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(ordersProvider);
+    final all = state.tempOrders;
+    final active = all.where((o) => _isActive(o.status)).toList();
+    final history = all.where((o) => !_isActive(o.status)).toList();
+    final shown = _tab == 0 ? active : history;
 
     return LoadingWrapper(
       loading: state.isLoading,
       child: Scaffold(
-        backgroundColor: BaseColor.background,
+        backgroundColor: BaseColor.canvas,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
               padding: EdgeInsets.fromLTRB(
-                BaseSize.w20,
-                MediaQuery.of(context).padding.top + BaseSize.h24,
-                BaseSize.w20,
-                0,
+                20.w,
+                MediaQuery.of(context).padding.top + 12.h,
+                20.w,
+                12.h,
               ),
+              child: Text('Pesanan', style: BaseTypography.displayMd),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Pesanan',
-                      style: BaseTypography.display.toAccent,
-                    ),
+                  _Segment(
+                    label: 'Aktif',
+                    count: active.length,
+                    active: _tab == 0,
+                    onTap: () => setState(() => _tab = 0),
                   ),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: BaseSize.w8,
-                      vertical: BaseSize.h4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: BaseColor.accentPill,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '${allOrders.length} total',
-                      style: BaseTypography.small.toAccent,
-                    ),
+                  SizedBox(width: 8.w),
+                  _Segment(
+                    label: 'Riwayat',
+                    active: _tab == 1,
+                    onTap: () => setState(() => _tab = 1),
                   ),
                 ],
               ),
             ),
-            Gap.h4,
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: BaseSize.w20),
-              child: Text(_todayLabel(), style: BaseTypography.small.toMuted),
-            ),
-            Gap.h12,
-            _FilterChips(
-              activeFilter: state.activeFilter,
-              onFilterChanged: notifier.onChangeFilterActiveIndex,
-            ),
-            Gap.h12,
             Expanded(
-              child: filteredOrders.isEmpty
-                  ? _EmptyOrders()
-                  : ListView.separated(
-                      physics: const BouncingScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(
-                        BaseSize.w20,
-                        0,
-                        BaseSize.w20,
-                        92,
+              child: shown.isEmpty
+                  ? Center(
+                      child: MEmptyState(
+                        icon: Icons.receipt_long_outlined,
+                        title: _tab == 0
+                            ? 'Belum ada pesanan aktif'
+                            : 'Belum ada riwayat',
+                        subtitle:
+                            'Yuk mulai pesan makanan, belanja, atau '
+                            'jadwalkan layanan kamu di Manado.',
                       ),
-                      itemCount: filteredOrders.length,
-                      separatorBuilder: (_, _) => Gap.h12,
-                      itemBuilder: (_, index) => _OrderCard(
-                        order: filteredOrders[index],
-                        onTap: () => context.pushNamed(Routes.orderDetail),
+                    )
+                  : ListView.separated(
+                      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 100.h),
+                      itemCount: shown.length,
+                      separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                      itemBuilder: (_, i) => _OrderCard(
+                        order: shown[i],
+                        onTap: () => context.pushNamed(
+                          Routes.orderDetail,
+                          extra: shown[i],
+                        ),
                       ),
                     ),
             ),
@@ -90,67 +97,59 @@ class OrdersScreen extends ConsumerWidget {
       ),
     );
   }
-
-  String _todayLabel() {
-    final now = DateTime.now();
-    return now.EEEEddMMMyyyy;
-  }
 }
 
-class _FilterChips extends StatelessWidget {
-  const _FilterChips({
-    required this.activeFilter,
-    required this.onFilterChanged,
+class _Segment extends StatelessWidget {
+  const _Segment({
+    required this.label,
+    required this.active,
+    required this.onTap,
+    this.count,
   });
 
-  final OrderStatus? activeFilter;
-  final void Function(OrderStatus?) onFilterChanged;
-
-  static const _filters = <(String, OrderStatus?)>[
-    ('Semua', null),
-    ('Menunggu', OrderStatus.placed),
-    ('Diproses', OrderStatus.accepted),
-    ('Diantar', OrderStatus.delivered),
-    ('Selesai', OrderStatus.finished),
-    ('Dibatalkan', OrderStatus.canceled),
-  ];
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final int? count;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: BaseSize.w20),
-        itemCount: _filters.length,
-        separatorBuilder: (_, _) => Gap.w8,
-        itemBuilder: (_, index) {
-          final (label, status) = _filters[index];
-          final active = activeFilter == status;
-          return GestureDetector(
-            onTap: () => onFilterChanged(status),
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: BaseSize.w12,
-                vertical: BaseSize.h4,
-              ),
-              decoration: BoxDecoration(
-                color: active ? BaseColor.accent : BaseColor.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: active ? BaseColor.accent : BaseColor.border,
-                ),
-              ),
-              child: Text(
-                label,
-                style: BaseTypography.small.copyWith(
-                  color: active ? BaseColor.background : BaseColor.muted,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                ),
-              ),
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: 10.h),
+          decoration: BoxDecoration(
+            color: active ? BaseColor.surface : BaseColor.transparent,
+            border: Border.all(
+              color: active ? BaseColor.border : BaseColor.transparent,
             ),
-          );
-        },
+            borderRadius: BorderRadius.circular(12.r),
+          ),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: BaseTypography.body.copyWith(
+                  color: active ? BaseColor.inkHi : BaseColor.inkLo,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              if (count != null && count! > 0) ...[
+                SizedBox(width: 4.w),
+                Text(
+                  '·$count',
+                  style: BaseTypography.body.copyWith(
+                    color: BaseColor.brand,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -162,129 +161,80 @@ class _OrderCard extends StatelessWidget {
   final OrderApp order;
   final VoidCallback onTap;
 
-  Color get _statusColor => switch (order.status) {
-    OrderStatus.placed => BaseColor.accent,
-    OrderStatus.accepted => BaseColor.success,
-    OrderStatus.rejected => BaseColor.danger,
-    OrderStatus.delivered => BaseColor.accent,
-    OrderStatus.finished => BaseColor.muted,
-    OrderStatus.canceled => BaseColor.danger,
+  ({String label, MBadgeTone tone}) get _badge => switch (order.status) {
+    OrderStatus.placed => (label: 'Menunggu', tone: MBadgeTone.warning),
+    OrderStatus.accepted => (label: 'Sedang diproses', tone: MBadgeTone.info),
+    OrderStatus.delivered => (
+      label: 'Dalam perjalanan',
+      tone: MBadgeTone.brand,
+    ),
+    OrderStatus.finished => (label: 'Selesai', tone: MBadgeTone.success),
+    OrderStatus.rejected => (label: 'Ditolak', tone: MBadgeTone.danger),
+    OrderStatus.canceled => (label: 'Dibatalkan', tone: MBadgeTone.neutral),
   };
 
-  String get _statusLabel => switch (order.status) {
-    OrderStatus.placed => 'Menunggu',
-    OrderStatus.accepted => 'Diproses',
-    OrderStatus.rejected => 'Ditolak',
-    OrderStatus.delivered => 'Diantar',
-    OrderStatus.finished => 'Selesai',
-    OrderStatus.canceled => 'Dibatalkan',
-  };
-
-  String get _productsSummary =>
-      order.products.map((p) => p.product.name).join(', ');
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.all(BaseSize.w12),
-        decoration: BoxDecoration(
-          color: BaseColor.surface,
-          borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-          border: Border.all(color: BaseColor.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(order.id, style: BaseTypography.mono.toMuted),
-                Gap.w8,
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: BaseSize.w8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _statusColor.withAlpha(30),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _statusLabel,
-                    style: BaseTypography.tab.copyWith(color: _statusColor),
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  order.createdAt.EddMMMHHmm,
-                  style: BaseTypography.small.toMuted,
-                ),
-              ],
-            ),
-            Gap.h8,
-            Text(order.partnerId, style: BaseTypography.bodyMedium.bold),
-            Gap.h4,
-            Text(
-              _productsSummary,
-              style: BaseTypography.small.toMuted,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Gap.h8,
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  order.payment.amount.formatNumberToCurrency(),
-                  style: BaseTypography.body.toAccent.bold,
-                ),
-                Row(
-                  children: [
-                    Text(
-                      '${order.products.length} produk',
-                      style: BaseTypography.small.toMuted,
-                    ),
-                    Gap.w4,
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 16,
-                      color: BaseColor.muted,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+  String get _itemsSummary {
+    final count = order.products.length;
+    if (count == 0) return '—';
+    if (count == 1) return order.products.first.product.name;
+    return '$count item';
   }
-}
 
-class _EmptyOrders extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 72),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.receipt_long_outlined,
-              size: 48,
-              color: BaseColor.muted,
-            ),
-            Gap.h12,
-            Text('Belum ada pesanan', style: BaseTypography.heading.toMuted),
-            Gap.h4,
-            Text(
-              'Pesanan Anda akan muncul di sini',
-              style: BaseTypography.small,
-            ),
-          ],
-        ),
+    final badge = _badge;
+    return MCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              MBadge(label: badge.label, tone: badge.tone, dense: true),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  order.createdAt.EddMMMHHmm,
+                  style: BaseTypography.caption.copyWith(
+                    color: BaseColor.inkLo,
+                  ),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          Text(
+            order.partnerId,
+            style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
+          ),
+          SizedBox(height: 2.h),
+          Text(
+            _itemsSummary,
+            style: BaseTypography.caption.copyWith(color: BaseColor.inkLo),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          SizedBox(height: 10.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                order.payment.amount.formatNumberToCurrency(),
+                style: BaseTypography.bodyStrong.copyWith(
+                  color: BaseColor.brand,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18.sp,
+                color: BaseColor.inkLo,
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

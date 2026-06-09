@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -97,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
                     icon: Icons.directions_car_rounded,
                     label: 'Antar Kota',
                     subtitle: 'Manado · Tomohon · Bitung',
-                    onTap: () {},
+                    onTap: () => context.pushNamed(Routes.intercity),
                   ),
                 ],
               ),
@@ -131,7 +132,7 @@ class HomeScreen extends ConsumerWidget {
   }
 
   String _greeting() {
-    final h = DateTime.now().hour;
+    final h = clock.now().hour;
     if (h < 11) return 'Selamat pagi';
     if (h < 15) return 'Selamat siang';
     if (h < 18) return 'Selamat sore';

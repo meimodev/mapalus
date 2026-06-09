@@ -16,8 +16,6 @@ class StepCartReview extends ConsumerStatefulWidget {
 }
 
 class _StepCartReviewState extends ConsumerState<StepCartReview> {
-  String? _voucherCode;
-  double _voucherDiscount = 0;
   late final TextEditingController _noteCtrl;
 
   @override
@@ -62,10 +60,7 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
               onPressed: () {
                 final code = ctrl.text.trim();
                 if (code.isEmpty) return;
-                setState(() {
-                  _voucherCode = code.toUpperCase();
-                  _voucherDiscount = 10000;
-                });
+                ref.read(cartProvider.notifier).applyVoucher(code, 10000);
                 Navigator.of(sheetCtx).pop();
               },
             ),
@@ -81,12 +76,16 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
     final notifier = ref.read(cartProvider.notifier);
     final items = cartState.productOrders;
     final isEmpty = items.isEmpty;
+    final voucherCode = cartState.voucherCode.isEmpty
+        ? null
+        : cartState.voucherCode;
+    final voucherDiscount = cartState.voucherDiscount;
 
     final subtotal = items.fold<double>(
       0,
       (total, po) => total + (po.quantity * po.product.price),
     );
-    final total = (subtotal - _voucherDiscount).clamp(0, double.infinity);
+    final total = (subtotal - voucherDiscount).clamp(0, double.infinity);
     final totalWeight = items.fold<double>(
       0,
       (total, po) => total + (po.quantity * po.product.weight),
@@ -145,12 +144,10 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                     ],
                     SizedBox(height: 4.h),
                     _VoucherRow(
-                      code: _voucherCode,
+                      code: voucherCode,
                       onAdd: _openVoucherSheet,
-                      onRemove: () => setState(() {
-                        _voucherCode = null;
-                        _voucherDiscount = 0;
-                      }),
+                      onRemove: () =>
+                          ref.read(cartProvider.notifier).removeVoucher(),
                     ),
                     SizedBox(height: 16.h),
                     MField(
@@ -183,9 +180,9 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                           style: BaseTypography.caption,
                         ),
                       ),
-                      if (_voucherDiscount > 0) ...[
+                      if (voucherDiscount > 0) ...[
                         Text(
-                          '-${_voucherDiscount.formatNumberToCurrency()}',
+                          '-${voucherDiscount.formatNumberToCurrency()}',
                           style: BaseTypography.bodyStrong.copyWith(
                             color: BaseColor.brand,
                           ),

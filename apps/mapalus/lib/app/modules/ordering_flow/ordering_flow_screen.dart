@@ -3,6 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/widgets.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
+/// Ordering flow. The step list and the progress indicator are **type-aware**
+/// (see `docs/REVAMP_PLAN.md` Iter 3):
+///   food    → [Warung, Menu, Keranjang, Ringkasan, Pesan]
+///   grocery → [Produk, Keranjang, Ringkasan, Pesan]
+///   laundry → [Layanan, Ringkasan, Pesan]
 class OrderingFlowScreen extends StatefulWidget {
   const OrderingFlowScreen({super.key, this.initialType});
 
@@ -15,7 +20,19 @@ class OrderingFlowScreen extends StatefulWidget {
 class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
   int _currentStep = 0;
   bool _showStepIndicator = false;
+  Partner? _selectedMerchant;
   late final PageController _pageController = PageController();
+
+  bool get _isFood => widget.initialType == 'food';
+  bool get _isLaundry => widget.initialType == 'laundry';
+
+  List<String> get _labels {
+    if (_isFood) {
+      return const ['Warung', 'Menu', 'Keranjang', 'Ringkasan', 'Pesan'];
+    }
+    if (_isLaundry) return const ['Layanan', 'Ringkasan', 'Pesan'];
+    return const ['Produk', 'Keranjang', 'Ringkasan', 'Pesan'];
+  }
 
   @override
   void dispose() {
@@ -57,6 +74,54 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
     }
   }
 
+  /// Builds the step pages for the active service type. The shared tail
+  /// (cart → summary → processing) varies only by whether a cart step exists.
+  List<Widget> _buildSteps() {
+    if (_isFood) {
+      return [
+        StepMerchantList(
+          onSelect: (m) {
+            setState(() => _selectedMerchant = m);
+            _goToStep(1);
+          },
+        ),
+        StepProductSelection(
+          initialType: 'food',
+          partnerId: _selectedMerchant?.id,
+          onNext: () => _goToStep(2),
+        ),
+        StepCartReview(onNext: () => _goToStep(3), onBack: () => _goToStep(1)),
+        StepOrderSummary(
+          onNext: () => _goToStep(4),
+          onBack: () => _goToStep(2),
+        ),
+        StepOrderProcessing(onBackToHome: () => context.goNamed('home')),
+      ];
+    }
+
+    if (_isLaundry) {
+      return [
+        StepLaundryService(onNext: () => _goToStep(1)),
+        StepOrderSummary(
+          onNext: () => _goToStep(2),
+          onBack: () => _goToStep(0),
+        ),
+        StepOrderProcessing(onBackToHome: () => context.goNamed('home')),
+      ];
+    }
+
+    // grocery / default
+    return [
+      StepProductSelection(
+        initialType: widget.initialType,
+        onNext: () => _goToStep(1),
+      ),
+      StepCartReview(onNext: () => _goToStep(2), onBack: () => _goToStep(0)),
+      StepOrderSummary(onNext: () => _goToStep(3), onBack: () => _goToStep(1)),
+      StepOrderProcessing(onBackToHome: () => context.goNamed('home')),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -71,13 +136,14 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              // ── Step Indicator Header (hidden on step 1) ────────────────
+              // ── Step Indicator Header (hidden on step 0) ────────────────
               AnimatedSize(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeInOut,
                 alignment: Alignment.topCenter,
                 child: _showStepIndicator
                     ? _StepIndicator(
+                        labels: _labels,
                         currentStep: _currentStep,
                         onStepTapped: (step) {
                           if (step < _currentStep) {
@@ -93,23 +159,7 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
                 child: PageView(
                   physics: const NeverScrollableScrollPhysics(),
                   controller: _pageController,
-                  children: [
-                    StepProductSelection(
-                      initialType: widget.initialType,
-                      onNext: () => _goToStep(1),
-                    ),
-                    StepCartReview(
-                      onNext: () => _goToStep(2),
-                      onBack: () => _goToStep(0),
-                    ),
-                    StepOrderSummary(
-                      onNext: () => _goToStep(3),
-                      onBack: () => _goToStep(1),
-                    ),
-                    StepOrderProcessing(
-                      onBackToHome: () => context.goNamed('home'),
-                    ),
-                  ],
+                  children: _buildSteps(),
                 ),
               ),
             ],
@@ -121,15 +171,19 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
 }
 
 class _StepIndicator extends StatelessWidget {
-  const _StepIndicator({required this.currentStep, required this.onStepTapped});
+  const _StepIndicator({
+    required this.labels,
+    required this.currentStep,
+    required this.onStepTapped,
+  });
 
+  final List<String> labels;
   final int currentStep;
   final void Function(int) onStepTapped;
 
-  static const _labels = ['Produk', 'Keranjang', 'Ringkasan', 'Pesan'];
-
   @override
   Widget build(BuildContext context) {
+    final count = labels.length;
     return Container(
       padding: EdgeInsets.fromLTRB(
         BaseSize.w20,
@@ -142,7 +196,7 @@ class _StepIndicator extends StatelessWidget {
         border: Border(bottom: BorderSide(color: BaseColor.border, width: 1)),
       ),
       child: Row(
-        children: List.generate(4, (index) {
+        children: List.generate(count, (index) {
           final completed = index < currentStep;
           final active = index == currentStep;
 
@@ -199,7 +253,7 @@ class _StepIndicator extends StatelessWidget {
                                 ),
                         ),
                       ),
-                      if (index < 3)
+                      if (index < count - 1)
                         Expanded(
                           child: Container(
                             height: 2,
@@ -212,7 +266,7 @@ class _StepIndicator extends StatelessWidget {
                   ),
                   Gap.h4,
                   Text(
-                    _labels[index],
+                    labels[index],
                     style: BaseTypography.tab.copyWith(
                       color: active ? BaseColor.accent : BaseColor.muted,
                       fontWeight: active ? FontWeight.w600 : FontWeight.w400,

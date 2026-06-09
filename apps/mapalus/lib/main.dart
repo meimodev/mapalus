@@ -26,6 +26,11 @@ Future<void> bootstrap() async {
   await HiveService().init();
   log.info('HiveService.init');
 
+  // First-run onboarding flag — opened before runApp so the router redirect
+  // resolves synchronously on cold start (REVAMP_PLAN Iter 6).
+  await Hive.openBox<bool>('onboarding');
+  log.info('onboarding box opened');
+
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   log.info('Firebase.initializeApp');
 

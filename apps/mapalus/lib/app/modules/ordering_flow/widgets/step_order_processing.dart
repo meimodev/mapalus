@@ -212,13 +212,9 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
     );
 
     try {
-      final orderRepo = ref.read(orderRepoProvider);
-      final createdOrder = await orderRepo.createOrder(
-        PostOrderRequest(order: order),
-      );
-
-      orderRepo.clearLocalProductOrders();
-      orderRepo.clearLocalNote();
+      final createdOrder = await ref
+          .read(orderingProvider.notifier)
+          .placeOrder(order);
 
       if (!mounted) return;
       _showSuccess(

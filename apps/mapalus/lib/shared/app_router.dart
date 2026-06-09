@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/shared/routes.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app_router.g.dart';
@@ -8,7 +10,20 @@ part 'app_router.g.dart';
 GoRouter appRouter(Ref ref) {
   return GoRouter(
     initialLocation: '/',
+    redirect: (_, state) {
+      // First-run onboarding gate (REVAMP_PLAN Iter 6).
+      final seen = ref.read(onboardingSeenProvider);
+      final onOnboarding = state.matchedLocation == '/onboarding';
+      if (!seen && !onOnboarding) return '/onboarding';
+      if (seen && onOnboarding) return '/';
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/onboarding',
+        name: Routes.onboarding,
+        builder: (_, _) => const OnboardingScreen(),
+      ),
       GoRoute(
         path: '/',
         name: 'home',
@@ -22,7 +37,59 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/order-detail',
         name: 'order-detail',
-        builder: (_, _) => const OrderDetailScreen(),
+        builder: (_, state) =>
+            OrderDetailScreen(order: state.extra as OrderApp?),
+      ),
+      GoRoute(
+        path: '/order/rating',
+        name: Routes.orderRating,
+        builder: (_, state) {
+          final order = state.extra as OrderApp?;
+          return OrderRatingScreen(
+            merchantName: order?.partnerId,
+            itemCount: order?.products.length,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/order/help',
+        name: Routes.orderHelp,
+        builder: (_, state) => OrderHelpScreen(orderId: state.extra as String?),
+      ),
+      GoRoute(
+        path: '/account/edit',
+        name: Routes.accountEdit,
+        builder: (_, _) => const EditProfilScreen(),
+      ),
+      GoRoute(
+        path: '/account/addresses',
+        name: Routes.accountAddresses,
+        builder: (_, _) => const AlamatTersimpanScreen(),
+      ),
+      GoRoute(
+        path: '/account/payment-methods',
+        name: Routes.accountPaymentMethods,
+        builder: (_, _) => const MetodePembayaranScreen(),
+      ),
+      GoRoute(
+        path: '/account/vouchers',
+        name: Routes.accountVouchers,
+        builder: (_, _) => const VoucherSayaScreen(),
+      ),
+      GoRoute(
+        path: '/account/notifications',
+        name: Routes.accountNotifications,
+        builder: (_, _) => const NotifikasiPengaturanScreen(),
+      ),
+      GoRoute(
+        path: '/account/help',
+        name: Routes.accountHelp,
+        builder: (_, _) => const PusatBantuanScreen(),
+      ),
+      GoRoute(
+        path: '/account/settings',
+        name: Routes.accountSettings,
+        builder: (_, _) => const PengaturanScreen(),
       ),
       GoRoute(
         path: '/search',
@@ -39,6 +106,16 @@ GoRouter appRouter(Ref ref) {
         path: '/notifications',
         name: 'notifications',
         builder: (_, _) => const NotificationScreen(),
+      ),
+      GoRoute(
+        path: '/intercity',
+        name: Routes.intercity,
+        builder: (_, _) => const IntercityScreen(),
+      ),
+      GoRoute(
+        path: '/intercity/no-driver',
+        name: Routes.intercityNoDriver,
+        builder: (_, _) => const IntercityNoDriverScreen(),
       ),
     ],
   );

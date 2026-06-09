@@ -12,5 +12,7 @@ abstract class CartState with _$CartState {
     @Default('') String price,
     @Default('') String note,
     @Default(false) bool isCardCartVisible,
+    @Default('') String voucherCode,
+    @Default(0) double voucherDiscount,
   }) = _CartState;
 }
