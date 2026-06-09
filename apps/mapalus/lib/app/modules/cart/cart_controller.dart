@@ -84,15 +84,21 @@ class CartNotifier extends _$CartNotifier {
     _calculateInfo(updated);
   }
 
-  void applyVoucher(String code, double discount) {
-    state = state.copyWith(
-      voucherCode: code.toUpperCase(),
-      voucherDiscount: discount,
-    );
+  /// Resolves [code] to a [Voucher] (fraction model) and stores it on the cart.
+  /// Returns `null` on success, or a human-readable error when the code is
+  /// unknown — never applies a silent discount. Firestore-backed redemption is
+  /// future scope; today this goes through the stub [VoucherRepo].
+  Future<String?> applyVoucherCode(String code) async {
+    final trimmed = code.trim();
+    if (trimmed.isEmpty) return 'Masukkan kode voucher';
+    final voucher = await ref.read(voucherRepoProvider).redeem(trimmed);
+    if (voucher == null) return 'Kode voucher tidak valid';
+    state = state.copyWith(voucher: voucher);
+    return null;
   }
 
   void removeVoucher() {
-    state = state.copyWith(voucherCode: '', voucherDiscount: 0);
+    state = state.copyWith(voucher: null);
   }
 
   void addOrUpdateProduct(ProductOrder productOrder) {

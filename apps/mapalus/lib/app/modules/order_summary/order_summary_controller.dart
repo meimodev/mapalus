@@ -1,3 +1,4 @@
+import 'package:mapalus/app/modules/cart/cart_controller.dart';
 import 'package:mapalus/app/modules/order_summary/order_summary_state.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/providers.dart';
@@ -10,21 +11,27 @@ part 'order_summary_controller.g.dart';
 class OrderSummaryNotifier extends _$OrderSummaryNotifier {
   @override
   Future<OrderSummaryState> build() async {
-    final orderRepo = ref.read(orderRepoProvider);
     final appRepo = ref.read(appRepoProvider);
     final partnerRepo = ref.read(partnerRepoProvider);
     final userRepo = ref.read(userRepoProvider);
 
-    final products = await orderRepo.readLocalProductOrders();
-    final partner = await partnerRepo.getPartners(
-      GetPartnerRequest(partnerId: products.first.product.partnerId),
-    );
+    // Products/voucher live on the cart (single source of truth); the summary
+    // only needs the basket's partner to size the ongkir.
+    final cart = ref.read(cartProvider);
+    final partnerId = cart.productOrders.isEmpty
+        ? ''
+        : cart.productOrders.first.product.partnerId;
+
+    final partner = partnerId.isEmpty
+        ? null
+        : await partnerRepo.getPartners(
+            GetPartnerRequest(partnerId: partnerId),
+          );
     final modifiers = await appRepo.getDeliveryModifiers();
     final user = await userRepo.getSignedUser();
     final deliveryTimes = await appRepo.getDeliveryTimes();
 
     return OrderSummaryState(
-      products: products,
       partner: partner,
       modifiers: modifiers,
       user: user,
@@ -35,15 +42,7 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
   void onSelectedDeliveryLocation(Location location) {
     final current = state.value;
     if (current == null) return;
-    final updated = current.copyWith(deliveryLocation: location);
-    state = AsyncData(_recomputeDeliveryFee(updated));
-    _calculateOutputs();
-  }
-
-  void onSelectedVoucher(Voucher value) {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncData(current.copyWith(voucher: value));
+    state = AsyncData(current.copyWith(deliveryLocation: location));
     _calculateOutputs();
   }
 
@@ -65,17 +64,15 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
     _calculateOutputs();
   }
 
-  OrderSummaryState _recomputeDeliveryFee(OrderSummaryState s) {
-    if (s.deliveryLocation == null ||
-        s.modifiers == null ||
-        s.productWeight == 0) {
-      return s.copyWith(deliveryFee: 0, distance: 0);
-    }
-    final distance = s.computeDistance();
-    final fee = ref
-        .read(orderRepoProvider)
-        .calculateDeliveryFee(distance, s.modifiers!, s.productWeight);
-    return s.copyWith(distance: distance, deliveryFee: fee);
+  /// Drop the chosen slot — used when the delivery-mode tab switches so the
+  /// selection always matches the visible tab.
+  void clearDeliveryTime() {
+    final current = state.value;
+    if (current == null || current.deliveryTime == null) return;
+    state = AsyncData(
+      current.copyWith(deliveryTime: null, deliveryTimeText: null),
+    );
+    _calculateOutputs();
   }
 
   void _calculateOutputs() {
@@ -86,14 +83,5 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
         current.deliveryTime != null &&
         current.paymentMethod != null;
     state = AsyncData(current.copyWith(enableMainButton: enable));
-  }
-
-  Future<void> onPressedMakeOrder() async {
-    final current = state.value;
-    if (current == null) return;
-    final updated = current.copyWith(selectionLoading: true);
-    state = AsyncData(updated);
-
-    state = AsyncData(updated.copyWith(selectionLoading: false));
   }
 }

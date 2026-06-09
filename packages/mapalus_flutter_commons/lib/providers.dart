@@ -91,6 +91,11 @@ PartnerRepo partnerRepo(Ref ref) {
 }
 
 @riverpod
+VoucherRepo voucherRepo(Ref ref) {
+  return const VoucherRepo();
+}
+
+@riverpod
 NotificationRepo notificationRepo(Ref ref) {
   return NotificationRepo(
     api: ref.watch(firestoreServiceProvider),

@@ -57,10 +57,23 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
               full: true,
               size: MButtonSize.lg,
               label: 'Pasang voucher',
-              onPressed: () {
+              onPressed: () async {
                 final code = ctrl.text.trim();
                 if (code.isEmpty) return;
-                ref.read(cartProvider.notifier).applyVoucher(code, 10000);
+                final error = await ref
+                    .read(cartProvider.notifier)
+                    .applyVoucherCode(code);
+                if (!sheetCtx.mounted) return;
+                if (error != null) {
+                  ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                    SnackBar(
+                      content: Text(error, style: BaseTypography.small),
+                      backgroundColor: BaseColor.danger,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
                 Navigator.of(sheetCtx).pop();
               },
             ),
@@ -76,9 +89,7 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
     final notifier = ref.read(cartProvider.notifier);
     final items = cartState.productOrders;
     final isEmpty = items.isEmpty;
-    final voucherCode = cartState.voucherCode.isEmpty
-        ? null
-        : cartState.voucherCode;
+    final voucherCode = cartState.voucher?.code;
     final voucherDiscount = cartState.voucherDiscount;
 
     final subtotal = items.fold<double>(

@@ -5,3 +5,4 @@ export 'order_repo.dart';
 export 'partner_repo.dart';
 export 'product_repo.dart';
 export 'user_repo.dart';
+export 'voucher_repo.dart';

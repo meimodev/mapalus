@@ -3,6 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
+/// Final step: the order is already confirmed on the summary ("Pesan sekarang").
+/// This step **auto-submits once on entry** and shows real progress — there is
+/// no second confirm button. The submit future is created exactly once (one-shot)
+/// and drives the whole UI: spinner while pending, success when done, retry on
+/// error. The cart is cleared only after the server accepts the order
+/// (inside [OrderingNotifier.placeOrder]), so a failed attempt keeps the basket.
 class StepOrderProcessing extends ConsumerStatefulWidget {
   const StepOrderProcessing({super.key, required this.onBackToHome});
 
@@ -14,176 +20,52 @@ class StepOrderProcessing extends ConsumerStatefulWidget {
 }
 
 class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
+  Future<OrderApp>? _placement;
+
   @override
-  Widget build(BuildContext context) {
-    final summaryAsync = ref.watch(orderSummaryProvider);
-    final cartState = ref.watch(cartProvider);
-    final state = summaryAsync.value;
-
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: BaseSize.w32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // ── Loading State ────────────────────────────────────────────
-            const SizedBox(
-              width: 56,
-              height: 56,
-              child: CircularProgressIndicator(
-                color: BaseColor.accent,
-                strokeWidth: 3,
-              ),
-            ),
-            Gap.h24,
-            Text(
-              'Memproses pesanan Anda...',
-              style: BaseTypography.heading,
-              textAlign: TextAlign.center,
-            ),
-            Gap.h8,
-            Text(
-              'Mohon tunggu sebentar',
-              style: BaseTypography.small.toMuted,
-              textAlign: TextAlign.center,
-            ),
-
-            Gap.h32,
-
-            // ── Order Preview ────────────────────────────────────────────
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(BaseSize.w16),
-              decoration: BoxDecoration(
-                color: BaseColor.surface,
-                borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-                border: Border.all(color: BaseColor.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${cartState.productOrders.length} produk',
-                    style: BaseTypography.small,
-                  ),
-                  Gap.h4,
-                  Text(
-                    cartState.price,
-                    style: BaseTypography.bodyMedium.bold.toAccent,
-                  ),
-                  if (state?.deliveryLocation != null) ...[
-                    Gap.h8,
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on_outlined,
-                          size: 14,
-                          color: BaseColor.muted,
-                        ),
-                        Gap.w4,
-                        Expanded(
-                          child: Text(
-                            state!.deliveryLocation!.place,
-                            style: BaseTypography.small.toMuted,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (state?.deliveryTimeText != null) ...[
-                    Gap.h4,
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.access_time_rounded,
-                          size: 14,
-                          color: BaseColor.muted,
-                        ),
-                        Gap.w4,
-                        Text(
-                          state!.deliveryTimeText!,
-                          style: BaseTypography.small.toMuted,
-                        ),
-                      ],
-                    ),
-                  ],
-                  if (state?.paymentMethodText != null) ...[
-                    Gap.h4,
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.payments_outlined,
-                          size: 14,
-                          color: BaseColor.muted,
-                        ),
-                        Gap.w4,
-                        Text(
-                          state!.paymentMethodText!,
-                          style: BaseTypography.small.toMuted,
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-
-            Gap.h32,
-
-            // ── Place Order Button ───────────────────────────────────────
-            GestureDetector(
-              onTap: () => _placeOrder(cartState, state),
-              child: Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-                decoration: BoxDecoration(
-                  color: BaseColor.accent,
-                  borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-                ),
-                child: Center(
-                  child: Text(
-                    'Konfirmasi & Pesan',
-                    style: BaseTypography.button.copyWith(
-                      color: BaseColor.background,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            Gap.h12,
-          ],
-        ),
-      ),
-    );
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _submit());
   }
 
-  Future<void> _placeOrder(
-    CartState cartState,
-    OrderSummaryState? state,
-  ) async {
+  void _submit() {
+    final cart = ref.read(cartProvider);
+    final state = ref.read(orderSummaryProvider).value;
+
     if (state == null ||
         state.deliveryLocation == null ||
         state.deliveryTime == null ||
-        state.paymentMethod == null) {
-      return;
+        state.paymentMethod == null ||
+        cart.productOrders.isEmpty) {
+      return; // guarded by the summary's canOrder gate; nothing to submit.
     }
 
-    final now = DateTime.now();
-    final note = cartState.note.isNotEmpty ? cartState.note : '';
+    setState(() {
+      _placement = ref
+          .read(orderingProvider.notifier)
+          .placeOrder(_buildOrder(cart, state));
+    });
+  }
 
-    final order = OrderApp(
+  OrderApp _buildOrder(CartState cart, OrderSummaryState state) {
+    final now = DateTime.now();
+    final products = cart.productOrders;
+
+    // Single-partner invariant (ADR-0002): a basket holds one partner's products.
+    final partnerId = products.first.product.partnerId;
+    assert(
+      products.every((po) => po.product.partnerId == partnerId),
+      'Cart spans multiple partners — unsupported (single-partner invariant).',
+    );
+
+    return OrderApp(
       id: '',
-      products: cartState.productOrders,
-      partnerId: cartState.productOrders.isNotEmpty
-          ? cartState.productOrders.first.product.partnerId
-          : '',
+      products: products,
+      partnerId: partnerId,
       status: OrderStatus.placed,
       lastUpdate: now,
       createdAt: now,
-      note: note,
+      note: cart.note,
       orderBy:
           state.user ??
           const UserApp(documentId: '', name: 'Pengguna', phone: '', uid: ''),
@@ -193,113 +75,197 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
         method: state.paymentMethod!,
         status: PaymentStatus.placed,
         lastUpdate: now,
-        amount: state.total,
+        amount: state.total(cart),
         createdAt: now,
       ),
       delivery: OrderDelivery(
         id: '',
         orderId: '',
-        weight: state.productWeight,
-        price: state.deliveryFee,
-        distance: state.distance,
+        weight: cart.productWeight,
+        price: state.effectiveDeliveryFee(cart),
+        distance: state.computeDistance(),
         status: DeliveryStatus.placed,
         selectedTime: state.deliveryTime!,
-        selectedDate: now,
+        selectedDate: state.deliveryTime!.nextOccurrence(now),
         lastUpdate: now,
         destination: state.deliveryLocation!,
       ),
-      voucher: state.voucher,
+      voucher: cart.voucher,
     );
-
-    try {
-      final createdOrder = await ref
-          .read(orderingProvider.notifier)
-          .placeOrder(order);
-
-      if (!mounted) return;
-      _showSuccess(
-        context,
-        createdOrder.id.isNotEmpty
-            ? createdOrder.id
-            : '#ORD-${now.millisecondsSinceEpoch}',
-      );
-    } catch (e) {
-      if (!mounted) return;
-      _showError(context, e.toString());
-    }
   }
 
-  void _showSuccess(BuildContext context, String orderId) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: BaseColor.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(BaseSize.w24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: const BoxDecoration(
-                  color: BaseColor.successPill,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: BaseColor.success,
-                  size: 36,
-                ),
-              ),
-              Gap.h16,
-              Text(
-                'Pesanan Berhasil Dibuat!',
-                style: BaseTypography.heading,
-                textAlign: TextAlign.center,
-              ),
-              Gap.h8,
-              Text(orderId, style: BaseTypography.mono.toMuted),
-              Gap.h20,
-              GestureDetector(
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  widget.onBackToHome();
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-                  decoration: BoxDecoration(
-                    color: BaseColor.accent,
-                    borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-                  ),
-                  child: Center(
-                    child: Text(
-                      'Lihat Pesanan Saya',
-                      style: BaseTypography.button.copyWith(
-                        color: BaseColor.background,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 32.w),
+      child: FutureBuilder<OrderApp>(
+        future: _placement,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done &&
+              snapshot.hasData) {
+            final id = snapshot.data!.id;
+            return _Success(
+              orderId: id.isNotEmpty
+                  ? id
+                  : '#ORD-${DateTime.now().millisecondsSinceEpoch}',
+              onSeeOrders: widget.onBackToHome,
+            );
+          }
+          if (snapshot.hasError) {
+            return _Failure(
+              message: snapshot.error.toString(),
+              onRetry: _submit,
+              onBack: widget.onBackToHome,
+            );
+          }
+          return const _Processing();
+        },
       ),
     );
   }
+}
 
-  void _showError(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message, style: BaseTypography.small),
-        backgroundColor: BaseColor.danger,
-        behavior: SnackBarBehavior.floating,
+class _Processing extends StatelessWidget {
+  const _Processing();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 56,
+            height: 56,
+            child: CircularProgressIndicator(
+              color: BaseColor.brand,
+              strokeWidth: 3,
+            ),
+          ),
+          SizedBox(height: 24.h),
+          Text(
+            'Memproses pesanan Anda...',
+            style: BaseTypography.h3,
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            'Mohon tunggu sebentar',
+            style: BaseTypography.caption,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Success extends StatelessWidget {
+  const _Success({required this.orderId, required this.onSeeOrders});
+
+  final String orderId;
+  final VoidCallback onSeeOrders;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: BaseColor.successSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              color: BaseColor.success,
+              size: 36,
+            ),
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            'Pesanan berhasil dibuat!',
+            style: BaseTypography.h3,
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: 8.h),
+          Text(orderId, style: BaseTypography.caption),
+          SizedBox(height: 24.h),
+          MButton(
+            full: true,
+            size: MButtonSize.lg,
+            label: 'Lihat pesanan saya',
+            onPressed: onSeeOrders,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Failure extends StatelessWidget {
+  const _Failure({
+    required this.message,
+    required this.onRetry,
+    required this.onBack,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: const BoxDecoration(
+              color: BaseColor.dangerSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.error_outline_rounded,
+              color: BaseColor.danger,
+              size: 36,
+            ),
+          ),
+          SizedBox(height: 16.h),
+          Text(
+            'Gagal membuat pesanan',
+            style: BaseTypography.h3,
+            textAlign: TextAlign.center,
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            message,
+            style: BaseTypography.caption,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+          SizedBox(height: 24.h),
+          MButton(
+            full: true,
+            size: MButtonSize.lg,
+            label: 'Coba lagi',
+            onPressed: onRetry,
+          ),
+          SizedBox(height: 8.h),
+          MButton(
+            full: true,
+            size: MButtonSize.lg,
+            variant: MButtonVariant.tertiary,
+            label: 'Kembali',
+            onPressed: onBack,
+          ),
+        ],
       ),
     );
   }

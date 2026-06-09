@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
-import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 class OrderRepo {
   final FirestoreService api;
@@ -73,19 +72,12 @@ class OrderRepo {
     DeliveryModifiers modifiers,
     double weight,
   ) {
-    final fixedDistance = distance.toUnitMultiplicationOf(
-      modifiers.distanceUnit,
-    );
-    final weightInKg = (weight / 1000);
-    final fixedWeight = weightInKg.toUnitMultiplicationOf(modifiers.weightUnit);
-
+    final fee = modifiers.feeFor(distanceKm: distance, weightGram: weight);
     _log.debug(
       'calculateDeliveryFee',
-      'distance $distance Km > fixedDistance $fixedDistance fold * (modifiers.distancePrice ${modifiers.distancePrice}) '
-          '+ (weight $weight Kg > fixedWeight $fixedWeight fold * modifiers.weightPrice ${modifiers.weightPrice})',
+      'distance $distance Km, weight $weight g, modifiers $modifiers => $fee',
     );
-    return fixedDistance * (modifiers.distancePrice) +
-        (fixedWeight * modifiers.weightPrice);
+    return fee;
   }
 
   void clearLocalNote() {

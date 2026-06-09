@@ -21,18 +21,35 @@ class StepOrderSummary extends ConsumerStatefulWidget {
 
 class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
   // 0 = Antar sekarang (on-demand), 1 = Antar nanti (scheduled).
-  int _deliveryMode = 0;
+  // Null until the summary loads so the default can react to slot availability.
+  int? _deliveryMode;
 
   @override
   Widget build(BuildContext context) {
     final summaryAsync = ref.watch(orderSummaryProvider);
     final state = summaryAsync.value;
     final notifier = ref.read(orderSummaryProvider.notifier);
+    final cart = ref.watch(cartProvider);
 
-    final productPrice = state?.productPrice ?? 0;
-    final deliveryFee = state?.deliveryFee ?? 0;
-    final discountedValue = state?.discountedValue ?? 0;
-    final total = state?.total ?? productPrice + deliveryFee;
+    // Smart default: open the scheduled tab if the now-slot is unavailable or an
+    // existing selection is a scheduled slot; otherwise open Antar sekarang.
+    if (_deliveryMode == null && state != null) {
+      final nowAvailable = state.deliveryTimes.any(
+        (t) => t.isNow && t.available,
+      );
+      final scheduledSelected =
+          state.deliveryTime != null && !state.deliveryTime!.isNow;
+      _deliveryMode = scheduledSelected ? 1 : (nowAvailable ? 0 : 1);
+    }
+    final deliveryMode = _deliveryMode ?? 0;
+
+    // Products/voucher derive from the cart (single source of truth); ongkir
+    // derives from the chosen location + live basket weight.
+    final productPrice = cart.productPrice;
+    final deliveryFee = state?.deliveryFee(cart) ?? 0;
+    final deliveryDiscount = state?.deliveryDiscount(cart) ?? 0;
+    final discountedValue = cart.voucherDiscount;
+    final total = state != null ? state.total(cart) : productPrice;
     final hasLocation = state?.deliveryLocation != null;
     final hasDeliveryTime = state?.deliveryTime != null;
     final hasPayment = state?.paymentMethod != null;
@@ -108,12 +125,17 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                   ),
                   SizedBox(height: 8.h),
                   _DeliveryToggle(
-                    mode: _deliveryMode,
-                    onChanged: (m) => setState(() => _deliveryMode = m),
+                    mode: deliveryMode,
+                    onChanged: (m) {
+                      if (m == deliveryMode) return;
+                      setState(() => _deliveryMode = m);
+                      // Selection must always match the visible tab.
+                      notifier.clearDeliveryTime();
+                    },
                   ),
                   SizedBox(height: 12.h),
                   _DeliveryTimeBlock(
-                    mode: _deliveryMode,
+                    mode: deliveryMode,
                     times: state?.deliveryTimes ?? const [],
                     selected: state?.deliveryTime,
                     partner: state?.partner,
@@ -136,7 +158,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                   ),
                   SizedBox(height: 8.h),
                   MCard(
-                    onTap: () => _openVoucherDialog(notifier),
+                    onTap: _openVoucherSheet,
                     child: Row(
                       children: [
                         Container(
@@ -156,22 +178,36 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                         SizedBox(width: 12.w),
                         Expanded(
                           child: Text(
-                            state?.voucher != null
-                                ? '${state!.voucher!.code} '
-                                      '(-${state.voucher!.discount.formatNumberToCurrency()})'
+                            cart.voucher != null
+                                ? '${cart.voucher!.code} '
+                                      '(-${cart.voucherDiscount.formatNumberToCurrency()})'
                                 : 'Pilih voucher',
                             style: BaseTypography.bodyMedium.copyWith(
-                              color: state?.voucher != null
+                              color: cart.voucher != null
                                   ? BaseColor.brand
                                   : BaseColor.inkLo,
                             ),
                           ),
                         ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: BaseColor.inkLo,
-                        ),
+                        if (cart.voucher != null)
+                          GestureDetector(
+                            onTap: () =>
+                                ref.read(cartProvider.notifier).removeVoucher(),
+                            behavior: HitTestBehavior.opaque,
+                            child: Text(
+                              'Lepas',
+                              style: BaseTypography.bodyStrong.copyWith(
+                                color: BaseColor.brand,
+                                fontSize: 13.sp,
+                              ),
+                            ),
+                          )
+                        else
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: BaseColor.inkLo,
+                          ),
                       ],
                     ),
                   ),
@@ -192,6 +228,12 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                         : 'Pilih lokasi',
                     muted: !hasLocation,
                   ),
+                  if (deliveryDiscount > 0)
+                    _PriceRow(
+                      label: 'Diskon waktu antar',
+                      value: '-${deliveryDiscount.formatNumberToCurrency()}',
+                      brandTone: true,
+                    ),
                   if (discountedValue > 0)
                     _PriceRow(
                       label: 'Diskon voucher',
@@ -245,10 +287,56 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     if (result != null) notifier.onSelectedDeliveryLocation(result);
   }
 
-  void _openVoucherDialog(OrderSummaryNotifier notifier) async {
-    await showDialogVoucherWidget<Voucher>(
+  void _openVoucherSheet() async {
+    final ctrl = TextEditingController();
+    await showMSheet<void>(
       context: context,
-      onValueSelected: notifier.onSelectedVoucher,
+      builder: (sheetCtx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20.w,
+          0,
+          20.w,
+          MediaQuery.of(sheetCtx).viewInsets.bottom + 24.h,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const MSheetHeader(title: 'Pakai voucher'),
+            MField(
+              label: 'Kode voucher',
+              placeholder: 'Misal: HEMAT10',
+              controller: ctrl,
+              autofocus: true,
+            ),
+            SizedBox(height: 16.h),
+            MButton(
+              full: true,
+              size: MButtonSize.lg,
+              label: 'Pasang voucher',
+              onPressed: () async {
+                final code = ctrl.text.trim();
+                if (code.isEmpty) return;
+                final error = await ref
+                    .read(cartProvider.notifier)
+                    .applyVoucherCode(code);
+                if (!sheetCtx.mounted) return;
+                if (error != null) {
+                  ScaffoldMessenger.of(sheetCtx).showSnackBar(
+                    SnackBar(
+                      content: Text(error, style: BaseTypography.small),
+                      backgroundColor: BaseColor.danger,
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                  return;
+                }
+                Navigator.of(sheetCtx).pop();
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -405,20 +493,16 @@ class _DeliveryTimeBlock extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 8.h,
       crossAxisSpacing: 8.w,
-      childAspectRatio: 2.4,
+      childAspectRatio: 1.9,
       children: [for (final slot in scheduled) _scheduleTile(now, slot)],
     );
   }
 
   Widget _scheduleTile(DateTime now, DeliveryTime slot) {
-    final slotEnd = DateTime(
-      now.year,
-      now.month,
-      now.day,
-      slot.end.hour,
-      slot.end.minute,
-    );
-    final closed = !slot.available || now.isAfter(slotEnd);
+    // Passed slots are no longer closed — they roll to their next occurrence
+    // (tomorrow). Only a full/unavailable slot is closed.
+    final closed = !slot.available;
+    final tomorrow = slot.fallsTomorrow(now);
     final active = selected?.id == slot.id;
     final fg = closed
         ? BaseColor.inkDim
@@ -448,14 +532,16 @@ class _DeliveryTimeBlock extends StatelessWidget {
             ),
             SizedBox(height: 2.h),
             Text(
-              '${slot.start.HHmm}–${slot.end.HHmm}',
+              slot.window,
               style: BaseTypography.caption.copyWith(
                 color: closed ? BaseColor.inkDim : BaseColor.inkLo,
               ),
             ),
             SizedBox(height: 4.h),
             Text(
-              closed ? 'Tutup' : (slot.available ? 'Tersedia' : 'Penuh'),
+              closed
+                  ? 'Penuh'
+                  : '${tomorrow ? 'Besok' : 'Hari ini'} · Tersedia',
               style: BaseTypography.caption.copyWith(
                 color: closed ? BaseColor.inkDim : BaseColor.success,
                 fontWeight: FontWeight.w600,
