@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_partner/app/modules/modules.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -49,7 +50,24 @@ GoRouter appRouter(Ref ref) {
     refreshListenable: notifier,
     redirect: notifier.redirect,
     routes: [
-      GoRoute(path: '/', name: 'home', builder: (_, _) => const HomeScreen()),
+      GoRoute(
+        path: '/',
+        name: 'home',
+        // Driver mode gets its own dashboard; merchants get the bottom-nav home.
+        builder: (_, _) => Consumer(
+          builder: (_, ref, _) {
+            final mode = ref.watch(partnerModeProvider);
+            return mode == PartnerMode.driver
+                ? const DriverDashboardScreen()
+                : const HomeScreen();
+          },
+        ),
+      ),
+      GoRoute(
+        path: '/driver-trip',
+        name: 'driver-trip',
+        builder: (_, _) => const DriverActiveScreen(),
+      ),
       GoRoute(
         path: '/order-detail',
         name: 'order-detail',

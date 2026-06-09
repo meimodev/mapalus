@@ -179,21 +179,25 @@ class ProductDetailScreen extends ConsumerWidget {
 
                   if (!isViewMode) ...[
                     Gap.h48,
-                    ButtonWidget(
-                      text: 'Simpan Produk',
-                      enable: !state.isSaving,
-                      onPressed: () async {
-                        await controller.save();
-                        final updated = ref.read(
-                          productDetailProvider(productId),
-                        );
-                        if (updated.value?.isSaving == false &&
-                            updated.value?.errorMessage == null) {
-                          if (context.mounted) {
-                            context.pop();
-                          }
-                        }
-                      },
+                    MButton(
+                      label: 'Simpan Produk',
+                      full: true,
+                      size: MButtonSize.lg,
+                      loading: state.isSaving,
+                      onPressed: state.isSaving
+                          ? null
+                          : () async {
+                              await controller.save();
+                              final updated = ref.read(
+                                productDetailProvider(productId),
+                              );
+                              if (updated.value?.isSaving == false &&
+                                  updated.value?.errorMessage == null) {
+                                if (context.mounted) {
+                                  context.pop();
+                                }
+                              }
+                            },
                     ),
                   ],
                 ],
@@ -212,39 +216,21 @@ class ProductDetailScreen extends ConsumerWidget {
     bool isViewMode,
     ProductDetailState state,
   ) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: BaseSize.w24,
-        vertical: BaseSize.h16,
-      ),
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: () => context.pop(),
-            child: const Icon(
-              Icons.arrow_back_rounded,
-              color: BaseColor.foreground,
+    return MAppBar(
+      title: title,
+      onBack: () => context.pop(),
+      actions: [
+        if (isViewMode)
+          Padding(
+            padding: EdgeInsets.only(right: BaseSize.w8),
+            child: MButton(
+              label: 'Edit',
+              size: MButtonSize.sm,
+              variant: MButtonVariant.secondary,
+              onPressed: () => controller.setMode(ProductDetailMode.edit),
             ),
           ),
-          Gap.w16,
-          Expanded(child: Text(title, style: BaseTypography.heading)),
-          if (isViewMode)
-            GestureDetector(
-              onTap: () => controller.setMode(ProductDetailMode.edit),
-              child: Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: BaseSize.w12,
-                  vertical: BaseSize.h8,
-                ),
-                decoration: BoxDecoration(
-                  color: BaseColor.accent.withAlpha(30),
-                  borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                ),
-                child: Text('Edit', style: BaseTypography.bodyMedium.toAccent),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -390,8 +376,8 @@ class ProductDetailScreen extends ConsumerWidget {
             textAlign: TextAlign.center,
           ),
           Gap.h16,
-          ButtonWidget(
-            text: 'Coba Lagi',
+          MButton(
+            label: 'Coba Lagi',
             onPressed: () => ref.invalidate(productDetailProvider(productId)),
           ),
         ],
@@ -425,7 +411,7 @@ class ProductDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Field extends StatelessWidget {
+class _Field extends StatefulWidget {
   const _Field({
     required this.label,
     required this.value,
@@ -443,44 +429,36 @@ class _Field extends StatelessWidget {
   final ValueChanged<String>? onChanged;
 
   @override
+  State<_Field> createState() => _FieldState();
+}
+
+class _FieldState extends State<_Field> {
+  late final TextEditingController _ctrl = TextEditingController(
+    text: widget.value,
+  );
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (isReadOnly) {
-      return _ReadOnlyText(label: label, value: value.isEmpty ? '-' : value);
+    if (widget.isReadOnly) {
+      return _ReadOnlyText(
+        label: widget.label,
+        value: widget.value.isEmpty ? '-' : widget.value,
+      );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: BaseTypography.small.toMuted),
-        Gap.h8,
-        TextFormField(
-          initialValue: value,
-          maxLines: maxLines,
-          keyboardType: keyboardType,
-          onChanged: onChanged,
-          style: BaseTypography.body,
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: BaseColor.surface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              borderSide: const BorderSide(color: BaseColor.border),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              borderSide: const BorderSide(color: BaseColor.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              borderSide: const BorderSide(color: BaseColor.accent),
-            ),
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: BaseSize.w16,
-              vertical: BaseSize.h12,
-            ),
-          ),
-        ),
-      ],
+    return MField(
+      label: widget.label,
+      controller: _ctrl,
+      keyboardType: widget.keyboardType,
+      multiline: widget.maxLines > 1,
+      maxLines: widget.maxLines > 1 ? widget.maxLines : null,
+      onChanged: widget.onChanged,
     );
   }
 }

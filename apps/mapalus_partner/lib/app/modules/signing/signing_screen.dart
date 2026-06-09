@@ -4,6 +4,9 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/signing/signing_controller.dart';
 import 'package:mapalus_partner/app/modules/signing/signing_state.dart';
 
+/// Mapalus Partner sign-in — DS-widget rebuild (Iter 8), matching the consumer
+/// signing idiom (MField / MButton / PinPickerWidget) with partner identity.
+/// Controller API (requestOTP / verifyOTP / resetToIdle) untouched.
 class SigningScreen extends ConsumerStatefulWidget {
   const SigningScreen({super.key});
 
@@ -12,345 +15,281 @@ class SigningScreen extends ConsumerStatefulWidget {
 }
 
 class _SigningScreenState extends ConsumerState<SigningScreen> {
-  final _phoneController = TextEditingController();
-  String _otpCode = '';
-  String? _sentPhone;
+  final _phoneCtrl = TextEditingController();
+  final _otpCtrl = TextEditingController();
+  bool _isOtpStep = false;
+  String _sentPhone = '';
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _phoneCtrl.dispose();
+    _otpCtrl.dispose();
     super.dispose();
   }
 
   void _requestOTP() {
     FocusScope.of(context).unfocus();
-    final phone = _phoneController.text.trim();
-    _sentPhone = phone;
-    ref.read(signingControllerProvider.notifier).requestOTP(phone);
+    _sentPhone = _phoneCtrl.text.trim();
+    ref.read(signingControllerProvider.notifier).requestOTP(_sentPhone);
   }
 
-  void _verifyOTP() {
+  void _verifyOTP(String code) {
     FocusScope.of(context).unfocus();
-    ref.read(signingControllerProvider.notifier).verifyOTP(_otpCode);
+    ref.read(signingControllerProvider.notifier).verifyOTP(code);
   }
 
-  void _goBackToPhone() {
+  void _backToPhone() {
     ref.read(signingControllerProvider.notifier).resetToIdle();
+    _otpCtrl.clear();
     setState(() {
-      _otpCode = '';
-      _sentPhone = null;
+      _isOtpStep = false;
+      _sentPhone = '';
     });
   }
 
-  bool _isOtpStep = false;
-
   @override
   Widget build(BuildContext context) {
-    final signingState = ref.watch(signingControllerProvider);
-
-    if (signingState is SigningStateOtpSent) {
+    final state = ref.watch(signingControllerProvider);
+    if (state is SigningStateOtpSent) {
       _isOtpStep = true;
-    } else if (signingState is SigningStateIdle) {
+    } else if (state is SigningStateIdle) {
       _isOtpStep = false;
     }
 
-    final isLoading = signingState is SigningStateLoading;
-    final isOtpStep = _isOtpStep;
-    final errorMessage = signingState is SigningStateError
-        ? signingState.message
-        : null;
+    final isLoading = state is SigningStateLoading;
+    final errorText = state is SigningStateError ? state.message : null;
 
-    return ScreenWrapper(
-      backgroundColor: BaseColor.accent,
-      child: Stack(
-        children: [
-          // ── Decorative top area ────────────────────────────────────────
-          Positioned(
-            top: BaseSize.h48,
-            left: 0,
-            right: 0,
-            child: Column(
-              children: [
-                Container(
-                  width: BaseSize.w64,
-                  height: BaseSize.w64,
-                  decoration: BoxDecoration(
-                    color: BaseColor.background.withAlpha(40),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.store_rounded,
-                    color: BaseColor.background,
-                    size: 32,
-                  ),
+    return Scaffold(
+      backgroundColor: BaseColor.canvas,
+      appBar: MAppBar(
+        showBack: _isOtpStep,
+        onBack: _isOtpStep ? _backToPhone : null,
+        title: '',
+      ),
+      body: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 24.h),
+          child: _isOtpStep
+              ? _OtpStep(
+                  controller: _otpCtrl,
+                  phone: _sentPhone,
+                  isLoading: isLoading,
+                  errorText: errorText,
+                  onCompleted: _verifyOTP,
+                  onResend: _requestOTP,
+                )
+              : _PhoneStep(
+                  controller: _phoneCtrl,
+                  isLoading: isLoading,
+                  errorText: errorText,
+                  onSubmit: _requestOTP,
                 ),
-                Gap.h12,
-                Text(
-                  'Mapalus Partner',
-                  style: BaseTypography.display.copyWith(
-                    color: BaseColor.background,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Gap.h4,
-                Text(
-                  'Platform mitra Mapalus',
-                  style: BaseTypography.small.copyWith(
-                    color: BaseColor.background.withAlpha(180),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Bottom card ────────────────────────────────────────────────
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 320),
-              transitionBuilder: (child, anim) => SlideTransition(
-                position:
-                    Tween<Offset>(
-                      begin: const Offset(0.08, 0),
-                      end: Offset.zero,
-                    ).animate(
-                      CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-                    ),
-                child: FadeTransition(opacity: anim, child: child),
-              ),
-              child: isOtpStep
-                  ? _OtpStep(
-                      key: const ValueKey('otp'),
-                      phone: _sentPhone ?? '',
-                      isLoading: isLoading,
-                      errorMessage: errorMessage,
-                      onCompleted: (v) {
-                        _otpCode = v;
-                        _verifyOTP();
-                      },
-                      onBack: _goBackToPhone,
-                    )
-                  : _PhoneStep(
-                      key: const ValueKey('phone'),
-                      controller: _phoneController,
-                      isLoading: isLoading,
-                      errorMessage: errorMessage,
-                      onSubmit: _requestOTP,
-                    ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-// ── Step 1: phone input ───────────────────────────────────────────────────────
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
 
-class _PhoneStep extends ConsumerStatefulWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 56.w,
+          height: 56.w,
+          decoration: BoxDecoration(
+            color: BaseColor.brandSoft,
+            borderRadius: BorderRadius.circular(16.r),
+          ),
+          child: Icon(
+            Icons.storefront_rounded,
+            color: BaseColor.brand,
+            size: 28.sp,
+          ),
+        ),
+        SizedBox(height: 16.h),
+      ],
+    );
+  }
+}
+
+class _PhoneStep extends StatefulWidget {
   const _PhoneStep({
-    super.key,
     required this.controller,
     required this.isLoading,
-    required this.errorMessage,
+    required this.errorText,
     required this.onSubmit,
   });
 
   final TextEditingController controller;
   final bool isLoading;
-  final String? errorMessage;
+  final String? errorText;
   final VoidCallback onSubmit;
 
   @override
-  ConsumerState<_PhoneStep> createState() => _PhoneStepState();
+  State<_PhoneStep> createState() => _PhoneStepState();
 }
 
-class _PhoneStepState extends ConsumerState<_PhoneStep> {
+class _PhoneStepState extends State<_PhoneStep> {
   @override
   Widget build(BuildContext context) {
-    return _CardWrapper(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'Selamat Datang',
-            style: BaseTypography.display,
-            textAlign: TextAlign.center,
+    final canSubmit =
+        widget.controller.text.trim().length >= 10 && !widget.isLoading;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _BrandMark(),
+        Text('Mapalus Partner', style: BaseTypography.displayMd),
+        SizedBox(height: 8.h),
+        Text(
+          'Masuk dengan nomor terdaftar. Kami kirim kode OTP via SMS.',
+          style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+        ),
+        SizedBox(height: 32.h),
+        MField(
+          label: 'Nomor telepon',
+          placeholder: '0812 3456 7890',
+          controller: widget.controller,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.send,
+          error: (widget.errorText?.isEmpty ?? true) ? null : widget.errorText,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => canSubmit ? widget.onSubmit() : null,
+          leading: Padding(
+            padding: EdgeInsets.only(right: 8.w),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('🇮🇩', style: TextStyle(fontSize: 16.sp)),
+                SizedBox(width: 6.w),
+                Text(
+                  '+62',
+                  style: BaseTypography.bodyMedium.copyWith(
+                    color: BaseColor.inkHi,
+                  ),
+                ),
+                SizedBox(width: 8.w),
+                Container(width: 1, height: 18.h, color: BaseColor.border),
+              ],
+            ),
           ),
-
-          Gap.h24,
-          InputWidget.text(
-            label: 'Nomor Hand Phone',
-            hint: '08xxxxxxxxxx',
-            textInputType: TextInputType.phone,
-            backgroundColor: BaseColor.background,
-            borderColor: BaseColor.accent,
-            controller: widget.controller,
-            onChanged: (_) => setState(() {}),
-          ),
-          if (widget.errorMessage != null) ...[
-            Gap.h12,
-            _ErrorBanner(message: widget.errorMessage!),
-          ],
-          Gap.h12,
-          ButtonWidget(
-            text: widget.isLoading ? 'Mengirim OTP...' : 'Kirim Kode OTP',
-            enable:
-                widget.controller.text.trim().length >= 10 && !widget.isLoading,
-            onPressed: widget.isLoading ? null : widget.onSubmit,
-          ),
-          Gap.h12,
-          Text(
-            'Hanya untuk mitra terdaftar Mapalus',
-            style: BaseTypography.small.toMuted,
-            textAlign: TextAlign.center,
-          ),
-          Gap.h8,
-        ],
-      ),
+        ),
+        const Spacer(),
+        MButton(
+          label: 'Kirim kode OTP',
+          size: MButtonSize.lg,
+          full: true,
+          loading: widget.isLoading,
+          onPressed: canSubmit ? widget.onSubmit : null,
+        ),
+        SizedBox(height: 14.h),
+        Text(
+          'Hanya untuk mitra terdaftar Mapalus.',
+          style: BaseTypography.caption.copyWith(color: BaseColor.inkLo),
+          textAlign: TextAlign.center,
+        ),
+      ],
     );
   }
 }
-
-// ── Step 2: OTP input ─────────────────────────────────────────────────────────
 
 class _OtpStep extends StatelessWidget {
   const _OtpStep({
-    super.key,
+    required this.controller,
     required this.phone,
     required this.isLoading,
-    required this.errorMessage,
+    required this.errorText,
     required this.onCompleted,
-    required this.onBack,
+    required this.onResend,
   });
 
+  final TextEditingController controller;
   final String phone;
   final bool isLoading;
-  final String? errorMessage;
+  final String? errorText;
   final ValueChanged<String> onCompleted;
-  final VoidCallback onBack;
+  final VoidCallback onResend;
 
   @override
   Widget build(BuildContext context) {
-    return _CardWrapper(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Masukkan kode OTP', style: BaseTypography.displayMd),
+        SizedBox(height: 8.h),
+        Text.rich(
+          TextSpan(
+            style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
             children: [
-              GestureDetector(
-                onTap: onBack,
-                child: Container(
-                  width: BaseSize.w36,
-                  height: BaseSize.w36,
-                  decoration: BoxDecoration(
-                    color: BaseColor.background,
-                    borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                  ),
-                  child: const Icon(
-                    Icons.arrow_back_rounded,
-                    size: 18,
-                    color: BaseColor.foreground,
-                  ),
+              const TextSpan(text: 'Kode 6 digit telah dikirim ke '),
+              TextSpan(
+                text: phone,
+                style: BaseTypography.bodyStrong.copyWith(
+                  color: BaseColor.inkHi,
                 ),
               ),
-              Gap.w12,
-              Text('Verifikasi OTP', style: BaseTypography.heading),
+              const TextSpan(text: '.'),
             ],
           ),
-          Gap.h16,
-          Text(
-            'Kode OTP telah dikirim ke',
-            style: BaseTypography.small.toMuted,
-            textAlign: TextAlign.center,
-          ),
-          Gap.h4,
-          Text(
-            phone,
-            style: BaseTypography.bodyMedium.bold.toAccent,
-            textAlign: TextAlign.center,
-          ),
-          if (isLoading) ...[
-            Gap.h32,
-            const Center(
-              child: CircularProgressIndicator(color: BaseColor.accent),
-            ),
-            Gap.h16,
-            Text(
-              'Memverifikasi...',
-              style: BaseTypography.small.toMuted,
-              textAlign: TextAlign.center,
-            ),
-            Gap.h32,
-          ] else ...[
-            PinPickerWidget(
-              label: 'Masukkan 6 digit kode OTP',
-              onCompletedPin: onCompleted,
-            ),
-          ],
-          if (errorMessage != null) ...[
-            _ErrorBanner(message: errorMessage!),
-            Gap.h12,
-          ],
-          Gap.h8,
-        ],
-      ),
-    );
-  }
-}
-
-// ── Shared sub-widgets ────────────────────────────────────────────────────────
-
-class _CardWrapper extends StatelessWidget {
-  const _CardWrapper({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        BaseSize.w24,
-        BaseSize.h24,
-        BaseSize.w24,
-        BaseSize.h24 + MediaQuery.of(context).viewInsets.bottom,
-      ),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(BaseSize.radiusMd),
         ),
-      ),
-      child: child,
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w12),
-      decoration: BoxDecoration(
-        color: BaseColor.danger.withAlpha(30),
-        borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: BaseColor.danger,
-            size: 16,
+        SizedBox(height: 36.h),
+        if (isLoading)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 24.h),
+            child: const Center(
+              child: CircularProgressIndicator(color: BaseColor.brand),
+            ),
+          )
+        else
+          PinPickerWidget(
+            controller: controller,
+            label: '',
+            errorText: errorText ?? '',
+            onCompletedPin: onCompleted,
           ),
-          Gap.w8,
-          Expanded(child: Text(message, style: BaseTypography.small.toDanger)),
-        ],
-      ),
+        SizedBox(height: 24.h),
+        Center(
+          child: GestureDetector(
+            onTap: isLoading ? null : onResend,
+            behavior: HitTestBehavior.opaque,
+            child: Text.rich(
+              TextSpan(
+                style: BaseTypography.caption.copyWith(
+                  color: BaseColor.inkLo,
+                  fontSize: 13.sp,
+                ),
+                children: [
+                  const TextSpan(text: 'Tidak terima kode? '),
+                  TextSpan(
+                    text: 'Kirim ulang',
+                    style: BaseTypography.bodyStrong.copyWith(
+                      color: BaseColor.brand,
+                      fontSize: 13.sp,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const Spacer(),
+        MButton(
+          label: 'Verifikasi',
+          size: MButtonSize.lg,
+          full: true,
+          loading: isLoading,
+          onPressed: isLoading
+              ? null
+              : () {
+                  if (controller.text.length == 6) onCompleted(controller.text);
+                },
+        ),
+      ],
     );
   }
 }

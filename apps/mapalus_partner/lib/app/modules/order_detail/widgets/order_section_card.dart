@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:mapalus_flutter_commons/shared/shared.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Reusable section card for the order detail screen.
+/// Reusable section card for the order detail screen. DS-widget rebuild (Iter 8):
+/// built on MCard.
 class OrderSectionCard extends StatelessWidget {
   const OrderSectionCard({
     super.key,
@@ -16,24 +17,17 @@ class OrderSectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(BaseSize.w12),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
-      ),
+    return MCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 14, color: BaseColor.muted),
+                Icon(icon, size: 14, color: BaseColor.inkLo),
                 Gap.w4,
               ],
-              Text(label, style: BaseTypography.label),
+              Text(label, style: BaseTypography.overline),
             ],
           ),
           Gap.h8,

@@ -1,0 +1,261 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+
+/// Driver dashboard per `design/screens-partner.jsx` ScrDriverDash.
+/// Dummy data — the intercity rides domain has no backend model yet
+/// (see `docs/REVAMP_PLAN.md` Iter 3.5/5).
+class DriverDashboardScreen extends ConsumerWidget {
+  const DriverDashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const trips = <_Trip>[
+      _Trip('13:00', 'Megamas, Manado', 'Tomohon', '2 pax', 'Berikutnya', true),
+      _Trip(
+        '16:30',
+        'Manado Town Square',
+        'Bitung Pelabuhan',
+        '1 pax',
+        'Terjadwal',
+        false,
+      ),
+      _Trip(
+        '19:00',
+        'Sam Ratulangi Apt.',
+        'Airport SAM',
+        '3 pax',
+        'Terjadwal',
+        false,
+      ),
+    ];
+
+    return ScreenWrapper(
+      padding: EdgeInsets.symmetric(horizontal: BaseSize.w16),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Gap.h16,
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Halo, Roy',
+                        style: BaseTypography.small.copyWith(
+                          color: BaseColor.inkLo,
+                        ),
+                      ),
+                      Gap.h4,
+                      Text('Jadwal hari ini', style: BaseTypography.displayMd),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: BaseSize.w12,
+                    vertical: BaseSize.h6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: BaseColor.successSoft,
+                    borderRadius: BorderRadius.circular(BaseSize.radiusPill),
+                    border: Border.all(color: BaseColor.success),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: BaseColor.success,
+                        ),
+                      ),
+                      Gap.w4,
+                      Text(
+                        'Aktif',
+                        style: BaseTypography.tab.copyWith(
+                          color: BaseColor.success,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Gap.h16,
+            const _EarningsCard(),
+            Gap.h16,
+            Text('Trip terjadwal', style: BaseTypography.bodyStrong),
+            Gap.h8,
+            ...trips.map(
+              (t) => Padding(
+                padding: EdgeInsets.only(bottom: BaseSize.h12),
+                child: _TripCard(
+                  trip: t,
+                  onTap: t.active
+                      ? () => context.pushNamed('driver-trip')
+                      : null,
+                ),
+              ),
+            ),
+            Gap.h24,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Trip {
+  const _Trip(
+    this.time,
+    this.from,
+    this.to,
+    this.pax,
+    this.status,
+    this.active,
+  );
+  final String time;
+  final String from;
+  final String to;
+  final String pax;
+  final String status;
+  final bool active;
+}
+
+class _EarningsCard extends StatelessWidget {
+  const _EarningsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(BaseSize.w16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [BaseColor.surface, BaseColor.surfaceHi],
+        ),
+        borderRadius: BorderRadius.circular(BaseSize.radiusLg),
+        border: Border.all(color: BaseColor.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'PENDAPATAN HARI INI',
+            style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
+          ),
+          Gap.h8,
+          Text('Rp 245.000', style: BaseTypography.displayMd),
+          Gap.h12,
+          Row(
+            children: [
+              Text(
+                '3 trip selesai',
+                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+              ),
+              Gap.w16,
+              Text(
+                '5 jam aktif',
+                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TripCard extends StatelessWidget {
+  const _TripCard({required this.trip, this.onTap});
+
+  final _Trip trip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return MCard(
+      onTap: onTap,
+      background: trip.active ? BaseColor.brandSoft : null,
+      borderColor: trip.active ? BaseColor.brand : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                trip.time,
+                style: BaseTypography.h3.copyWith(color: BaseColor.inkHi),
+              ),
+              Text(
+                trip.status,
+                style: BaseTypography.small.copyWith(
+                  color: trip.active ? BaseColor.brand : BaseColor.inkLo,
+                ),
+              ),
+            ],
+          ),
+          Gap.h12,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: BaseColor.brand,
+                    ),
+                  ),
+                  Container(
+                    width: 2,
+                    height: 24,
+                    color: BaseColor.borderStrong,
+                  ),
+                  Container(width: 8, height: 8, color: BaseColor.danger),
+                ],
+              ),
+              Gap.w12,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      trip.from,
+                      style: BaseTypography.bodyMedium.copyWith(
+                        color: BaseColor.inkHi,
+                      ),
+                    ),
+                    Gap.h12,
+                    Text(
+                      trip.to,
+                      style: BaseTypography.bodyMedium.copyWith(
+                        color: BaseColor.inkHi,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                trip.pax,
+                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

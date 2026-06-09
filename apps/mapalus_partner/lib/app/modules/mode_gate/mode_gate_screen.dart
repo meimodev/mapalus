@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Partner mode — single service handled at a time.
-enum PartnerMode { foodGroceries, laundry }
+/// `foodGroceries` / `laundry` are order-receiving merchants (→ merchant
+/// dashboard); `driver` is the intercity-driver persona (→ driver dashboard).
+enum PartnerMode { foodGroceries, laundry, driver }
 
 const _modeBoxName = 'partner_mode';
 const _modeKey = 'mode';
@@ -16,6 +18,7 @@ class PartnerModeNotifier extends Notifier<PartnerMode?> {
     final raw = Hive.box<String>(_modeBoxName).get(_modeKey);
     if (raw == 'foodGroceries') return PartnerMode.foodGroceries;
     if (raw == 'laundry') return PartnerMode.laundry;
+    if (raw == 'driver') return PartnerMode.driver;
     return null;
   }
 
@@ -25,6 +28,17 @@ class PartnerModeNotifier extends Notifier<PartnerMode?> {
         : await Hive.openBox<String>(_modeBoxName);
     await box.put(_modeKey, mode.name);
     state = mode;
+  }
+
+  /// Clears the chosen service so the gate is shown again. The router redirects
+  /// to `/mode-gate` once mode is null. Guarded by an active-order check at the
+  /// call site (settings "Ganti layanan").
+  Future<void> clear() async {
+    final box = Hive.isBoxOpen(_modeBoxName)
+        ? Hive.box<String>(_modeBoxName)
+        : await Hive.openBox<String>(_modeBoxName);
+    await box.delete(_modeKey);
+    state = null;
   }
 }
 
@@ -76,6 +90,18 @@ class PartnerModeGateScreen extends ConsumerWidget {
                   await ref
                       .read(partnerModeProvider.notifier)
                       .select(PartnerMode.laundry);
+                  if (context.mounted) context.goNamed('home');
+                },
+              ),
+              SizedBox(height: 12.h),
+              _ModeCard(
+                icon: Icons.local_taxi_rounded,
+                title: 'Driver Antar Kota',
+                subtitle: 'Ambil trip antar kota di Sulawesi Utara.',
+                onTap: () async {
+                  await ref
+                      .read(partnerModeProvider.notifier)
+                      .select(PartnerMode.driver);
                   if (context.mounted) context.goNamed('home');
                 },
               ),

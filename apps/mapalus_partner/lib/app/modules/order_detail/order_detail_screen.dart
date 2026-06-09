@@ -78,24 +78,23 @@ class OrderDetailScreen extends ConsumerWidget {
 
   Widget _buildShell(BuildContext context, {required Widget body}) {
     return Scaffold(
-      backgroundColor: BaseColor.background,
-      appBar: AppBar(
-        backgroundColor: BaseColor.background,
-        surfaceTintColor: BaseColor.transparent,
-        leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_rounded,
-            color: BaseColor.foreground,
-          ),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text('Detail Pesanan', style: BaseTypography.heading),
-        centerTitle: true,
-      ),
+      backgroundColor: BaseColor.canvas,
+      appBar: const MAppBar(title: 'Detail Pesanan', center: true),
       body: body,
     );
   }
 }
+
+/// Status → DS badge tone/label, shared by header + payment sections.
+({String label, MBadgeTone tone}) _orderBadge(OrderStatus status) =>
+    switch (status) {
+      OrderStatus.placed => (label: 'Menunggu', tone: MBadgeTone.warning),
+      OrderStatus.accepted => (label: 'Diproses', tone: MBadgeTone.info),
+      OrderStatus.delivered => (label: 'Diantar', tone: MBadgeTone.brand),
+      OrderStatus.finished => (label: 'Selesai', tone: MBadgeTone.success),
+      OrderStatus.rejected => (label: 'Ditolak', tone: MBadgeTone.danger),
+      OrderStatus.canceled => (label: 'Dibatalkan', tone: MBadgeTone.neutral),
+    };
 
 // ── Header ──────────────────────────────────────────────────────────────────
 
@@ -106,13 +105,8 @@ class _HeaderSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fmt = DateFormat('EEEE, dd MMMM yyyy • HH:mm', 'id');
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w16),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
-      ),
+    final badge = _orderBadge(order.status);
+    return MCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -127,7 +121,7 @@ class _HeaderSection extends StatelessWidget {
                   ),
                 ),
               ),
-              _StatusBadge(status: order.status),
+              MBadge(label: badge.label, tone: badge.tone, dense: true),
             ],
           ),
           Gap.h4,
@@ -136,47 +130,6 @@ class _HeaderSection extends StatelessWidget {
             style: BaseTypography.small.toMuted,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.status});
-  final OrderStatus status;
-
-  Color get _color => switch (status) {
-    OrderStatus.placed => BaseColor.accent,
-    OrderStatus.accepted => const Color(0xFF3B82F6),
-    OrderStatus.delivered => BaseColor.success,
-    OrderStatus.finished => BaseColor.muted,
-    OrderStatus.rejected => BaseColor.danger,
-    OrderStatus.canceled => BaseColor.danger,
-  };
-
-  String get _label => switch (status) {
-    OrderStatus.placed => 'Menunggu',
-    OrderStatus.accepted => 'Diproses',
-    OrderStatus.delivered => 'Diantar',
-    OrderStatus.finished => 'Selesai',
-    OrderStatus.rejected => 'Ditolak',
-    OrderStatus.canceled => 'Dibatalkan',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: BaseSize.w8, vertical: 3),
-      decoration: BoxDecoration(
-        color: _color.withAlpha(30),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        _label,
-        style: BaseTypography.small.copyWith(
-          color: _color,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }
@@ -396,11 +349,11 @@ class _PaymentSection extends StatelessWidget {
     PaymentStatus.canceled => 'Dibatalkan',
   };
 
-  Color get _statusColor => switch (order.payment.status) {
-    PaymentStatus.placed => BaseColor.accent,
-    PaymentStatus.delivered => BaseColor.success,
-    PaymentStatus.expired => BaseColor.danger,
-    PaymentStatus.canceled => BaseColor.danger,
+  MBadgeTone get _statusTone => switch (order.payment.status) {
+    PaymentStatus.placed => MBadgeTone.warning,
+    PaymentStatus.delivered => MBadgeTone.success,
+    PaymentStatus.expired => MBadgeTone.danger,
+    PaymentStatus.canceled => MBadgeTone.danger,
   };
 
   @override
@@ -434,23 +387,7 @@ class _PaymentSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('Status', style: BaseTypography.body.toMuted),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: BaseSize.w8,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  color: _statusColor.withAlpha(30),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  _statusLabel,
-                  style: BaseTypography.small.copyWith(
-                    color: _statusColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
+              MBadge(label: _statusLabel, tone: _statusTone, dense: true),
             ],
           ),
           if (order.payment.transactionRef.isNotEmpty) ...[

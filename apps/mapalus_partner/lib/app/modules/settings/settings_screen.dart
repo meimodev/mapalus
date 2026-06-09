@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/auth/partner_auth_notifier.dart';
+import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_controller.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_state.dart';
 
@@ -39,6 +41,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _openTime = partner.openHour.isNotEmpty ? partner.openHour : "08:00";
     _closeTime = partner.closeHour.isNotEmpty ? partner.closeHour : "22:00";
     _initialized = true;
+  }
+
+  /// Mode switch — only allowed when no active orders remain (design footer:
+  /// "Selesaikan dulu pesanan aktif"). Clearing mode redirects to the gate.
+  Future<void> _onSwitchMode() async {
+    final orders = ref.read(ordersProvider).allOrders;
+    final hasActive = orders.any(
+      (o) =>
+          o.status == OrderStatus.placed ||
+          o.status == OrderStatus.accepted ||
+          o.status == OrderStatus.delivered,
+    );
+    if (hasActive) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Selesaikan dulu pesanan aktif sebelum ganti layanan.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    await ref.read(partnerModeProvider.notifier).clear();
+    if (mounted) context.goNamed('mode-gate');
   }
 
   Future<void> _onSave() async {
@@ -113,6 +141,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             text: 'Simpan Perubahan',
             enable: !state.isSaving,
             onPressed: _onSave,
+          ),
+          Gap.h12,
+          ButtonWidget(
+            text: 'Ganti Layanan',
+            backgroundColor: BaseColor.surface,
+            textColor: BaseColor.foreground,
+            enable: !state.isSaving,
+            onPressed: _onSwitchMode,
           ),
           Gap.h12,
           ButtonWidget(

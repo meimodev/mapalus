@@ -1,4 +1,5 @@
 export 'auth/partner_auth_notifier.dart';
+export 'driver/driver.dart';
 export 'home/home.dart';
 export 'mode_gate/mode_gate_screen.dart';
 export 'order_detail/order_detail_controller.dart';

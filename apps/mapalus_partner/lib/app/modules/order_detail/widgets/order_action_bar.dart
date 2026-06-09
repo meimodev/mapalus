@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_controller.dart';
 
+/// Bottom action bar for the partner order detail. DS-widget rebuild (Iter 8):
+/// MButton actions + MBottomSheet reject flow.
 class OrderActionBar extends ConsumerWidget {
   const OrderActionBar({super.key, required this.order});
 
@@ -14,10 +16,7 @@ class OrderActionBar extends ConsumerWidget {
     if (actions.isEmpty) return const SizedBox.shrink();
 
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: BaseSize.w24,
-        vertical: BaseSize.h12,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
       decoration: const BoxDecoration(
         color: BaseColor.surface,
         border: Border(top: BorderSide(color: BaseColor.border)),
@@ -32,39 +31,37 @@ class OrderActionBar extends ConsumerWidget {
     return switch (order.status) {
       OrderStatus.placed => [
         Expanded(
-          child: _ActionButton(
+          child: MButton(
             label: 'Tolak',
-            color: BaseColor.danger,
-            onPressed: () => _showRejectDialog(context, notifier),
+            variant: MButtonVariant.secondary,
+            full: true,
+            onPressed: () => _showRejectSheet(context, notifier),
           ),
         ),
-        Gap.w12,
+        SizedBox(width: 12.w),
         Expanded(
           flex: 2,
-          child: _ActionButton(
+          child: MButton(
             label: 'Terima Pesanan',
-            color: BaseColor.success,
-            filled: true,
+            full: true,
             onPressed: notifier.acceptOrder,
           ),
         ),
       ],
       OrderStatus.accepted => [
         Expanded(
-          child: _ActionButton(
+          child: MButton(
             label: 'Tandai Diantar',
-            color: BaseColor.accent,
-            filled: true,
+            full: true,
             onPressed: notifier.markDelivered,
           ),
         ),
       ],
       OrderStatus.delivered => [
         Expanded(
-          child: _ActionButton(
+          child: MButton(
             label: 'Selesaikan Pesanan',
-            color: BaseColor.success,
-            filled: true,
+            full: true,
             onPressed: notifier.markFinished,
           ),
         ),
@@ -73,91 +70,72 @@ class OrderActionBar extends ConsumerWidget {
     };
   }
 
-  void _showRejectDialog(BuildContext context, OrderDetailNotifier notifier) {
-    final controller = TextEditingController();
-    showDialog(
+  void _showRejectSheet(BuildContext context, OrderDetailNotifier notifier) {
+    showMSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: BaseColor.surface,
-        title: Text('Tolak Pesanan', style: BaseTypography.heading),
-        content: TextField(
-          controller: controller,
-          style: BaseTypography.body,
-          maxLines: 3,
-          decoration: InputDecoration(
-            hintText: 'Alasan penolakan...',
-            hintStyle: BaseTypography.body.toMuted,
-            filled: true,
-            fillColor: BaseColor.background,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              borderSide: const BorderSide(color: BaseColor.border),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              borderSide: const BorderSide(color: BaseColor.border),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              borderSide: const BorderSide(color: BaseColor.accent),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('Batal', style: BaseTypography.body.toMuted),
-          ),
-          TextButton(
-            onPressed: () {
-              final reason = controller.text.trim();
-              if (reason.isEmpty) return;
-              notifier.rejectOrder(reason);
-              Navigator.of(ctx).pop();
-            },
-            child: Text(
-              'Tolak',
-              style: BaseTypography.body.copyWith(color: BaseColor.danger),
-            ),
-          ),
-        ],
-      ),
+      builder: (_) => _RejectSheet(notifier: notifier),
     );
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.label,
-    required this.color,
-    required this.onPressed,
-    this.filled = false,
-  });
+class _RejectSheet extends StatefulWidget {
+  const _RejectSheet({required this.notifier});
+  final OrderDetailNotifier notifier;
 
-  final String label;
-  final Color color;
-  final VoidCallback onPressed;
-  final bool filled;
+  @override
+  State<_RejectSheet> createState() => _RejectSheetState();
+}
+
+class _RejectSheetState extends State<_RejectSheet> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: filled ? color : color.withAlpha(25),
-          borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-          border: Border.all(color: color.withAlpha(80)),
-        ),
-        child: Text(
-          label,
-          style: BaseTypography.button.copyWith(
-            color: filled ? BaseColor.white : color,
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MSheetHeader(
+            title: 'Tolak pesanan',
+            subtitle: 'Beri tahu pelanggan alasan penolakan.',
           ),
-        ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MField(
+                  placeholder: 'Alasan penolakan…',
+                  controller: _ctrl,
+                  multiline: true,
+                  autofocus: true,
+                  onChanged: (_) => setState(() {}),
+                ),
+                SizedBox(height: 16.h),
+                MButton(
+                  label: 'Tolak pesanan',
+                  variant: MButtonVariant.destructive,
+                  full: true,
+                  onPressed: _ctrl.text.trim().isEmpty
+                      ? null
+                      : () {
+                          widget.notifier.rejectOrder(_ctrl.text.trim());
+                          Navigator.of(context).pop();
+                        },
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

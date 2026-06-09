@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_controller.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_state.dart';
-import 'package:mapalus_partner/app/modules/home/dashboard/widgets/widgets.dart';
-import 'package:shimmer/shimmer.dart';
+import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
 
+/// Merchant dashboard per `design/screens-partner.jsx` ScrMerchantDash.
+/// Stats header + order-queue tabs (Baru/Diproses/Siap) with accept/reject.
+/// Fully repo-backed: stats from [dashboardProvider], queue from [ordersProvider].
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -15,7 +17,7 @@ class DashboardScreen extends ConsumerWidget {
     final asyncDashboard = ref.watch(dashboardProvider);
 
     return ScreenWrapper(
-      padding: EdgeInsets.symmetric(horizontal: BaseSize.w24),
+      padding: EdgeInsets.symmetric(horizontal: BaseSize.w20),
       child: asyncDashboard.when(
         loading: () => const _DashboardShimmer(),
         error: (error, _) => _DashboardError(
@@ -28,114 +30,455 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _DashboardShimmer extends StatelessWidget {
-  const _DashboardShimmer();
+class _DashboardContent extends ConsumerStatefulWidget {
+  const _DashboardContent({required this.data});
+
+  final DashboardData data;
+
+  @override
+  ConsumerState<_DashboardContent> createState() => _DashboardContentState();
+}
+
+class _DashboardContentState extends ConsumerState<_DashboardContent> {
+  /// 0 = Baru (placed), 1 = Diproses (accepted), 2 = Siap (delivered).
+  int _tab = 0;
+
+  OrderStatus get _tabStatus => switch (_tab) {
+    0 => OrderStatus.placed,
+    1 => OrderStatus.accepted,
+    _ => OrderStatus.delivered,
+  };
 
   @override
   Widget build(BuildContext context) {
+    final data = widget.data;
+    final partner = data.partner;
+    final ordersState = ref.watch(ordersProvider);
+    final open =
+        partner != null &&
+        partner.isActive &&
+        partner.openHour.isNotEmpty &&
+        partner.closeHour.isNotEmpty;
+
+    final orders = ordersState.allOrders;
+    int countOf(OrderStatus s) => orders.where((o) => o.status == s).length;
+    final tabOrders = orders.where((o) => o.status == _tabStatus).toList();
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Gap.h24,
-          Container(
-            width: BaseSize.w80,
-            height: BaseSize.h24,
-            decoration: BoxDecoration(
-              color: BaseColor.border,
-              borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-            ),
-          ),
           Gap.h16,
-          const ShimmerPartnerInfoCard(),
-          Gap.h16,
-          Container(
-            width: BaseSize.w80,
-            height: BaseSize.h12,
-            decoration: BoxDecoration(
-              color: BaseColor.border,
-              borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-            ),
+          _Header(
+            name: partner?.name ?? 'Partner Anda',
+            open: open,
+            onSettings: () async {
+              await context.pushNamed('settings');
+              ref.invalidate(dashboardProvider);
+            },
           ),
-          Gap.h8,
-          Row(
-            children: [
-              const Expanded(child: ShimmerStatusCard()),
-              Gap.w12,
-              const Expanded(child: ShimmerStatusCard()),
-              Gap.w12,
-              const Expanded(child: ShimmerStatusCard()),
-            ],
-          ),
-          Gap.h16,
-          const ShimmerRevenueCard(),
           Gap.h16,
           Row(
             children: [
-              const Expanded(child: _ShimmerQuickActionCard()),
-              Gap.w12,
-              const Expanded(child: _ShimmerQuickActionCard()),
+              Expanded(
+                child: _StatCard(
+                  label: 'Pesanan hari ini',
+                  value: data.totalOrders.toString(),
+                ),
+              ),
+              Gap.w8,
+              Expanded(
+                child: _StatCard(
+                  label: 'Pendapatan',
+                  value: data.revenue.formatNumberToCurrency(),
+                ),
+              ),
+              Gap.w8,
+              Expanded(
+                child: _StatCard(
+                  label: 'Rating',
+                  value: (partner?.rating ?? 0) > 0
+                      ? partner!.rating.toStringAsFixed(1)
+                      : '-',
+                ),
+              ),
             ],
           ),
+          Gap.h16,
+          Row(
+            children: [
+              _Tab(
+                label: 'Baru',
+                count: countOf(OrderStatus.placed),
+                active: _tab == 0,
+                onTap: () => setState(() => _tab = 0),
+              ),
+              Gap.w8,
+              _Tab(
+                label: 'Diproses',
+                count: countOf(OrderStatus.accepted),
+                active: _tab == 1,
+                onTap: () => setState(() => _tab = 1),
+              ),
+              Gap.w8,
+              _Tab(
+                label: 'Siap',
+                count: countOf(OrderStatus.delivered),
+                active: _tab == 2,
+                onTap: () => setState(() => _tab = 2),
+              ),
+            ],
+          ),
+          Gap.h16,
+          if (ordersState.isLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (tabOrders.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: MEmptyState(
+                icon: Icons.receipt_long_outlined,
+                title: 'Belum ada pesanan',
+                subtitle: 'Pesanan baru akan muncul di sini.',
+              ),
+            )
+          else
+            ...tabOrders.asMap().entries.map((e) {
+              final isFirstNew = _tab == 0 && e.key == 0;
+              return Padding(
+                padding: EdgeInsets.only(bottom: BaseSize.h12),
+                child: isFirstNew
+                    ? _NewOrderAlert(
+                        order: e.value,
+                        onAccept: () => _accept(e.value),
+                        onReject: () => _reject(e.value),
+                      )
+                    : _OrderRow(
+                        order: e.value,
+                        showAccept: _tab == 0,
+                        onAccept: () => _accept(e.value),
+                      ),
+              );
+            }),
           Gap.h24,
+        ],
+      ),
+    );
+  }
+
+  Future<void> _accept(OrderApp order) =>
+      ref.read(ordersProvider.notifier).acceptOrder(order);
+
+  Future<void> _reject(OrderApp order) =>
+      ref.read(ordersProvider.notifier).rejectOrder(order, 'Ditolak partner');
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.name,
+    required this.open,
+    required this.onSettings,
+  });
+
+  final String name;
+  final bool open;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+              ),
+              Gap.h4,
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: open ? BaseColor.success : BaseColor.inkLo,
+                    ),
+                  ),
+                  Gap.w8,
+                  Text(
+                    open ? 'Buka · menerima pesanan' : 'Tutup',
+                    style: BaseTypography.bodyStrong.copyWith(
+                      color: BaseColor.inkHi,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        GestureDetector(
+          onTap: onSettings,
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: BaseColor.surface,
+              border: Border.all(color: BaseColor.border),
+            ),
+            child: const Icon(
+              Icons.settings_outlined,
+              size: 18,
+              color: BaseColor.inkHi,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return MCard(
+      padding: EdgeInsets.all(BaseSize.w12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Gap.h4,
+          Text(
+            value,
+            style: BaseTypography.bodyStrong.copyWith(
+              color: BaseColor.inkHi,
+              fontSize: 16.sp,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );
   }
 }
 
-class _ShimmerQuickActionCard extends StatelessWidget {
-  const _ShimmerQuickActionCard();
+class _Tab extends StatelessWidget {
+  const _Tab({
+    required this.label,
+    required this.count,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final int count;
+  final bool active;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: BaseColor.surface,
-      highlightColor: BaseColor.border,
-      child: Container(
-        padding: EdgeInsets.all(BaseSize.w12),
-        decoration: BoxDecoration(
-          color: BaseColor.surface,
-          borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-          border: Border.all(color: BaseColor.border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: BaseSize.w24 + BaseSize.w12,
-              height: BaseSize.w24 + BaseSize.w12,
-              decoration: BoxDecoration(
-                color: BaseColor.border,
-                borderRadius: BorderRadius.circular(BaseSize.radiusSm),
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
+          decoration: BoxDecoration(
+            color: active ? BaseColor.brand : BaseColor.surface,
+            borderRadius: BorderRadius.circular(BaseSize.radiusMd),
+            border: Border.all(
+              color: active ? BaseColor.brand : BaseColor.border,
+            ),
+          ),
+          child: Center(
+            child: Text(
+              '$label · $count',
+              style: BaseTypography.tab.copyWith(
+                color: active ? BaseColor.onBrand : BaseColor.inkHi,
+                fontWeight: FontWeight.w700,
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NewOrderAlert extends StatelessWidget {
+  const _NewOrderAlert({
+    required this.order,
+    required this.onAccept,
+    required this.onReject,
+  });
+
+  final OrderApp order;
+  final VoidCallback onAccept;
+  final VoidCallback onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(BaseSize.w16),
+      decoration: BoxDecoration(
+        color: BaseColor.brandSoft,
+        borderRadius: BorderRadius.circular(BaseSize.radiusLg),
+        border: Border.all(color: BaseColor.brand, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const MBadge(label: 'Pesanan baru', tone: MBadgeTone.brand),
+              Text(
+                _timeAgo(order.createdAt),
+                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+              ),
+            ],
+          ),
+          Gap.h12,
+          Text(
+            '#${order.id} · ${order.products.length} item',
+            style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
+          ),
+          Gap.h4,
+          Text(
+            order.products
+                .map((p) => '${p.quantity.toInt()}× ${p.product.name}')
+                .join(', '),
+            style: BaseTypography.small.copyWith(color: BaseColor.ink),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Gap.h12,
+          Row(
+            children: [
+              Expanded(
+                child: MButton(
+                  label: 'Tolak',
+                  variant: MButtonVariant.secondary,
+                  size: MButtonSize.sm,
+                  full: true,
+                  onPressed: onReject,
+                ),
+              ),
+              Gap.w8,
+              Expanded(
+                child: MButton(
+                  label: 'Terima',
+                  size: MButtonSize.sm,
+                  full: true,
+                  onPressed: onAccept,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderRow extends StatelessWidget {
+  const _OrderRow({
+    required this.order,
+    required this.showAccept,
+    required this.onAccept,
+  });
+
+  final OrderApp order;
+  final bool showAccept;
+  final VoidCallback onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    return MCard(
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '#${order.id}',
+                  style: BaseTypography.bodyStrong.copyWith(
+                    color: BaseColor.inkHi,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Gap.h4,
+                Text(
+                  '${order.products.length} item · ${_timeAgo(order.createdAt)}',
+                  style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                ),
+              ],
+            ),
+          ),
+          if (showAccept) ...[
             Gap.w8,
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: BaseSize.w48,
-                    height: BaseSize.h12,
-                    decoration: BoxDecoration(
-                      color: BaseColor.border,
-                      borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                    ),
-                  ),
-                  Gap.h4,
-                  Container(
-                    width: BaseSize.w80,
-                    height: BaseSize.h8,
-                    decoration: BoxDecoration(
-                      color: BaseColor.border,
-                      borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            MButton(label: 'Terima', size: MButtonSize.sm, onPressed: onAccept),
           ],
-        ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardShimmer extends StatelessWidget {
+  const _DashboardShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget box(double h, {double? w}) => Container(
+      width: w,
+      height: h,
+      decoration: BoxDecoration(
+        color: BaseColor.border,
+        borderRadius: BorderRadius.circular(BaseSize.radiusSm),
+      ),
+    );
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Gap.h24,
+          box(BaseSize.h24, w: BaseSize.w96),
+          Gap.h16,
+          Row(
+            children: [
+              Expanded(child: box(BaseSize.h48)),
+              Gap.w8,
+              Expanded(child: box(BaseSize.h48)),
+              Gap.w8,
+              Expanded(child: box(BaseSize.h48)),
+            ],
+          ),
+          Gap.h16,
+          box(BaseSize.h48),
+          Gap.h16,
+          box(BaseSize.h80),
+          Gap.h12,
+          box(BaseSize.h64),
+        ],
       ),
     );
   }
@@ -165,478 +508,17 @@ class _DashboardError extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           Gap.h16,
-          GestureDetector(
-            onTap: onRetry,
-            child: Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: BaseSize.w24,
-                vertical: BaseSize.h12,
-              ),
-              decoration: BoxDecoration(
-                color: BaseColor.accent,
-                borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              ),
-              child: Text(
-                'Coba Lagi',
-                style: BaseTypography.button.copyWith(
-                  color: BaseColor.background,
-                ),
-              ),
-            ),
-          ),
+          MButton(label: 'Coba Lagi', onPressed: onRetry),
         ],
       ),
     );
   }
 }
 
-class _DashboardContent extends ConsumerWidget {
-  const _DashboardContent({required this.data});
-
-  final DashboardData data;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final partner = data.partner;
-    final hasOperationalHours =
-        partner != null &&
-        partner.openHour.isNotEmpty &&
-        partner.closeHour.isNotEmpty;
-
-    final currencyFormat = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Gap.h24,
-          Text('Dashboard', style: BaseTypography.display.toAccent),
-          Gap.h16,
-
-          CardPartnerInfoWidget(
-            name: partner?.name ?? 'Partner Anda',
-            location: partner?.location?.place ?? 'Lokasi tidak tersedia',
-            imageUrl: partner?.image ?? '',
-            onPressed: () async {
-              await context.pushNamed('settings');
-              ref.invalidate(dashboardProvider);
-            },
-          ),
-          Gap.h16,
-
-          Text('Status Hari Ini', style: BaseTypography.label),
-          Gap.h8,
-          Row(
-            children: [
-              Expanded(
-                child: CardPartnerStatusWidget(
-                  title: 'Pesanan',
-                  value: data.totalOrders.toString(),
-                  color: BaseColor.accent,
-                ),
-              ),
-              Gap.w12,
-              Expanded(
-                child: CardPartnerStatusWidget(
-                  title: 'Selesai',
-                  value: data.completedOrders.toString(),
-                  color: BaseColor.success,
-                ),
-              ),
-              Gap.w12,
-              Expanded(
-                child: CardPartnerStatusWidget(
-                  title: 'Pending',
-                  value: data.pendingOrders.toString(),
-                  color: BaseColor.danger,
-                ),
-              ),
-            ],
-          ),
-          Gap.h16,
-
-          Container(
-            padding: EdgeInsets.all(BaseSize.w16),
-            decoration: BoxDecoration(
-              color: BaseColor.surface,
-              borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              border: Border.all(color: BaseColor.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Pendapatan Hari Ini',
-                  style: BaseTypography.small.toMuted,
-                ),
-                Gap.h4,
-                Text(
-                  currencyFormat.format(data.revenue),
-                  style: BaseTypography.heading.bold.toAccent,
-                ),
-              ],
-            ),
-          ),
-          Gap.h16,
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Aksi Cepat', style: BaseTypography.label),
-              if (hasOperationalHours)
-                Text(
-                  '${partner.openHour}–${partner.closeHour}',
-                  style: BaseTypography.tab.toSuccess,
-                ),
-            ],
-          ),
-          Gap.h8,
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () => _openHoursEditor(context, ref, partner),
-                  child: _QuickActionCard(
-                    icon: Icons.schedule_rounded,
-                    label: 'Jam Buka',
-                    sublabel: hasOperationalHours
-                        ? '${partner.openHour}–${partner.closeHour}'
-                        : 'Atur jam buka',
-                    color: hasOperationalHours
-                        ? BaseColor.success
-                        : BaseColor.muted,
-                  ),
-                ),
-              ),
-              Gap.w12,
-              const Expanded(
-                child: _QuickActionCard(
-                  icon: Icons.history_rounded,
-                  label: 'Riwayat',
-                  sublabel: 'Lihat Semua',
-                  color: BaseColor.accent,
-                ),
-              ),
-            ],
-          ),
-          Gap.h24,
-        ],
-      ),
-    );
-  }
-
-  void _openHoursEditor(BuildContext context, WidgetRef ref, Partner? partner) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: BaseColor.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(BaseSize.radiusMd),
-        ),
-      ),
-      builder: (_) => _HoursEditorSheet(
-        openHour: partner?.openHour ?? '',
-        closeHour: partner?.closeHour ?? '',
-        onSave: (open, close) async {
-          final p = partner;
-          if (p == null) return;
-          final repo = ref.read(partnerRepoProvider);
-          final updated = p.copyWith(openHour: open, closeHour: close);
-          await repo.updatePartner(UpdatePartnerRequest(partner: updated));
-          if (context.mounted) {
-            Navigator.pop(context);
-          }
-        },
-      ),
-    );
-  }
-}
-
-class _QuickActionCard extends StatelessWidget {
-  const _QuickActionCard({
-    required this.icon,
-    required this.label,
-    required this.sublabel,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final String sublabel;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w12),
-      decoration: BoxDecoration(
-        color: BaseColor.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(BaseSize.w8),
-            decoration: BoxDecoration(
-              color: color.withAlpha(30),
-              borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          Gap.w8,
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: BaseTypography.bodyMedium.bold),
-              Text(sublabel, style: BaseTypography.small.toMuted),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HoursEditorSheet extends StatefulWidget {
-  const _HoursEditorSheet({
-    required this.openHour,
-    required this.closeHour,
-    required this.onSave,
-  });
-
-  final String openHour;
-  final String closeHour;
-  final void Function(String openHour, String closeHour) onSave;
-
-  @override
-  State<_HoursEditorSheet> createState() => _HoursEditorSheetState();
-}
-
-class _HoursEditorSheetState extends State<_HoursEditorSheet> {
-  late TimeOfDay _openTime;
-  late TimeOfDay _closeTime;
-
-  @override
-  void initState() {
-    super.initState();
-    _openTime =
-        _parseTime(widget.openHour) ?? const TimeOfDay(hour: 8, minute: 0);
-    _closeTime =
-        _parseTime(widget.closeHour) ?? const TimeOfDay(hour: 22, minute: 0);
-  }
-
-  TimeOfDay? _parseTime(String time) {
-    if (time.isEmpty) return null;
-    final parts = time.split(':');
-    final h = int.tryParse(parts.first);
-    final m = parts.length > 1 ? int.tryParse(parts[1]) : 0;
-    if (h == null) return null;
-    return TimeOfDay(hour: h, minute: m ?? 0);
-  }
-
-  String _formatTime(TimeOfDay tod) {
-    final h = tod.hour.toString().padLeft(2, '0');
-    final m = tod.minute.toString().padLeft(2, '0');
-    return '$h:$m';
-  }
-
-  Future<void> _pickOpenTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _openTime,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          timePickerTheme: const TimePickerThemeData(
-            backgroundColor: BaseColor.surface,
-            dialHandColor: BaseColor.accent,
-            hourMinuteColor: BaseColor.accent,
-            dayPeriodColor: BaseColor.accentSubtle,
-          ),
-        ),
-        child: child!,
-      ),
-    );
-    if (picked != null) {
-      setState(() => _openTime = picked);
-    }
-  }
-
-  Future<void> _pickCloseTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _closeTime,
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          timePickerTheme: const TimePickerThemeData(
-            backgroundColor: BaseColor.surface,
-            dialHandColor: BaseColor.accent,
-            hourMinuteColor: BaseColor.accent,
-            dayPeriodColor: BaseColor.accentSubtle,
-          ),
-        ),
-        child: child!,
-      ),
-    );
-    if (picked != null) {
-      setState(() => _closeTime = picked);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        BaseSize.w24,
-        BaseSize.h16,
-        BaseSize.w24,
-        BaseSize.h24 + MediaQuery.of(context).padding.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: BaseColor.border,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          Gap.h16,
-          Text('Atur Jam Operasional', style: BaseTypography.heading),
-          Gap.h4,
-          Text(
-            'Jam operasional digunakan untuk menentukan kapan toko Anda menerima pesanan.',
-            style: BaseTypography.small.toMuted,
-          ),
-          Gap.h20,
-          GestureDetector(
-            onTap: _pickOpenTime,
-            child: Container(
-              padding: EdgeInsets.all(BaseSize.w16),
-              decoration: BoxDecoration(
-                color: BaseColor.surface,
-                borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-                border: Border.all(color: BaseColor.border),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: BaseColor.successPill,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.login_rounded,
-                      size: 20,
-                      color: BaseColor.success,
-                    ),
-                  ),
-                  Gap.w12,
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Jam Buka', style: BaseTypography.bodyMedium),
-                        Gap.h4,
-                        Text(
-                          _openTime.format(context),
-                          style: BaseTypography.body.toAccent.bold,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                    color: BaseColor.muted,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Gap.h12,
-          GestureDetector(
-            onTap: _pickCloseTime,
-            child: Container(
-              padding: EdgeInsets.all(BaseSize.w16),
-              decoration: BoxDecoration(
-                color: BaseColor.surface,
-                borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-                border: Border.all(color: BaseColor.border),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: BaseColor.danger.withAlpha(30),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.logout_rounded,
-                      size: 20,
-                      color: BaseColor.danger,
-                    ),
-                  ),
-                  Gap.w12,
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Jam Tutup', style: BaseTypography.bodyMedium),
-                        Gap.h4,
-                        Text(
-                          _closeTime.format(context),
-                          style: BaseTypography.body.toAccent.bold,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                    color: BaseColor.muted,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Gap.h20,
-          GestureDetector(
-            onTap: () =>
-                widget.onSave(_formatTime(_openTime), _formatTime(_closeTime)),
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-              decoration: BoxDecoration(
-                color: BaseColor.accent,
-                borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-              ),
-              child: Center(
-                child: Text(
-                  'Simpan',
-                  style: BaseTypography.button.copyWith(
-                    color: BaseColor.background,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+String _timeAgo(DateTime t) {
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 1) return 'baru saja';
+  if (d.inMinutes < 60) return '${d.inMinutes} mnt lalu';
+  if (d.inHours < 24) return '${d.inHours} jam lalu';
+  return '${d.inDays} hr lalu';
 }
