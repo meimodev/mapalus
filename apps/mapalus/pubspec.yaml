@@ -11,6 +11,7 @@ environment:
 resolution: workspace
 
 dependencies:
+  clock: ^1.1.1
   firebase_app_check: ^0.4.3
   firebase_core: ^4.7.0
   flutter:
@@ -50,6 +51,11 @@ flutter:
   assets:
     - assets/images/
     - assets/vectors/
+    # Bundled Plus Jakarta Sans + Fraunces statics. google_fonts resolves these
+    # from the asset manifest instead of fetching at runtime (also keeps golden
+    # tests deterministic). Declared as assets, not `fonts:`, so google_fonts
+    # owns the family lookup.
+    - assets/fonts/
 
 
 
