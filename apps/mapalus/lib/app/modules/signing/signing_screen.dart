@@ -93,6 +93,7 @@ class _PhoneStep extends StatelessWidget {
           controller: controller,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.send,
+          inputFormatters: const [IndonesianPhoneInputFormatter()],
           error: state.errorText.isEmpty ? null : state.errorText,
           onChanged: onChanged,
           leading: Padding(
@@ -120,7 +121,12 @@ class _PhoneStep extends StatelessWidget {
           size: MButtonSize.lg,
           full: true,
           loading: state.loading,
-          onPressed: state.loading ? null : onSubmit,
+          onPressed:
+              (!state.loading &&
+                  state.phone.phoneNationalDigits.length >= 9 &&
+                  state.phone.phoneNationalDigits.length <= 14)
+              ? onSubmit
+              : null,
         ),
         SizedBox(height: 14.h),
         Padding(

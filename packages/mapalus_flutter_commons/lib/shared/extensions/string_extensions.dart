@@ -26,9 +26,32 @@ extension StringExtension on String {
     return contains('+62') ? replaceFirst('+62', '0') : this;
   }
 
-  ///Replace the first 0 with indonesia countrycode +62
+  /// Normalize any Indonesian phone shape to E.164 (`+62…`).
+  ///
+  /// Strips non-digits (spaces, `+`), drops a leading country code `62` or a
+  /// leading trunk `0`, then prepends `+62`. Accepts `0812…`, `812…`, `62812…`,
+  /// `+62 812-3456-7890`, etc. ID mobile national numbers start with `8`, so a
+  /// leading `62` is unambiguously the country code.
   String get phoneCleanUseCountryCode {
-    return substring(0, 1) == "0" ? replaceFirst("0", "+62") : this;
+    var digits = replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('62')) {
+      digits = digits.substring(2);
+    } else if (digits.startsWith('0')) {
+      digits = digits.substring(1);
+    }
+    return '+62$digits';
+  }
+
+  /// National significant digits (E.164 minus the `+62`), used for length
+  /// validation. `0812 3456 7890` / `+62812…` / `812…` all yield `812…`.
+  String get phoneNationalDigits {
+    var digits = replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('62')) {
+      digits = digits.substring(2);
+    } else if (digits.startsWith('0')) {
+      digits = digits.substring(1);
+    }
+    return digits;
   }
 
   num formatCurrencyToNumber() {

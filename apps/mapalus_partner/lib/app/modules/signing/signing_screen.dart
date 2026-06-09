@@ -138,8 +138,9 @@ class _PhoneStep extends StatefulWidget {
 class _PhoneStepState extends State<_PhoneStep> {
   @override
   Widget build(BuildContext context) {
+    final nat = widget.controller.text.phoneNationalDigits;
     final canSubmit =
-        widget.controller.text.trim().length >= 10 && !widget.isLoading;
+        nat.length >= 9 && nat.length <= 14 && !widget.isLoading;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -157,6 +158,7 @@ class _PhoneStepState extends State<_PhoneStep> {
           controller: widget.controller,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.send,
+          inputFormatters: const [IndonesianPhoneInputFormatter()],
           error: (widget.errorText?.isEmpty ?? true) ? null : widget.errorText,
           onChanged: (_) => setState(() {}),
           onSubmitted: (_) => canSubmit ? widget.onSubmit() : null,

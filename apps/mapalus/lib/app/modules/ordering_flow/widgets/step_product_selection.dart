@@ -197,11 +197,11 @@ class _ProductCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
-            child: AspectRatio(
-              aspectRatio: 1.1,
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
               child: Container(
+                width: double.infinity,
                 color: BaseColor.surfaceAlt,
                 child: product.image.isNotEmpty
                     ? CachedNetworkImage(

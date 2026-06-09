@@ -465,7 +465,7 @@ class _DeliverySection extends StatelessWidget {
               Gap.w8,
               _infoChip(
                 Icons.schedule_rounded,
-                delivery.selectedTime.name.translate,
+                delivery.deliveryTimeShort,
               ),
               Gap.w8,
               _infoChip(Icons.local_offer_outlined, _statusLabel),

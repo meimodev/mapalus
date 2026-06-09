@@ -16,9 +16,24 @@ class AppRepo {
 
   Future<List<DeliveryTime>> getDeliveryTimes() async {
     final res = await firestoreService.getDeliveryTimes();
-    if (res == null) return [];
-    final list = List<Map<String, dynamic>>.from(res['deliveries']);
-    return list.map(DeliveryTime.fromJson).toList();
+    if (res == null) {
+      _log.warning(
+        'getDeliveryTimes',
+        'config doc missing — falling back to default slots',
+      );
+      return DeliveryTimeConfig.fallback().toDeliveryTimes();
+    }
+    try {
+      return DeliveryTimeConfig.fromJson(res).toDeliveryTimes();
+    } catch (e, st) {
+      _log.error(
+        'getDeliveryTimes',
+        detail: 'config doc unparseable — falling back to default slots',
+        error: e,
+        stackTrace: st,
+      );
+      return DeliveryTimeConfig.fallback().toDeliveryTimes();
+    }
   }
 
   Future<bool> checkIfLatestVersion(bool isMapalus) async {

@@ -30,7 +30,7 @@ class OrderingNotifier extends _$OrderingNotifier {
           body:
               'Rp. ${order.payment.amount.formatNumberToCurrency()} - '
               '${order.products.length} Produk - '
-              'Antar ${order.delivery!.selectedTime.name.translate}',
+              'Antar ${order.delivery!.deliveryTimeShort}',
           destination: partner.fcmToken,
         ),
       );

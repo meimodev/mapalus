@@ -16,7 +16,7 @@ class FirestoreService {
   final String _keyCollectionUsers = 'users';
   static const _keyCollectionNotifications = 'notifications';
 
-  final String _keyDocumentDeliveryTimeEnv = '-env';
+  final String _keyDocumentDeliveryTimeEnv = 'config';
 
   /// Type-safe wrapper that awaits, times, and logs every Firestore operation.
   Future<T?> _run<T>(String operation, Future<T> Function() request) async {

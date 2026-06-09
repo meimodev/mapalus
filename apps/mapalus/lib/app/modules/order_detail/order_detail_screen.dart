@@ -124,29 +124,63 @@ class OrderDetailScreen extends ConsumerWidget {
               ),
               SizedBox(height: 8.h),
               MCard(
-                child: Row(
+                child: Column(
                   children: [
-                    Container(
-                      width: 40.w,
-                      height: 40.w,
-                      decoration: BoxDecoration(
-                        color: BaseColor.brandSoft,
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.location_on_outlined,
-                        color: BaseColor.brand,
-                        size: 20,
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 40.w,
+                          height: 40.w,
+                          decoration: BoxDecoration(
+                            color: BaseColor.brandSoft,
+                            borderRadius: BorderRadius.circular(10.r),
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            Icons.location_on_outlined,
+                            color: BaseColor.brand,
+                            size: 20,
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Text(
+                            order.delivery?.destination.place ?? '—',
+                            style: BaseTypography.bodyMedium,
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Text(
-                        order.delivery?.destination.place ?? '—',
-                        style: BaseTypography.bodyMedium,
+                    if (order.delivery != null) ...[
+                      SizedBox(height: 12.h),
+                      Container(height: 1, color: BaseColor.border),
+                      SizedBox(height: 12.h),
+                      Row(
+                        children: [
+                          Container(
+                            width: 40.w,
+                            height: 40.w,
+                            decoration: BoxDecoration(
+                              color: BaseColor.brandSoft,
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.access_time_rounded,
+                              color: BaseColor.brand,
+                              size: 20,
+                            ),
+                          ),
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: Text(
+                              order.delivery!.deliveryTimeLabel,
+                              style: BaseTypography.bodyMedium,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

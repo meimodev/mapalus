@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../shared/shared.dart';
@@ -25,6 +26,7 @@ class MField extends StatefulWidget {
     this.autofocus = false,
     this.textInputAction,
     this.onSubmitted,
+    this.inputFormatters,
   });
 
   final String? label;
@@ -45,6 +47,7 @@ class MField extends StatefulWidget {
   final bool autofocus;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   State<MField> createState() => _MFieldState();
@@ -139,6 +142,7 @@ class _MFieldState extends State<MField> {
                           ? TextInputType.multiline
                           : TextInputType.text),
                   textInputAction: widget.textInputAction,
+                  inputFormatters: widget.inputFormatters,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
                   minLines: widget.multiline ? (widget.minLines ?? 3) : 1,

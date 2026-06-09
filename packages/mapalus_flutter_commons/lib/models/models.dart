@@ -4,6 +4,7 @@ export 'category.dart';
 export 'converter/converter.dart';
 export 'delivery_modifiers.dart';
 export 'delivery_time.dart';
+export 'delivery_time_config.dart';
 export 'location.dart';
 export 'order_app.dart';
 export 'order_delivery.dart';

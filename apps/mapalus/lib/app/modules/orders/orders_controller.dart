@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:mapalus/app/modules/orders/orders_state.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -77,7 +78,7 @@ class OrdersNotifier extends _$OrdersNotifier {
     required OrderStatus status,
     required int hoursAgo,
   }) {
-    final now = DateTime.now();
+    final now = clock.now();
     final createdAt = now.subtract(Duration(hours: hoursAgo));
 
     return OrderApp(
