@@ -24,8 +24,6 @@ export 'home/promo/promo_controller.dart';
 export 'intercity/intercity_no_driver_screen.dart';
 export 'intercity/intercity_screen.dart';
 export 'laundry/laundry_controller.dart';
-export 'location/location_controller.dart';
-export 'location/location_screen.dart';
 export 'notifications/notification_controller.dart';
 export 'notifications/notification_screen.dart';
 export 'order_detail/order_detail_controller.dart';

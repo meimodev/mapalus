@@ -1,10 +1,11 @@
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:mapalus/app/modules/location/location_state.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-part 'location_controller.g.dart';
+import 'location_picker_state.dart';
+
+part 'location_picker_controller.g.dart';
 
 @riverpod
 class LocationNotifier extends _$LocationNotifier {
@@ -12,17 +13,18 @@ class LocationNotifier extends _$LocationNotifier {
 
   @override
   LocationState build(Location? initialLocation) {
-    if (initialLocation != null) {
-      state = state.copyWith(
-        origin: LatLng(initialLocation.latitude, initialLocation.longitude),
-      );
-    }
-
     ref.onDispose(() {
       _mapController?.dispose();
     });
 
-    return state;
+    // Return the initial state directly — reading the `state` getter during
+    // build (before it is initialised) throws in Riverpod 3.
+    if (initialLocation != null) {
+      return LocationState(
+        origin: LatLng(initialLocation.latitude, initialLocation.longitude),
+      );
+    }
+    return const LocationState();
   }
 
   void onCameraIdle(LatLng? pos) {
@@ -43,6 +45,10 @@ class LocationNotifier extends _$LocationNotifier {
     final locationRepo = LocationRepo.instance;
 
     final locationEnabled = await locationRepo.isLocationServicesEnabled();
+    // The GPS calls below are async; the picker may be popped (and this
+    // notifier disposed) before they resolve. Bail on each gap rather than
+    // touch `ref`/`state` after disposal (would throw UnmountedRefException).
+    if (!ref.mounted) return;
     if (!locationEnabled) {
       state = state.copyWith(isLocationNoteEnabled: true);
       if (state.origin == null) {
@@ -60,8 +66,10 @@ class LocationNotifier extends _$LocationNotifier {
 
     final locationPermissionGranted = await locationRepo
         .isLocationPermissionGranted();
+    if (!ref.mounted) return;
     if (!locationPermissionGranted) {
       final granted = await locationRepo.requestLocationPermission();
+      if (!ref.mounted) return;
       if (!granted) return;
       initLocation();
       return;
@@ -80,6 +88,7 @@ class LocationNotifier extends _$LocationNotifier {
       await locationRepo.getDeviceLatitude(),
       await locationRepo.getDeviceLongitude(),
     );
+    if (!ref.mounted) return;
     await _mapController?.animateCamera(CameraUpdate.newLatLng(currLocation));
 
     if (state.isLocationNoteEnabled) {

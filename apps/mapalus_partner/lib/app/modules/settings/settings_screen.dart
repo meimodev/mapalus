@@ -33,10 +33,7 @@ class SettingsScreen extends ConsumerWidget {
             Gap.h24,
             _buildHeader(context),
             Gap.h24,
-            if (isMerchant) ...[
-              const _MerchantProfileSection(),
-              Gap.h24,
-            ],
+            if (isMerchant) ...[const _MerchantProfileSection(), Gap.h24],
             const _ModeFooter(),
             Gap.h24,
           ],
@@ -161,6 +158,11 @@ class _MerchantProfileSectionState
   String _openTime = "08:00";
   String _closeTime = "22:00";
 
+  /// The store's map point (ongkir origin). `null` ⇒ "Belum diatur".
+  /// See docs/adr/0010-partner-map-point-ongkir-origin.md.
+  double? _latitude;
+  double? _longitude;
+
   bool _initialized = false;
 
   @override
@@ -179,7 +181,37 @@ class _MerchantProfileSectionState
     _placeController.text = partner.location?.place ?? '';
     _openTime = partner.openHour.isNotEmpty ? partner.openHour : "08:00";
     _closeTime = partner.closeHour.isNotEmpty ? partner.closeHour : "22:00";
+    final loc = partner.location;
+    // Treat (0,0) as unset so the row reads "Belum diatur" and save is blocked.
+    if (loc != null && !(loc.latitude == 0 && loc.longitude == 0)) {
+      _latitude = loc.latitude;
+      _longitude = loc.longitude;
+    }
     _initialized = true;
+  }
+
+  bool get _hasPoint => _latitude != null && _longitude != null;
+
+  Future<void> _pickPoint() async {
+    final initial = _hasPoint
+        ? Location(
+            latitude: _latitude!,
+            longitude: _longitude!,
+            place: _placeController.text.trim(),
+          )
+        : null;
+    final picked = await Navigator.of(context).push<Location>(
+      MaterialPageRoute(
+        builder: (_) => LocationPickerScreen(initialLocation: initial),
+      ),
+    );
+    if (picked == null) return;
+    // Take only the coordinates; the typed address (place) is the merchant's,
+    // not the picker's "lat, long" string.
+    setState(() {
+      _latitude = picked.latitude;
+      _longitude = picked.longitude;
+    });
   }
 
   Future<void> _onSave() async {
@@ -189,6 +221,8 @@ class _MerchantProfileSectionState
       openHour: _openTime,
       closeHour: _closeTime,
       place: _placeController.text.trim(),
+      latitude: _latitude ?? 0,
+      longitude: _longitude ?? 0,
     );
 
     final state = ref.read(settingsControllerProvider);
@@ -386,11 +420,46 @@ class _MerchantProfileSectionState
                     contentPadding: EdgeInsets.all(BaseSize.w12),
                   ),
                 ),
+                Gap.h16,
+                _buildMapPointRow(),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  /// The store's map point — the ongkir origin. Required; distinct from the
+  /// typed address above. See docs/adr/0010-partner-map-point-ongkir-origin.md.
+  Widget _buildMapPointRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Titik lokasi (ongkir)', style: BaseTypography.bodyMedium),
+              Gap.h4,
+              Text(
+                _hasPoint
+                    ? '${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}'
+                    : 'Belum diatur',
+                style: _hasPoint
+                    ? BaseTypography.small
+                    : BaseTypography.small.toMuted,
+              ),
+            ],
+          ),
+        ),
+        Gap.w12,
+        TextButton.icon(
+          onPressed: _pickPoint,
+          icon: const Icon(Icons.map_outlined, size: 18),
+          label: Text(_hasPoint ? 'Ubah' : 'Pilih di peta'),
+          style: TextButton.styleFrom(foregroundColor: BaseColor.accent),
+        ),
+      ],
     );
   }
 

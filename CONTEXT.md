@@ -99,6 +99,19 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Diskon waktu antar** — the per-slot discount fraction applied to the delivery
   fee (not the order total), shown as its own line in Ringkasan biaya.
 
+## Titik lokasi mitra (Partner map point)
+
+- **Titik lokasi** — the Partner's geographic point (the lat/long on its
+  Location), distinct from **Alamat toko**, the human-readable address text on
+  the same Location. The two are facets of one place: the address is typed, the
+  point is dropped on a map. Only the point is the **origin** the ongkir
+  distance is measured from (to the consumer's delivery location).
+- **Belum diatur (unset point)** — a Partner whose point was never placed. Such a
+  Partner contributes **no distance** to the ongkir (the fee falls back to its
+  base/weight component) rather than a wrong, far-off distance. A merchant must
+  set the point before its profile is operational; the point is required, the
+  address text is not.
+
 ## Nomor telepon (Phone)
 
 - **Nomor telepon** — a user's phone number, the auth identity. The canonical

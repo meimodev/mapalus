@@ -25,6 +25,8 @@ class SettingsController extends _$SettingsController {
     required String openHour,
     required String closeHour,
     required String place,
+    required double latitude,
+    required double longitude,
   }) async {
     final current = state.value?.partner;
     if (current == null) return;
@@ -32,6 +34,17 @@ class SettingsController extends _$SettingsController {
     if (name.isEmpty) {
       state = AsyncData(
         state.value!.copyWith(errorMessage: 'Nama toko tidak boleh kosong'),
+      );
+      return;
+    }
+
+    // The map point (ongkir origin) is required; (0,0) is the "Belum diatur"
+    // sentinel. See docs/adr/0010-partner-map-point-ongkir-origin.md.
+    if (latitude == 0 && longitude == 0) {
+      state = AsyncData(
+        state.value!.copyWith(
+          errorMessage: 'Atur titik lokasi toko di peta terlebih dahulu',
+        ),
       );
       return;
     }
@@ -44,7 +57,12 @@ class SettingsController extends _$SettingsController {
       final repo = ref.read(partnerRepoProvider);
 
       final updatedLocation =
-          current.location?.copyWith(place: place) ?? Location(place: place);
+          current.location?.copyWith(
+            place: place,
+            latitude: latitude,
+            longitude: longitude,
+          ) ??
+          Location(place: place, latitude: latitude, longitude: longitude);
 
       final updated = current.copyWith(
         name: name,

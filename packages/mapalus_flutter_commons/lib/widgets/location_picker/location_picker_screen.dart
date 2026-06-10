@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:mapalus/app/modules/location/location_controller.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Checkout map picker — Mapalus Revamp `screens-flows.jsx` ScrCheckoutMap.
+/// Shared center-pin location picker — Mapalus Revamp `screens-flows.jsx`
+/// ScrCheckoutMap. Backed by [LocationNotifier], which drives the real
+/// device-GPS centering + location-permission flow. Returns the picked
+/// [Location] via `Navigator.pop`.
 ///
-/// Center-pin location picker backed by [LocationNotifier], which drives the
-/// real device-GPS centering + location-permission flow (the previous inline
-/// version hardcoded a Tondano center and never asked for permission). Returns
-/// the picked [Location] via `Navigator.pop`.
+/// Used by both apps: the consumer picks a delivery destination, the partner
+/// picks its store's map point (the ongkir origin — see
+/// docs/adr/0010-partner-map-point-ongkir-origin.md).
 class LocationPickerScreen extends ConsumerStatefulWidget {
   const LocationPickerScreen({super.key, this.initialLocation});
 
@@ -32,6 +33,11 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = locationProvider(widget.initialLocation);
+    // Keep the (auto-dispose) notifier alive for as long as the picker is
+    // mounted: the GoogleMap's onMapCreated fires asynchronously after the
+    // native view is built, and a read-only reference would let the provider
+    // dispose first (UnmountedRefException when the callback touches `state`).
+    ref.watch(provider);
     final notifier = ref.read(provider.notifier);
 
     return Scaffold(
