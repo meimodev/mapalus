@@ -519,6 +519,21 @@ class FirestoreService {
         .map((doc) => doc.data());
   }
 
+  /// Admin: stream every partner doc (admin-scale dataset; not paginated).
+  Stream<List<Map<String, dynamic>>> exposePartners() {
+    _log.info('exposePartners', 'all');
+    return fireStore
+        .collection(_keyCollectionPartners)
+        .snapshots()
+        .map((event) => event.docs.map((e) => e.data()).toList());
+  }
+
+  /// Mints a fresh Firestore auto-id for a new partner doc, decoupled from the
+  /// merchant phone (ADR-0009). The id doubles as the doc key and the `id`
+  /// field (see [updatePartner], keyed by `partner.id`).
+  String newPartnerId() =>
+      fireStore.collection(_keyCollectionPartners).doc().id;
+
   Future<Map<String, dynamic>?> updatePartner(UpdatePartnerRequest req) async {
     final partners = fireStore.collection(_keyCollectionPartners);
     await _run(

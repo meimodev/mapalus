@@ -60,6 +60,28 @@ class PartnerRepo {
     return Partner.fromJson(res.first);
   }
 
+  /// Admin: stream every partner, newest-active first is left to the caller.
+  /// Admin-scale data — filtered client-side, no composite index (cf. ADR-0008).
+  Stream<List<Partner>> watchPartners() {
+    return _firestore.exposePartners().map(
+      (list) => list.map(Partner.fromJson).toList(),
+    );
+  }
+
+  /// Admin: provision a new Partner with a fresh auto-id (ADR-0009). Linking a
+  /// merchant phone (the `UserApp.partnerId` write that makes the partner
+  /// loginable) is orchestrated by the caller, not here — this only mints the
+  /// Partner entity.
+  Future<Partner> createPartner(Partner partner) async {
+    final created = partner.copyWith(
+      id: _firestore.newPartnerId(),
+      lastActiveTimeStamp: DateTime.now(),
+    );
+    _log.info('createPartner', created.id);
+    await _firestore.updatePartner(UpdatePartnerRequest(partner: created));
+    return created;
+  }
+
   Future<Partner> updatePartner(UpdatePartnerRequest req) async {
     _log.info('updatePartner', req.partner.id);
     final res = await _firestore.updatePartner(req);

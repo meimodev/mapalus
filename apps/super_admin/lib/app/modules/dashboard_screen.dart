@@ -1,0 +1,331 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+
+import '../../shared/admin_theme.dart';
+import '../../shared/admin_widgets.dart';
+import 'driver_approval_screen.dart' show pendingDriversProvider;
+import 'partners_screen.dart' show partnersProvider;
+
+/// Ringkasan operasional — the operator's at-a-glance overview plus a "Perlu
+/// tindakan" surface (see CONTEXT.md "Perlu tindakan"). Metrics are passive;
+/// the action panel is the only place that asks the operator to *do* something.
+
+/// Orders within a rolling window — enough to derive today's count, the active
+/// count, and the stuck queue client-side without composite indexes.
+final recentOrdersProvider = StreamProvider<List<OrderApp>>((ref) {
+  final now = DateTime.now();
+  return ref
+      .watch(orderRepoProvider)
+      .readOrdersStream(
+        GetOrdersRequest(
+          dateRange: DateTimeRange(
+            start: now.subtract(const Duration(days: 2)),
+            end: now.add(const Duration(days: 1)),
+          ),
+        ),
+      );
+});
+
+/// A `placed` order is stuck when the partner has neither accepted nor rejected
+/// it 30 minutes on (CONTEXT.md "Order tersendat"). Fixed threshold, not a
+/// setting.
+const _stuckThreshold = Duration(minutes: 30);
+
+class DashboardScreen extends ConsumerWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final partners = ref.watch(partnersProvider).value ?? const <Partner>[];
+    final pending = ref.watch(pendingDriversProvider).value ?? const <Driver>[];
+    final ordersAsync = ref.watch(recentOrdersProvider);
+    final orders = ordersAsync.value ?? const <OrderApp>[];
+
+    final now = DateTime.now();
+    final activePartners = partners.where((p) => p.isActive).length;
+    final todayOrders = orders
+        .where((o) => _isSameDay(o.createdAt.toLocal(), now))
+        .length;
+    final activeOrders = orders.where((o) => o.status.isActive).length;
+    final stuck =
+        orders
+            .where(
+              (o) =>
+                  o.status == OrderStatus.placed &&
+                  o.confirmedAt == null &&
+                  now.difference(o.createdAt) > _stuckThreshold,
+            )
+            .toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+    final partnerPhones = {for (final p in partners) p.id: p.phone};
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AdminSpace.x6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AdminSpace.x4,
+            runSpacing: AdminSpace.x4,
+            children: [
+              _StatCard(
+                icon: Icons.storefront_outlined,
+                label: 'Mitra aktif',
+                value: '$activePartners',
+                hint: 'dari ${partners.length} total',
+              ),
+              _StatCard(
+                icon: Icons.verified_user_outlined,
+                label: 'Kurir menunggu',
+                value: '${pending.length}',
+                hint: 'perlu verifikasi',
+                accent: pending.isNotEmpty,
+              ),
+              _StatCard(
+                icon: Icons.receipt_long_outlined,
+                label: 'Order hari ini',
+                value: '$todayOrders',
+                hint: 'dibuat hari ini',
+              ),
+              _StatCard(
+                icon: Icons.local_shipping_outlined,
+                label: 'Order aktif',
+                value: '$activeOrders',
+                hint: 'sedang berjalan',
+              ),
+            ],
+          ),
+          const SizedBox(height: AdminSpace.x6),
+          Text('Perlu tindakan', style: AdminType.h1),
+          const SizedBox(height: AdminSpace.x4),
+          _KurirQueueCard(pending: pending),
+          const SizedBox(height: AdminSpace.x4),
+          _StuckOrdersCard(
+            stuck: stuck,
+            loading: ordersAsync.isLoading,
+            partnerPhones: partnerPhones,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+bool _isSameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;
+
+// ── Stat card ────────────────────────────────────────────────────────────────
+
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.hint,
+    this.accent = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String hint;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 240,
+      child: AdminCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: accent ? BaseColor.brand : BaseColor.inkLo,
+                ),
+                const SizedBox(width: AdminSpace.x2),
+                Expanded(child: Text(label, style: AdminType.label)),
+              ],
+            ),
+            const SizedBox(height: AdminSpace.x3),
+            Text(
+              value,
+              style: AdminType.h1.copyWith(
+                color: accent ? BaseColor.brand : BaseColor.inkHi,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(hint, style: AdminType.small),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Antrean kurir ────────────────────────────────────────────────────────────
+
+class _KurirQueueCard extends StatelessWidget {
+  const _KurirQueueCard({required this.pending});
+  final List<Driver> pending;
+
+  @override
+  Widget build(BuildContext context) {
+    return AdminCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.verified_user_outlined,
+                size: 18,
+                color: BaseColor.inkLo,
+              ),
+              const SizedBox(width: AdminSpace.x2),
+              Text('Antrean verifikasi kurir', style: AdminType.bodyStrong),
+              const Spacer(),
+              if (pending.isNotEmpty)
+                AdminButton(
+                  label: 'Tinjau (${pending.length})',
+                  variant: AdminButtonVariant.secondary,
+                  onPressed: () => context.go('/drivers'),
+                ),
+            ],
+          ),
+          const SizedBox(height: AdminSpace.x3),
+          if (pending.isEmpty)
+            Text(
+              'Tidak ada kurir menunggu verifikasi.',
+              style: AdminType.small,
+            )
+          else
+            for (final d in pending.take(5))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AdminSpace.x1),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(d.name, style: AdminType.body)),
+                    Text(
+                      d.phone,
+                      style: AdminType.small.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Order tersendat (read-only) ──────────────────────────────────────────────
+
+class _StuckOrdersCard extends StatelessWidget {
+  const _StuckOrdersCard({
+    required this.stuck,
+    required this.loading,
+    required this.partnerPhones,
+  });
+
+  final List<OrderApp> stuck;
+  final bool loading;
+  final Map<String, String> partnerPhones;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return AdminCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.hourglass_bottom,
+                size: 18,
+                color: BaseColor.inkLo,
+              ),
+              const SizedBox(width: AdminSpace.x2),
+              Text('Order tersendat', style: AdminType.bodyStrong),
+              const SizedBox(width: AdminSpace.x2),
+              Text(
+                '(belum dikonfirmasi >30 mnt)',
+                style: AdminType.small,
+              ),
+            ],
+          ),
+          const SizedBox(height: AdminSpace.x3),
+          if (loading && stuck.isEmpty)
+            Text('Memuat…', style: AdminType.small)
+          else if (stuck.isEmpty)
+            Text(
+              'Tidak ada order tersendat. Semua pesanan ditangani tepat waktu.',
+              style: AdminType.small,
+            )
+          else
+            for (final o in stuck)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AdminSpace.x2),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            o.partnerName.isEmpty ? 'Mitra' : o.partnerName,
+                            style: AdminType.bodyStrong,
+                          ),
+                          Text(
+                            'Konsumen: ${o.orderBy.name}',
+                            style: AdminType.small,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        'Telp mitra: ${_phoneFor(o)}',
+                        style: AdminType.small.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 96,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: AdminStatusBadge(
+                          label: '${now.difference(o.createdAt).inMinutes} mnt',
+                          icon: Icons.schedule,
+                          color: BaseColor.warning,
+                          soft: BaseColor.warningSoft,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+
+  String _phoneFor(OrderApp o) {
+    final p = partnerPhones[o.partnerId];
+    return (p == null || p.isEmpty) ? '—' : p;
+  }
+}

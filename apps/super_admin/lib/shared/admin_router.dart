@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../app/auth/admin_auth.dart';
 import '../app/auth/sign_in_screen.dart';
+import '../app/modules/dashboard_screen.dart';
 import '../app/modules/driver_approval_screen.dart';
+import '../app/modules/partners_screen.dart';
 import '../app/modules/slot_settings_screen.dart';
 import '../app/modules/stub_screens.dart';
 import '../app/shell/console_shell.dart';

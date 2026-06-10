@@ -41,8 +41,20 @@ class DriverRepo {
 
   Future<void> save(Driver driver) => _firestore.setDriver(driver);
 
-  Future<void> setStatus(Driver driver, DriverStatus status) async {
-    await _firestore.setDriver(driver.copyWith(status: status));
-    _log.info('setStatus', '${driver.id} -> ${status.name}');
+  /// Admin verification decision. Stamps who decided ([decidedBy]) and when so
+  /// the console's Riwayat view can show provenance. See ADR-0008.
+  Future<void> setStatus(
+    Driver driver,
+    DriverStatus status, {
+    required String decidedBy,
+  }) async {
+    await _firestore.setDriver(
+      driver.copyWith(
+        status: status,
+        decidedAt: DateTime.now(),
+        decidedBy: decidedBy,
+      ),
+    );
+    _log.info('setStatus', '${driver.id} -> ${status.name} by $decidedBy');
   }
 }

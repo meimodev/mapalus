@@ -171,6 +171,16 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   **Verifikasi kurir** (approve/suspend a `pending` Driver — see *Pendaftaran
   kurir*) and the slot **kill-switch** (toggle a Waktu pengantaran slot's
   *Aktif* flag). These are the platform's vetting and configuration gates.
+- **Antrean vs Riwayat (verifikasi kurir)** — the Verifikasi kurir power has two
+  views over the same Driver population. **Antrean** is the live vetting queue:
+  the `pending` Drivers awaiting a decision, worked as an action surface
+  (inspect, then Setujui/Tolak). **Riwayat** is the settled-decision view: the
+  Drivers a decision has already landed on (`approved` or `suspended`),
+  presented read-only for audit — *who* decided and *when*. A decision records
+  the deciding operator and its moment; re-deciding a Driver overwrites that
+  single record (there is no per-event log yet). Acting on a settled Driver from
+  Riwayat (reactivating a suspended kurir, suspending an approved one) is **not**
+  a v1 power — the only suspend path remains the Antrean.
 
 ## Pengantaran lewat kurir (Driver-fulfilled delivery)
 
@@ -242,3 +252,41 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   the goods they must complete `delivered`; an abandon-while-holding is a manual
   support case, not a self-serve flip, and the auto-release backstop never touches
   `inTransit`.
+
+## Mitra (Partner) — admin sense
+
+- **Partner** — a merchant entity (the Partner doc). Distinct from the **phone
+  account** (`UserApp`) that logs into the partner app: a `UserApp` carries a
+  `partnerId` pointing at the Partner it operates. A Partner whose phone account
+  no `UserApp` references exists but **cannot be signed into**.
+- **Mendaftarkan mitra (admin provision)** — the admin act of bringing a Partner
+  online end-to-end: create the Partner entity *and* link a merchant **phone** so
+  that phone can sign in. The link is the registration: the partner app admits a
+  phone only if a `UserApp` for it already exists (an unknown phone is "bukan
+  mitra terdaftar"), so admin pre-establishing the phone→`partnerId` link *is*
+  registering the merchant. No separate auth account is minted by admin; the
+  merchant's later OTP adopts the waiting record. The Partner gets a fresh
+  auto-id; the phone lives only on the linked `UserApp`. Linking is guarded: a
+  phone already linked to another Partner is rejected; a plain consumer phone is
+  attached; an unknown phone mints a waiting `UserApp` keyed by the phone. The
+  link is fixed at provision time — the phone is read-only afterward.
+- **Menonaktifkan (deactivate)** — the only "delete" an admin has over a Partner:
+  flip `isActive` off. The Partner is hidden from consumers but its products and
+  historical orders (which reference its id) stay intact. There is no hard delete;
+  deactivation is reversible.
+- **Admin is not an order actor** — the console never advances an order. The
+  partner remains the sole actor up to `delivered` (see "Actor split"); admin
+  surfaces over orders are read-only.
+
+## Perlu tindakan (admin action queue)
+
+- **Perlu tindakan** — the dashboard's "needs action" surface: the things an
+  operator must look at, distinct from passive metrics. Two kinds today:
+  - **Antrean kurir** — pending kurir verifications (the actionable queue; deep-
+    links to Verifikasi kurir).
+  - **Order tersendat (stuck order)** — an order still `placed` with no
+    `confirmedAt` more than **30 minutes** after `createdAt`: the partner has not
+    yet *Terima*/*Tolak*-ed it. Surfaced **read-only** with the partner's contact
+    so the operator can chase the merchant out-of-band; admin takes no order
+    action on it (preserves "Admin is not an order actor"). The 30-minute mark is
+    a fixed threshold, not an admin setting.

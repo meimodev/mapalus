@@ -27,6 +27,11 @@ abstract class Driver with _$Driver {
     @Default(0) int totalDeliveries,
     @TimestampToDateTimeConverter() required DateTime createdAt,
     @TimestampToDateTimeConverter() DateTime? lastActiveTimeStamp,
+    // Verification decision provenance — stamped by [DriverRepo.setStatus] when
+    // an admin approves/suspends. Null while `pending` (and on drivers decided
+    // before this field existed). See ADR-0008 "Courier verification history".
+    @TimestampToDateTimeConverter() DateTime? decidedAt,
+    @Default('') String decidedBy,
   }) = _Driver;
 
   factory Driver.fromJson(Map<String, Object?> json) => _$DriverFromJson(json);

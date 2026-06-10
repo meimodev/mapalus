@@ -141,6 +141,250 @@ class AdminTextField extends StatelessWidget {
   }
 }
 
+/// One segment of an [AdminSegmented]. [count], when non-null, renders a trailing
+/// pill — used by the Antrean tab to surface the pending queue size.
+class AdminSegment {
+  const AdminSegment(this.label, {this.count});
+  final String label;
+  final int? count;
+}
+
+/// Pill segmented control — the console's view switcher (e.g. Antrean | Riwayat).
+/// Active segment is filled with [BaseColor.brandSoft]; per `nav-state-active`
+/// the selection is carried by colour *and* weight, not colour alone.
+class AdminSegmented extends StatelessWidget {
+  const AdminSegmented({
+    super.key,
+    required this.segments,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final List<AdminSegment> segments;
+  final int selected;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AdminSpace.x1),
+      decoration: BoxDecoration(
+        color: BaseColor.surfaceAlt,
+        borderRadius: BorderRadius.circular(AdminRadius.md),
+        border: Border.all(color: BaseColor.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < segments.length; i++)
+            _Segment(
+              segment: segments[i],
+              active: i == selected,
+              onTap: () => onChanged(i),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Segment extends StatelessWidget {
+  const _Segment({
+    required this.segment,
+    required this.active,
+    required this.onTap,
+  });
+
+  final AdminSegment segment;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: active ? BaseColor.brandSoft : BaseColor.transparent,
+      borderRadius: BorderRadius.circular(AdminRadius.sm),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AdminRadius.sm),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AdminSpace.x4,
+            vertical: AdminSpace.x2,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                segment.label,
+                style: AdminType.bodyStrong.copyWith(
+                  color: active ? BaseColor.brand : BaseColor.inkLo,
+                ),
+              ),
+              if (segment.count != null) ...[
+                const SizedBox(width: AdminSpace.x2),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AdminSpace.x2,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: active ? BaseColor.brand : BaseColor.surfaceHi,
+                    borderRadius: BorderRadius.circular(AdminRadius.sm),
+                  ),
+                  child: Text(
+                    '${segment.count}',
+                    style: AdminType.label.copyWith(
+                      color: active ? BaseColor.onBrand : BaseColor.inkLo,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Soft-filled status pill. Per `color-not-only`, status is carried by an icon
+/// and text label, never colour alone.
+class AdminStatusBadge extends StatelessWidget {
+  const AdminStatusBadge({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.soft,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final Color soft;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AdminSpace.x3,
+        vertical: AdminSpace.x1,
+      ),
+      decoration: BoxDecoration(
+        color: soft,
+        borderRadius: BorderRadius.circular(AdminRadius.sm),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: AdminSpace.x2),
+          Text(label, style: AdminType.label.copyWith(color: color)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A column spec for [AdminTable]: a header [label] and a [flex] weight.
+class AdminColumn {
+  const AdminColumn(this.label, {this.flex = 1});
+  final String label;
+  final int flex;
+}
+
+/// Lightweight read-only data table for the console. Fixed header, flex columns,
+/// zebra-free rows with a hover highlight. Scrolls vertically; intended for the
+/// admin-scale datasets the console deals in (tens of rows), not virtualized.
+class AdminTable extends StatelessWidget {
+  const AdminTable({
+    super.key,
+    required this.columns,
+    required this.rows,
+  });
+
+  final List<AdminColumn> columns;
+
+  /// One entry per row; each inner list has exactly [columns].length cells.
+  final List<List<Widget>> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return AdminCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          // Header
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AdminSpace.x4,
+              vertical: AdminSpace.x3,
+            ),
+            child: Row(
+              children: [
+                for (final col in columns)
+                  Expanded(
+                    flex: col.flex,
+                    child: Text(col.label, style: AdminType.label),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: BaseColor.border),
+          // Body
+          Expanded(
+            child: ListView.separated(
+              itemCount: rows.length,
+              separatorBuilder: (_, _) =>
+                  const Divider(height: 1, color: BaseColor.border),
+              itemBuilder: (_, r) => _TableRow(cells: rows[r], columns: columns),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TableRow extends StatefulWidget {
+  const _TableRow({required this.cells, required this.columns});
+  final List<Widget> cells;
+  final List<AdminColumn> columns;
+
+  @override
+  State<_TableRow> createState() => _TableRowState();
+}
+
+class _TableRowState extends State<_TableRow> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Container(
+        color: _hover ? BaseColor.surfaceAlt : BaseColor.transparent,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AdminSpace.x4,
+          vertical: AdminSpace.x3,
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (var i = 0; i < widget.cells.length; i++)
+              Expanded(
+                flex: widget.columns[i].flex,
+                child: widget.cells[i],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Empty / placeholder state used by stub screens and empty queues.
 class AdminEmptyState extends StatelessWidget {
   const AdminEmptyState({

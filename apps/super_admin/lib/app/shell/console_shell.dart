@@ -18,7 +18,6 @@ const kAdminNav = <AdminNavItem>[
   AdminNavItem('/drivers', Icons.verified_user_outlined, 'Verifikasi kurir'),
   AdminNavItem('/slots', Icons.schedule_outlined, 'Slot pengantaran'),
   AdminNavItem('/partners', Icons.storefront_outlined, 'Partner'),
-  AdminNavItem('/orders', Icons.receipt_long_outlined, 'Order'),
 ];
 
 /// Big-screen shell: an always-visible icon rail that flies out to reveal
@@ -59,10 +58,16 @@ class _ConsoleShellState extends ConsumerState<ConsoleShell> {
                 color: BaseColor.surface,
                 border: Border(right: BorderSide(color: BaseColor.border)),
               ),
-              child: _RailContent(
-                expanded: _expanded,
-                activePath: active.path,
-                onSignOut: () => ref.read(adminAuthProvider).signOut(),
+              clipBehavior: Clip.hardEdge,
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                minWidth: _rail,
+                maxWidth: _flyout,
+                child: _RailContent(
+                  expanded: _expanded,
+                  activePath: active.path,
+                  onSignOut: () => ref.read(adminAuthProvider).signOut(),
+                ),
               ),
             ),
           ),

@@ -1,16 +1,16 @@
 # Graph Report - mapalus  (2026-06-10)
 
 ## Corpus Check
-- 395 files · ~233,076 words
+- 406 files · ~244,116 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2611 nodes · 2961 edges · 349 communities (289 shown, 60 thin omitted)
+- 2769 nodes · 3156 edges · 360 communities (304 shown, 56 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 94 edges (avg confidence: 0.78)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `939c3be3`
+- Built from commit: `008ed844`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -66,11 +66,12 @@
 - [[_COMMUNITY_Community 49|Community 49]]
 - [[_COMMUNITY_Community 50|Community 50]]
 - [[_COMMUNITY_Community 51|Community 51]]
+- [[_COMMUNITY_Community 52|Community 52]]
 - [[_COMMUNITY_Community 53|Community 53]]
 - [[_COMMUNITY_Community 54|Community 54]]
 - [[_COMMUNITY_Community 55|Community 55]]
+- [[_COMMUNITY_Community 56|Community 56]]
 - [[_COMMUNITY_Community 57|Community 57]]
-- [[_COMMUNITY_Community 58|Community 58]]
 - [[_COMMUNITY_Community 59|Community 59]]
 - [[_COMMUNITY_Community 60|Community 60]]
 - [[_COMMUNITY_Community 61|Community 61]]
@@ -78,27 +79,26 @@
 - [[_COMMUNITY_Community 64|Community 64]]
 - [[_COMMUNITY_Community 65|Community 65]]
 - [[_COMMUNITY_Community 66|Community 66]]
-- [[_COMMUNITY_Community 67|Community 67]]
 - [[_COMMUNITY_Community 68|Community 68]]
 - [[_COMMUNITY_Community 69|Community 69]]
 - [[_COMMUNITY_Community 70|Community 70]]
 - [[_COMMUNITY_Community 71|Community 71]]
 - [[_COMMUNITY_Community 72|Community 72]]
 - [[_COMMUNITY_Community 73|Community 73]]
+- [[_COMMUNITY_Community 74|Community 74]]
 - [[_COMMUNITY_Community 75|Community 75]]
 - [[_COMMUNITY_Community 76|Community 76]]
 - [[_COMMUNITY_Community 77|Community 77]]
 - [[_COMMUNITY_Community 78|Community 78]]
-- [[_COMMUNITY_Community 79|Community 79]]
 - [[_COMMUNITY_Community 80|Community 80]]
 - [[_COMMUNITY_Community 81|Community 81]]
+- [[_COMMUNITY_Community 82|Community 82]]
 - [[_COMMUNITY_Community 83|Community 83]]
 - [[_COMMUNITY_Community 84|Community 84]]
 - [[_COMMUNITY_Community 85|Community 85]]
 - [[_COMMUNITY_Community 86|Community 86]]
 - [[_COMMUNITY_Community 87|Community 87]]
 - [[_COMMUNITY_Community 88|Community 88]]
-- [[_COMMUNITY_Community 89|Community 89]]
 - [[_COMMUNITY_Community 90|Community 90]]
 - [[_COMMUNITY_Community 91|Community 91]]
 - [[_COMMUNITY_Community 92|Community 92]]
@@ -115,12 +115,12 @@
 - [[_COMMUNITY_Community 103|Community 103]]
 - [[_COMMUNITY_Community 104|Community 104]]
 - [[_COMMUNITY_Community 105|Community 105]]
+- [[_COMMUNITY_Community 106|Community 106]]
 - [[_COMMUNITY_Community 107|Community 107]]
 - [[_COMMUNITY_Community 108|Community 108]]
 - [[_COMMUNITY_Community 109|Community 109]]
 - [[_COMMUNITY_Community 110|Community 110]]
 - [[_COMMUNITY_Community 111|Community 111]]
-- [[_COMMUNITY_Community 112|Community 112]]
 - [[_COMMUNITY_Community 113|Community 113]]
 - [[_COMMUNITY_Community 114|Community 114]]
 - [[_COMMUNITY_Community 115|Community 115]]
@@ -164,13 +164,13 @@
 - [[_COMMUNITY_Community 153|Community 153]]
 - [[_COMMUNITY_Community 154|Community 154]]
 - [[_COMMUNITY_Community 155|Community 155]]
+- [[_COMMUNITY_Community 156|Community 156]]
+- [[_COMMUNITY_Community 157|Community 157]]
+- [[_COMMUNITY_Community 158|Community 158]]
+- [[_COMMUNITY_Community 159|Community 159]]
+- [[_COMMUNITY_Community 160|Community 160]]
 - [[_COMMUNITY_Community 161|Community 161]]
 - [[_COMMUNITY_Community 162|Community 162]]
-- [[_COMMUNITY_Community 163|Community 163]]
-- [[_COMMUNITY_Community 164|Community 164]]
-- [[_COMMUNITY_Community 165|Community 165]]
-- [[_COMMUNITY_Community 166|Community 166]]
-- [[_COMMUNITY_Community 167|Community 167]]
 - [[_COMMUNITY_Community 168|Community 168]]
 - [[_COMMUNITY_Community 169|Community 169]]
 - [[_COMMUNITY_Community 170|Community 170]]
@@ -209,6 +209,7 @@
 - [[_COMMUNITY_Community 203|Community 203]]
 - [[_COMMUNITY_Community 204|Community 204]]
 - [[_COMMUNITY_Community 205|Community 205]]
+- [[_COMMUNITY_Community 206|Community 206]]
 - [[_COMMUNITY_Community 207|Community 207]]
 - [[_COMMUNITY_Community 208|Community 208]]
 - [[_COMMUNITY_Community 209|Community 209]]
@@ -220,7 +221,6 @@
 - [[_COMMUNITY_Community 215|Community 215]]
 - [[_COMMUNITY_Community 216|Community 216]]
 - [[_COMMUNITY_Community 217|Community 217]]
-- [[_COMMUNITY_Community 218|Community 218]]
 - [[_COMMUNITY_Community 219|Community 219]]
 - [[_COMMUNITY_Community 220|Community 220]]
 - [[_COMMUNITY_Community 221|Community 221]]
@@ -233,24 +233,25 @@
 - [[_COMMUNITY_Community 228|Community 228]]
 - [[_COMMUNITY_Community 229|Community 229]]
 - [[_COMMUNITY_Community 230|Community 230]]
+- [[_COMMUNITY_Community 231|Community 231]]
 - [[_COMMUNITY_Community 232|Community 232]]
 - [[_COMMUNITY_Community 233|Community 233]]
 - [[_COMMUNITY_Community 234|Community 234]]
 - [[_COMMUNITY_Community 235|Community 235]]
 - [[_COMMUNITY_Community 236|Community 236]]
 - [[_COMMUNITY_Community 237|Community 237]]
+- [[_COMMUNITY_Community 238|Community 238]]
 - [[_COMMUNITY_Community 239|Community 239]]
 - [[_COMMUNITY_Community 240|Community 240]]
 - [[_COMMUNITY_Community 241|Community 241]]
-- [[_COMMUNITY_Community 242|Community 242]]
 - [[_COMMUNITY_Community 243|Community 243]]
 - [[_COMMUNITY_Community 244|Community 244]]
 - [[_COMMUNITY_Community 245|Community 245]]
 - [[_COMMUNITY_Community 246|Community 246]]
 - [[_COMMUNITY_Community 247|Community 247]]
 - [[_COMMUNITY_Community 248|Community 248]]
-- [[_COMMUNITY_Community 249|Community 249]]
 - [[_COMMUNITY_Community 250|Community 250]]
+- [[_COMMUNITY_Community 251|Community 251]]
 - [[_COMMUNITY_Community 252|Community 252]]
 - [[_COMMUNITY_Community 253|Community 253]]
 - [[_COMMUNITY_Community 254|Community 254]]
@@ -261,22 +262,21 @@
 - [[_COMMUNITY_Community 259|Community 259]]
 - [[_COMMUNITY_Community 260|Community 260]]
 - [[_COMMUNITY_Community 261|Community 261]]
-- [[_COMMUNITY_Community 262|Community 262]]
 - [[_COMMUNITY_Community 263|Community 263]]
 - [[_COMMUNITY_Community 264|Community 264]]
 - [[_COMMUNITY_Community 265|Community 265]]
 - [[_COMMUNITY_Community 266|Community 266]]
-- [[_COMMUNITY_Community 324|Community 324]]
-- [[_COMMUNITY_Community 325|Community 325]]
-- [[_COMMUNITY_Community 326|Community 326]]
-- [[_COMMUNITY_Community 327|Community 327]]
-- [[_COMMUNITY_Community 328|Community 328]]
-- [[_COMMUNITY_Community 329|Community 329]]
-- [[_COMMUNITY_Community 330|Community 330]]
-- [[_COMMUNITY_Community 331|Community 331]]
-- [[_COMMUNITY_Community 332|Community 332]]
-- [[_COMMUNITY_Community 333|Community 333]]
-- [[_COMMUNITY_Community 334|Community 334]]
+- [[_COMMUNITY_Community 267|Community 267]]
+- [[_COMMUNITY_Community 268|Community 268]]
+- [[_COMMUNITY_Community 269|Community 269]]
+- [[_COMMUNITY_Community 270|Community 270]]
+- [[_COMMUNITY_Community 271|Community 271]]
+- [[_COMMUNITY_Community 272|Community 272]]
+- [[_COMMUNITY_Community 273|Community 273]]
+- [[_COMMUNITY_Community 274|Community 274]]
+- [[_COMMUNITY_Community 275|Community 275]]
+- [[_COMMUNITY_Community 276|Community 276]]
+- [[_COMMUNITY_Community 277|Community 277]]
 - [[_COMMUNITY_Community 335|Community 335]]
 - [[_COMMUNITY_Community 336|Community 336]]
 - [[_COMMUNITY_Community 337|Community 337]]
@@ -287,19 +287,30 @@
 - [[_COMMUNITY_Community 342|Community 342]]
 - [[_COMMUNITY_Community 343|Community 343]]
 - [[_COMMUNITY_Community 344|Community 344]]
+- [[_COMMUNITY_Community 345|Community 345]]
+- [[_COMMUNITY_Community 346|Community 346]]
 - [[_COMMUNITY_Community 347|Community 347]]
 - [[_COMMUNITY_Community 348|Community 348]]
+- [[_COMMUNITY_Community 349|Community 349]]
+- [[_COMMUNITY_Community 350|Community 350]]
+- [[_COMMUNITY_Community 351|Community 351]]
+- [[_COMMUNITY_Community 352|Community 352]]
+- [[_COMMUNITY_Community 353|Community 353]]
+- [[_COMMUNITY_Community 354|Community 354]]
+- [[_COMMUNITY_Community 355|Community 355]]
+- [[_COMMUNITY_Community 358|Community 358]]
+- [[_COMMUNITY_Community 359|Community 359]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `package:flutter/material.dart` - 117 edges
-2. `package:mapalus_flutter_commons/mapalus_flutter_commons.dart` - 81 edges
-3. `package:freezed_annotation/freezed_annotation.dart` - 49 edges
-4. `package:flutter_riverpod/flutter_riverpod.dart` - 47 edges
+1. `package:flutter/material.dart` - 129 edges
+2. `package:mapalus_flutter_commons/mapalus_flutter_commons.dart` - 90 edges
+3. `package:flutter_riverpod/flutter_riverpod.dart` - 56 edges
+4. `package:freezed_annotation/freezed_annotation.dart` - 49 edges
 5. `package:mapalus_flutter_commons/shared/shared.dart` - 44 edges
 6. `package:mapalus_flutter_commons/models/models.dart` - 42 edges
 7. `package:riverpod_annotation/riverpod_annotation.dart` - 30 edges
-8. `_` - 24 edges
-9. `package:go_router/go_router.dart` - 24 edges
+8. `package:go_router/go_router.dart` - 28 edges
+9. `_` - 24 edges
 10. `package:flutter_screenutil/flutter_screenutil.dart` - 23 edges
 
 ## Surprising Connections (you probably didn't know these)
@@ -338,15 +349,15 @@
 - **Request models defined using freezed immutable data class pattern** — update_order_request, post_order_request, get_orders_request, post_user_request, get_product_request, update_user_request, update_partner_request, get_user_request, post_notification_request, get_partner_request [EXTRACTED 1.00]
 - **CardOrder internally composes _BuildCardOrderStatus and _ActionButton private widgets with shared tokens** — card_order, card_order_status_builder, card_order_action_button, base_color, base_typography, base_size, gap_spacer [EXTRACTED 1.00]
 
-## Communities (349 total, 60 thin omitted)
+## Communities (360 total, 56 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.04
 Nodes (45): package:google_maps_flutter/google_maps_flutter.dart, package:mapalus/app/modules/location/location_controller.dart, build, Center, _initialTarget, LatLng, LocationPickerScreen, _LocationPickerScreenState (+37 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.06
-Nodes (36): dart:developer, firebase_options.dart, package:firebase_app_check/firebase_app_check.dart, package:firebase_core/firebase_core.dart, package:flutter/foundation.dart, package:mapalus_partner/shared/app_router.dart, package:mapalus/shared/app_router.dart, DefaultFirebaseOptions (+28 more)
+Cohesion: 0.05
+Nodes (37): dart:developer, package:firebase_app_check/firebase_app_check.dart, package:firebase_core/firebase_core.dart, package:flutter/foundation.dart, package:mapalus_partner/shared/app_router.dart, package:mapalus/shared/app_router.dart, DefaultFirebaseOptions, UnsupportedError (+29 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.1
@@ -362,655 +373,655 @@ Nodes (34): package:mapalus/app/modules/order_detail/order_detail_state.dart, pa
 
 ### Community 5 - "Community 5"
 Cohesion: 0.05
-Nodes (18): package:freezed_annotation/freezed_annotation.dart, OrdersState, SearchState, SigningState, DashboardData, OrdersState, PartnerSettingsState, Announcement (+10 more)
+Nodes (20): package:mapalus_flutter_commons/models/models.dart, AccountSettingsState, CartState, FoodState, GroceryState, HomeState, OrderDetailState, OrderingState (+12 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.05
-Nodes (36): package:mapalus_partner/app/modules/home/dashboard/widgets/widgets.dart, box, build, Center, Container, countOf, _DashboardContent, _DashboardContentState (+28 more)
+Nodes (19): models.dart, package:freezed_annotation/freezed_annotation.dart, SearchState, SigningState, DashboardData, OrdersState, PartnerSettingsState, Announcement (+11 more)
 
 ### Community 7 - "Community 7"
-Cohesion: 0.06
-Nodes (19): package:mapalus_flutter_commons/models/models.dart, AccountSettingsState, CartState, FoodState, GroceryState, HomeState, OrderDetailState, OrderingState (+11 more)
+Cohesion: 0.05
+Nodes (36): package:mapalus_partner/app/modules/home/dashboard/widgets/widgets.dart, box, build, Center, Container, countOf, _DashboardContent, _DashboardContentState (+28 more)
 
 ### Community 8 - "Community 8"
 Cohesion: 0.06
-Nodes (30): package:mapalus_partner/app/modules/auth/partner_auth_notifier.dart, package:mapalus_partner/app/modules/signing/signing_controller.dart, package:mapalus_partner/app/modules/signing/signing_state.dart, build, _onUnregisteredUser, resetToIdle, SigningController, _backToPhone (+22 more)
+Nodes (32): package:mapalus_partner/app/modules/kurir/kurir_controller.dart, package:mapalus_partner/app/widgets/settings_gear_button.dart, build, Container, DriverDashboardScreen, _EarningsCard, MCard, ScreenWrapper (+24 more)
 
 ### Community 9 - "Community 9"
 Cohesion: 0.07
 Nodes (29): product_detail_controller.dart, product_detail_state.dart, build, _buildAppBar, _buildCategoryField, _buildContent, _buildCustomPriceToggle, _buildError (+21 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.08
-Nodes (25): package:camera/camera.dart, build, _buildCameraView, _buildCaptureButton, _buildCloseButton, _buildError, _buildLoading, CameraGuideScreen (+17 more)
+Cohesion: 0.07
+Nodes (27): package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart, package:mapalus_partner/app/modules/settings/settings_controller.dart, package:mapalus_partner/app/modules/super_admin/admin_access.dart, build, _buildContent, _buildError, _buildErrorBanner, _buildHeader (+19 more)
 
 ### Community 11 - "Community 11"
 Cohesion: 0.08
-Nodes (24): order_detail_controller.dart, order_help_screen.dart, build, _kv, ListView, MCard, MSectionHeader, OrderDetailScreen (+16 more)
+Nodes (25): package:camera/camera.dart, build, _buildCameraView, _buildCaptureButton, _buildCloseButton, _buildError, _buildLoading, CameraGuideScreen (+17 more)
 
 ### Community 12 - "Community 12"
+Cohesion: 0.08
+Nodes (24): order_detail_controller.dart, order_help_screen.dart, build, _kv, ListView, MCard, MSectionHeader, OrderDetailScreen (+16 more)
+
+### Community 13 - "Community 13"
+Cohesion: 0.08
+Nodes (24): package:mapalus_partner/app/modules/signing/signing_controller.dart, _backToPhone, _BrandMark, build, _CardWrapper, Center, Column, Container (+16 more)
+
+### Community 14 - "Community 14"
 Cohesion: 0.17
 Nodes (25): BaseColor, BaseSize, BaseTypography, ButtonWidget, cached_network_image, _GuideOverlay (CameraGuideScreen private), CameraGuideScreen, _OverlayPainter (CameraGuideScreen private) (+17 more)
 
-### Community 13 - "Community 13"
+### Community 15 - "Community 15"
 Cohesion: 0.13
 Nodes (24): AppRepo, CardSigningState, DeliveryStatus, DeliveryTimeName, OrderStatus, PaymentStatus, ProductStatus, ProductType (+16 more)
 
-### Community 14 - "Community 14"
-Cohesion: 0.09
-Nodes (23): _, addressRepo, appRepo, call, create, debugGetCreateSourceHash, driverRepo, firestoreService (+15 more)
-
-### Community 15 - "Community 15"
-Cohesion: 0.09
-Nodes (22): package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart, package:mapalus_partner/app/modules/settings/settings_controller.dart, package:mapalus_partner/app/modules/super_admin/admin_access.dart, build, _buildContent, _buildError, _buildErrorBanner, _buildHeader (+14 more)
-
 ### Community 16 - "Community 16"
 Cohesion: 0.09
-Nodes (21): package:mapalus_partner/app/modules/kurir/kurir_controller.dart, _ActiveCard, _ApprovedDashboard, _AwaitingVerification, build, Center, Container, _EarningsCard (+13 more)
+Nodes (23): _, addressRepo, appRepo, call, create, debugGetCreateSourceHash, driverRepo, firestoreService (+15 more)
 
 ### Community 17 - "Community 17"
 Cohesion: 0.09
 Nodes (21): orders_controller.dart, build, Column, dispose, Expanded, GestureDetector, Icon, _matchesTab (+13 more)
 
 ### Community 18 - "Community 18"
-Cohesion: 0.1
-Nodes (15): package:flutter_test/flutter_test.dart, package:mapalus_flutter_commons/models/delivery_modifiers.dart, package:mapalus/main.dart, package:mapalus_partner/main.dart, main, main, main, main (+7 more)
+Cohesion: 0.09
+Nodes (21): AdminCard, AdminEmptyState, AdminSegment, AdminTable, _AntreanView, build, Column, DriverApprovalScreen (+13 more)
 
 ### Community 19 - "Community 19"
-Cohesion: 0.11
-Nodes (16): dart:async, package:mapalus_partner/app/modules/home/orders/orders_state.dart, package:riverpod_annotation/riverpod_annotation.dart, _handleMessage, _initNotificationHandler, MainHomeNotifier, NotificationsNotifier, build (+8 more)
+Cohesion: 0.09
+Nodes (21): admin_theme.dart, AdminButton, AdminCard, AdminColumn, AdminEmptyState, AdminSegment, AdminSegmented, AdminStatusBadge (+13 more)
 
 ### Community 20 - "Community 20"
 Cohesion: 0.11
 Nodes (21): Accent Design Scheme (#FF9800 Orange), Primary Design Scheme (#2B2E33 Dark Charcoal), Mapalus Logo White Variant (Dark Background Use), Meimo Logo SVG (Shared), Mapalus Partner Android App Icon, Mapalus Partner iOS App Icon (1024x1024), iOS App Icon Asset Catalog (Partner App - Numeric Naming), Partner App iOS Launch Screen Image (+13 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.12
-Nodes (13): package:mapalus_flutter_commons/shared/shared.dart, package:shimmer/shimmer.dart, StreamDataWrapper, toString, build, ButtonWidget, Material, build (+5 more)
+Cohesion: 0.1
+Nodes (15): package:mapalus/app/modules/location/location_state.dart, package:mapalus_flutter_commons/repos/repos.dart, package:mapalus_flutter_commons/services/services.dart, build, initLocation, LocationNotifier, onCameraIdle, onMapCreated (+7 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.11
-Nodes (17): package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart, build, MBadge, MCard, MetodePembayaranScreen, onPick, ProfilGroup, ProfilSectionLabel (+9 more)
+Cohesion: 0.1
+Nodes (18): package:mapalus/app/modules/cart/cart_state.dart, addOrUpdateProduct, build, _calculateInfo, CartNotifier, CartState, _init, insertProductAt (+10 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.11
-Nodes (18): build, Center, _EmptyOrders, Expanded, _FilterChips, Function, GestureDetector, Icon (+10 more)
+Cohesion: 0.1
+Nodes (14): package:mapalus/app/modules/ordering/ordering_state.dart, package:riverpod_annotation/riverpod_annotation.dart, build, OrderHomeNotifier, build, PromoHomeNotifier, NotificationsNotifier, build (+6 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.11
-Nodes (12): package:mapalus_flutter_commons/models/converter/converter.dart, package:mapalus_flutter_commons/shared/extensions/extensions.dart, DeliveryModifiers, feeFor, DateTime, DeliveryTime, fallsTomorrow, nextOccurrence (+4 more)
+Cohesion: 0.1
+Nodes (19): _ActiveBadge, AdminCard, build, Column, dispose, _draft, initState, Material (+11 more)
 
 ### Community 26 - "Community 26"
 Cohesion: 0.11
-Nodes (14): package:mapalus_flutter_commons/services/services.dart, DriverRepo, _fromMap, NotificationRepo, _notificationTypeValue, calculateDeliveryFee, clearLocalNote, clearLocalProductOrders (+6 more)
+Nodes (18): build, Center, _EmptyOrders, Expanded, _FilterChips, Function, GestureDetector, Icon (+10 more)
 
-### Community 28 - "Community 28"
-Cohesion: 0.12
-Nodes (16): package:image_picker/image_picker.dart, package:mapalus_flutter_commons/services/image_optimization_service.dart, package:mapalus_flutter_commons/widgets/camera_guide_screen.dart, package:mapalus_flutter_commons/widgets/custom_image.dart, build, _buildImage, CustomImage, GestureDetector (+8 more)
+### Community 27 - "Community 27"
+Cohesion: 0.11
+Nodes (12): package:mapalus_flutter_commons/models/converter/converter.dart, package:mapalus_flutter_commons/shared/extensions/extensions.dart, DeliveryModifiers, feeFor, DateTime, DeliveryTime, fallsTomorrow, nextOccurrence (+4 more)
 
 ### Community 29 - "Community 29"
 Cohesion: 0.12
-Nodes (16): input_variant_binary_option_widget.dart, input_variant_dropdown_widget.dart, input_variant_text_widget.dart, input_variant_time_picker_widget.dart, build, _buildErrorWidget, _buildLabelWidget, Column (+8 more)
+Nodes (16): package:image_picker/image_picker.dart, package:mapalus_flutter_commons/services/image_optimization_service.dart, package:mapalus_flutter_commons/widgets/camera_guide_screen.dart, package:mapalus_flutter_commons/widgets/custom_image.dart, build, _buildImage, CustomImage, GestureDetector (+8 more)
 
 ### Community 30 - "Community 30"
-Cohesion: 0.16
-Nodes (17): Mapalus Partner iOS App Icon Assets, Shared Lint Rules (analysis_options.yaml), build_runner (Code Generation), CocoaPods (iOS Dependency Manager), Dart SDK, Firebase Backend, Flutter SDK, FVM (Flutter Version Management) (+9 more)
+Cohesion: 0.12
+Nodes (16): input_variant_binary_option_widget.dart, input_variant_dropdown_widget.dart, input_variant_text_widget.dart, input_variant_time_picker_widget.dart, build, _buildErrorWidget, _buildLabelWidget, Column (+8 more)
 
 ### Community 31 - "Community 31"
 Cohesion: 0.12
-Nodes (15): addressRepo, appRepo, CurrentUser, driverRepo, firestoreService, localStorageService, loggingService, notificationRepo (+7 more)
+Nodes (15): package:clock/clock.dart, package:mapalus/app/modules/orders/orders_state.dart, build, _makeOrder, onChangeFilterActiveIndex, OrderApp, OrdersNotifier, OrdersState (+7 more)
 
 ### Community 32 - "Community 32"
-Cohesion: 0.13
-Nodes (12): package:flutter/services.dart, package:google_fonts/google_fonts.dart, theme.dart, formatEditUpdate, _group, IndonesianPhoneInputFormatter, TextEditingValue, IconThemeData (+4 more)
+Cohesion: 0.16
+Nodes (17): Mapalus Partner iOS App Icon Assets, Shared Lint Rules (analysis_options.yaml), build_runner (Code Generation), CocoaPods (iOS Dependency Manager), Dart SDK, Firebase Backend, Flutter SDK, FVM (Flutter Version Management) (+9 more)
 
 ### Community 33 - "Community 33"
 Cohesion: 0.12
-Nodes (13): package:mapalus_flutter_commons/widgets/widgets.dart, build, FoodScreen, Icon, ScreenWrapper, BottomSheet, build, DialogSelectVoucherWidget (+5 more)
+Nodes (11): package:flutter_test/flutter_test.dart, package:mapalus_flutter_commons/models/delivery_modifiers.dart, package:mapalus/main.dart, package:mapalus_partner/main.dart, main, main, main, main (+3 more)
 
 ### Community 34 - "Community 34"
 Cohesion: 0.12
-Nodes (15): products_controller.dart, build, _buildError, _buildProductList, _buildSearchBar, Center, Container, dispose (+7 more)
+Nodes (13): package:mapalus_flutter_commons/widgets/widgets.dart, build, FoodScreen, Icon, ScreenWrapper, BottomSheet, build, DialogSelectVoucherWidget (+5 more)
 
 ### Community 35 - "Community 35"
 Cohesion: 0.12
-Nodes (15): build, _DatePickerSheet, _DatePickerSheetState, Expanded, GestureDetector, _InfoCard, IntercityScreen, _IntercityScreenState (+7 more)
+Nodes (11): package:mapalus_flutter_commons/shared/shared.dart, build, BuilderSwitchOrderStatus, build, CardPartnerStatusWidget, Material, StreamDataWrapper, toString (+3 more)
 
 ### Community 36 - "Community 36"
 Cohesion: 0.12
-Nodes (15): signing_controller.dart, signing_state.dart, build, Column, dispose, MButton, _NameStep, _OtpStep (+7 more)
+Nodes (15): addressRepo, appRepo, CurrentUser, driverRepo, firestoreService, localStorageService, loggingService, notificationRepo (+7 more)
 
 ### Community 37 - "Community 37"
+Cohesion: 0.12
+Nodes (15): build, _DatePickerSheet, _DatePickerSheetState, Expanded, GestureDetector, _InfoCard, IntercityScreen, _IntercityScreenState (+7 more)
+
+### Community 38 - "Community 38"
 Cohesion: 0.13
 Nodes (16): _, authenticated, class, error, identical, idle, loading, orElse (+8 more)
 
-### Community 38 - "Community 38"
+### Community 39 - "Community 39"
+Cohesion: 0.12
+Nodes (15): signing_controller.dart, signing_state.dart, build, Column, dispose, MButton, _NameStep, _OtpStep (+7 more)
+
+### Community 40 - "Community 40"
+Cohesion: 0.12
+Nodes (15): products_controller.dart, build, _buildError, _buildProductList, _buildSearchBar, Center, Container, dispose (+7 more)
+
+### Community 41 - "Community 41"
 Cohesion: 0.12
 Nodes (15): notification_controller.dart, build, Center, _colorForType, Dismissible, _EmptyState, Icon, _iconForType (+7 more)
 
-### Community 39 - "Community 39"
+### Community 42 - "Community 42"
+Cohesion: 0.12
+Nodes (15): ../auth/admin_auth.dart, AdminNavItem, build, Column, ConsoleShell, _ConsoleShellState, Container, Divider (+7 more)
+
+### Community 43 - "Community 43"
 Cohesion: 0.27
 Nodes (16): freezed, GetOrdersRequest, GetPartnerRequest, GetProductRequest, GetUserRequest, OrderApp, Partner, PostNotificationRequest (+8 more)
 
-### Community 40 - "Community 40"
-Cohesion: 0.13
-Nodes (14): build, Column, dispose, Function, Icon, _ImgFallback, LoadingWrapper, MAppBar (+6 more)
-
-### Community 41 - "Community 41"
-Cohesion: 0.13
-Nodes (14): AccountSettingsScreen, _Avatar, build, Container, GestureDetector, Icon, LoadingWrapper, _MenuRow (+6 more)
-
-### Community 42 - "Community 42"
+### Community 44 - "Community 44"
 Cohesion: 0.13
 Nodes (14): _Address, _AddressForm, _AddressFormState, AlamatTersimpanScreen, build, dispose, MBadge, MCard (+6 more)
 
-### Community 43 - "Community 43"
-Cohesion: 0.14
-Nodes (11): m_button.dart, package:flutter_screenutil/flutter_screenutil.dart, build, Container, MBadge, build, GestureDetector, MChip (+3 more)
-
-### Community 44 - "Community 44"
-Cohesion: 0.14
-Nodes (8): package:flutter/material.dart, Screen, BaseColor, showDatePicker, MediaQuery, build, Container, MToast
-
 ### Community 45 - "Community 45"
-Cohesion: 0.14
-Nodes (13): package:hive_flutter/hive_flutter.dart, deleteNote, deleteProductOrders, HiveKeys, HiveService, jsonEncode, LocalStorageService, readNote (+5 more)
+Cohesion: 0.13
+Nodes (9): package:flutter/material.dart, Screen, BaseColor, showDatePicker, MediaQuery, build, Function, InputSearchWidget (+1 more)
 
 ### Community 46 - "Community 46"
-Cohesion: 0.14
-Nodes (13): build, Container, GestureDetector, _greeting, _Header, HomeScreen, MCard, MSectionHeader (+5 more)
+Cohesion: 0.13
+Nodes (12): converter/converter.dart, package:mapalus_flutter_commons/models/delivery_time.dart, package:mapalus_flutter_commons/shared/enums.dart, _at, copyWith, DeliverySlotConfig, DeliveryTime, DeliveryTimeConfig (+4 more)
 
 ### Community 47 - "Community 47"
-Cohesion: 0.14
-Nodes (12): package:mapalus/app/modules/home/home/home_state.dart, HomeNotifier, HomeState, notifyUserHasChanged, onPressedSignOut, expectLater, loadGoldenFonts, main (+4 more)
+Cohesion: 0.13
+Nodes (14): build, Column, dispose, Function, Icon, _ImgFallback, LoadingWrapper, MAppBar (+6 more)
 
 ### Community 48 - "Community 48"
-Cohesion: 0.14
-Nodes (10): package:jiffy/jiffy.dart, GeneratedPluginRegistrant, add, addDay, DateTime, isOnThisWeek, isSameDay, setHour (+2 more)
+Cohesion: 0.13
+Nodes (14): AccountSettingsScreen, _Avatar, build, Container, GestureDetector, Icon, LoadingWrapper, _MenuRow (+6 more)
 
 ### Community 49 - "Community 49"
-Cohesion: 0.14
-Nodes (11): package:mapalus/app/modules/food/food_state.dart, package:mapalus/app/modules/search/search_state.dart, package:mapalus_flutter_commons/providers.dart, FoodNotifier, FoodState, build, LaundryNotifier, GetProductRequest (+3 more)
+Cohesion: 0.13
+Nodes (14): driver_approval_screen.dart, partners_screen.dart, AdminCard, build, DashboardScreen, Icon, _isSameDay, _KurirQueueCard (+6 more)
 
 ### Community 50 - "Community 50"
 Cohesion: 0.14
-Nodes (13): package:mapalus/app/modules/ordering_flow/widgets/widgets.dart, build, Container, dispose, Expanded, Function, _goToStep, _goToSummary (+5 more)
+Nodes (10): package:mapalus_flutter_commons/mapalus_flutter_commons.dart, isCurrentAccountAdmin, buildAdminTheme, FirestoreService, newPartnerId, _run, _delivery, DeliveryTime (+2 more)
 
 ### Community 51 - "Community 51"
 Cohesion: 0.14
-Nodes (13): build, _CartItem, Column, Container, dispose, initState, MCard, MSheetHeader (+5 more)
+Nodes (13): package:hive_flutter/hive_flutter.dart, deleteNote, deleteProductOrders, HiveKeys, HiveService, jsonEncode, LocalStorageService, readNote (+5 more)
+
+### Community 52 - "Community 52"
+Cohesion: 0.15
+Nodes (10): dart:io, package:firebase_storage/firebase_storage.dart, package:flutter_image_compress/flutter_image_compress.dart, package:mapalus_flutter_commons/services/logging_service.dart, package:path_provider/path_provider.dart, ProductDetailState, AppRepo, _formatBytes (+2 more)
 
 ### Community 53 - "Community 53"
-Cohesion: 0.15
-Nodes (10): ../../shared/shared.dart, build, Material, MCard, build, Container, MSearch, build (+2 more)
+Cohesion: 0.14
+Nodes (13): package:mapalus/app/modules/ordering_flow/widgets/widgets.dart, build, Container, dispose, Expanded, Function, _goToStep, _goToSummary (+5 more)
 
 ### Community 54 - "Community 54"
+Cohesion: 0.14
+Nodes (13): build, _CartItem, Column, Container, dispose, initState, MCard, MSheetHeader (+5 more)
+
+### Community 55 - "Community 55"
+Cohesion: 0.14
+Nodes (13): build, Container, GestureDetector, _greeting, _Header, HomeScreen, MCard, MSectionHeader (+5 more)
+
+### Community 56 - "Community 56"
+Cohesion: 0.14
+Nodes (10): package:jiffy/jiffy.dart, GeneratedPluginRegistrant, add, addDay, DateTime, isOnThisWeek, isSameDay, setHour (+2 more)
+
+### Community 57 - "Community 57"
+Cohesion: 0.14
+Nodes (11): dart:async, package:mapalus_partner/app/modules/home/orders/orders_state.dart, build, OrdersNotifier, OrdersState, setFilter, _statusWeight, _applySearch (+3 more)
+
+### Community 59 - "Community 59"
+Cohesion: 0.15
+Nodes (11): package:flutter/services.dart, formatEditUpdate, _group, IndonesianPhoneInputFormatter, TextEditingValue, build, Column, dispose (+3 more)
+
+### Community 60 - "Community 60"
 Cohesion: 0.15
 Nodes (12): _backButton, build, _buildLarge, _buildStandard, Column, GestureDetector, IconButton, MAppBar (+4 more)
 
-### Community 55 - "Community 55"
+### Community 61 - "Community 61"
 Cohesion: 0.15
-Nodes (11): package:flutter_riverpod/flutter_riverpod.dart, build, OnboardingNotifier, OnboardingScreen, Scaffold, Spacer, build, DriverApprovalScreen (+3 more)
+Nodes (10): ../../shared/shared.dart, build, Material, MCard, build, Container, MSearch, build (+2 more)
 
-### Community 57 - "Community 57"
-Cohesion: 0.17
-Nodes (9): converter/converter.dart, package:mapalus_flutter_commons/models/delivery_time.dart, package:mapalus_flutter_commons/shared/enums.dart, _at, DeliverySlotConfig, DeliveryTime, DeliveryTimeConfig, OrderDelivery (+1 more)
-
-### Community 58 - "Community 58"
-Cohesion: 0.17
-Nodes (11): addOrUpdateProduct, build, _calculateInfo, CartNotifier, CartState, _init, insertProductAt, onChangedNote (+3 more)
-
-### Community 59 - "Community 59"
-Cohesion: 0.17
-Nodes (11): package:mapalus/app/modules/cart/cart_controller.dart, package:mapalus/app/modules/order_summary/order_summary_state.dart, _calculateOutputs, clearDeliveryTime, onSelectedDeliveryLocation, onSelectedDeliveryTime, onSelectedPayment, onSelectedVoucher (+3 more)
-
-### Community 60 - "Community 60"
+### Community 63 - "Community 63"
 Cohesion: 0.17
 Nodes (11): package:mapalus/app/modules/ordering_flow/widgets/consumer_product_detail_screen.dart, _addToCart, build, dispose, initState, LoadingWrapper, MCard, Padding (+3 more)
 
-### Community 61 - "Community 61"
+### Community 64 - "Community 64"
+Cohesion: 0.17
+Nodes (11): package:mapalus/app/modules/cart/cart_controller.dart, package:mapalus/app/modules/order_summary/order_summary_state.dart, _calculateOutputs, clearDeliveryTime, onSelectedDeliveryLocation, onSelectedDeliveryTime, onSelectedPayment, onSelectedVoucher (+3 more)
+
+### Community 65 - "Community 65"
+Cohesion: 0.17
+Nodes (10): admin_auth.dart, ../../shared/admin_widgets.dart, build, dispose, Scaffold, SignInScreen, _SignInScreenState, SizedBox (+2 more)
+
+### Community 66 - "Community 66"
 Cohesion: 0.17
 Nodes (12): Product Category Illustration Baking Ingredients, Product Category Illustration Food Ingredients, Product Category Illustration Fruits, Product Category Illustration Kitchen Spices, Product Category Illustration Side Dishes, Product Category Illustration Bundle Packages, Product Category Illustration Vegetables, Delivery Bike Courier Illustration (+4 more)
 
-### Community 63 - "Community 63"
-Cohesion: 0.18
-Nodes (9): package:mapalus/app/modules/location/location_state.dart, package:mapalus_flutter_commons/repos/repos.dart, build, initLocation, LocationNotifier, onCameraIdle, onMapCreated, PartnerRepo (+1 more)
-
-### Community 64 - "Community 64"
-Cohesion: 0.18
-Nodes (10): package:mapalus_partner/app/modules/home/dashboard/dashboard_controller.dart, package:mapalus_partner/app/modules/home/dashboard/dashboard_screen.dart, package:mapalus_partner/app/modules/home/orders/orders_controller.dart, build, expectLater, _FakeDashboardNotifier, _FakeOrdersNotifier, loadGoldenFonts (+2 more)
-
-### Community 65 - "Community 65"
-Cohesion: 0.18
-Nodes (10): createHttpClient, Function, goldenApp, _OfflineHttpClient, _OfflineHttpClientRequest, _OfflineHttpClientResponse, _OfflineHttpHeaders, _OfflineHttpOverrides (+2 more)
-
-### Community 66 - "Community 66"
-Cohesion: 0.18
-Nodes (10): createHttpClient, Function, goldenApp, _OfflineHttpClient, _OfflineHttpClientRequest, _OfflineHttpClientResponse, _OfflineHttpHeaders, _OfflineHttpOverrides (+2 more)
-
-### Community 67 - "Community 67"
-Cohesion: 0.18
-Nodes (10): build, expectLater, _FakeOrdersNotifier, loadGoldenFonts, main, _order, OrderApp, OrdersState (+2 more)
-
 ### Community 68 - "Community 68"
 Cohesion: 0.18
-Nodes (10): build, Column, _continue, dispose, _LaundryService, MAppBar, Padding, SnackBar (+2 more)
+Nodes (10): createHttpClient, Function, goldenApp, _OfflineHttpClient, _OfflineHttpClientRequest, _OfflineHttpClientResponse, _OfflineHttpHeaders, _OfflineHttpOverrides (+2 more)
 
 ### Community 69 - "Community 69"
 Cohesion: 0.18
-Nodes (10): build, copyWith, _Group, NotifikasiPengaturanScreen, _NotifikasiPengaturanScreenState, Padding, ProfilSectionLabel, Scaffold (+2 more)
+Nodes (10): build, _buildContent, Column, MCard, Padding, Scaffold, _Voucher, _VoucherCard (+2 more)
 
 ### Community 70 - "Community 70"
-Cohesion: 0.2
-Nodes (9): package:go_router/go_router.dart, package:mapalus/app/modules/modules.dart, package:mapalus/shared/routes.dart, appRouter, GoRouter, OrderHelpScreen, OrderRatingScreen, MSheetHeader (+1 more)
+Cohesion: 0.18
+Nodes (10): createHttpClient, Function, goldenApp, _OfflineHttpClient, _OfflineHttpClientRequest, _OfflineHttpClientResponse, _OfflineHttpHeaders, _OfflineHttpOverrides (+2 more)
 
 ### Community 71 - "Community 71"
-Cohesion: 0.18
-Nodes (10): package:mapalus/app/modules/account_settings/account_settings_controller.dart, build, dispose, EditProfilScreen, _EditProfilScreenState, _initFrom, _initials, MField (+2 more)
+Cohesion: 0.24
+Nodes (8): package:flutter_screenutil/flutter_screenutil.dart, package:google_fonts/google_fonts.dart, theme.dart, IconThemeData, BaseTypography, customGapHeight, customGapWidth, Gap
 
 ### Community 72 - "Community 72"
 Cohesion: 0.18
-Nodes (10): build, _buildContent, Column, MCard, Padding, Scaffold, _Voucher, _VoucherCard (+2 more)
+Nodes (10): build, Column, _continue, dispose, _LaundryService, MAppBar, Padding, SnackBar (+2 more)
 
 ### Community 73 - "Community 73"
 Cohesion: 0.18
-Nodes (8): package:mapalus_flutter_commons/mapalus_flutter_commons.dart, build, OrderHelpArgs, OrderHelpScreen, Scaffold, isCurrentAccountAdmin, FirestoreService, _run
+Nodes (10): build, expectLater, _FakeOrdersNotifier, loadGoldenFonts, main, _order, OrderApp, OrdersState (+2 more)
+
+### Community 74 - "Community 74"
+Cohesion: 0.18
+Nodes (10): build, copyWith, _Group, NotifikasiPengaturanScreen, _NotifikasiPengaturanScreenState, Padding, ProfilSectionLabel, Scaffold (+2 more)
 
 ### Community 75 - "Community 75"
-Cohesion: 0.2
-Nodes (9): hasError, isNumber, mustStartsWith, notEmptyOrZero, notLessThan, notMoreThan, resetErrorCounter, validate (+1 more)
+Cohesion: 0.18
+Nodes (10): package:mapalus/app/modules/account_settings/account_settings_controller.dart, build, dispose, EditProfilScreen, _EditProfilScreenState, _initFrom, _initials, MField (+2 more)
 
 ### Community 76 - "Community 76"
-Cohesion: 0.2
-Nodes (7): dart:io, package:mapalus_partner/app/modules/settings/settings_state.dart, ProductDetailState, PartnerSettingsState, SettingsController, StateError, AppRepo
+Cohesion: 0.18
+Nodes (10): package:mapalus_partner/app/modules/home/dashboard/dashboard_controller.dart, package:mapalus_partner/app/modules/home/dashboard/dashboard_screen.dart, package:mapalus_partner/app/modules/home/orders/orders_controller.dart, build, expectLater, _FakeDashboardNotifier, _FakeOrdersNotifier, loadGoldenFonts (+2 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.2
-Nodes (9): package:cached_network_image/cached_network_image.dart, package:flutter_svg/flutter_svg.dart, package:mapalus_flutter_commons/shared/theme/theme.dart, build, _buildInvalidUrl, Center, Container, CustomImage (+1 more)
+Cohesion: 0.18
+Nodes (10): ../app/auth/admin_auth.dart, ../app/auth/sign_in_screen.dart, ../app/modules/dashboard_screen.dart, ../app/modules/driver_approval_screen.dart, ../app/modules/partners_screen.dart, ../app/modules/slot_settings_screen.dart, ../app/modules/stub_screens.dart, ../app/shell/console_shell.dart (+2 more)
 
 ### Community 78 - "Community 78"
-Cohesion: 0.2
-Nodes (9): package:mapalus/app/modules/signing/signing_state.dart, build, initSigningCallback, _loading, onChangedPhone, onCompletedPin, onPressedRegister, SigningNotifier (+1 more)
-
-### Community 79 - "Community 79"
-Cohesion: 0.2
-Nodes (9): build, didUpdateWidget, _formatTime, initState, InputVariantTimePickerWidget, _InputVariantTimePickerWidgetState, IntrinsicHeight, _parseTime (+1 more)
+Cohesion: 0.18
+Nodes (10): build, Center, Divider, initState, Padding, SizedBox, _SlotRow, SlotSettingsScreen (+2 more)
 
 ### Community 80 - "Community 80"
 Cohesion: 0.2
-Nodes (9): package:mapalus/app/modules/home/widgets/widgets.dart, package:mapalus/shared/shared.dart, build, dispose, Duration, MainHomeScreen, _MainHomeScreenState, _onTabSelected (+1 more)
+Nodes (9): build, Container, dispose, MCircleBack, MSectionHeader, _ResultRow, Scaffold, SearchScreen (+1 more)
 
 ### Community 81 - "Community 81"
 Cohesion: 0.2
-Nodes (9): build, Container, dispose, MCircleBack, MSectionHeader, _ResultRow, Scaffold, SearchScreen (+1 more)
+Nodes (7): package:shimmer/shimmer.dart, build, ShimmerPartnerInfoCard, build, ShimmerRevenueCard, build, ShimmerStatusCard
+
+### Community 82 - "Community 82"
+Cohesion: 0.2
+Nodes (9): build, didUpdateWidget, _formatTime, initState, InputVariantTimePickerWidget, _InputVariantTimePickerWidgetState, IntrinsicHeight, _parseTime (+1 more)
 
 ### Community 83 - "Community 83"
-Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, identical, orElse, _Rating, StateError, _then (+1 more)
+Cohesion: 0.2
+Nodes (9): hasError, isNumber, mustStartsWith, notEmptyOrZero, notLessThan, notMoreThan, resetErrorCounter, validate (+1 more)
 
 ### Community 84 - "Community 84"
-Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableMapView, identical, orElse, StateError, _then, toString (+1 more)
+Cohesion: 0.2
+Nodes (9): package:cached_network_image/cached_network_image.dart, package:flutter_svg/flutter_svg.dart, package:mapalus_flutter_commons/shared/theme/theme.dart, build, _buildInvalidUrl, Center, Container, CustomImage (+1 more)
 
 ### Community 85 - "Community 85"
-Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, identical, _OrderApp, orElse, StateError, _then (+1 more)
+Cohesion: 0.2
+Nodes (9): package:mapalus/app/modules/home/widgets/widgets.dart, package:mapalus/shared/shared.dart, build, dispose, Duration, MainHomeScreen, _MainHomeScreenState, _onTabSelected (+1 more)
 
 ### Community 86 - "Community 86"
-Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, _GetOrdersRequest, identical, orElse, StateError, _then (+1 more)
+Cohesion: 0.2
+Nodes (9): package:mapalus/app/modules/signing/signing_state.dart, build, initSigningCallback, _loading, onChangedPhone, onCompletedPin, onPressedRegister, SigningNotifier (+1 more)
 
 ### Community 87 - "Community 87"
-Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableMapView, identical, orElse, _PostNotificationRequest, StateError, _then (+1 more)
+Cohesion: 0.2
+Nodes (9): build, MBadge, MCard, MetodePembayaranScreen, onPick, ProfilGroup, ProfilSectionLabel, Scaffold (+1 more)
 
 ### Community 88 - "Community 88"
-Cohesion: 0.22
-Nodes (7): package:firebase_storage/firebase_storage.dart, package:flutter_image_compress/flutter_image_compress.dart, package:mapalus_flutter_commons/services/logging_service.dart, package:path_provider/path_provider.dart, _formatBytes, ImageOptimizationService, OnlineStorageService
-
-### Community 89 - "Community 89"
-Cohesion: 0.22
-Nodes (8): golden_harness.dart, AccountSettingsState, expectLater, loadGoldenFonts, main, setGoldenSurface, _SignedOutAccountNotifier, _SignedOutCurrentUser
+Cohesion: 0.2
+Nodes (8): package:go_router/go_router.dart, build, IntercityNoDriverScreen, MAppBar, Scaffold, build, GestureDetector, SettingsGearButton
 
 ### Community 90 - "Community 90"
 Cohesion: 0.22
-Nodes (8): package:clock/clock.dart, package:mapalus/app/modules/orders/orders_state.dart, build, _makeOrder, onChangeFilterActiveIndex, OrderApp, OrdersNotifier, OrdersState
+Nodes (8): build, _buildRejected, _buildStep, Container, Icon, IntrinsicHeight, OrderStatusTimeline, _Step
 
 ### Community 91 - "Community 91"
 Cohesion: 0.22
-Nodes (8): grocery_state.dart, addToCart, _calculateCartData, deleteItemFromCart, GroceryNotifier, GroceryState, onChangedSearchText, onPressedCategories
+Nodes (8): build, _buildSideIcon, _buildTextFormFiled, Container, Function, InputVariantTextWidget, Row, TextFormField
 
 ### Community 92 - "Community 92"
 Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, _GroceryState, identical, orElse, StateError, _then (+1 more)
+Nodes (9): _, class, EqualUnmodifiableListView, identical, orElse, _Rating, StateError, _then (+1 more)
 
 ### Community 93 - "Community 93"
 Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, identical, orElse, _SearchState, StateError, _then (+1 more)
+Nodes (9): _, class, EqualUnmodifiableMapView, identical, orElse, StateError, _then, toString (+1 more)
 
 ### Community 94 - "Community 94"
 Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, _FoodState, identical, orElse, StateError, _then (+1 more)
+Nodes (9): _, class, EqualUnmodifiableListView, identical, _OrderApp, orElse, StateError, _then (+1 more)
 
 ### Community 95 - "Community 95"
 Cohesion: 0.22
-Nodes (8): build, _buildSideIcon, _buildTextFormFiled, Container, Function, InputVariantTextWidget, Row, TextFormField
+Nodes (8): calculateDeliveryFee, clearLocalNote, clearLocalProductOrders, dispose, OrderRepo, updateLocalNote, updateLocalProductOrders, updateOrder
 
 ### Community 96 - "Community 96"
-Cohesion: 0.25
-Nodes (9): _, _CartState, class, EqualUnmodifiableListView, identical, orElse, StateError, _then (+1 more)
+Cohesion: 0.22
+Nodes (8): grocery_state.dart, addToCart, _calculateCartData, deleteItemFromCart, GroceryNotifier, GroceryState, onChangedSearchText, onPressedCategories
 
 ### Community 97 - "Community 97"
 Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, identical, _OrderSummaryState, orElse, StateError, _then (+1 more)
+Nodes (9): _, class, EqualUnmodifiableListView, _GetOrdersRequest, identical, orElse, StateError, _then (+1 more)
 
 ### Community 98 - "Community 98"
 Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, identical, _OrdersState, orElse, StateError, _then (+1 more)
+Nodes (9): _, class, EqualUnmodifiableMapView, identical, orElse, _PostNotificationRequest, StateError, _then (+1 more)
 
 ### Community 99 - "Community 99"
 Cohesion: 0.22
-Nodes (8): build, MCard, _ModeCard, MToast, PartnerModeGateScreen, PartnerModeNotifier, Scaffold, Spacer
+Nodes (8): golden_harness.dart, AccountSettingsState, expectLater, loadGoldenFonts, main, setGoldenSurface, _SignedOutAccountNotifier, _SignedOutCurrentUser
 
 ### Community 100 - "Community 100"
-Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, identical, orElse, _ProductDetailState, StateError, _then (+1 more)
-
-### Community 101 - "Community 101"
-Cohesion: 0.25
-Nodes (9): _, class, EqualUnmodifiableListView, identical, _OrdersState, orElse, StateError, _then (+1 more)
-
-### Community 102 - "Community 102"
-Cohesion: 0.25
-Nodes (9): _, build, create, currentDriver, debugGetCreateSourceHash, kurirOrders, kurirPool, overrideWithValue (+1 more)
-
-### Community 103 - "Community 103"
-Cohesion: 0.22
-Nodes (8): build, _buildRejected, _buildStep, Container, Icon, IntrinsicHeight, OrderStatusTimeline, _Step
-
-### Community 104 - "Community 104"
-Cohesion: 0.22
-Nodes (8): build, Container, DriverDashboardScreen, _EarningsCard, MCard, ScreenWrapper, _Trip, _TripCard
-
-### Community 105 - "Community 105"
 Cohesion: 0.22
 Nodes (8): build, ConsumerProductDetailScreen, _ConsumerProductDetailScreenState, Container, dispose, initState, Scaffold, _StepperPill
 
+### Community 101 - "Community 101"
+Cohesion: 0.25
+Nodes (9): _, class, EqualUnmodifiableListView, _GroceryState, identical, orElse, StateError, _then (+1 more)
+
+### Community 102 - "Community 102"
+Cohesion: 0.25
+Nodes (9): _, class, EqualUnmodifiableListView, identical, orElse, _SearchState, StateError, _then (+1 more)
+
+### Community 103 - "Community 103"
+Cohesion: 0.25
+Nodes (9): _, class, EqualUnmodifiableListView, _FoodState, identical, orElse, StateError, _then (+1 more)
+
+### Community 104 - "Community 104"
+Cohesion: 0.25
+Nodes (9): _, _CartState, class, EqualUnmodifiableListView, identical, orElse, StateError, _then (+1 more)
+
+### Community 105 - "Community 105"
+Cohesion: 0.22
+Nodes (8): package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart, build, PengaturanScreen, ProfilGroup, ProfilRow, ProfilSectionLabel, Scaffold, showSimpleConfirmationDialogWidget
+
+### Community 106 - "Community 106"
+Cohesion: 0.25
+Nodes (9): _, class, EqualUnmodifiableListView, identical, _OrderSummaryState, orElse, StateError, _then (+1 more)
+
 ### Community 107 - "Community 107"
 Cohesion: 0.25
-Nodes (7): _ActionButton, build, _BuildCardOrderStatus, CardOrder, Column, Container, GestureDetector
+Nodes (9): _, class, EqualUnmodifiableListView, identical, _OrdersState, orElse, StateError, _then (+1 more)
 
 ### Community 108 - "Community 108"
-Cohesion: 0.29
-Nodes (8): _, class, identical, _Location, orElse, StateError, _then, toString
+Cohesion: 0.25
+Nodes (9): _, class, EqualUnmodifiableListView, identical, orElse, _ProductDetailState, StateError, _then (+1 more)
 
 ### Community 109 - "Community 109"
-Cohesion: 0.29
-Nodes (8): _, _AppKeys, class, identical, orElse, StateError, _then, toString
+Cohesion: 0.25
+Nodes (9): _, class, EqualUnmodifiableListView, identical, _OrdersState, orElse, StateError, _then (+1 more)
 
 ### Community 110 - "Community 110"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, StateError, _then, toString, _Voucher
+Cohesion: 0.25
+Nodes (9): _, build, create, currentDriver, debugGetCreateSourceHash, kurirOrders, kurirPool, overrideWithValue (+1 more)
 
 ### Community 111 - "Community 111"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UserApp
-
-### Community 112 - "Community 112"
-Cohesion: 0.29
-Nodes (8): _, class, _DeliveryModifiers, identical, orElse, StateError, _then, toString
+Cohesion: 0.22
+Nodes (8): build, MCard, _ModeCard, MToast, PartnerModeGateScreen, PartnerModeNotifier, Scaffold, Spacer
 
 ### Community 113 - "Community 113"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UsersInfo
-
-### Community 114 - "Community 114"
-Cohesion: 0.29
-Nodes (8): _, class, _Driver, identical, orElse, StateError, _then, toString
-
-### Community 115 - "Community 115"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _ProductOrder, StateError, _then, toString
-
-### Community 116 - "Community 116"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _Product, StateError, _then, toString
-
-### Community 117 - "Community 117"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _Payment, StateError, _then, toString
-
-### Community 118 - "Community 118"
-Cohesion: 0.29
-Nodes (8): _, class, _DeliveryTime, identical, orElse, StateError, _then, toString
-
-### Community 119 - "Community 119"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _Partner, StateError, _then, toString
-
-### Community 120 - "Community 120"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _SavedAddress, StateError, _then, toString
-
-### Community 121 - "Community 121"
-Cohesion: 0.29
-Nodes (8): _, _Announcement, class, identical, orElse, StateError, _then, toString
-
-### Community 122 - "Community 122"
-Cohesion: 0.29
-Nodes (8): _, class, identical, _OrderDelivery, orElse, StateError, _then, toString
-
-### Community 123 - "Community 123"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _PostUserRequest, StateError, _then, toString
-
-### Community 124 - "Community 124"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UpdateUserRequest
-
-### Community 125 - "Community 125"
-Cohesion: 0.29
-Nodes (8): _, class, _GetProductRequest, identical, orElse, StateError, _then, toString
-
-### Community 126 - "Community 126"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UpdateOrderRequest
-
-### Community 127 - "Community 127"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _PostOrderRequest, StateError, _then, toString
-
-### Community 128 - "Community 128"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UpdatePartnerRequest
-
-### Community 129 - "Community 129"
-Cohesion: 0.29
-Nodes (8): _, class, _GetPartnerRequest, identical, orElse, StateError, _then, toString
-
-### Community 130 - "Community 130"
-Cohesion: 0.29
-Nodes (8): _, class, _GetUserRequest, identical, orElse, StateError, _then, toString
-
-### Community 131 - "Community 131"
-Cohesion: 0.25
-Nodes (7): package:mapalus_partner/app/modules/home/products/product_detail_state.dart, ProductDetail, ProductDetailState, setImageFile, setMode, StateError, updateField
-
-### Community 132 - "Community 132"
-Cohesion: 0.25
-Nodes (7): dart:math, calculateDistance, call, Debounce, dispose, roundDouble, Utils
-
-### Community 133 - "Community 133"
-Cohesion: 0.25
-Nodes (7): package:mapalus/app/modules/cart/cart_state.dart, computeDistance, deliveryDiscount, deliveryFee, effectiveDeliveryFee, OrderSummaryState, total
-
-### Community 134 - "Community 134"
-Cohesion: 0.25
-Nodes (7): package:mapalus_partner/app/modules/modules.dart, appRouter, DriverDashboardScreen, GoRouter, HomeScreen, KurirDashboardScreen, _RouterNotifier
-
-### Community 135 - "Community 135"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _SigningState, StateError, _then, toString
-
-### Community 136 - "Community 136"
-Cohesion: 0.29
-Nodes (8): _, build, call, create, debugGetCreateSourceHash, overrideWithValue, runBuild, toString
-
-### Community 137 - "Community 137"
-Cohesion: 0.29
-Nodes (8): _, class, identical, _LocationState, orElse, StateError, _then, toString
-
-### Community 138 - "Community 138"
-Cohesion: 0.29
-Nodes (8): _, class, identical, _OrderDetailState, orElse, StateError, _then, toString
-
-### Community 139 - "Community 139"
-Cohesion: 0.25
-Nodes (7): build, CheckBoxWidget, _CheckBoxWidgetState, Function, initState, Material, onChange
-
-### Community 140 - "Community 140"
-Cohesion: 0.25
-Nodes (7): package:mapalus_partner/app/modules/home/home.dart, build, dispose, HomeScreen, _HomeScreenState, _onNavTap, ScreenWrapper
-
-### Community 141 - "Community 141"
-Cohesion: 0.29
-Nodes (8): _, _AccountSettingsState, class, identical, orElse, StateError, _then, toString
-
-### Community 142 - "Community 142"
-Cohesion: 0.25
-Nodes (7): build, _Card, Container, DriverActiveScreen, MBadge, Scaffold, SnackBar
-
-### Community 143 - "Community 143"
-Cohesion: 0.29
-Nodes (8): _, class, identical, orElse, _PartnerSettingsState, StateError, _then, toString
-
-### Community 144 - "Community 144"
-Cohesion: 0.29
-Nodes (8): _, class, _DashboardData, identical, orElse, StateError, _then, toString
-
-### Community 145 - "Community 145"
 Cohesion: 0.25
 Nodes (7): build, Container, InkWell, Padding, ProfilGroup, ProfilRow, ProfilSectionLabel
 
+### Community 114 - "Community 114"
+Cohesion: 0.25
+Nodes (7): package:mapalus_partner/app/modules/home/home.dart, build, dispose, HomeScreen, _HomeScreenState, _onNavTap, ScreenWrapper
+
+### Community 115 - "Community 115"
+Cohesion: 0.25
+Nodes (7): _ActionButton, build, _BuildCardOrderStatus, CardOrder, Column, Container, GestureDetector
+
+### Community 116 - "Community 116"
+Cohesion: 0.25
+Nodes (7): build, CheckBoxWidget, _CheckBoxWidgetState, Function, initState, Material, onChange
+
+### Community 117 - "Community 117"
+Cohesion: 0.29
+Nodes (8): _, class, identical, _Location, orElse, StateError, _then, toString
+
+### Community 118 - "Community 118"
+Cohesion: 0.29
+Nodes (8): _, _AppKeys, class, identical, orElse, StateError, _then, toString
+
+### Community 119 - "Community 119"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, StateError, _then, toString, _Voucher
+
+### Community 120 - "Community 120"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UserApp
+
+### Community 121 - "Community 121"
+Cohesion: 0.29
+Nodes (8): _, class, _DeliveryModifiers, identical, orElse, StateError, _then, toString
+
+### Community 122 - "Community 122"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UsersInfo
+
+### Community 123 - "Community 123"
+Cohesion: 0.29
+Nodes (8): _, class, _Driver, identical, orElse, StateError, _then, toString
+
+### Community 124 - "Community 124"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, _ProductOrder, StateError, _then, toString
+
+### Community 125 - "Community 125"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, _Product, StateError, _then, toString
+
+### Community 126 - "Community 126"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, _Payment, StateError, _then, toString
+
+### Community 127 - "Community 127"
+Cohesion: 0.29
+Nodes (8): _, class, _DeliveryTime, identical, orElse, StateError, _then, toString
+
+### Community 128 - "Community 128"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, _Partner, StateError, _then, toString
+
+### Community 129 - "Community 129"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, _SavedAddress, StateError, _then, toString
+
+### Community 130 - "Community 130"
+Cohesion: 0.29
+Nodes (8): _, _Announcement, class, identical, orElse, StateError, _then, toString
+
+### Community 131 - "Community 131"
+Cohesion: 0.29
+Nodes (8): _, class, identical, _OrderDelivery, orElse, StateError, _then, toString
+
+### Community 132 - "Community 132"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, _PostUserRequest, StateError, _then, toString
+
+### Community 133 - "Community 133"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UpdateUserRequest
+
+### Community 134 - "Community 134"
+Cohesion: 0.29
+Nodes (8): _, class, _GetProductRequest, identical, orElse, StateError, _then, toString
+
+### Community 135 - "Community 135"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UpdateOrderRequest
+
+### Community 136 - "Community 136"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, _PostOrderRequest, StateError, _then, toString
+
+### Community 137 - "Community 137"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, StateError, _then, toString, _UpdatePartnerRequest
+
+### Community 138 - "Community 138"
+Cohesion: 0.29
+Nodes (8): _, class, _GetPartnerRequest, identical, orElse, StateError, _then, toString
+
+### Community 139 - "Community 139"
+Cohesion: 0.29
+Nodes (8): _, class, _GetUserRequest, identical, orElse, StateError, _then, toString
+
+### Community 140 - "Community 140"
+Cohesion: 0.25
+Nodes (7): package:mapalus_partner/app/modules/home/products/product_detail_state.dart, ProductDetail, ProductDetailState, setImageFile, setMode, StateError, updateField
+
+### Community 141 - "Community 141"
+Cohesion: 0.25
+Nodes (6): package:firebase_auth/firebase_auth.dart, package:flutter_riverpod/flutter_riverpod.dart, package:mapalus/shared/routes.dart, MSheetHeader, Padding, AdminAuth
+
+### Community 142 - "Community 142"
+Cohesion: 0.25
+Nodes (7): dart:math, calculateDistance, call, Debounce, dispose, roundDouble, Utils
+
+### Community 143 - "Community 143"
+Cohesion: 0.25
+Nodes (7): package:mapalus_partner/app/modules/modules.dart, appRouter, DriverDashboardScreen, GoRouter, HomeScreen, KurirDashboardScreen, _RouterNotifier
+
+### Community 144 - "Community 144"
+Cohesion: 0.25
+Nodes (6): package:mapalus/app/modules/food/food_state.dart, package:mapalus_flutter_commons/providers.dart, FoodNotifier, FoodState, build, LaundryNotifier
+
+### Community 145 - "Community 145"
+Cohesion: 0.29
+Nodes (8): _, class, identical, orElse, _SigningState, StateError, _then, toString
+
 ### Community 146 - "Community 146"
 Cohesion: 0.29
-Nodes (8): _, class, _HomeState, identical, orElse, StateError, _then, toString
+Nodes (8): _, build, call, create, debugGetCreateSourceHash, overrideWithValue, runBuild, toString
 
 ### Community 147 - "Community 147"
 Cohesion: 0.29
-Nodes (6): package:cloud_firestore/cloud_firestore.dart, DateTime, fromJson, Timestamp, TimestampToDateTimeConverter, toJson
+Nodes (8): _, class, identical, _LocationState, orElse, StateError, _then, toString
 
 ### Community 148 - "Community 148"
 Cohesion: 0.29
-Nodes (6): contains, formatCurrencyToNumber, getStringBetween, split, substring, ../values.dart
+Nodes (8): _, class, identical, _OrderDetailState, orElse, StateError, _then, toString
 
 ### Community 149 - "Community 149"
 Cohesion: 0.29
-Nodes (6): build, Column, IntrinsicHeight, MStatusTimeline, MTimelineStep, _row
+Nodes (8): _, _AccountSettingsState, class, identical, orElse, StateError, _then, toString
 
 ### Community 150 - "Community 150"
 Cohesion: 0.29
-Nodes (6): build, Column, dispose, MField, _MFieldState, _onFocus
+Nodes (8): _, class, identical, orElse, _PartnerSettingsState, StateError, _then, toString
 
 ### Community 151 - "Community 151"
 Cohesion: 0.29
-Nodes (6): AnimatedBuilder, build, Container, dispose, MSkeleton, _MSkeletonState
+Nodes (8): _, class, _DashboardData, identical, orElse, StateError, _then, toString
 
 ### Community 152 - "Community 152"
-Cohesion: 0.29
-Nodes (6): package:mapalus_partner/app/modules/home/dashboard/dashboard_state.dart, _buildData, DashboardData, DashboardNotifier, Exception, tryEmit
+Cohesion: 0.25
+Nodes (7): build, _Card, Container, DriverActiveScreen, MBadge, Scaffold, SnackBar
 
 ### Community 153 - "Community 153"
 Cohesion: 0.29
-Nodes (6): build, _fetchAndCacheFromFirestore, _onFirebaseAuthChange, PartnerAuthNotifier, setAuthenticated, _signOutAndClear
+Nodes (8): _, class, _HomeState, identical, orElse, StateError, _then, toString
 
 ### Community 154 - "Community 154"
 Cohesion: 0.29
-Nodes (6): ../mapalus_flutter_commons.dart, Exception, _initLocation, LocationRepo, LocationRepoContract, requestLocationPermission
+Nodes (6): dialog_custom_widget.dart, build, _DialogSingleSelectionWidget, Function, Material, SizedBox
 
 ### Community 155 - "Community 155"
 Cohesion: 0.29
-Nodes (6): dialog_custom_widget.dart, build, _DialogSingleSelectionWidget, Function, Material, SizedBox
+Nodes (6): contains, formatCurrencyToNumber, getStringBetween, split, substring, ../values.dart
+
+### Community 156 - "Community 156"
+Cohesion: 0.29
+Nodes (6): package:cloud_firestore/cloud_firestore.dart, DateTime, fromJson, Timestamp, TimestampToDateTimeConverter, toJson
+
+### Community 157 - "Community 157"
+Cohesion: 0.29
+Nodes (6): AnimatedBuilder, build, Container, dispose, MSkeleton, _MSkeletonState
+
+### Community 158 - "Community 158"
+Cohesion: 0.29
+Nodes (6): build, Column, IntrinsicHeight, MStatusTimeline, MTimelineStep, _row
+
+### Community 159 - "Community 159"
+Cohesion: 0.29
+Nodes (6): build, _fetchAndCacheFromFirestore, _onFirebaseAuthChange, PartnerAuthNotifier, setAuthenticated, _signOutAndClear
+
+### Community 160 - "Community 160"
+Cohesion: 0.29
+Nodes (6): ../mapalus_flutter_commons.dart, Exception, _initLocation, LocationRepo, LocationRepoContract, requestLocationPermission
 
 ### Community 161 - "Community 161"
-Cohesion: 0.33
-Nodes (5): build, CardUserInfoWidget, _content, Material, Row
+Cohesion: 0.29
+Nodes (6): package:mapalus_partner/app/modules/home/dashboard/dashboard_state.dart, _buildData, DashboardData, DashboardNotifier, Exception, tryEmit
 
 ### Community 162 - "Community 162"
-Cohesion: 0.33
-Nodes (5): package:intl/intl.dart, formatNumberToCurrency, toKilogram, toStringWithoutPointZeroTrail, toUnitMultiplicationOf
-
-### Community 163 - "Community 163"
-Cohesion: 0.33
-Nodes (5): BaseSize, customFontSize, customHeight, customRadius, customWidth
-
-### Community 164 - "Community 164"
-Cohesion: 0.33
-Nodes (5): build, Expanded, Material, MTabBar, MTabItem
-
-### Community 165 - "Community 165"
-Cohesion: 0.33
-Nodes (5): build, _circle, Container, GestureDetector, MQtyStepper
-
-### Community 166 - "Community 166"
-Cohesion: 0.33
-Nodes (5): build, Container, LayoutBuilder, MSwipeToConfirm, _MSwipeToConfirmState
-
-### Community 167 - "Community 167"
-Cohesion: 0.33
-Nodes (5): ../theme/theme.dart, customHeight, customSpacing, fontSizeCustom, withColor
+Cohesion: 0.29
+Nodes (6): package:mapalus_partner/app/modules/auth/partner_auth_notifier.dart, package:mapalus_partner/app/modules/signing/signing_state.dart, build, _onUnregisteredUser, resetToIdle, SigningController
 
 ### Community 168 - "Community 168"
 Cohesion: 0.33
-Nodes (5): package:mapalus/app/modules/account_settings/account_settings_state.dart, AccountSettingsNotifier, AccountSettingsState, onPressedDeleteAccount, onPressedSignOut
+Nodes (5): build, DriverApprovalScreen, _DriverCard, MCard, Scaffold
 
 ### Community 169 - "Community 169"
-Cohesion: 0.27
-Nodes (4): build, OrderHomeNotifier, build, PromoHomeNotifier
-
-### Community 170 - "Community 170"
-Cohesion: 0.4
-Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
-
-### Community 171 - "Community 171"
-Cohesion: 0.4
-Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
-
-### Community 172 - "Community 172"
-Cohesion: 0.4
-Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
-
-### Community 173 - "Community 173"
-Cohesion: 0.4
-Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
-
-### Community 174 - "Community 174"
-Cohesion: 0.4
-Nodes (6): _, call, create, debugGetCreateSourceHash, runBuild, toString
-
-### Community 175 - "Community 175"
-Cohesion: 0.4
-Nodes (6): _, call, create, debugGetCreateSourceHash, runBuild, toString
-
-### Community 176 - "Community 176"
-Cohesion: 0.4
-Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
-
-### Community 177 - "Community 177"
-Cohesion: 0.33
-Nodes (5): build, Column, _DialogSimpleConfirmationWidget, Icon, showDialogCustomWidget
-
-### Community 178 - "Community 178"
 Cohesion: 0.33
 Nodes (5): package:pinput/pinput.dart, build, Column, Function, PinPickerWidget
 
-### Community 179 - "Community 179"
+### Community 170 - "Community 170"
+Cohesion: 0.33
+Nodes (5): build, CardUserInfoWidget, _content, Material, Row
+
+### Community 171 - "Community 171"
+Cohesion: 0.33
+Nodes (5): build, Column, _DialogSimpleConfirmationWidget, Icon, showDialogCustomWidget
+
+### Community 172 - "Community 172"
 Cohesion: 0.33
 Nodes (5): build, initState, InputVariantBinaryOptionWidget, _InputVariantBinaryOptionWidgetState, Row
 
-### Community 180 - "Community 180"
+### Community 173 - "Community 173"
 Cohesion: 0.33
 Nodes (5): build, initState, InputVariantDropdownWidget, _InputVariantDropdownWidgetState, IntrinsicHeight
+
+### Community 174 - "Community 174"
+Cohesion: 0.33
+Nodes (5): package:intl/intl.dart, formatNumberToCurrency, toKilogram, toStringWithoutPointZeroTrail, toUnitMultiplicationOf
+
+### Community 175 - "Community 175"
+Cohesion: 0.33
+Nodes (5): build, Expanded, Material, MTabBar, MTabItem
+
+### Community 176 - "Community 176"
+Cohesion: 0.33
+Nodes (5): BaseSize, customFontSize, customHeight, customRadius, customWidth
+
+### Community 177 - "Community 177"
+Cohesion: 0.33
+Nodes (5): ../theme/theme.dart, customHeight, customSpacing, fontSizeCustom, withColor
+
+### Community 178 - "Community 178"
+Cohesion: 0.33
+Nodes (5): build, _circle, Container, GestureDetector, MQtyStepper
+
+### Community 179 - "Community 179"
+Cohesion: 0.33
+Nodes (5): build, Container, LayoutBuilder, MSwipeToConfirm, _MSwipeToConfirmState
+
+### Community 180 - "Community 180"
+Cohesion: 0.33
+Nodes (5): package:mapalus/app/modules/modules.dart, appRouter, GoRouter, OrderHelpScreen, OrderRatingScreen
 
 ### Community 181 - "Community 181"
 Cohesion: 0.4
@@ -1021,16 +1032,16 @@ Cohesion: 0.4
 Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
 
 ### Community 183 - "Community 183"
-Cohesion: 0.4
-Nodes (6): _, call, create, debugGetCreateSourceHash, runBuild, toString
+Cohesion: 0.33
+Nodes (5): package:mapalus/app/modules/search/search_state.dart, GetProductRequest, onChangedSearchText, SearchNotifier, SearchState
 
 ### Community 184 - "Community 184"
-Cohesion: 0.4
-Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
+Cohesion: 0.33
+Nodes (5): package:mapalus/app/modules/account_settings/account_settings_state.dart, AccountSettingsNotifier, AccountSettingsState, onPressedDeleteAccount, onPressedSignOut
 
 ### Community 185 - "Community 185"
-Cohesion: 0.4
-Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
+Cohesion: 0.33
+Nodes (5): package:mapalus/app/modules/home/home/home_state.dart, HomeNotifier, HomeState, notifyUserHasChanged, onPressedSignOut
 
 ### Community 186 - "Community 186"
 Cohesion: 0.4
@@ -1038,183 +1049,243 @@ Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBui
 
 ### Community 187 - "Community 187"
 Cohesion: 0.4
-Nodes (6): _, call, create, debugGetCreateSourceHash, runBuild, toString
+Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
 
 ### Community 188 - "Community 188"
 Cohesion: 0.4
-Nodes (6): MEIMO Sub-brand Logo Dark Theme, Mapalus Brand Logo Icon, Mapalus Logo White Variant for Dark Backgrounds, Mapalus Wordmark Typographic Logo, Partner App Splash Screen Accent Theme, User App Splash Screen Primary Theme
+Nodes (6): _, call, create, debugGetCreateSourceHash, runBuild, toString
 
 ### Community 189 - "Community 189"
 Cohesion: 0.4
-Nodes (4): DateTime, fromJson, StringHourToDateTimeConverter, toJson
+Nodes (6): _, call, create, debugGetCreateSourceHash, runBuild, toString
 
 ### Community 190 - "Community 190"
 Cohesion: 0.4
-Nodes (4): build, MFloatingCartBar, SafeArea, Spacer
+Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
 
 ### Community 191 - "Community 191"
 Cohesion: 0.4
-Nodes (4): m_card.dart, build, MCard, MServiceCard
+Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
 
 ### Community 192 - "Community 192"
 Cohesion: 0.4
-Nodes (4): build, MButton, _MButtonState, MouseRegion
+Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
 
 ### Community 193 - "Community 193"
 Cohesion: 0.4
-Nodes (4): dart:convert, package:http/http.dart, buildNotification, NotificationService
+Nodes (6): _, call, create, debugGetCreateSourceHash, runBuild, toString
+
+### Community 194 - "Community 194"
+Cohesion: 0.4
+Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
 
 ### Community 195 - "Community 195"
-Cohesion: 0.5
-Nodes (3): handle_new_rx_page(), __lldb_init_module(), Intercept NOTIFY_DEBUGGER_ABOUT_RX_PAGES and touch the pages.
+Cohesion: 0.4
+Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
 
 ### Community 196 - "Community 196"
 Cohesion: 0.4
-Nodes (4): package:mapalus/app/modules/ordering/ordering_state.dart, build, OrderingNotifier, OrderingState
+Nodes (6): _, build, create, debugGetCreateSourceHash, overrideWithValue, runBuild
 
 ### Community 197 - "Community 197"
 Cohesion: 0.4
-Nodes (4): build, CardDeliveryAddress, Icon, Material
+Nodes (6): _, call, create, debugGetCreateSourceHash, runBuild, toString
 
 ### Community 198 - "Community 198"
-Cohesion: 0.4
-Nodes (4): build, Function, InputSearchWidget, TextField
+Cohesion: 0.33
+Nodes (5): build, OnboardingNotifier, OnboardingScreen, Scaffold, Spacer
 
 ### Community 199 - "Community 199"
-Cohesion: 0.5
-Nodes (5): _, create, debugGetCreateSourceHash, runBuild, unreadNotificationCount
+Cohesion: 0.33
+Nodes (5): firebase_options.dart, shared/admin_router.dart, ../../shared/admin_theme.dart, AdminApp, build
 
 ### Community 200 - "Community 200"
 Cohesion: 0.4
-Nodes (4): appRouter, create, debugGetCreateSourceHash, overrideWithValue
+Nodes (6): MEIMO Sub-brand Logo Dark Theme, Mapalus Brand Logo Icon, Mapalus Logo White Variant for Dark Backgrounds, Mapalus Wordmark Typographic Logo, Partner App Splash Screen Accent Theme, User App Splash Screen Primary Theme
 
 ### Community 201 - "Community 201"
 Cohesion: 0.4
-Nodes (4): build, Container, MCard, OrderSectionCard
+Nodes (4): build, OrderHelpArgs, OrderHelpScreen, Scaffold
 
 ### Community 202 - "Community 202"
 Cohesion: 0.4
-Nodes (4): build, Function, MapalusBottomNav, MTabBar
+Nodes (4): build, MSearch, PusatBantuanScreen, Scaffold
 
 ### Community 203 - "Community 203"
 Cohesion: 0.4
-Nodes (4): build, MSearch, PusatBantuanScreen, Scaffold
+Nodes (4): build, Function, MapalusBottomNav, MTabBar
 
 ### Community 204 - "Community 204"
 Cohesion: 0.4
-Nodes (4): build, IntercityNoDriverScreen, MAppBar, Scaffold
+Nodes (4): build, Container, MCard, OrderSectionCard
 
 ### Community 205 - "Community 205"
 Cohesion: 0.4
-Nodes (4): appRouter, create, debugGetCreateSourceHash, overrideWithValue
+Nodes (4): build, CardDeliveryAddress, Icon, Material
+
+### Community 206 - "Community 206"
+Cohesion: 0.4
+Nodes (4): DateTime, fromJson, StringHourToDateTimeConverter, toJson
 
 ### Community 207 - "Community 207"
-Cohesion: 0.5
-Nodes (3): build, MSheetHeader, Padding
+Cohesion: 0.4
+Nodes (4): dart:convert, package:http/http.dart, buildNotification, NotificationService
+
+### Community 208 - "Community 208"
+Cohesion: 0.4
+Nodes (4): m_button.dart, build, MEmptyState, Padding
+
+### Community 209 - "Community 209"
+Cohesion: 0.4
+Nodes (4): m_card.dart, build, MCard, MServiceCard
 
 ### Community 210 - "Community 210"
-Cohesion: 0.67
-Nodes (4): _, create, debugGetCreateSourceHash, runBuild
+Cohesion: 0.4
+Nodes (4): build, MFloatingCartBar, SafeArea, Spacer
 
 ### Community 211 - "Community 211"
-Cohesion: 0.67
-Nodes (4): _, create, debugGetCreateSourceHash, runBuild
-
-### Community 212 - "Community 212"
-Cohesion: 0.67
-Nodes (4): _, create, debugGetCreateSourceHash, runBuild
+Cohesion: 0.4
+Nodes (4): build, MButton, _MButtonState, MouseRegion
 
 ### Community 213 - "Community 213"
 Cohesion: 0.5
-Nodes (3): build, CardPartnerStatusWidget, Material
+Nodes (3): handle_new_rx_page(), __lldb_init_module(), Intercept NOTIFY_DEBUGGER_ABOUT_RX_PAGES and touch the pages.
 
 ### Community 214 - "Community 214"
 Cohesion: 0.5
-Nodes (3): build, SafeArea, ScreenWrapper
+Nodes (5): _, create, debugGetCreateSourceHash, runBuild, unreadNotificationCount
 
 ### Community 215 - "Community 215"
-Cohesion: 0.5
-Nodes (3): AnimatedSwitcher, build, LoadingWrapper
+Cohesion: 0.4
+Nodes (4): appRouter, create, debugGetCreateSourceHash, overrideWithValue
 
 ### Community 216 - "Community 216"
-Cohesion: 0.5
-Nodes (3): build, ChipCategory, Container
+Cohesion: 0.4
+Nodes (4): package:mapalus_partner/app/modules/settings/settings_state.dart, PartnerSettingsState, SettingsController, StateError
 
 ### Community 217 - "Community 217"
+Cohesion: 0.4
+Nodes (4): appRouter, create, debugGetCreateSourceHash, overrideWithValue
+
+### Community 219 - "Community 219"
 Cohesion: 0.5
 Nodes (3): build, CardMenu, Material
 
-### Community 218 - "Community 218"
-Cohesion: 0.67
-Nodes (4): _, create, debugGetCreateSourceHash, runBuild
-
-### Community 219 - "Community 219"
-Cohesion: 0.67
-Nodes (4): _, create, debugGetCreateSourceHash, runBuild
-
 ### Community 220 - "Community 220"
-Cohesion: 0.67
-Nodes (4): _, create, debugGetCreateSourceHash, runBuild
+Cohesion: 0.5
+Nodes (3): build, ButtonWidget, Material
 
 ### Community 221 - "Community 221"
-Cohesion: 0.67
-Nodes (4): _, create, debugGetCreateSourceHash, runBuild
+Cohesion: 0.5
+Nodes (3): build, ChipCategory, Container
 
 ### Community 222 - "Community 222"
-Cohesion: 0.67
-Nodes (4): _, create, debugGetCreateSourceHash, runBuild
+Cohesion: 0.5
+Nodes (3): AnimatedSwitcher, build, LoadingWrapper
 
 ### Community 223 - "Community 223"
+Cohesion: 0.5
+Nodes (3): build, GestureDetector, MChip
+
+### Community 224 - "Community 224"
+Cohesion: 0.5
+Nodes (3): build, Container, MToast
+
+### Community 225 - "Community 225"
+Cohesion: 0.5
+Nodes (3): build, MSheetHeader, Padding
+
+### Community 226 - "Community 226"
+Cohesion: 0.5
+Nodes (3): build, Container, MBadge
+
+### Community 229 - "Community 229"
 Cohesion: 0.67
 Nodes (4): _, create, debugGetCreateSourceHash, runBuild
 
-### Community 224 - "Community 224"
-Cohesion: 1.0
-Nodes (4): Empty Order Icon, Empty Partners Icon, Empty Product Icon, Empty Search Icon
+### Community 230 - "Community 230"
+Cohesion: 0.5
+Nodes (3): _handleMessage, _initNotificationHandler, MainHomeNotifier
+
+### Community 231 - "Community 231"
+Cohesion: 0.67
+Nodes (4): _, create, debugGetCreateSourceHash, runBuild
 
 ### Community 232 - "Community 232"
 Cohesion: 0.67
-Nodes (3): XColor Extension, XDateTime Extension, Extensions Module Barrel
+Nodes (4): _, create, debugGetCreateSourceHash, runBuild
 
 ### Community 233 - "Community 233"
 Cohesion: 0.67
-Nodes (3): Add Product Screen (not found at listed path), Edit Product Screen (not found at listed path), Products Screen (not found at listed path)
+Nodes (4): _, create, debugGetCreateSourceHash, runBuild
 
 ### Community 234 - "Community 234"
 Cohesion: 0.67
-Nodes (3): Product Tile (not found at listed path), Products View (not found at listed path), Review Tile (not found at listed path)
+Nodes (4): _, create, debugGetCreateSourceHash, runBuild
 
 ### Community 235 - "Community 235"
 Cohesion: 0.67
-Nodes (3): Order Received Checklist Icon, Orders History Document Icon, Star Rating Icon
+Nodes (4): _, create, debugGetCreateSourceHash, runBuild
 
 ### Community 236 - "Community 236"
 Cohesion: 0.67
-Nodes (3): Horizontal Logo, Logo Splash (Partner), Logo Splash (User)
+Nodes (4): _, create, debugGetCreateSourceHash, runBuild
 
 ### Community 237 - "Community 237"
+Cohesion: 0.67
+Nodes (4): _, create, debugGetCreateSourceHash, runBuild
+
+### Community 238 - "Community 238"
+Cohesion: 0.67
+Nodes (4): _, create, debugGetCreateSourceHash, runBuild
+
+### Community 239 - "Community 239"
+Cohesion: 1.0
+Nodes (4): Empty Order Icon, Empty Partners Icon, Empty Product Icon, Empty Search Icon
+
+### Community 243 - "Community 243"
+Cohesion: 0.67
+Nodes (3): XColor Extension, XDateTime Extension, Extensions Module Barrel
+
+### Community 244 - "Community 244"
+Cohesion: 0.67
+Nodes (3): Add Product Screen (not found at listed path), Edit Product Screen (not found at listed path), Products Screen (not found at listed path)
+
+### Community 245 - "Community 245"
+Cohesion: 0.67
+Nodes (3): Product Tile (not found at listed path), Products View (not found at listed path), Review Tile (not found at listed path)
+
+### Community 246 - "Community 246"
+Cohesion: 0.67
+Nodes (3): Order Received Checklist Icon, Orders History Document Icon, Star Rating Icon
+
+### Community 247 - "Community 247"
+Cohesion: 0.67
+Nodes (3): Horizontal Logo, Logo Splash (Partner), Logo Splash (User)
+
+### Community 248 - "Community 248"
 Cohesion: 0.67
 Nodes (3): Onboarding Intro 1, Onboarding Intro 2, Onboarding Intro 3
 
 ## Knowledge Gaps
-- **1889 isolated node(s):** `main`, `main`, `main`, `package:mapalus_flutter_commons/models/delivery_modifiers.dart`, `main` (+1884 more)
+- **2029 isolated node(s):** `main`, `main`, `main`, `package:mapalus_flutter_commons/models/delivery_modifiers.dart`, `main` (+2024 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **60 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **56 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `package:flutter/material.dart` connect `Community 44` to `Community 0`, `Community 1`, `Community 3`, `Community 4`, `Community 6`, `Community 7`, `Community 8`, `Community 9`, `Community 10`, `Community 11`, `Community 15`, `Community 16`, `Community 17`, `Community 18`, `Community 19`, `Community 22`, `Community 23`, `Community 24`, `Community 28`, `Community 29`, `Community 32`, `Community 33`, `Community 34`, `Community 35`, `Community 36`, `Community 38`, `Community 40`, `Community 41`, `Community 42`, `Community 43`, `Community 46`, `Community 50`, `Community 51`, `Community 53`, `Community 54`, `Community 55`, `Community 60`, `Community 65`, `Community 66`, `Community 68`, `Community 69`, `Community 70`, `Community 71`, `Community 72`, `Community 73`, `Community 77`, `Community 79`, `Community 80`, `Community 81`, `Community 95`, `Community 99`, `Community 103`, `Community 104`, `Community 105`, `Community 107`, `Community 134`, `Community 139`, `Community 140`, `Community 142`, `Community 145`, `Community 149`, `Community 150`, `Community 151`, `Community 152`, `Community 155`, `Community 161`, `Community 164`, `Community 165`, `Community 166`, `Community 167`, `Community 177`, `Community 178`, `Community 179`, `Community 180`, `Community 190`, `Community 191`, `Community 192`, `Community 197`, `Community 198`, `Community 201`, `Community 202`, `Community 203`, `Community 204`, `Community 207`, `Community 213`, `Community 214`, `Community 215`, `Community 216`, `Community 217`?**
-  _High betweenness centrality (0.201) - this node is a cross-community bridge._
-- **Why does `package:mapalus_flutter_commons/mapalus_flutter_commons.dart` connect `Community 73` to `Community 0`, `Community 1`, `Community 131`, `Community 4`, `Community 5`, `Community 6`, `Community 3`, `Community 8`, `Community 9`, `Community 11`, `Community 142`, `Community 15`, `Community 16`, `Community 145`, `Community 18`, `Community 19`, `Community 17`, `Community 23`, `Community 24`, `Community 152`, `Community 153`, `Community 34`, `Community 35`, `Community 36`, `Community 38`, `Community 40`, `Community 41`, `Community 42`, `Community 46`, `Community 47`, `Community 50`, `Community 51`, `Community 55`, `Community 60`, `Community 65`, `Community 66`, `Community 67`, `Community 68`, `Community 196`, `Community 69`, `Community 71`, `Community 72`, `Community 70`, `Community 202`, `Community 203`, `Community 76`, `Community 204`, `Community 201`, `Community 80`, `Community 81`, `Community 89`, `Community 90`, `Community 226`, `Community 99`, `Community 229`, `Community 103`, `Community 104`, `Community 105`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
-- **Why does `package:mapalus_flutter_commons/shared/shared.dart` connect `Community 22` to `Community 5`, `Community 133`, `Community 7`, `Community 139`, `Community 140`, `Community 147`, `Community 25`, `Community 26`, `Community 155`, `Community 29`, `Community 161`, `Community 33`, `Community 177`, `Community 178`, `Community 179`, `Community 180`, `Community 49`, `Community 58`, `Community 59`, `Community 197`, `Community 198`, `Community 201`, `Community 78`, `Community 79`, `Community 213`, `Community 214`, `Community 215`, `Community 216`, `Community 217`, `Community 91`, `Community 95`, `Community 107`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+- **Why does `package:flutter/material.dart` connect `Community 45` to `Community 0`, `Community 1`, `Community 3`, `Community 4`, `Community 5`, `Community 7`, `Community 8`, `Community 9`, `Community 10`, `Community 11`, `Community 12`, `Community 13`, `Community 17`, `Community 18`, `Community 19`, `Community 25`, `Community 26`, `Community 29`, `Community 30`, `Community 33`, `Community 34`, `Community 35`, `Community 37`, `Community 39`, `Community 40`, `Community 41`, `Community 42`, `Community 44`, `Community 47`, `Community 48`, `Community 49`, `Community 50`, `Community 53`, `Community 54`, `Community 55`, `Community 57`, `Community 59`, `Community 60`, `Community 61`, `Community 63`, `Community 65`, `Community 68`, `Community 69`, `Community 70`, `Community 71`, `Community 72`, `Community 74`, `Community 75`, `Community 77`, `Community 78`, `Community 80`, `Community 81`, `Community 82`, `Community 84`, `Community 85`, `Community 87`, `Community 88`, `Community 90`, `Community 91`, `Community 100`, `Community 105`, `Community 111`, `Community 113`, `Community 114`, `Community 115`, `Community 116`, `Community 141`, `Community 143`, `Community 152`, `Community 154`, `Community 157`, `Community 158`, `Community 161`, `Community 168`, `Community 169`, `Community 170`, `Community 171`, `Community 172`, `Community 173`, `Community 175`, `Community 177`, `Community 178`, `Community 179`, `Community 198`, `Community 199`, `Community 201`, `Community 202`, `Community 203`, `Community 204`, `Community 205`, `Community 208`, `Community 209`, `Community 210`, `Community 211`, `Community 219`, `Community 220`, `Community 221`, `Community 222`, `Community 223`, `Community 224`, `Community 225`, `Community 226`?**
+  _High betweenness centrality (0.206) - this node is a cross-community bridge._
+- **Why does `package:mapalus_flutter_commons/mapalus_flutter_commons.dart` connect `Community 50` to `Community 0`, `Community 1`, `Community 3`, `Community 4`, `Community 5`, `Community 6`, `Community 7`, `Community 8`, `Community 9`, `Community 10`, `Community 12`, `Community 141`, `Community 140`, `Community 13`, `Community 17`, `Community 18`, `Community 19`, `Community 24`, `Community 152`, `Community 26`, `Community 25`, `Community 31`, `Community 159`, `Community 33`, `Community 161`, `Community 162`, `Community 37`, `Community 39`, `Community 40`, `Community 41`, `Community 42`, `Community 168`, `Community 44`, `Community 47`, `Community 48`, `Community 49`, `Community 52`, `Community 53`, `Community 54`, `Community 55`, `Community 180`, `Community 57`, `Community 63`, `Community 65`, `Community 68`, `Community 69`, `Community 198`, `Community 70`, `Community 72`, `Community 73`, `Community 201`, `Community 203`, `Community 75`, `Community 74`, `Community 202`, `Community 204`, `Community 80`, `Community 78`, `Community 85`, `Community 87`, `Community 88`, `Community 216`, `Community 90`, `Community 99`, `Community 100`, `Community 230`, `Community 105`, `Community 111`, `Community 113`?**
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `package:flutter_riverpod/flutter_riverpod.dart` connect `Community 141` to `Community 0`, `Community 1`, `Community 3`, `Community 4`, `Community 7`, `Community 8`, `Community 9`, `Community 10`, `Community 12`, `Community 13`, `Community 143`, `Community 17`, `Community 18`, `Community 152`, `Community 25`, `Community 26`, `Community 31`, `Community 39`, `Community 40`, `Community 41`, `Community 42`, `Community 168`, `Community 44`, `Community 47`, `Community 48`, `Community 49`, `Community 53`, `Community 54`, `Community 55`, `Community 63`, `Community 65`, `Community 69`, `Community 198`, `Community 199`, `Community 72`, `Community 73`, `Community 74`, `Community 75`, `Community 76`, `Community 77`, `Community 78`, `Community 85`, `Community 87`, `Community 99`, `Community 100`, `Community 105`, `Community 111`, `Community 114`?**
+  _High betweenness centrality (0.032) - this node is a cross-community bridge._
 - **What connects `main`, `main`, `main` to the rest of the system?**
-  _1889 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _2029 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.04 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.06 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05 - nodes in this community are weakly interconnected._
 - **Should `Community 2` be split into smaller, more focused modules?**
   _Cohesion score 0.1 - nodes in this community are weakly interconnected._
