@@ -36,6 +36,38 @@ class AppRepo {
     }
   }
 
+  /// Admin: the *config-level* slot shape (per-slot `enabled`/discount/window),
+  /// distinct from [getDeliveryTimes] which collapses config into runtime
+  /// [DeliveryTime]s. The console edits this; falls back to defaults when the
+  /// doc is missing or unparseable.
+  Future<DeliveryTimeConfig> getDeliveryTimeConfig() async {
+    final res = await firestoreService.getDeliveryTimes();
+    if (res == null) return DeliveryTimeConfig.fallback();
+    try {
+      return DeliveryTimeConfig.fromJson(res);
+    } catch (e, st) {
+      _log.error(
+        'getDeliveryTimeConfig',
+        detail: 'config doc unparseable — falling back to defaults',
+        error: e,
+        stackTrace: st,
+      );
+      return DeliveryTimeConfig.fallback();
+    }
+  }
+
+  /// Admin kill-switch: flip one slot's *Aktif* flag and persist. Reads the
+  /// current config, applies the change, writes back (merge).
+  Future<DeliveryTimeConfig> setSlotEnabled(
+    DeliveryTimeName name,
+    bool enabled,
+  ) async {
+    final next = (await getDeliveryTimeConfig()).withSlotEnabled(name, enabled);
+    await firestoreService.setDeliveryTimes(next.toJson());
+    _log.info('setSlotEnabled', '${name.name} -> $enabled');
+    return next;
+  }
+
   Future<bool> checkIfLatestVersion(bool isMapalus) async {
     final PackageInfo packageInfo = await PackageInfo.fromPlatform();
 

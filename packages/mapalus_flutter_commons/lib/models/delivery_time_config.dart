@@ -126,8 +126,42 @@ class DeliveryTimeConfig {
     }).toList();
   }
 
+  /// Serializes back to the Firestore `delivery_time/config` shape. The inverse
+  /// of [fromJson] — used by the admin console to persist slot edits.
+  Map<String, dynamic> toJson() => {
+    'operating_hours': {
+      'open': _hhmm(operatingOpenMinutes),
+      'close': _hhmm(operatingCloseMinutes),
+    },
+    'slots': {
+      for (final slot in slots)
+        slot.name.name: {
+          'enabled': slot.enabled,
+          'discount': slot.discount,
+          if (slot.startMinutes != null) 'start': _hhmm(slot.startMinutes!),
+          if (slot.endMinutes != null) 'end': _hhmm(slot.endMinutes!),
+        },
+    },
+  };
+
+  /// Returns a copy with one slot's *Aktif* (`enabled`) flag flipped — the
+  /// admin kill-switch act.
+  DeliveryTimeConfig withSlotEnabled(DeliveryTimeName name, bool enabled) =>
+      DeliveryTimeConfig(
+        operatingOpenMinutes: operatingOpenMinutes,
+        operatingCloseMinutes: operatingCloseMinutes,
+        slots: [
+          for (final slot in slots)
+            slot.name == name ? slot.copyWith(enabled: enabled) : slot,
+        ],
+      );
+
   static DateTime _at(DateTime day, int minutes) =>
       DateTime(day.year, day.month, day.day, minutes ~/ 60, minutes % 60);
+
+  static String _hhmm(int minutes) =>
+      '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+      '${(minutes % 60).toString().padLeft(2, '0')}';
 
   static int? _minutes(String? hhmm) {
     if (hhmm == null) return null;
@@ -160,4 +194,13 @@ class DeliverySlotConfig {
   /// Window as minutes since midnight; null for the `now` slot.
   final int? startMinutes;
   final int? endMinutes;
+
+  DeliverySlotConfig copyWith({bool? enabled, double? discount}) =>
+      DeliverySlotConfig(
+        name: name,
+        enabled: enabled ?? this.enabled,
+        discount: discount ?? this.discount,
+        startMinutes: startMinutes,
+        endMinutes: endMinutes,
+      );
 }

@@ -81,13 +81,6 @@ GoRouter appRouter(Ref ref) {
         builder: (_, _) => const KurirOnboardingScreen(),
       ),
       GoRoute(
-        path: '/admin/drivers',
-        name: 'admin-drivers',
-        // Client-side admin gate (allowlist). Non-admins are bounced home.
-        redirect: (_, _) => isCurrentAccountAdmin() ? null : '/',
-        builder: (_, _) => const DriverApprovalScreen(),
-      ),
-      GoRoute(
         path: '/order-detail',
         name: 'order-detail',
         builder: (_, state) =>

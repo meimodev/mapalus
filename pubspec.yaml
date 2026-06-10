@@ -8,6 +8,7 @@ environment:
 workspace:
   - apps/mapalus
   - apps/mapalus_partner
+  - apps/super_admin
   - packages/mapalus_flutter_commons
 
 dev_dependencies:

@@ -1,0 +1,215 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+
+import '../../shared/admin_theme.dart';
+import '../auth/admin_auth.dart';
+
+class AdminNavItem {
+  const AdminNavItem(this.path, this.icon, this.label);
+  final String path;
+  final IconData icon;
+  final String label;
+}
+
+const kAdminNav = <AdminNavItem>[
+  AdminNavItem('/', Icons.dashboard_outlined, 'Dashboard'),
+  AdminNavItem('/drivers', Icons.verified_user_outlined, 'Verifikasi kurir'),
+  AdminNavItem('/slots', Icons.schedule_outlined, 'Slot pengantaran'),
+  AdminNavItem('/partners', Icons.storefront_outlined, 'Partner'),
+  AdminNavItem('/orders', Icons.receipt_long_outlined, 'Order'),
+];
+
+/// Big-screen shell: an always-visible icon rail that flies out to reveal
+/// labels on hover, a top bar, and the routed content region.
+class ConsoleShell extends ConsumerStatefulWidget {
+  const ConsoleShell({super.key, required this.child});
+  final Widget child;
+
+  @override
+  ConsumerState<ConsoleShell> createState() => _ConsoleShellState();
+}
+
+class _ConsoleShellState extends ConsumerState<ConsoleShell> {
+  bool _expanded = false;
+
+  static const double _rail = 64;
+  static const double _flyout = 240;
+
+  @override
+  Widget build(BuildContext context) {
+    final location = GoRouterState.of(context).matchedLocation;
+    final active = kAdminNav.firstWhere(
+      (i) => i.path == '/' ? location == '/' : location.startsWith(i.path),
+      orElse: () => kAdminNav.first,
+    );
+
+    return Scaffold(
+      body: Row(
+        children: [
+          MouseRegion(
+            onEnter: (_) => setState(() => _expanded = true),
+            onExit: (_) => setState(() => _expanded = false),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+              width: _expanded ? _flyout : _rail,
+              decoration: const BoxDecoration(
+                color: BaseColor.surface,
+                border: Border(right: BorderSide(color: BaseColor.border)),
+              ),
+              child: _RailContent(
+                expanded: _expanded,
+                activePath: active.path,
+                onSignOut: () => ref.read(adminAuthProvider).signOut(),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Column(
+              children: [
+                _TopBar(title: active.label),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: AdminBreak.contentMax,
+                      ),
+                      child: widget.child,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RailContent extends StatelessWidget {
+  const _RailContent({
+    required this.expanded,
+    required this.activePath,
+    required this.onSignOut,
+  });
+
+  final bool expanded;
+  final String activePath;
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 64,
+          child: Center(
+            child: Text(
+              expanded ? 'Mapalus Admin' : 'M',
+              style: AdminType.h2,
+              overflow: TextOverflow.clip,
+            ),
+          ),
+        ),
+        const Divider(height: 1, color: BaseColor.border),
+        const SizedBox(height: AdminSpace.x2),
+        for (final item in kAdminNav)
+          _RailTile(
+            item: item,
+            expanded: expanded,
+            active: item.path == activePath,
+          ),
+        const Spacer(),
+        const Divider(height: 1, color: BaseColor.border),
+        _RailTile(
+          item: const AdminNavItem('', Icons.logout, 'Keluar'),
+          expanded: expanded,
+          active: false,
+          onTap: onSignOut,
+        ),
+        const SizedBox(height: AdminSpace.x2),
+      ],
+    );
+  }
+}
+
+class _RailTile extends StatelessWidget {
+  const _RailTile({
+    required this.item,
+    required this.expanded,
+    required this.active,
+    this.onTap,
+  });
+
+  final AdminNavItem item;
+  final bool expanded;
+  final bool active;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AdminSpace.x2,
+        vertical: 2,
+      ),
+      child: Material(
+        color: active ? BaseColor.brandSoft : BaseColor.transparent,
+        borderRadius: BorderRadius.circular(AdminRadius.md),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AdminRadius.md),
+          onTap: onTap ?? () => context.go(item.path),
+          child: SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 48,
+                  child: Icon(
+                    item.icon,
+                    size: 20,
+                    color: active ? BaseColor.brand : BaseColor.inkLo,
+                  ),
+                ),
+                if (expanded)
+                  Expanded(
+                    child: Text(
+                      item.label,
+                      overflow: TextOverflow.ellipsis,
+                      style: AdminType.bodyStrong.copyWith(
+                        color: active ? BaseColor.inkHi : BaseColor.ink,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: AdminSpace.x6),
+      decoration: const BoxDecoration(
+        color: BaseColor.canvas,
+        border: Border(bottom: BorderSide(color: BaseColor.border)),
+      ),
+      alignment: Alignment.centerLeft,
+      child: Text(title, style: AdminType.h1),
+    );
+  }
+}

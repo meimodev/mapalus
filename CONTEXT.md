@@ -148,6 +148,22 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   delivery courier are distinct personas that happen to both drive; they are not
   the same mode.
 
+## Super admin
+
+- **Super admin** — the platform operator persona, distinct from both the
+  consumer (**UserApp**) and the partner/**Kurir** personas. Not a mobile role:
+  the super admin works from a **big-screen web console** (`apps/super_admin`),
+  separate from the two mobile apps but sharing the `mapalus_flutter_commons`
+  package and the same theme tokens. Identity is **email/password** (not the
+  phone-OTP the mobile apps use); any account that can sign in is an admin, and
+  admins are provisioned by hand in the Firebase Console. (Supersedes the legacy
+  in-partner-app admin: the hardcoded `kAdminPhones` allowlist and the
+  Settings → "Verifikasi Kurir" entry.)
+- **Powers** — the operator-only acts the rest of the platform defers to:
+  **Verifikasi kurir** (approve/suspend a `pending` Driver — see *Pendaftaran
+  kurir*) and the slot **kill-switch** (toggle a Waktu pengantaran slot's
+  *Aktif* flag). These are the platform's vetting and configuration gates.
+
 ## Pengantaran lewat kurir (Driver-fulfilled delivery)
 
 - **Kurir (delivery driver)** — a fourth PartnerMode persona who *fulfills*

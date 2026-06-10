@@ -164,6 +164,19 @@ class FirestoreService {
     return doc?.data();
   }
 
+  /// Admin: write the delivery-slot config doc (`delivery_time/config`).
+  /// Merges so partial updates (e.g. one slot's `enabled`) don't clobber the
+  /// rest of the document.
+  Future<void> setDeliveryTimes(Map<String, dynamic> data) async {
+    final col = fireStore.collection(_keyCollectionDeliveryTime);
+    await _run(
+      'setDeliveryTimes',
+      () => col
+          .doc(_keyDocumentDeliveryTimeEnv)
+          .set(data, SetOptions(merge: true)),
+    );
+  }
+
   Future<Map<String, dynamic>?> getAppVersion({bool isMapalus = true}) async {
     final app = fireStore.collection(_keyCollectionApp);
     final doc = await _run(

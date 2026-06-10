@@ -8,7 +8,6 @@ import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_controller.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_state.dart';
-import 'package:mapalus_partner/app/modules/super_admin/admin_access.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -162,16 +161,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onPressed: _onSwitchMode,
           ),
           Gap.h12,
-          if (isCurrentAccountAdmin()) ...[
-            ButtonWidget(
-              text: 'Verifikasi Kurir',
-              backgroundColor: BaseColor.surface,
-              textColor: BaseColor.foreground,
-              enable: !state.isSaving,
-              onPressed: () => context.pushNamed('admin-drivers'),
-            ),
-            Gap.h12,
-          ],
           ButtonWidget(
             text: 'Keluar',
             backgroundColor: BaseColor.danger.withAlpha(20),
