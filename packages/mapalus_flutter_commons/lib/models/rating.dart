@@ -14,8 +14,13 @@ abstract class Rating with _$Rating {
     required String userId,
     @Default('') String message,
     @Default(0) double rate,
+    @Default(0) double driverRate,
+    @Default(<String>[]) List<String> tags,
     @TimestampToDateTimeConverter() required DateTime createdAt,
     @Default('') String partnerId,
+    // The kurir this driver rating aggregates onto. Empty on self-deliver
+    // orders (no kurir). See CONTEXT.md "Driver rating".
+    @Default('') String driverId,
   }) = _Rating;
 
   factory Rating.fromJson(Map<String, Object?> json) => _$RatingFromJson(json);

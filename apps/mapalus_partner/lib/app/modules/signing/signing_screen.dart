@@ -139,8 +139,7 @@ class _PhoneStepState extends State<_PhoneStep> {
   @override
   Widget build(BuildContext context) {
     final nat = widget.controller.text.phoneNationalDigits;
-    final canSubmit =
-        nat.length >= 9 && nat.length <= 14 && !widget.isLoading;
+    final canSubmit = nat.length >= 9 && nat.length <= 14 && !widget.isLoading;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

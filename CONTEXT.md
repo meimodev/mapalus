@@ -11,6 +11,47 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   Dibatalkan into one history tab; the revamp plan's older 3-tab wording is
   superseded.)
 
+## Status pesanan (Order lifecycle)
+
+- The single status vocabulary shared by both apps: `placed` → `accepted` →
+  `delivered` → `finished`, with `rejected` and `canceled` as terminal
+  off-ramps. Each forward transition stamps its own moment: **dikonfirmasi**
+  (`confirmedAt`, set on `accepted`), **diantar** (`deliveredAt`), **selesai**
+  (`finishedAt`).
+- **Partner-facing verbs**: *Terima* (placed→accepted), *Tolak*
+  (placed→rejected, carries an alasan/`cancelReason`), *Tandai Diantar*
+  (accepted→delivered). There is no partner verb for delivered→finished.
+- **Actor split** — the partner is the sole actor up to and including
+  `delivered`; the **consumer** is the actor for delivered→finished, by leaving
+  a Penilaian (confirm-receipt). The consumer never cancels and never advances
+  any earlier transition.
+- **Selesai otomatis (auto-finish)** — the platform's backstop: an order still
+  `delivered` 24 hours after `deliveredAt` is stamped `finished` by a scheduled
+  job, so a consumer who never rates cannot leave an order in flight forever.
+- **Aktif** vs **Riwayat** (see below) are derived views over this status, not
+  separate states.
+- **Batalkan (consumer cancel)** — the consumer never cancels directly.
+  "Batalkan pesanan" is offered only while the order is `placed` (before the
+  partner accepts) and merely routes the consumer to **Bantuan** to *request* a
+  cancellation; the actual `canceled`/`rejected` transition is still the
+  partner's act.
+
+## Penilaian (Rating)
+
+- **Penilaian** — the consumer's confirm-receipt act: feedback left on a
+  `delivered` order, from the order-detail screen, and the act that stamps the
+  order `finished` (see "Actor split"). One Penilaian per order. It captures a
+  **merchant rating** (the canonical `rate`, what the partner dashboard
+  aggregates), a **driver rating**, free-text **ulasan**, and a set of quick
+  **tags**. **Selesai otomatis** does not close the rating window: a `finished`
+  order with no Penilaian yet can still be rated.
+- **Driver rating** — the driver score in a Penilaian. Formerly an *orphan*
+  (captured and stored but with no Driver entity to aggregate against). With the
+  **Kurir** persona and the **Driver** entity, a driver-fulfilled order carries a
+  real `driverId`, so the driver rating now aggregates onto that Driver's score
+  (mirroring how the merchant `rate` aggregates onto a Partner). On a self-deliver
+  order there is no kurir, so no driver rating is solicited.
+
 ## Keranjang (Cart)
 
 - **Keranjang** — the basket being assembled: the product orders, the note, and the
@@ -39,10 +80,13 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   off-peak discount fraction applied to the ongkir.
 - **Aktif (slot enabled)** — admin kill-switch on a slot. A disabled slot is never
   offered, regardless of clock. Defaults to on; flipped only to retire a slot.
-- **Buka (slot open)** — whether a slot is selectable *right now*, derived from the
-  clock against the slot's window — not stored. A slot is **selectable** only when
-  it is both *aktif* and *buka*. (The legacy single `available` flag conflated
-  these two, which is how a never-reset flag produced dead tabs.)
+- **Buka (slot open)** — whether a slot is selectable *right now*, derived from
+  the clock — never stored. A slot is **selectable** only when it is both
+  *aktif* and *buka*. For a scheduled slot, *buka* is always true: a passed
+  window rolls to its next occurrence (see **Antar nanti**), so only **Antar
+  sekarang** is ever closed by the clock. (The legacy single `available` flag
+  conflated *aktif* and *buka*, which is how a never-reset flag produced dead
+  tabs.)
 - **Antar sekarang** — the on-demand `now` slot: deliver as soon as a driver is
   assigned. Selectable while *aktif* and within operating hours; a future
   driver-presence signal may further gate it.
@@ -70,6 +114,20 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   **Edit profil**; grouped rows route to the Akun and Bantuan sub-screens.
 - **Utama** — the primary/default marker on a saved address or e-wallet.
 
+## Tamu & gerbang masuk (Guest & login gate)
+
+- **Tamu (Guest)** — a session with no signed **UserApp**. There is no anonymous
+  account; a Tamu is simply the unauthenticated state, free to browse Beranda and
+  Cari and to assemble/view the **Keranjang**. Becomes a signed user only through
+  the phone-OTP **Signing** flow.
+- **Gerbang masuk (Login gate)** — the boundary a Tamu cannot cross without
+  signing in. Three gates: the **Profil** tab, the **Pesanan** tab, and
+  **checkout** (entering the ordering flow from the Keranjang). Building and
+  viewing the cart is *before* its gate; placing an order is *after*.
+- **Maksud tertunda (Pending intent)** — the action a Tamu attempted at a gate.
+  On successful Signing the gate resumes that intent (lands on the requested tab,
+  or continues into checkout) rather than dropping the user home.
+
 ## Revamp execution
 
 - **Cascade-only** — a screen that picks up the new look *only* because the legacy
@@ -83,6 +141,77 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   `MField`, `MEmptyState`, `MBottomSheet`, `MTabBar`). A token *rename* alone is a
   visual no-op — the legacy aliases are exact (`background == canvas`,
   `foreground == inkHi`, `accent == brand`, `muted == inkLo`).
-- **PartnerMode** — the partner persona: `foodGroceries`, `laundry` (both
-  order-receiving merchants) or `driver` (intercity trips). Set at the mode-gate,
-  persisted in Hive.
+- **PartnerMode** — the partner persona, set at the mode-gate and persisted in
+  Hive. Four personas: `foodGroceries` and `laundry` (order-*receiving*
+  merchants), `driver` (intercity *passenger* trips — pax-based, dummy/unbacked),
+  and the delivery-courier persona (below). The intercity `driver` and the
+  delivery courier are distinct personas that happen to both drive; they are not
+  the same mode.
+
+## Pengantaran lewat kurir (Driver-fulfilled delivery)
+
+- **Kurir (delivery driver)** — a fourth PartnerMode persona who *fulfills*
+  delivery of another merchant's order, as opposed to the intercity `driver` who
+  carries passengers. Scope is **food & laundry orders only** for now: the pool
+  spans `foodGroceries` and `laundry` merchant orders, not intercity trips. The
+  kurir is the long-missing **Driver entity on an order** that the orphan
+  **Driver rating** (see Penilaian) has been waiting for.
+- **Driver (entity)** — a kurir's identity is its own model and Firestore
+  collection, *not* a `Partner` (a Partner is a merchant: menu, open hours,
+  category). `driverId` on an order points at a Driver doc, which is also the
+  aggregation target the orphan **Driver rating** has lacked. The two *models*
+  stay separate — a Driver carries no menu, a Partner carries no trips — but a
+  single account may own **both** a Partner and a Driver doc and switch between
+  merchant and kurir mode (dual identity). The mode-gate's "active orders" guard
+  must therefore span both roles: an account with an unfinished merchant order *or*
+  an unfinished kurir claim cannot switch modes.
+- **Pendaftaran kurir (Driver onboarding)** — self-serve: tapping the kurir card
+  at the mode-gate launches a registration that creates the Driver doc. A new
+  Driver starts **`pending`** and cannot see the pool or claim until an admin
+  (`super_admin`) approves it; an unapproved kurir's dashboard shows "menunggu
+  verifikasi." Approval is a vetting gate because a kurir physically holds
+  customers' goods.
+- **Fulfillment type** — per-order choice the merchant makes when accepting:
+  *self-deliver* (the legacy path, merchant carries it) or *needs-driver* (enters
+  the kurir pool). The two paths **branch the order lifecycle**; the new
+  `claimed`/`inTransit` statuses appear only on the needs-driver branch.
+- **Pool & claim** — a needs-driver order sits claimable while `accepted` with no
+  driver yet. A kurir **claims** it (first-come), which stamps `driverId` and
+  flips status to `claimed`. There is no platform/merchant assignment and no
+  auto-dispatch; the kurir self-selects from the pool.
+- **Driver-branch lifecycle** — `placed → accepted → claimed → inTransit →
+  delivered → finished`. **claimed** = a kurir owns it and is heading to the
+  merchant to collect. **inTransit** = kurir has the order and is moving to the
+  consumer (the single pickup/en-route event; there is no separate "picked up"
+  status). The **kurir stamps `delivered`** at drop-off — on a driver-fulfilled
+  order the merchant is no longer the actor for `delivered`. Self-deliver orders
+  keep the legacy `accepted → delivered` hop and never carry `claimed`/`inTransit`.
+- **Aktif** coverage — `claimed` and `inTransit` are in-flight, so both fall in
+  the **Aktif** view alongside `placed`/`accepted`/`delivered`. **Selesai
+  otomatis** still fires only from `delivered`; the new statuses do not change the
+  auto-finish backstop.
+- **Lepas (release)** — a kurir verb that returns a claimed order to the pool:
+  clears `driverId` and flips `claimed → accepted`. Allowed **only from
+  `claimed`** — before the kurir has physically collected the goods. A scheduled
+  backstop auto-releases a `claimed` order left idle too long (same pattern as
+  **Selesai otomatis**).
+- **Pendapatan kurir (Driver earnings)** — display-only for now. The kurir
+  dashboard sums the `deliveryFee` (full ongkir, no platform cut yet) of that
+  kurir's `delivered`/`finished` orders. There is **no payout/settlement engine**;
+  reconciliation is offline. A commission split is later scope.
+- **Tampilan konsumen (Consumer-side)** — because `claimed`/`inTransit` are
+  shared statuses, the consumer order view renders them ("kurir ditugaskan" /
+  "kurir dalam perjalanan") and shows a **driver card** (kurir name + phone, tel:
+  contact) on driver-fulfilled orders. The driver rating wires to the order's
+  `driverId`. Live map / location tracking is out of scope for now.
+- **Notifikasi kurir (Driver notifications)** — push (FCM) fires on key events:
+  approved kurir are notified when a new needs-driver order enters the pool, the
+  merchant when their order is `claimed`/`inTransit`/`delivered`, and the consumer
+  on `claimed`/`inTransit`. Sent from Cloud Functions (partner `functions/`).
+  Pool-entry broadcast targets **all approved kurir** (FCM topic or fan-out) for
+  now; **geo-scoping** (per-area routing) is acknowledged later scope, not a v1
+  mechanic.
+- **Point of no return** — `inTransit` cannot be released. Once the kurir holds
+  the goods they must complete `delivered`; an abandon-while-holding is a manual
+  support case, not a self-serve flip, and the auto-release backstop never touches
+  `inTransit`.

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/widgets.dart';
+import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Ordering flow. The step list and the progress indicator are **type-aware**
@@ -8,16 +10,16 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 ///   food    → [Warung, Menu, Keranjang, Ringkasan, Pesan]
 ///   grocery → [Produk, Keranjang, Ringkasan, Pesan]
 ///   laundry → [Layanan, Ringkasan, Pesan]
-class OrderingFlowScreen extends StatefulWidget {
+class OrderingFlowScreen extends ConsumerStatefulWidget {
   const OrderingFlowScreen({super.key, this.initialType});
 
   final String? initialType;
 
   @override
-  State<OrderingFlowScreen> createState() => _OrderingFlowScreenState();
+  ConsumerState<OrderingFlowScreen> createState() => _OrderingFlowScreenState();
 }
 
-class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
+class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   int _currentStep = 0;
   bool _showStepIndicator = false;
   Partner? _selectedMerchant;
@@ -66,6 +68,20 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
     }
   }
 
+  /// Checkout gate: advancing from the Keranjang into Ringkasan is the point
+  /// a Tamu must sign in (assembling/viewing the cart is free). See ADR-0003.
+  void _goToSummary(int step) async {
+    if (ref.read(currentUserProvider) == null) {
+      final ok = await requireLogin(
+        context,
+        ref,
+        message: 'Masuk untuk melanjutkan ke pembayaran.',
+      );
+      if (!ok) return;
+    }
+    _goToStep(step);
+  }
+
   void _onBackPressed() {
     if (_currentStep > 0) {
       _goToStep(_currentStep - 1);
@@ -90,7 +106,10 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
           partnerId: _selectedMerchant?.id,
           onNext: () => _goToStep(2),
         ),
-        StepCartReview(onNext: () => _goToStep(3), onBack: () => _goToStep(1)),
+        StepCartReview(
+          onNext: () => _goToSummary(3),
+          onBack: () => _goToStep(1),
+        ),
         StepOrderSummary(
           onNext: () => _goToStep(4),
           onBack: () => _goToStep(2),
@@ -101,7 +120,7 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
 
     if (_isLaundry) {
       return [
-        StepLaundryService(onNext: () => _goToStep(1)),
+        StepLaundryService(onNext: () => _goToSummary(1)),
         StepOrderSummary(
           onNext: () => _goToStep(2),
           onBack: () => _goToStep(0),
@@ -116,7 +135,7 @@ class _OrderingFlowScreenState extends State<OrderingFlowScreen> {
         initialType: widget.initialType,
         onNext: () => _goToStep(1),
       ),
-      StepCartReview(onNext: () => _goToStep(2), onBack: () => _goToStep(0)),
+      StepCartReview(onNext: () => _goToSummary(2), onBack: () => _goToStep(0)),
       StepOrderSummary(onNext: () => _goToStep(3), onBack: () => _goToStep(1)),
       StepOrderProcessing(onBackToHome: () => context.goNamed('home')),
     ];

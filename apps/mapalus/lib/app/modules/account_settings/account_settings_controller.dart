@@ -8,17 +8,12 @@ part 'account_settings_controller.g.dart';
 class AccountSettingsNotifier extends _$AccountSettingsNotifier {
   @override
   Future<AccountSettingsState> build() async {
+    // User display is read reactively from currentUserProvider by the screens;
+    // this notifier owns only the app-version row. See ADR-0004.
     final appRepo = ref.read(appRepoProvider);
-    final userRepo = ref.read(userRepoProvider);
-
     final currentVersion = await appRepo.getCurrentVersion();
-    final user = await userRepo.getSignedUser();
 
-    return AccountSettingsState(
-      currentVersion: currentVersion,
-      user: user,
-      loading: false,
-    );
+    return AccountSettingsState(currentVersion: currentVersion);
   }
 
   void onPressedSignOut() async {

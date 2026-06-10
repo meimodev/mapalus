@@ -90,6 +90,8 @@ class OrderDetailScreen extends ConsumerWidget {
     switch (status) {
       OrderStatus.placed => (label: 'Menunggu', tone: MBadgeTone.warning),
       OrderStatus.accepted => (label: 'Diproses', tone: MBadgeTone.info),
+      OrderStatus.claimed => (label: 'Kurir ditugaskan', tone: MBadgeTone.info),
+      OrderStatus.inTransit => (label: 'Diantar kurir', tone: MBadgeTone.brand),
       OrderStatus.delivered => (label: 'Diantar', tone: MBadgeTone.brand),
       OrderStatus.finished => (label: 'Selesai', tone: MBadgeTone.success),
       OrderStatus.rejected => (label: 'Ditolak', tone: MBadgeTone.danger),
@@ -463,10 +465,7 @@ class _DeliverySection extends StatelessWidget {
                 '${delivery.distance.toStringAsFixed(1)} km',
               ),
               Gap.w8,
-              _infoChip(
-                Icons.schedule_rounded,
-                delivery.deliveryTimeShort,
-              ),
+              _infoChip(Icons.schedule_rounded, delivery.deliveryTimeShort),
               Gap.w8,
               _infoChip(Icons.local_offer_outlined, _statusLabel),
             ],

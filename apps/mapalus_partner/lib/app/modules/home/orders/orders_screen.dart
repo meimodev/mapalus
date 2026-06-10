@@ -171,6 +171,8 @@ class _OrderCard extends ConsumerWidget {
   ({String label, MBadgeTone tone}) get _badge => switch (order.status) {
     OrderStatus.placed => (label: 'Menunggu', tone: MBadgeTone.warning),
     OrderStatus.accepted => (label: 'Diproses', tone: MBadgeTone.info),
+    OrderStatus.claimed => (label: 'Kurir ditugaskan', tone: MBadgeTone.info),
+    OrderStatus.inTransit => (label: 'Diantar kurir', tone: MBadgeTone.brand),
     OrderStatus.delivered => (label: 'Diantar', tone: MBadgeTone.brand),
     OrderStatus.finished => (label: 'Selesai', tone: MBadgeTone.success),
     OrderStatus.rejected => (label: 'Ditolak', tone: MBadgeTone.danger),
@@ -179,11 +181,9 @@ class _OrderCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final timeFmt = DateFormat('HH:mm');
     final numFmt = NumberFormat('#,###', 'id');
     final items = order.products.map((p) => p.product.name).join(', ');
     final badge = _badge;
-    final shortId = order.id.length > 8 ? order.id.substring(0, 8) : order.id;
 
     return MCard(
       onTap: () => context.push('/order-detail', extra: order.id),
@@ -192,15 +192,10 @@ class _OrderCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Text(
-                '#$shortId',
-                style: BaseTypography.mono.copyWith(color: BaseColor.inkLo),
-              ),
-              SizedBox(width: 8.w),
               MBadge(label: badge.label, tone: badge.tone, dense: true),
               const Spacer(),
               Text(
-                timeFmt.format(order.createdAt),
+                order.createdAt.EddMMMHHmm,
                 style: BaseTypography.caption.copyWith(color: BaseColor.inkLo),
               ),
             ],

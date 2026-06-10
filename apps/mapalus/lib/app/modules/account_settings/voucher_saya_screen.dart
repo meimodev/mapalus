@@ -1,43 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Voucher saya. Maps to `screens-pesanan-profil.jsx` ScrVouchers.
-/// UI-only: Aktif / Terpakai / Kedaluwarsa tabs over static sample data.
-class VoucherSayaScreen extends StatefulWidget {
+///
+/// The Aktif tab watches the user-vouchers provider (empty in prod until
+/// issuance ships → [MEmptyState]); Terpakai / Kedaluwarsa stay empty (R6).
+class VoucherSayaScreen extends ConsumerStatefulWidget {
   const VoucherSayaScreen({super.key});
 
   @override
-  State<VoucherSayaScreen> createState() => _VoucherSayaScreenState();
+  ConsumerState<VoucherSayaScreen> createState() => _VoucherSayaScreenState();
 }
 
-class _VoucherSayaScreenState extends State<VoucherSayaScreen> {
+class _VoucherSayaScreenState extends ConsumerState<VoucherSayaScreen> {
   int _tab = 0;
   static const _tabs = ['Aktif', 'Terpakai', 'Kedaluwarsa'];
 
-  static const _active = <_Voucher>[
-    _Voucher(
-      code: 'TINU30',
-      title: 'Diskon 30% Tinutuan',
-      sub: 'Berlaku di Warung Tinutuan Megamas',
-      exp: 'Berakhir 12 Mei',
-    ),
-    _Voucher(
-      code: 'GROSIR50',
-      title: 'Belanja hemat 50%',
-      sub: 'Min. transaksi Rp 100.000',
-      exp: 'Berakhir 30 Mei',
-    ),
-    _Voucher(
-      code: 'LAUNDRY10K',
-      title: 'Laundry potongan Rp 10.000',
-      sub: 'Layanan apa saja',
-      exp: 'Berakhir 9 Mei',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final vouchers = _tab == 0 ? _active : const <_Voucher>[];
+    final user = ref.watch(currentUserProvider);
 
     return Scaffold(
       backgroundColor: BaseColor.canvas,
@@ -126,24 +108,73 @@ class _VoucherSayaScreenState extends State<VoucherSayaScreen> {
           ),
           SizedBox(height: 14.h),
 
-          if (vouchers.isEmpty)
-            Padding(
-              padding: EdgeInsets.only(top: 40.h),
-              child: MEmptyState(
-                icon: Icons.confirmation_number_outlined,
-                title: _tab == 1
-                    ? 'Belum ada voucher terpakai'
-                    : 'Tidak ada voucher kedaluwarsa',
-                subtitle: 'Voucher akan muncul di sini.',
-              ),
-            )
-          else
+          _buildContent(user),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildContent(UserApp? user) {
+    if (_tab != 0) {
+      return Padding(
+        padding: EdgeInsets.only(top: 40.h),
+        child: MEmptyState(
+          icon: Icons.confirmation_number_outlined,
+          title: _tab == 1
+              ? 'Belum ada voucher terpakai'
+              : 'Tidak ada voucher kedaluwarsa',
+          subtitle: 'Voucher akan muncul di sini.',
+        ),
+      );
+    }
+
+    if (user == null) {
+      return Padding(
+        padding: EdgeInsets.only(top: 40.h),
+        child: const MEmptyState(
+          icon: Icons.confirmation_number_outlined,
+          title: 'Masuk untuk lihat voucher',
+          subtitle: 'Voucher tersimpan butuh akun.',
+        ),
+      );
+    }
+
+    final vouchersAsync = ref.watch(userVouchersProvider(user.documentId));
+    return vouchersAsync.when(
+      loading: () => Padding(
+        padding: EdgeInsets.only(top: 40.h),
+        child: const Center(
+          child: CircularProgressIndicator(color: BaseColor.brand),
+        ),
+      ),
+      error: (e, _) => Padding(
+        padding: EdgeInsets.only(top: 40.h),
+        child: MEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Gagal memuat',
+          subtitle: '$e',
+        ),
+      ),
+      data: (vouchers) {
+        if (vouchers.isEmpty) {
+          return Padding(
+            padding: EdgeInsets.only(top: 40.h),
+            child: const MEmptyState(
+              icon: Icons.confirmation_number_outlined,
+              title: 'Belum ada voucher aktif',
+              subtitle: 'Voucher akan muncul di sini.',
+            ),
+          );
+        }
+        return Column(
+          children: [
             for (final v in vouchers) ...[
               _VoucherCard(voucher: v),
               SizedBox(height: 10.h),
             ],
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
@@ -151,10 +182,17 @@ class _VoucherSayaScreenState extends State<VoucherSayaScreen> {
 class _VoucherCard extends StatelessWidget {
   const _VoucherCard({required this.voucher});
 
-  final _Voucher voucher;
+  final Voucher voucher;
 
   @override
   Widget build(BuildContext context) {
+    final title = voucher.description.isNotEmpty
+        ? voucher.description
+        : 'Diskon ${(voucher.discount * 100).toStringAsFixed(0)}%';
+    final exp = voucher.expiresAt == null
+        ? 'Tanpa kedaluwarsa'
+        : 'Berakhir ${voucher.expiresAt!.ddMmmm}';
+
     return MCard(
       child: Row(
         children: [
@@ -178,15 +216,10 @@ class _VoucherCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  voucher.title,
+                  title,
                   style: BaseTypography.bodyStrong.copyWith(
                     color: BaseColor.inkHi,
                   ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  voucher.sub,
-                  style: BaseTypography.caption.copyWith(color: BaseColor.ink),
                 ),
                 SizedBox(height: 6.h),
                 Row(
@@ -211,7 +244,7 @@ class _VoucherCard extends StatelessWidget {
                     ),
                     SizedBox(width: 8.w),
                     Text(
-                      voucher.exp,
+                      exp,
                       style: BaseTypography.caption.copyWith(
                         color: BaseColor.inkLo,
                       ),
@@ -225,18 +258,4 @@ class _VoucherCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Voucher {
-  const _Voucher({
-    required this.code,
-    required this.title,
-    required this.sub,
-    required this.exp,
-  });
-
-  final String code;
-  final String title;
-  final String sub;
-  final String exp;
 }

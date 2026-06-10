@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:uuid/uuid.dart';
 
 /// Final step: the order is already confirmed on the summary ("Pesan sekarang").
 /// This step **auto-submits once on entry** and shows real progress — there is
@@ -59,12 +60,15 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
     );
 
     return OrderApp(
-      id: '',
+      id: const Uuid().v4(),
       products: products,
       partnerId: partnerId,
+      partnerName: state.partner?.name ?? '',
       status: OrderStatus.placed,
       lastUpdate: now,
       createdAt: now,
+      totalAmount: state.total(cart),
+      deliveryFee: state.effectiveDeliveryFee(cart),
       note: cart.note,
       orderBy:
           state.user ??

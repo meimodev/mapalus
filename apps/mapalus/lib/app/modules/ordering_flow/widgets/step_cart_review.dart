@@ -30,57 +30,35 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
     super.dispose();
   }
 
-  Future<void> _openVoucherSheet() async {
-    final ctrl = TextEditingController();
-    await showMSheet<void>(
-      context: context,
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20.w,
-          0,
-          20.w,
-          MediaQuery.of(sheetCtx).viewInsets.bottom + 24.h,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const MSheetHeader(title: 'Pakai voucher'),
-            MField(
-              label: 'Kode voucher',
-              placeholder: 'Misal: HEMAT10',
-              controller: ctrl,
-              autofocus: true,
+  /// Removes [po] (at [index]) and offers an "Urungkan" undo. The undo restores
+  /// the item at its original position, plus any voucher the emptying delete
+  /// dropped (cart-stage voucher is usually null; the Summary step owns it).
+  void _removeItem(ProductOrder po, int index) {
+    final notifier = ref.read(cartProvider.notifier);
+    final clearedVoucher = ref.read(cartProvider).productOrders.length == 1
+        ? ref.read(cartProvider).voucher
+        : null;
+    notifier.onPressedItemDelete(po);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '${po.product.name} dihapus',
+            style: BaseTypography.small.copyWith(color: BaseColor.surface),
+          ),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'Urungkan',
+            textColor: BaseColor.brand,
+            onPressed: () => notifier.insertProductAt(
+              po,
+              index,
+              restoreVoucher: clearedVoucher,
             ),
-            SizedBox(height: 16.h),
-            MButton(
-              full: true,
-              size: MButtonSize.lg,
-              label: 'Pasang voucher',
-              onPressed: () async {
-                final code = ctrl.text.trim();
-                if (code.isEmpty) return;
-                final error = await ref
-                    .read(cartProvider.notifier)
-                    .applyVoucherCode(code);
-                if (!sheetCtx.mounted) return;
-                if (error != null) {
-                  ScaffoldMessenger.of(sheetCtx).showSnackBar(
-                    SnackBar(
-                      content: Text(error, style: BaseTypography.small),
-                      backgroundColor: BaseColor.danger,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                  return;
-                }
-                Navigator.of(sheetCtx).pop();
-              },
-            ),
-          ],
+          ),
         ),
-      ),
-    );
+      );
   }
 
   @override
@@ -89,14 +67,12 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
     final notifier = ref.read(cartProvider.notifier);
     final items = cartState.productOrders;
     final isEmpty = items.isEmpty;
-    final voucherCode = cartState.voucher?.code;
-    final voucherDiscount = cartState.voucherDiscount;
 
+    // Voucher is a Summary-step concern; the cart shows a plain subtotal.
     final subtotal = items.fold<double>(
       0,
       (total, po) => total + (po.quantity * po.product.price),
     );
-    final total = (subtotal - voucherDiscount).clamp(0, double.infinity);
     final totalWeight = items.fold<double>(
       0,
       (total, po) => total + (po.quantity * po.product.weight),
@@ -128,7 +104,7 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                   physics: const BouncingScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
                   children: [
-                    for (final po in items) ...[
+                    for (final (index, po) in items.indexed) ...[
                       _CartItem(
                         productOrder: po,
                         onIncrement: () => notifier.onChangedQuantity(
@@ -137,30 +113,17 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                             totalPrice: (po.quantity + 1) * po.product.price,
                           ),
                         ),
-                        onDecrement: () {
-                          if (po.quantity.toInt() <= 1) {
-                            notifier.onPressedItemDelete(po);
-                          } else {
-                            notifier.onChangedQuantity(
-                              po.copyWith(
-                                quantity: po.quantity - 1,
-                                totalPrice:
-                                    (po.quantity - 1) * po.product.price,
-                              ),
-                            );
-                          }
-                        },
+                        onDecrement: () => notifier.onChangedQuantity(
+                          po.copyWith(
+                            quantity: po.quantity - 1,
+                            totalPrice: (po.quantity - 1) * po.product.price,
+                          ),
+                        ),
+                        onRemove: () => _removeItem(po, index),
                       ),
                       SizedBox(height: 8.h),
                     ],
                     SizedBox(height: 4.h),
-                    _VoucherRow(
-                      code: voucherCode,
-                      onAdd: _openVoucherSheet,
-                      onRemove: () =>
-                          ref.read(cartProvider.notifier).removeVoucher(),
-                    ),
-                    SizedBox(height: 16.h),
                     MField(
                       label: 'Catatan untuk penjual',
                       placeholder: 'Tidak pedas, ganti ayam jadi sapi...',
@@ -191,17 +154,8 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                           style: BaseTypography.caption,
                         ),
                       ),
-                      if (voucherDiscount > 0) ...[
-                        Text(
-                          '-${voucherDiscount.formatNumberToCurrency()}',
-                          style: BaseTypography.bodyStrong.copyWith(
-                            color: BaseColor.brand,
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                      ],
                       Text(
-                        total.toDouble().formatNumberToCurrency(),
+                        subtotal.formatNumberToCurrency(),
                         style: BaseTypography.h3.copyWith(
                           color: BaseColor.brand,
                         ),
@@ -224,113 +178,18 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
   }
 }
 
-class _VoucherRow extends StatelessWidget {
-  const _VoucherRow({
-    required this.code,
-    required this.onAdd,
-    required this.onRemove,
-  });
-
-  final String? code;
-  final VoidCallback onAdd;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    if (code == null) {
-      return MCard(
-        onTap: onAdd,
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
-        child: Row(
-          children: [
-            Icon(
-              Icons.confirmation_number_outlined,
-              size: 18.sp,
-              color: BaseColor.brand,
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Text(
-                'Tambah kode voucher',
-                style: BaseTypography.bodyStrong.copyWith(
-                  color: BaseColor.inkHi,
-                ),
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_rounded,
-              size: 16.sp,
-              color: BaseColor.inkLo,
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: BaseColor.brandSoft,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: BaseColor.brand.withValues(alpha: 0.6),
-          style: BorderStyle.solid,
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.local_offer_rounded, size: 16.sp, color: BaseColor.brand),
-          SizedBox(width: 10.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Voucher dipakai',
-                  style: BaseTypography.caption.copyWith(
-                    color: BaseColor.brand,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  code!,
-                  style: BaseTypography.bodyStrong.copyWith(
-                    color: BaseColor.brand,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GestureDetector(
-            onTap: onRemove,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-              child: Text(
-                'Lepas',
-                style: BaseTypography.bodyStrong.copyWith(
-                  color: BaseColor.brand,
-                  fontSize: 13.sp,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CartItem extends StatelessWidget {
   const _CartItem({
     required this.productOrder,
     required this.onIncrement,
     required this.onDecrement,
+    required this.onRemove,
   });
 
   final ProductOrder productOrder;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -375,9 +234,30 @@ class _CartItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  productOrder.product.name,
-                  style: BaseTypography.bodyMedium.copyWith(fontSize: 13.sp),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        productOrder.product.name,
+                        style: BaseTypography.bodyMedium.copyWith(
+                          fontSize: 13.sp,
+                        ),
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: onRemove,
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: EdgeInsets.only(left: 8.w, bottom: 4.h),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18.sp,
+                          color: BaseColor.inkLo,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 SizedBox(height: 2.h),
                 Text(

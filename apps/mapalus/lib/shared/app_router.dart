@@ -43,18 +43,19 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/order/rating',
         name: Routes.orderRating,
-        builder: (_, state) {
-          final order = state.extra as OrderApp?;
-          return OrderRatingScreen(
-            merchantName: order?.partnerId,
-            itemCount: order?.products.length,
-          );
-        },
+        builder: (_, state) =>
+            OrderRatingScreen(order: state.extra as OrderApp?),
       ),
       GoRoute(
         path: '/order/help',
         name: Routes.orderHelp,
-        builder: (_, state) => OrderHelpScreen(orderId: state.extra as String?),
+        builder: (_, state) {
+          final extra = state.extra;
+          final args = extra is OrderHelpArgs
+              ? extra
+              : OrderHelpArgs(orderId: extra as String?);
+          return OrderHelpScreen(orderId: args.orderId, topic: args.topic);
+        },
       ),
       GoRoute(
         path: '/account/edit',

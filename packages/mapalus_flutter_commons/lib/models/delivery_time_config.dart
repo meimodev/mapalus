@@ -68,7 +68,11 @@ class DeliveryTimeConfig {
     operatingOpenMinutes: 8 * 60,
     operatingCloseMinutes: 19 * 60,
     slots: [
-      DeliverySlotConfig(name: DeliveryTimeName.now, enabled: true, discount: 0),
+      DeliverySlotConfig(
+        name: DeliveryTimeName.now,
+        enabled: true,
+        discount: 0,
+      ),
       DeliverySlotConfig(
         name: DeliveryTimeName.morning,
         enabled: true,
@@ -103,7 +107,8 @@ class DeliveryTimeConfig {
   List<DeliveryTime> toDeliveryTimes([DateTime? clock]) {
     final now = clock ?? DateTime.now();
     final nowMinutes = now.hour * 60 + now.minute;
-    final open = nowMinutes >= operatingOpenMinutes &&
+    final open =
+        nowMinutes >= operatingOpenMinutes &&
         nowMinutes <= operatingCloseMinutes;
 
     return slots.map((slot) {

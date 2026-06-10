@@ -5,6 +5,7 @@ import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'order_detail_controller.dart';
+import 'order_help_screen.dart';
 
 /// Order detail / live tracking — Mapalus Revamp `screens-pesanan-profil.jsx`
 /// ScrPesananDetailAktif.
@@ -48,8 +49,8 @@ class OrderDetailScreen extends ConsumerWidget {
         data: (state) {
           final order = state.order;
           final status = order.status;
-          final isActive =
-              status != OrderStatus.finished && status != OrderStatus.canceled;
+          final isActive = status.isActive;
+          final canTrack = isActive && order.delivery != null;
 
           return ListView(
             padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 32.h),
@@ -64,13 +65,15 @@ class OrderDetailScreen extends ConsumerWidget {
                 message: _statusBlurb(status),
                 icon: _statusIcon(status),
               ),
-              if (isActive) ...[
+              if (canTrack) ...[
                 SizedBox(height: 16.h),
                 MButton(
                   full: true,
                   label: 'Lacak di peta',
                   leading: const Icon(Icons.map_rounded),
-                  onPressed: () {},
+                  onPressed: () => ref
+                      .read(orderDetailProvider(initialOrder).notifier)
+                      .onPressedViewMaps(order),
                 ),
               ],
               SizedBox(height: 20.h),
@@ -117,6 +120,48 @@ class OrderDetailScreen extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (order.driverId.isNotEmpty) ...[
+                SizedBox(height: 20.h),
+                const MSectionHeader(label: 'Kurir', padding: EdgeInsets.zero),
+                SizedBox(height: 8.h),
+                MCard(
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40.w,
+                        height: 40.w,
+                        decoration: BoxDecoration(
+                          color: BaseColor.brandSoft,
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.delivery_dining_rounded,
+                          color: BaseColor.brand,
+                          size: 20,
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Text(
+                          order.driverName.isEmpty ? 'Kurir' : order.driverName,
+                          style: BaseTypography.bodyStrong,
+                        ),
+                      ),
+                      if (order.driverPhone.isNotEmpty)
+                        IconButton(
+                          onPressed: () => launchUrl(
+                            Uri(scheme: 'tel', path: order.driverPhone),
+                          ),
+                          icon: const Icon(
+                            Icons.phone_rounded,
+                            color: BaseColor.brand,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               SizedBox(height: 20.h),
               const MSectionHeader(
                 label: 'Pengantaran',
@@ -275,16 +320,11 @@ class OrderDetailScreen extends ConsumerWidget {
                   );
                 },
               ),
-              if (isActive) ...[
-                SizedBox(height: 20.h),
-                MButton(
-                  full: true,
-                  variant: MButtonVariant.tertiary,
-                  label: 'Bantuan untuk pesanan ini',
-                  onPressed: () =>
-                      context.pushNamed(Routes.orderHelp, extra: order.id),
-                ),
-              ] else if (status == OrderStatus.finished) ...[
+              // Rate button drives the delivered→finished transition (ADR-0005):
+              // the consumer's Penilaian *is* the confirm-receipt. Stays open
+              // after a 24h auto-finish backstop (finished with no rating yet).
+              if (status == OrderStatus.delivered ||
+                  (status == OrderStatus.finished && order.rating == null)) ...[
                 SizedBox(height: 20.h),
                 MButton(
                   full: true,
@@ -293,6 +333,33 @@ class OrderDetailScreen extends ConsumerWidget {
                   onPressed: () =>
                       context.pushNamed(Routes.orderRating, extra: order),
                 ),
+              ],
+              if (isActive) ...[
+                SizedBox(height: 12.h),
+                MButton(
+                  full: true,
+                  variant: MButtonVariant.tertiary,
+                  label: 'Bantuan untuk pesanan ini',
+                  onPressed: () => context.pushNamed(
+                    Routes.orderHelp,
+                    extra: OrderHelpArgs(orderId: order.id),
+                  ),
+                ),
+                if (status == OrderStatus.placed) ...[
+                  SizedBox(height: 8.h),
+                  MButton(
+                    full: true,
+                    variant: MButtonVariant.tertiary,
+                    label: 'Batalkan pesanan',
+                    onPressed: () => context.pushNamed(
+                      Routes.orderHelp,
+                      extra: OrderHelpArgs(
+                        orderId: order.id,
+                        topic: 'batalkan',
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
           );
@@ -326,6 +393,10 @@ class OrderDetailScreen extends ConsumerWidget {
         return 0;
       case OrderStatus.accepted:
         return 1;
+      case OrderStatus.claimed:
+        return 1;
+      case OrderStatus.inTransit:
+        return 2;
       case OrderStatus.delivered:
         return 2;
       case OrderStatus.finished:
@@ -345,6 +416,10 @@ class OrderDetailScreen extends ConsumerWidget {
         return 'Pesanan selesai';
       case OrderStatus.delivered:
         return 'Driver dalam perjalanan';
+      case OrderStatus.inTransit:
+        return 'Kurir dalam perjalanan';
+      case OrderStatus.claimed:
+        return 'Kurir ditugaskan';
       case OrderStatus.accepted:
         return 'Sedang diproses';
       case OrderStatus.placed:
@@ -361,6 +436,10 @@ class OrderDetailScreen extends ConsumerWidget {
         return 'Selamat menikmati! Bantu beri rating pesanan ini.';
       case OrderStatus.delivered:
         return 'Driver sudah ambil pesananmu, sedang menuju lokasi.';
+      case OrderStatus.inTransit:
+        return 'Kurir sudah ambil pesananmu, sedang menuju lokasi.';
+      case OrderStatus.claimed:
+        return 'Kurir sudah ditugaskan dan akan menjemput pesananmu.';
       case OrderStatus.accepted:
         return 'Penjual sedang menyiapkan pesananmu.';
       case OrderStatus.placed:
@@ -377,6 +456,10 @@ class OrderDetailScreen extends ConsumerWidget {
         return Icons.check_circle_outline_rounded;
       case OrderStatus.delivered:
         return Icons.delivery_dining_rounded;
+      case OrderStatus.inTransit:
+        return Icons.delivery_dining_rounded;
+      case OrderStatus.claimed:
+        return Icons.assignment_ind_rounded;
       case OrderStatus.accepted:
         return Icons.outdoor_grill_rounded;
       case OrderStatus.placed:

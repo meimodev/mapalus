@@ -1,17 +1,17 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mapalus/app/modules/home/home/home_state.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'golden_harness.dart';
 
-/// Stand-in for the Firebase-backed home notifier: signed-out, not loading,
-/// so the golden renders the editorial greeting + service cards + sign-in row
-/// deterministically (no network, no auth).
-class _SignedOutHomeNotifier extends HomeNotifier {
+/// Stand-in for the reactive auth source: signed-out (Tamu), so the golden
+/// renders the editorial greeting + service cards + sign-in row deterministically
+/// without constructing repos / hitting Firebase.
+class _SignedOutCurrentUser extends CurrentUser {
   @override
-  Future<HomeState> build() async => const HomeState(loading: false);
+  UserApp? build() => null;
 }
 
 void main() {
@@ -25,7 +25,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            homeProvider.overrideWith(_SignedOutHomeNotifier.new),
+            currentUserProvider.overrideWith(_SignedOutCurrentUser.new),
             // Stream-provider: no unread badge.
             unreadNotificationCountProvider.overrideWith(
               (ref) => Stream.value(0),

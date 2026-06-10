@@ -10,5 +10,9 @@ abstract class PostNotificationRequest with _$PostNotificationRequest {
 
     /// Can be String topic or fcmToken
     required String destination,
+
+    /// Extra key/value data forwarded into the FCM message `data` payload
+    /// (e.g. `order_id`, `type`) so the receiving app can deep-link on tap.
+    @Default({}) Map<String, String> data,
   }) = _PostNotificationRequest;
 }

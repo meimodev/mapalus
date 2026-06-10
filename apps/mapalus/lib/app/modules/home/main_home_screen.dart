@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/home/widgets/widgets.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Bottom-tab host. 4 slots: Beranda, Cari, Pesanan, Profil.
@@ -24,7 +25,21 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
     super.dispose();
   }
 
-  void _onTabSelected(int index) {
+  // Pesanan (2) and Profil (3) are account-bound — gated for a Tamu. See
+  // login_gate / ADR-0003.
+  static const _gatedTabs = {2, 3};
+
+  void _onTabSelected(int index) async {
+    if (_gatedTabs.contains(index) && ref.read(currentUserProvider) == null) {
+      final ok = await requireLogin(
+        context,
+        ref,
+        message: index == 2
+            ? 'Masuk untuk melihat pesanan kamu.'
+            : 'Masuk untuk mengakses akun kamu.',
+      );
+      if (!ok) return;
+    }
     setState(() => _currentIndex = index);
     _pageController.jumpToPage(index);
   }

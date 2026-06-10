@@ -32,6 +32,7 @@ class OrderingNotifier extends _$OrderingNotifier {
               '${order.products.length} Produk - '
               'Antar ${order.delivery!.deliveryTimeShort}',
           destination: partner.fcmToken,
+          data: {'order_id': createdOrder.id, 'type': 'new_order'},
         ),
       );
     }

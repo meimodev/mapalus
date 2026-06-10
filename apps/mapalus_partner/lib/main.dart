@@ -44,11 +44,36 @@ void main() async {
   runApp(const ProviderScope(child: MyApp()));
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    _setupNotificationTaps();
+  }
+
+  /// Routes a `new_order` notification tap to its order detail. Handles both a
+  /// tap that opened the app from background and one that launched it cold.
+  Future<void> _setupNotificationTaps() async {
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
+    final initial = await FirebaseMessaging.instance.getInitialMessage();
+    if (initial != null) _handleMessage(initial);
+  }
+
+  void _handleMessage(RemoteMessage message) {
+    final orderId = message.data['order_id'];
+    if (orderId == null || orderId.isEmpty) return;
+    ref.read(appRouterProvider).push('/order-detail', extra: orderId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
 
     return ScreenUtilInit(

@@ -1,13 +1,16 @@
-import 'package:mapalus_flutter_commons/models/models.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Resolves a typed voucher **code** into a [Voucher] carrying a discount
-/// *fraction* of the product subtotal.
+/// *fraction* of the product subtotal, and lists a user's saved vouchers.
 ///
-/// Firestore-backed redemption is future scope (see CONTEXT.md "Voucher"). For
-/// now this is a stub over a small table of demo codes — an unknown code
-/// resolves to `null` (an error to the caller), never a silent discount.
+/// Voucher *issuance* is future scope (see CONTEXT.md "Voucher"); [redeem] is a
+/// stub over a small table of demo codes — an unknown code resolves to `null`
+/// (an error to the caller), never a silent discount.
 class VoucherRepo {
-  const VoucherRepo();
+  final FirestoreService _fireStore;
+
+  const VoucherRepo({required FirestoreService fireStore})
+    : _fireStore = fireStore;
 
   // TODO(voucher): replace with a Firestore lookup of `vouchers/{code}`.
   static const _demo = <String, double>{
@@ -22,5 +25,12 @@ class VoucherRepo {
     final fraction = _demo[normalized];
     if (fraction == null) return null;
     return Voucher(id: normalized, code: normalized, discount: fraction);
+  }
+
+  /// A user's saved vouchers (`users/{userId}/vouchers`). Empty in prod until
+  /// issuance ships.
+  Future<List<Voucher>> listForUser(String userId) async {
+    final res = await _fireStore.getUserVouchers(userId);
+    return res.map(Voucher.fromJson).toList();
   }
 }

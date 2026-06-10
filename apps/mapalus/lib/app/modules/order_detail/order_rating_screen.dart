@@ -1,22 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Pesanan — Rating. Maps to `screens-pesanan-profil.jsx` ScrOrderRate.
-/// UI-only: ratings are local; submit pops with a confirmation snackbar.
-class OrderRatingScreen extends StatefulWidget {
-  const OrderRatingScreen({super.key, this.merchantName, this.itemCount});
+import 'order_detail_controller.dart';
 
-  final String? merchantName;
-  final int? itemCount;
+/// Pesanan — Rating. Maps to `screens-pesanan-profil.jsx` ScrOrderRate.
+/// Persists a [Rating] on the order via [OrderDetailNotifier.onRateOrder],
+/// the live delivered→finished transition (ADR-0005): rating the order is the
+/// consumer's confirm-receipt, which also stamps the order `finished`.
+class OrderRatingScreen extends ConsumerStatefulWidget {
+  const OrderRatingScreen({super.key, this.order});
+
+  final OrderApp? order;
 
   @override
-  State<OrderRatingScreen> createState() => _OrderRatingScreenState();
+  ConsumerState<OrderRatingScreen> createState() => _OrderRatingScreenState();
 }
 
-class _OrderRatingScreenState extends State<OrderRatingScreen> {
+class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
   int _merchantStars = 4;
   int _driverStars = 5;
   final Set<int> _tags = {0, 2};
+  final _reviewController = TextEditingController();
 
   static const _quickTags = [
     'Rasa enak',
@@ -26,9 +31,36 @@ class _OrderRatingScreenState extends State<OrderRatingScreen> {
   ];
 
   @override
+  void dispose() {
+    _reviewController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final order = widget.order;
+    if (order != null) {
+      ref
+          .read(orderDetailProvider(order).notifier)
+          .onRateOrder(
+            order,
+            merchantRate: _merchantStars.toDouble(),
+            driverRate: _driverStars.toDouble(),
+            tags: [for (final i in _tags) _quickTags[i]],
+            message: _reviewController.text.trim(),
+          );
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Terima kasih atas ulasanmu')));
+    Navigator.of(context).maybePop();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final merchant = widget.merchantName ?? 'Merchant';
-    final items = widget.itemCount ?? 0;
+    final merchant = widget.order?.partnerName.isNotEmpty == true
+        ? widget.order!.partnerName
+        : 'Merchant';
+    final items = widget.order?.products.length ?? 0;
 
     return Scaffold(
       backgroundColor: BaseColor.canvas,
@@ -147,7 +179,8 @@ class _OrderRatingScreenState extends State<OrderRatingScreen> {
           ),
           SizedBox(height: 16.h),
 
-          const MField(
+          MField(
+            controller: _reviewController,
             label: 'Tulis ulasan (opsional)',
             placeholder: 'Ceritakan pengalaman pesanmu',
             multiline: true,
@@ -171,14 +204,7 @@ class _OrderRatingScreenState extends State<OrderRatingScreen> {
                   full: true,
                   size: MButtonSize.lg,
                   label: 'Kirim ulasan',
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Terima kasih atas ulasanmu'),
-                      ),
-                    );
-                    Navigator.of(context).maybePop();
-                  },
+                  onPressed: _submit,
                 ),
               ),
             ],

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 class OrderRepo {
   final FirestoreService api;
@@ -44,6 +45,72 @@ class OrderRepo {
 
   Future<bool> updateOrder(UpdateOrderRequest req) async {
     return await api.createOrUpdateOrder(PostOrderRequest(order: req.orderApp));
+  }
+
+  // ── Driver-fulfilled delivery (CONTEXT.md "Pengantaran lewat kurir") ──────
+
+  /// Claimable pool: needs-driver orders still `accepted` with no kurir.
+  Stream<List<OrderApp>> readDriverPoolStream() {
+    return api.exposeDriverPool().map(
+      (event) => event.map(OrderApp.fromJson).toList(),
+    );
+  }
+
+  /// Orders currently owned by a kurir (claimed/inTransit/delivered/finished).
+  Stream<List<OrderApp>> readDriverOrdersStream(String driverId) {
+    return api
+        .exposeDriverOrders(driverId)
+        .map((event) => event.map(OrderApp.fromJson).toList());
+  }
+
+  /// First-come claim. Stamps `driverId` + driver contact and flips
+  /// `accepted → claimed`. Returns false if the race was lost.
+  Future<bool> claimOrder(OrderApp order, Driver driver) {
+    _log.info('claimOrder', '${order.id} by ${driver.id}');
+    return api.claimOrder(order.id, {
+      'driver_id': driver.id,
+      'driver_name': driver.name,
+      'driver_phone': driver.phone,
+    });
+  }
+
+  /// Lepas (release): returns a `claimed` order to the pool. Only valid from
+  /// `claimed` — `inTransit` is a point of no return.
+  Future<bool> releaseOrder(OrderApp order) async {
+    if (order.status != OrderStatus.claimed) {
+      _log.warning('releaseOrder', 'refused: ${order.id} is ${order.status}');
+      return false;
+    }
+    final updated = order.copyWith(
+      status: OrderStatus.accepted,
+      driverId: '',
+      driverName: '',
+      driverPhone: '',
+      claimedAt: null,
+      lastUpdate: DateTime.now(),
+    );
+    return updateOrder(UpdateOrderRequest(orderApp: updated));
+  }
+
+  /// Kurir collected the goods: `claimed → inTransit`.
+  Future<bool> markInTransit(OrderApp order) async {
+    final updated = order.copyWith(
+      status: OrderStatus.inTransit,
+      pickedUpAt: DateTime.now(),
+      lastUpdate: DateTime.now(),
+    );
+    return updateOrder(UpdateOrderRequest(orderApp: updated));
+  }
+
+  /// Kurir dropped off: `inTransit → delivered`. The kurir is the actor for
+  /// `delivered` on a driver-fulfilled order.
+  Future<bool> markDelivered(OrderApp order) async {
+    final updated = order.copyWith(
+      status: OrderStatus.delivered,
+      deliveredAt: DateTime.now(),
+      lastUpdate: DateTime.now(),
+    );
+    return updateOrder(UpdateOrderRequest(orderApp: updated));
   }
 
   Stream<List<ProductOrder>?> exposeLocalProductOrders() {

@@ -141,6 +141,16 @@ class CardOrder extends StatelessWidget {
           title: "Sedang Diproses",
           underlineColor: BaseColor.accent,
         );
+      case OrderStatus.claimed:
+        return const _BuildCardOrderStatus(
+          title: "Kurir Ditugaskan",
+          underlineColor: BaseColor.accent,
+        );
+      case OrderStatus.inTransit:
+        return const _BuildCardOrderStatus(
+          title: "Kurir Dalam Perjalanan",
+          underlineColor: BaseColor.accent,
+        );
       case OrderStatus.rejected:
         return _BuildCardOrderStatus(
           title: "Ditolak",

@@ -5,6 +5,10 @@ enum OrderStatus {
   placed,
   @JsonValue("ACCEPTED")
   accepted,
+  @JsonValue("CLAIMED")
+  claimed,
+  @JsonValue("IN_TRANSIT")
+  inTransit,
   @JsonValue("REJECTED")
   rejected,
   @JsonValue("DELIVERED")
@@ -13,6 +17,77 @@ enum OrderStatus {
   finished,
   @JsonValue("CANCELED")
   canceled,
+}
+
+extension XOrderStatus on OrderStatus {
+  /// An order still in flight: shown in the "Aktif" view. `rejected`,
+  /// `finished`, and `canceled` are terminal and land in "Riwayat".
+  /// `claimed`/`inTransit` only appear on the driver-fulfilled branch (see
+  /// CONTEXT.md "Pengantaran lewat kurir") and are both in-flight.
+  bool get isActive =>
+      this == OrderStatus.placed ||
+      this == OrderStatus.accepted ||
+      this == OrderStatus.claimed ||
+      this == OrderStatus.inTransit ||
+      this == OrderStatus.delivered;
+
+  /// Consumer-facing label for the lifecycle status.
+  String get translate {
+    switch (this) {
+      case OrderStatus.placed:
+        return "Menunggu konfirmasi";
+      case OrderStatus.accepted:
+        return "Diproses";
+      case OrderStatus.claimed:
+        return "Kurir ditugaskan";
+      case OrderStatus.inTransit:
+        return "Kurir dalam perjalanan";
+      case OrderStatus.rejected:
+        return "Ditolak";
+      case OrderStatus.delivered:
+        return "Diantar";
+      case OrderStatus.finished:
+        return "Selesai";
+      case OrderStatus.canceled:
+        return "Dibatalkan";
+    }
+  }
+}
+
+/// How a food/laundry order is delivered. The merchant chooses at accept time.
+/// `needsDriver` orders enter the kurir pool and carry the `claimed`/`inTransit`
+/// statuses; `selfDeliver` keeps the legacy `accepted → delivered` hop.
+enum FulfillmentType {
+  @JsonValue("SELF_DELIVER")
+  selfDeliver,
+  @JsonValue("NEEDS_DRIVER")
+  needsDriver,
+}
+
+/// Vetting state of a kurir (Driver). A self-registered driver starts `pending`
+/// and cannot see the pool or claim until an admin moves it to `approved`.
+enum DriverStatus {
+  @JsonValue("PENDING")
+  pending,
+  @JsonValue("APPROVED")
+  approved,
+  @JsonValue("SUSPENDED")
+  suspended,
+}
+
+extension XDriverStatus on DriverStatus {
+  bool get canClaim => this == DriverStatus.approved;
+
+  String get translate {
+    switch (this) {
+      case DriverStatus.pending:
+        return "Menunggu verifikasi";
+      case DriverStatus.approved:
+        return "Terverifikasi";
+      case DriverStatus.suspended:
+        return "Ditangguhkan";
+    }
+  }
 }
 
 enum ProductStatus {

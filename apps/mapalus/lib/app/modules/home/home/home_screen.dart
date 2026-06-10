@@ -18,8 +18,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncState = ref.watch(homeProvider);
-    final user = asyncState.value?.user;
+    final user = ref.watch(currentUserProvider);
     final greeting = _greeting();
     final firstName = (user?.name ?? 'Kawan').split(' ').first;
 
@@ -109,12 +108,7 @@ class HomeScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   if (user == null)
-                    _SignInRow(
-                      onTap: () async {
-                        await context.pushNamed(Routes.signing);
-                        ref.read(homeProvider.notifier).notifyUserHasChanged();
-                      },
-                    )
+                    _SignInRow(onTap: () => context.pushNamed(Routes.signing))
                   else
                     _RecapRow(
                       icon: Icons.restaurant_rounded,

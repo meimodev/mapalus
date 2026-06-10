@@ -355,7 +355,7 @@ class _NewOrderAlert extends StatelessWidget {
           ),
           Gap.h12,
           Text(
-            '#${order.id} · ${order.products.length} item',
+            '${order.createdAt.EddMMMHHmm} · ${order.products.length} item',
             style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
           ),
           Gap.h4,
@@ -417,7 +417,7 @@ class _OrderRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '#${order.id}',
+                  order.createdAt.EddMMMHHmm,
                   style: BaseTypography.bodyStrong.copyWith(
                     color: BaseColor.inkHi,
                   ),

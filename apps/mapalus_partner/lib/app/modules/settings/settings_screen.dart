@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/auth/partner_auth_notifier.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_controller.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_state.dart';
+import 'package:mapalus_partner/app/modules/super_admin/admin_access.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -45,15 +47,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   /// Mode switch — only allowed when no active orders remain (design footer:
   /// "Selesaikan dulu pesanan aktif"). Clearing mode redirects to the gate.
+  /// For a dual-identity account the guard spans both roles: an unfinished
+  /// merchant order *or* an unfinished kurir claim blocks the switch
+  /// (CONTEXT.md "Dual identity").
   Future<void> _onSwitchMode() async {
     final orders = ref.read(ordersProvider).allOrders;
-    final hasActive = orders.any(
-      (o) =>
-          o.status == OrderStatus.placed ||
-          o.status == OrderStatus.accepted ||
-          o.status == OrderStatus.delivered,
+    // delivered no longer blocks the switch: only the consumer (or the 24h
+    // backstop) finishes a delivered order (ADR-0005), so waiting on it could
+    // strand the partner. Guard narrows to placed/accepted.
+    final hasActiveMerchant = orders.any(
+      (o) => o.status == OrderStatus.placed || o.status == OrderStatus.accepted,
     );
-    if (hasActive) {
+    // A kurir claim the account still holds (claimed/inTransit) also blocks.
+    final kurirOrders = ref.read(kurirOrdersProvider).value ?? const [];
+    final hasActiveClaim = kurirOrders.any(
+      (o) =>
+          o.status == OrderStatus.claimed || o.status == OrderStatus.inTransit,
+    );
+    if (hasActiveMerchant || hasActiveClaim) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -151,6 +162,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onPressed: _onSwitchMode,
           ),
           Gap.h12,
+          if (isCurrentAccountAdmin()) ...[
+            ButtonWidget(
+              text: 'Verifikasi Kurir',
+              backgroundColor: BaseColor.surface,
+              textColor: BaseColor.foreground,
+              enable: !state.isSaving,
+              onPressed: () => context.pushNamed('admin-drivers'),
+            ),
+            Gap.h12,
+          ],
           ButtonWidget(
             text: 'Keluar',
             backgroundColor: BaseColor.danger.withAlpha(20),

@@ -31,12 +31,18 @@ class OrderDetailNotifier extends _$OrderDetailNotifier {
     return completer.future;
   }
 
-  Future<void> acceptOrder() async {
+  /// Accept the order, choosing how it will be delivered. `selfDeliver` keeps
+  /// the legacy merchant-carried path; `needsDriver` puts it in the kurir pool.
+  /// See CONTEXT.md "Fulfillment type".
+  Future<void> acceptOrder({
+    FulfillmentType fulfillment = FulfillmentType.selfDeliver,
+  }) async {
     final order = state.value;
     if (order == null) return;
 
     final updated = order.copyWith(
       status: OrderStatus.accepted,
+      fulfillment: fulfillment,
       confirmedAt: DateTime.now(),
       lastUpdate: DateTime.now(),
     );
@@ -66,20 +72,6 @@ class OrderDetailNotifier extends _$OrderDetailNotifier {
     final updated = order.copyWith(
       status: OrderStatus.delivered,
       deliveredAt: DateTime.now(),
-      lastUpdate: DateTime.now(),
-    );
-    await ref
-        .read(orderRepoProvider)
-        .updateOrder(UpdateOrderRequest(orderApp: updated));
-  }
-
-  Future<void> markFinished() async {
-    final order = state.value;
-    if (order == null) return;
-
-    final updated = order.copyWith(
-      status: OrderStatus.finished,
-      finishedAt: DateTime.now(),
       lastUpdate: DateTime.now(),
     );
     await ref

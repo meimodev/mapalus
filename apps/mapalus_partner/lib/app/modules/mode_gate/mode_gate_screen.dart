@@ -5,8 +5,10 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Partner mode — single service handled at a time.
 /// `foodGroceries` / `laundry` are order-receiving merchants (→ merchant
-/// dashboard); `driver` is the intercity-driver persona (→ driver dashboard).
-enum PartnerMode { foodGroceries, laundry, driver }
+/// dashboard); `driver` is the intercity passenger-driver persona (→ driver
+/// dashboard); `kurir` is the delivery courier who fulfills food/laundry orders
+/// (→ kurir dashboard). See CONTEXT.md "PartnerMode".
+enum PartnerMode { foodGroceries, laundry, driver, kurir }
 
 const _modeBoxName = 'partner_mode';
 const _modeKey = 'mode';
@@ -19,6 +21,7 @@ class PartnerModeNotifier extends Notifier<PartnerMode?> {
     if (raw == 'foodGroceries') return PartnerMode.foodGroceries;
     if (raw == 'laundry') return PartnerMode.laundry;
     if (raw == 'driver') return PartnerMode.driver;
+    if (raw == 'kurir') return PartnerMode.kurir;
     return null;
   }
 
@@ -56,65 +59,88 @@ class PartnerModeGateScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: BaseColor.canvas,
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(24.w, 32.h, 24.w, 24.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Pilih layanan', style: BaseTypography.displayMd),
-              SizedBox(height: 8.h),
-              Text(
-                'Akun mitra hanya bisa melayani satu jenis layanan dalam '
-                'satu waktu. Kamu harus menyelesaikan semua pesanan aktif '
-                'sebelum berpindah layanan.',
-                style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(24.w, 32.h, 24.w, 24.h),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 56.h,
               ),
-              SizedBox(height: 28.h),
-              _ModeCard(
-                icon: Icons.restaurant_rounded,
-                title: 'Makanan & Minuman',
-                subtitle: 'Terima pesanan makanan dan belanja sembako.',
-                onTap: () async {
-                  await ref
-                      .read(partnerModeProvider.notifier)
-                      .select(PartnerMode.foodGroceries);
-                  if (context.mounted) context.goNamed('home');
-                },
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Pilih layanan', style: BaseTypography.displayMd),
+                    SizedBox(height: 8.h),
+                    Text(
+                      'Akun mitra hanya bisa melayani satu jenis layanan dalam '
+                      'satu waktu. Kamu harus menyelesaikan semua pesanan aktif '
+                      'sebelum berpindah layanan.',
+                      style: BaseTypography.body.copyWith(
+                        color: BaseColor.inkLo,
+                      ),
+                    ),
+                    SizedBox(height: 28.h),
+                    _ModeCard(
+                      icon: Icons.restaurant_rounded,
+                      title: 'Makanan & Minuman',
+                      subtitle: 'Terima pesanan makanan dan belanja sembako.',
+                      onTap: () async {
+                        await ref
+                            .read(partnerModeProvider.notifier)
+                            .select(PartnerMode.foodGroceries);
+                        if (context.mounted) context.goNamed('home');
+                      },
+                    ),
+                    SizedBox(height: 12.h),
+                    _ModeCard(
+                      icon: Icons.dry_cleaning_rounded,
+                      title: 'Laundry',
+                      subtitle: 'Terima pesanan cuci, jemput, dan antar.',
+                      onTap: () async {
+                        await ref
+                            .read(partnerModeProvider.notifier)
+                            .select(PartnerMode.laundry);
+                        if (context.mounted) context.goNamed('home');
+                      },
+                    ),
+                    SizedBox(height: 12.h),
+                    _ModeCard(
+                      icon: Icons.local_taxi_rounded,
+                      title: 'Driver Antar Kota',
+                      subtitle: 'Ambil trip antar kota di Sulawesi Utara.',
+                      onTap: () async {
+                        await ref
+                            .read(partnerModeProvider.notifier)
+                            .select(PartnerMode.driver);
+                        if (context.mounted) context.goNamed('home');
+                      },
+                    ),
+                    SizedBox(height: 12.h),
+                    _ModeCard(
+                      icon: Icons.local_shipping_rounded,
+                      title: 'Kurir Pengantaran',
+                      subtitle: 'Antar pesanan makanan dan laundry.',
+                      onTap: () async {
+                        await ref
+                            .read(partnerModeProvider.notifier)
+                            .select(PartnerMode.kurir);
+                        if (context.mounted) context.goNamed('home');
+                      },
+                    ),
+                    const Spacer(),
+                    const MToast(
+                      tone: MToastTone.warning,
+                      title: 'Catatan penting',
+                      message:
+                          'Setelah dipilih, layanan tidak bisa diubah selama masih '
+                          'ada pesanan aktif.',
+                      icon: Icons.warning_amber_rounded,
+                    ),
+                  ],
+                ),
               ),
-              SizedBox(height: 12.h),
-              _ModeCard(
-                icon: Icons.dry_cleaning_rounded,
-                title: 'Laundry',
-                subtitle: 'Terima pesanan cuci, jemput, dan antar.',
-                onTap: () async {
-                  await ref
-                      .read(partnerModeProvider.notifier)
-                      .select(PartnerMode.laundry);
-                  if (context.mounted) context.goNamed('home');
-                },
-              ),
-              SizedBox(height: 12.h),
-              _ModeCard(
-                icon: Icons.local_taxi_rounded,
-                title: 'Driver Antar Kota',
-                subtitle: 'Ambil trip antar kota di Sulawesi Utara.',
-                onTap: () async {
-                  await ref
-                      .read(partnerModeProvider.notifier)
-                      .select(PartnerMode.driver);
-                  if (context.mounted) context.goNamed('home');
-                },
-              ),
-              const Spacer(),
-              const MToast(
-                tone: MToastTone.warning,
-                title: 'Catatan penting',
-                message:
-                    'Setelah dipilih, layanan tidak bisa diubah selama masih '
-                    'ada pesanan aktif.',
-                icon: Icons.warning_amber_rounded,
-              ),
-            ],
+            ),
           ),
         ),
       ),

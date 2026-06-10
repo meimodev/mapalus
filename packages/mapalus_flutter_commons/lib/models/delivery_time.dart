@@ -42,9 +42,7 @@ extension XDeliveryTime on DeliveryTime {
       end.hour,
       end.minute,
     );
-    final base = now.isAfter(endToday)
-        ? now.add(const Duration(days: 1))
-        : now;
+    final base = now.isAfter(endToday) ? now.add(const Duration(days: 1)) : now;
     return DateTime(base.year, base.month, base.day, start.hour, start.minute);
   }
 

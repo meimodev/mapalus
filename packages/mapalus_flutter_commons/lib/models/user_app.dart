@@ -21,6 +21,15 @@ abstract class UserApp with _$UserApp {
     @Default('') String profileImage,
     @Default(0) int orderCount,
     @TimestampToDateTimeConverter() DateTime? createdAt,
+    // Profil fields (R6). All nullable/defaulted so legacy Firestore docs and
+    // the embedded `order_by` copy on orders keep parsing.
+    @TimestampToDateTimeConverter() DateTime? dateOfBirth,
+    String? gender,
+    @Default(true) bool notifyOrders,
+    @Default(true) bool notifyPromo,
+    // Plain string, NOT the PaymentMethod enum (that serializes on orders,
+    // CASH/TRANSFER only).
+    String? preferredPaymentMethod,
   }) = _UserApp;
 
   factory UserApp.fromJson(Map<String, Object?> json) =>

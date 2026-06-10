@@ -73,10 +73,12 @@ class OrdersNotifier extends _$OrdersNotifier {
   int _statusWeight(OrderStatus status) => switch (status) {
     OrderStatus.placed => 0,
     OrderStatus.accepted => 1,
-    OrderStatus.delivered => 2,
-    OrderStatus.finished => 3,
-    OrderStatus.rejected => 4,
-    OrderStatus.canceled => 5,
+    OrderStatus.claimed => 2,
+    OrderStatus.inTransit => 3,
+    OrderStatus.delivered => 4,
+    OrderStatus.finished => 5,
+    OrderStatus.rejected => 6,
+    OrderStatus.canceled => 7,
   };
 
   void setFilter(OrderStatus? filter) {

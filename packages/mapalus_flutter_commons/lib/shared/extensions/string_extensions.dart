@@ -54,6 +54,16 @@ extension StringExtension on String {
     return digits;
   }
 
+  /// Canonical validity for an Indonesian mobile number, checked on the
+  /// national significant digits (E.164 minus `+62`). ID mobile numbers start
+  /// with `8` and run 9–13 national digits. Any input shape works — the getter
+  /// normalizes via [phoneNationalDigits] first. Single source of truth for
+  /// both the submit button gate and the submit-time guard on the sign-in flow.
+  bool get isValidIdMobileNational {
+    final n = phoneNationalDigits;
+    return n.startsWith('8') && n.length >= 9 && n.length <= 13;
+  }
+
   num formatCurrencyToNumber() {
     if (toLowerCase() == Values.keyFree.toLowerCase()) {
       return 0;

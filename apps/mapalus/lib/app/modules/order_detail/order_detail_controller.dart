@@ -41,19 +41,34 @@ class OrderDetailNotifier extends _$OrderDetailNotifier {
     launch(url);
   }
 
-  void onRateOrder(OrderApp order, double result) async {
+  /// Submits the consumer's rating. This is the live delivered→finished
+  /// transition (ADR-0005): the Penilaian *is* the confirm-receipt, so this
+  /// writes `status: finished`, `finishedAt`, and `rating` together.
+  Future<void> onRateOrder(
+    OrderApp order, {
+    required double merchantRate,
+    double driverRate = 0,
+    List<String> tags = const [],
+    String message = '',
+  }) async {
     final orderRepo = ref.read(orderRepoProvider);
     final current = state.value;
     if (current == null) return;
 
     state = AsyncData(current.copyWith(loading: true));
     const uuid = Uuid();
+    final now = DateTime.now();
     final rating = Rating(
       id: uuid.v4(),
       orderId: order.id,
       userId: order.orderBy.documentId,
-      createdAt: DateTime.now(),
-      rate: result,
+      partnerId: order.partnerId,
+      createdAt: now,
+      rate: merchantRate,
+      driverRate: driverRate,
+      driverId: order.driverId,
+      tags: tags,
+      message: message,
     );
 
     await orderRepo.updateOrder(
@@ -61,7 +76,8 @@ class OrderDetailNotifier extends _$OrderDetailNotifier {
         orderApp: order.copyWith(
           rating: rating,
           status: OrderStatus.finished,
-          lastUpdate: DateTime.now(),
+          finishedAt: order.finishedAt ?? now,
+          lastUpdate: now,
         ),
       ),
     );

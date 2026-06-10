@@ -26,7 +26,15 @@ abstract class OrderApp with _$OrderApp {
     @Default('') String cancelReason,
     @Default(0) double totalAmount,
     @Default(0) double deliveryFee,
+    // Driver-fulfilled delivery (CONTEXT.md "Pengantaran lewat kurir").
+    // fulfillment defaults to self-deliver so legacy orders keep their behaviour.
+    @Default(FulfillmentType.selfDeliver) FulfillmentType fulfillment,
+    @Default('') String driverId,
+    @Default('') String driverName,
+    @Default('') String driverPhone,
     @TimestampToDateTimeConverter() DateTime? confirmedAt,
+    @TimestampToDateTimeConverter() DateTime? claimedAt,
+    @TimestampToDateTimeConverter() DateTime? pickedUpAt,
     @TimestampToDateTimeConverter() DateTime? deliveredAt,
     @TimestampToDateTimeConverter() DateTime? finishedAt,
   }) = _OrderApp;

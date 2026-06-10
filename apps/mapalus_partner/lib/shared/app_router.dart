@@ -57,9 +57,16 @@ GoRouter appRouter(Ref ref) {
         builder: (_, _) => Consumer(
           builder: (_, ref, _) {
             final mode = ref.watch(partnerModeProvider);
-            return mode == PartnerMode.driver
-                ? const DriverDashboardScreen()
-                : const HomeScreen();
+            switch (mode) {
+              case PartnerMode.driver:
+                return const DriverDashboardScreen();
+              case PartnerMode.kurir:
+                return const KurirDashboardScreen();
+              case PartnerMode.foodGroceries:
+              case PartnerMode.laundry:
+              case null:
+                return const HomeScreen();
+            }
           },
         ),
       ),
@@ -67,6 +74,18 @@ GoRouter appRouter(Ref ref) {
         path: '/driver-trip',
         name: 'driver-trip',
         builder: (_, _) => const DriverActiveScreen(),
+      ),
+      GoRoute(
+        path: '/kurir-onboarding',
+        name: 'kurir-onboarding',
+        builder: (_, _) => const KurirOnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/admin/drivers',
+        name: 'admin-drivers',
+        // Client-side admin gate (allowlist). Non-admins are bounced home.
+        redirect: (_, _) => isCurrentAccountAdmin() ? null : '/',
+        builder: (_, _) => const DriverApprovalScreen(),
       ),
       GoRoute(
         path: '/order-detail',

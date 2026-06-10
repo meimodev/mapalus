@@ -1,107 +1,186 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Alamat tersimpan. Maps to `screens-pesanan-profil.jsx`
-/// ScrSavedAddresses. UI-only with static sample data.
-class AlamatTersimpanScreen extends StatelessWidget {
+/// ScrSavedAddresses. Backed by [AddressRepo] (`users/{doc}/addresses`).
+class AlamatTersimpanScreen extends ConsumerWidget {
   const AlamatTersimpanScreen({super.key});
 
-  static const _addresses = <_Address>[
-    _Address(
-      tag: 'Rumah',
-      icon: Icons.home_rounded,
-      address: 'Jl. Piere Tendean, Megamas Blok B-12',
-      detail: 'Manado, Sulut · default',
-      primary: true,
-    ),
-    _Address(
-      tag: 'Kantor',
-      icon: Icons.business_center_rounded,
-      address: 'Mantos 3 Lt. 4, Boulevard',
-      detail: 'Manado, Sulut',
-    ),
-    _Address(
-      tag: 'Rumah ortu',
-      icon: Icons.location_on_rounded,
-      address: 'Jl. Sam Ratulangi 88, Tomohon',
-      detail: 'Tomohon, Sulut',
-    ),
-  ];
+  Future<void> _refresh(WidgetRef ref, String userId) async {
+    ref.invalidate(userAddressesProvider(userId));
+  }
+
+  Future<void> _openForm(
+    BuildContext context,
+    WidgetRef ref,
+    String userId, {
+    SavedAddress? existing,
+  }) async {
+    final result = await showMSheet<SavedAddress>(
+      context: context,
+      builder: (_) => _AddressForm(existing: existing),
+    );
+    if (result == null) return;
+    await ref.read(addressRepoProvider).save(userId, result);
+    await _refresh(ref, userId);
+  }
+
+  Future<void> _setPrimary(WidgetRef ref, String userId, SavedAddress a) async {
+    await ref
+        .read(addressRepoProvider)
+        .save(userId, a.copyWith(isPrimary: true));
+    await _refresh(ref, userId);
+  }
+
+  Future<void> _delete(WidgetRef ref, String userId, SavedAddress a) async {
+    await ref.read(addressRepoProvider).delete(userId, a.id);
+    await _refresh(ref, userId);
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+
+    if (user == null) {
+      return const Scaffold(
+        backgroundColor: BaseColor.canvas,
+        appBar: MAppBar(title: 'Alamat tersimpan'),
+        body: MEmptyState(
+          icon: Icons.location_off_outlined,
+          title: 'Masuk untuk menyimpan alamat',
+          subtitle: 'Alamat tersimpan butuh akun.',
+        ),
+      );
+    }
+
+    final userId = user.documentId;
+    final addressesAsync = ref.watch(userAddressesProvider(userId));
+
     return Scaffold(
       backgroundColor: BaseColor.canvas,
       appBar: const MAppBar(title: 'Alamat tersimpan'),
-      body: ListView.separated(
-        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 100.h),
-        itemCount: _addresses.length,
-        separatorBuilder: (_, _) => SizedBox(height: 10.h),
-        itemBuilder: (_, i) {
-          final a = _addresses[i];
-          return MCard(
-            borderColor: a.primary ? BaseColor.brand : BaseColor.border,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 36.w,
-                  height: 36.w,
-                  decoration: BoxDecoration(
-                    color: BaseColor.brandSoft,
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(a.icon, size: 16.sp, color: BaseColor.brand),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+      body: addressesAsync.when(
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: BaseColor.brand),
+        ),
+        error: (e, _) => Padding(
+          padding: EdgeInsets.all(20.w),
+          child: MEmptyState(
+            icon: Icons.error_outline_rounded,
+            title: 'Gagal memuat',
+            subtitle: '$e',
+          ),
+        ),
+        data: (addresses) {
+          if (addresses.isEmpty) {
+            return const MEmptyState(
+              icon: Icons.location_on_outlined,
+              title: 'Belum ada alamat',
+              subtitle: 'Tambah alamat untuk pengantaran lebih cepat.',
+            );
+          }
+          return ListView.separated(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 100.h),
+            itemCount: addresses.length,
+            separatorBuilder: (_, _) => SizedBox(height: 10.h),
+            itemBuilder: (_, i) {
+              final a = addresses[i];
+              return MCard(
+                borderColor: a.isPrimary ? BaseColor.brand : BaseColor.border,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 36.w,
+                      height: 36.w,
+                      decoration: BoxDecoration(
+                        color: BaseColor.brandSoft,
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        Icons.location_on_rounded,
+                        size: 16.sp,
+                        color: BaseColor.brand,
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          Row(
+                            children: [
+                              Text(
+                                a.label,
+                                style: BaseTypography.bodyStrong.copyWith(
+                                  color: BaseColor.inkHi,
+                                ),
+                              ),
+                              if (a.isPrimary) ...[
+                                SizedBox(width: 6.w),
+                                const MBadge(
+                                  label: 'Utama',
+                                  tone: MBadgeTone.brand,
+                                  dense: true,
+                                ),
+                              ],
+                            ],
+                          ),
+                          SizedBox(height: 4.h),
                           Text(
-                            a.tag,
-                            style: BaseTypography.bodyStrong.copyWith(
-                              color: BaseColor.inkHi,
+                            a.address,
+                            style: BaseTypography.caption.copyWith(
+                              color: BaseColor.ink,
+                              height: 1.4,
                             ),
                           ),
-                          if (a.primary) ...[
-                            SizedBox(width: 6.w),
-                            const MBadge(
-                              label: 'Utama',
-                              tone: MBadgeTone.brand,
-                              dense: true,
+                          if (a.detail.isNotEmpty) ...[
+                            SizedBox(height: 2.h),
+                            Text(
+                              a.detail,
+                              style: BaseTypography.caption.copyWith(
+                                color: BaseColor.inkLo,
+                              ),
                             ),
                           ],
                         ],
                       ),
-                      SizedBox(height: 4.h),
-                      Text(
-                        a.address,
-                        style: BaseTypography.caption.copyWith(
-                          color: BaseColor.ink,
-                          height: 1.4,
-                        ),
+                    ),
+                    PopupMenuButton<String>(
+                      icon: Icon(
+                        Icons.more_horiz_rounded,
+                        size: 18.sp,
+                        color: BaseColor.inkLo,
                       ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        a.detail,
-                        style: BaseTypography.caption.copyWith(
-                          color: BaseColor.inkLo,
+                      onSelected: (v) {
+                        switch (v) {
+                          case 'edit':
+                            _openForm(context, ref, userId, existing: a);
+                          case 'primary':
+                            _setPrimary(ref, userId, a);
+                          case 'delete':
+                            _delete(ref, userId, a);
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'edit', child: Text('Ubah')),
+                        if (!a.isPrimary)
+                          const PopupMenuItem(
+                            value: 'primary',
+                            child: Text('Jadikan utama'),
+                          ),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Hapus'),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ),
-                Icon(
-                  Icons.more_horiz_rounded,
-                  size: 18.sp,
-                  color: BaseColor.inkLo,
-                ),
-              ],
-            ),
+              );
+            },
           );
         },
       ),
@@ -113,7 +192,7 @@ class AlamatTersimpanScreen extends StatelessWidget {
             size: MButtonSize.lg,
             label: 'Tambah alamat baru',
             leading: const Icon(Icons.add_rounded),
-            onPressed: () {},
+            onPressed: () => _openForm(context, ref, userId),
           ),
         ),
       ),
@@ -121,18 +200,112 @@ class AlamatTersimpanScreen extends StatelessWidget {
   }
 }
 
-class _Address {
-  const _Address({
-    required this.tag,
-    required this.icon,
-    required this.address,
-    required this.detail,
-    this.primary = false,
-  });
+class _AddressForm extends StatefulWidget {
+  const _AddressForm({this.existing});
+  final SavedAddress? existing;
 
-  final String tag;
-  final IconData icon;
-  final String address;
-  final String detail;
-  final bool primary;
+  @override
+  State<_AddressForm> createState() => _AddressFormState();
+}
+
+class _AddressFormState extends State<_AddressForm> {
+  late final _labelCtrl = TextEditingController(
+    text: widget.existing?.label ?? '',
+  );
+  late final _addressCtrl = TextEditingController(
+    text: widget.existing?.address ?? '',
+  );
+  late final _detailCtrl = TextEditingController(
+    text: widget.existing?.detail ?? '',
+  );
+  late bool _primary = widget.existing?.isPrimary ?? false;
+
+  @override
+  void dispose() {
+    _labelCtrl.dispose();
+    _addressCtrl.dispose();
+    _detailCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final label = _labelCtrl.text.trim();
+    final address = _addressCtrl.text.trim();
+    if (label.isEmpty || address.isEmpty) return;
+    Navigator.of(context).pop(
+      (widget.existing ?? const SavedAddress(id: '', label: '', address: ''))
+          .copyWith(
+            label: label,
+            address: address,
+            detail: _detailCtrl.text.trim(),
+            isPrimary: _primary,
+          ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MSheetHeader(
+            title: widget.existing == null ? 'Tambah alamat' : 'Ubah alamat',
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MField(
+                  label: 'Label',
+                  placeholder: 'Rumah, Kantor…',
+                  controller: _labelCtrl,
+                  onChanged: (_) => setState(() {}),
+                ),
+                SizedBox(height: 12.h),
+                MField(
+                  label: 'Alamat',
+                  placeholder: 'Jalan, nomor, area',
+                  controller: _addressCtrl,
+                  multiline: true,
+                  onChanged: (_) => setState(() {}),
+                ),
+                SizedBox(height: 12.h),
+                MField(
+                  label: 'Detail (opsional)',
+                  placeholder: 'Patokan, lantai, catatan',
+                  controller: _detailCtrl,
+                ),
+                SizedBox(height: 12.h),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _primary,
+                  activeThumbColor: BaseColor.brand,
+                  title: Text(
+                    'Jadikan alamat utama',
+                    style: BaseTypography.body.copyWith(color: BaseColor.inkHi),
+                  ),
+                  onChanged: (v) => setState(() => _primary = v),
+                ),
+                SizedBox(height: 8.h),
+                MButton(
+                  full: true,
+                  label: 'Simpan alamat',
+                  onPressed:
+                      _labelCtrl.text.trim().isEmpty ||
+                          _addressCtrl.text.trim().isEmpty
+                      ? null
+                      : _submit,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

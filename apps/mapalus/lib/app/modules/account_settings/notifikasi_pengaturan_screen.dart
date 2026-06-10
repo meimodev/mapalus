@@ -1,26 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Notifikasi. Maps to `screens-pesanan-profil.jsx` ScrNotifPrefs.
-/// UI-only: toggle state is local (not persisted) per the revamp scope.
-class NotifikasiPengaturanScreen extends StatefulWidget {
+///
+/// The two headline toggles persist to the user's `notifyOrders` /
+/// `notifyPromo` via [UserRepo.updateProfile] (R6); the finer-grained sub
+/// toggles remain local (no backing field yet).
+class NotifikasiPengaturanScreen extends ConsumerStatefulWidget {
   const NotifikasiPengaturanScreen({super.key});
 
   @override
-  State<NotifikasiPengaturanScreen> createState() =>
+  ConsumerState<NotifikasiPengaturanScreen> createState() =>
       _NotifikasiPengaturanScreenState();
 }
 
 class _NotifikasiPengaturanScreenState
-    extends State<NotifikasiPengaturanScreen> {
+    extends ConsumerState<NotifikasiPengaturanScreen> {
+  // Local-only sub toggles (no model backing).
   final List<_Group> _groups = [
     _Group('Pesanan', [
-      const _Toggle(
-        'Status pesanan',
-        'Konfirmasi, dimasak, di jalan, tiba',
-        true,
-      ),
       const _Toggle('Pesan dari driver', 'Chat & panggilan masuk', true),
       const _Toggle(
         'Pesanan dijadwalkan',
@@ -29,36 +29,80 @@ class _NotifikasiPengaturanScreenState
       ),
     ]),
     _Group('Promo & Voucher', [
-      const _Toggle('Voucher baru', 'Saat ada voucher untuk kamu', true),
       const _Toggle('Promo akhir pekan', 'Diskon mingguan dari Mapalus', false),
       const _Toggle('Email pemasaran', 'Newsletter bulanan', false),
     ]),
   ];
 
+  Future<void> _setNotifyOrders(UserApp user, bool v) async {
+    await ref
+        .read(userRepoProvider)
+        .updateProfile(user.copyWith(notifyOrders: v));
+  }
+
+  Future<void> _setNotifyPromo(UserApp user, bool v) async {
+    await ref
+        .read(userRepoProvider)
+        .updateProfile(user.copyWith(notifyPromo: v));
+  }
+
   @override
   Widget build(BuildContext context) {
+    final user = ref.watch(currentUserProvider);
+
     return Scaffold(
       backgroundColor: BaseColor.canvas,
       appBar: const MAppBar(title: 'Notifikasi'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
         children: [
-          for (var g = 0; g < _groups.length; g++) ...[
-            if (g != 0) SizedBox(height: 16.h),
-            ProfilSectionLabel(_groups[g].title),
-            ProfilGroup(
-              children: [
-                for (var t = 0; t < _groups[g].toggles.length; t++)
-                  _ToggleRow(
-                    toggle: _groups[g].toggles[t],
-                    onChanged: (v) => setState(
-                      () => _groups[g].toggles[t] = _groups[g].toggles[t]
-                          .copyWith(on: v),
-                    ),
+          const ProfilSectionLabel('Pesanan'),
+          ProfilGroup(
+            children: [
+              _ToggleRow(
+                toggle: _Toggle(
+                  'Status pesanan',
+                  'Konfirmasi, dimasak, di jalan, tiba',
+                  user?.notifyOrders ?? true,
+                ),
+                onChanged: user == null
+                    ? null
+                    : (v) => _setNotifyOrders(user, v),
+              ),
+              for (var t = 0; t < _groups[0].toggles.length; t++)
+                _ToggleRow(
+                  toggle: _groups[0].toggles[t],
+                  onChanged: (v) => setState(
+                    () => _groups[0].toggles[t] = _groups[0].toggles[t]
+                        .copyWith(on: v),
                   ),
-              ],
-            ),
-          ],
+                ),
+            ],
+          ),
+          SizedBox(height: 16.h),
+          const ProfilSectionLabel('Promo & Voucher'),
+          ProfilGroup(
+            children: [
+              _ToggleRow(
+                toggle: _Toggle(
+                  'Voucher baru',
+                  'Saat ada voucher untuk kamu',
+                  user?.notifyPromo ?? true,
+                ),
+                onChanged: user == null
+                    ? null
+                    : (v) => _setNotifyPromo(user, v),
+              ),
+              for (var t = 0; t < _groups[1].toggles.length; t++)
+                _ToggleRow(
+                  toggle: _groups[1].toggles[t],
+                  onChanged: (v) => setState(
+                    () => _groups[1].toggles[t] = _groups[1].toggles[t]
+                        .copyWith(on: v),
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -69,7 +113,7 @@ class _ToggleRow extends StatelessWidget {
   const _ToggleRow({required this.toggle, required this.onChanged});
 
   final _Toggle toggle;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {

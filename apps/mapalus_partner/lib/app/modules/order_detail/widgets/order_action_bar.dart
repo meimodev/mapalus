@@ -44,30 +44,84 @@ class OrderActionBar extends ConsumerWidget {
           child: MButton(
             label: 'Terima Pesanan',
             full: true,
-            onPressed: notifier.acceptOrder,
+            onPressed: () => _showAcceptSheet(context, notifier),
           ),
         ),
       ],
-      OrderStatus.accepted => [
-        Expanded(
-          child: MButton(
-            label: 'Tandai Diantar',
-            full: true,
-            onPressed: notifier.markDelivered,
-          ),
-        ),
-      ],
-      OrderStatus.delivered => [
-        Expanded(
-          child: MButton(
-            label: 'Selesaikan Pesanan',
-            full: true,
-            onPressed: notifier.markFinished,
-          ),
-        ),
-      ],
+      // A self-deliver order is still merchant-carried (Tandai Diantar). A
+      // needs-driver order leaves the merchant's hands: a kurir claims and
+      // delivers it, so the merchant has no delivery action.
+      OrderStatus.accepted =>
+        order.fulfillment == FulfillmentType.needsDriver
+            ? const [
+                Expanded(
+                  child: MToast(
+                    tone: MToastTone.info,
+                    title: 'Menunggu kurir',
+                    message: 'Pesanan ada di antrean kurir.',
+                    icon: Icons.local_shipping_outlined,
+                  ),
+                ),
+              ]
+            : [
+                Expanded(
+                  child: MButton(
+                    label: 'Tandai Diantar',
+                    full: true,
+                    onPressed: notifier.markDelivered,
+                  ),
+                ),
+              ],
+      // delivered has no partner action: the consumer's rating finishes the
+      // order (ADR-0005), with a 24h auto-finish backstop. The merchant must
+      // not close the consumer's confirmation window.
       _ => [],
     };
+  }
+
+  void _showAcceptSheet(BuildContext context, OrderDetailNotifier notifier) {
+    showMSheet(
+      context: context,
+      builder: (_) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MSheetHeader(
+            title: 'Terima pesanan',
+            subtitle: 'Pilih cara pengantaran.',
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MButton(
+                  label: 'Antar sendiri',
+                  full: true,
+                  onPressed: () {
+                    notifier.acceptOrder(
+                      fulfillment: FulfillmentType.selfDeliver,
+                    );
+                    Navigator.of(context).pop();
+                  },
+                ),
+                SizedBox(height: 12.h),
+                MButton(
+                  label: 'Pakai kurir',
+                  variant: MButtonVariant.secondary,
+                  full: true,
+                  onPressed: () {
+                    notifier.acceptOrder(
+                      fulfillment: FulfillmentType.needsDriver,
+                    );
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showRejectSheet(BuildContext context, OrderDetailNotifier notifier) {

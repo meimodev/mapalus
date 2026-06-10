@@ -487,13 +487,15 @@ class _DeliveryTimeBlock extends StatelessWidget {
       );
     }
 
-    return GridView.count(
-      crossAxisCount: 2,
+    return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8.h,
-      crossAxisSpacing: 8.w,
-      childAspectRatio: 1.9,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 8.h,
+        crossAxisSpacing: 8.w,
+        mainAxisExtent: 92.h,
+      ),
       children: [for (final slot in scheduled) _scheduleTile(now, slot)],
     );
   }

@@ -2,16 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/account_settings/account_settings_state.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'golden_harness.dart';
 
-/// Stand-in for the Firebase-backed profil notifier: signed-out, not loading,
-/// fixed version string — renders the full hub (profile card + Akun/Bantuan
-/// groups) without hitting repos.
+/// Stand-in for the Firebase-backed profil notifier: signed-out, fixed version
+/// string — renders the full hub (profile card + Akun/Bantuan groups) without
+/// hitting repos.
 class _SignedOutAccountNotifier extends AccountSettingsNotifier {
   @override
   Future<AccountSettingsState> build() async =>
-      const AccountSettingsState(currentVersion: '2.0.3', loading: false);
+      const AccountSettingsState(currentVersion: '2.0.3');
+}
+
+/// Signed-out (Tamu) auth source so the profile card renders without
+/// constructing repos / hitting Firebase.
+class _SignedOutCurrentUser extends CurrentUser {
+  @override
+  UserApp? build() => null;
 }
 
 void main() {
@@ -24,6 +32,7 @@ void main() {
       ProviderScope(
         overrides: [
           accountSettingsProvider.overrideWith(_SignedOutAccountNotifier.new),
+          currentUserProvider.overrideWith(_SignedOutCurrentUser.new),
         ],
         child: goldenApp(const AccountSettingsScreen()),
       ),

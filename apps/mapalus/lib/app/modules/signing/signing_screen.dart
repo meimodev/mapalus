@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'signing_controller.dart';
@@ -29,6 +30,12 @@ class _SigningScreenState extends ConsumerState<SigningScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(signingProvider);
     final notifier = ref.read(signingProvider.notifier);
+
+    // Resume the pending intent: once auth lands, pop back to the gate caller
+    // (see login_gate.requireLogin / ADR-0003).
+    ref.listen(currentUserProvider, (_, next) {
+      if (next != null && context.canPop()) context.pop();
+    });
 
     return Scaffold(
       backgroundColor: BaseColor.canvas,
@@ -89,7 +96,7 @@ class _PhoneStep extends StatelessWidget {
         SizedBox(height: 32.h),
         MField(
           label: 'Nomor telepon',
-          placeholder: '0812 3456 7890',
+          placeholder: '812 3456 7890',
           controller: controller,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.send,
@@ -234,22 +241,26 @@ class _OtpStep extends StatelessWidget {
           ),
         ),
         const Spacer(),
-        MButton(
-          label: 'Verifikasi',
-          size: MButtonSize.lg,
-          full: true,
-          loading: state.loading,
-          onPressed: state.loading
-              ? null
-              : () => _trySubmit(controller, onCompleted),
+        // Gate the button on a complete 6-digit code so tapping it can never
+        // dead-end silently; PinPickerWidget still auto-fires onCompletedPin.
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) {
+            final complete = value.text.length == 6;
+            return MButton(
+              label: 'Verifikasi',
+              size: MButtonSize.lg,
+              full: true,
+              loading: state.loading,
+              onPressed: (state.loading || !complete)
+                  ? null
+                  : () => onCompleted(value.text),
+            );
+          },
         ),
       ],
     );
   }
-}
-
-void _trySubmit(TextEditingController c, ValueChanged<String> onCompleted) {
-  if (c.text.length == 6) onCompleted(c.text);
 }
 
 class _NameStep extends StatelessWidget {

@@ -69,9 +69,7 @@ class UserRepo {
       // user is not registered
 
       if (onUnregisteredUser != null) {
-        _debounce.call(() {
-          onUnregisteredUser!(user.phoneNumber!);
-        });
+        onUnregisteredUser!(user.phoneNumber!);
       }
       _signedUser = null;
       // _shouldCallIdChange = true;
@@ -80,19 +78,21 @@ class UserRepo {
   }
 
   Future<void> _signing(UserApp user) async {
-    // final updatedUser = await updateUserMetaData(user);
     _localStorageService.saveUser(user);
     _signedUser = user;
 
-    _debounce.call(() {
-      _userAppStream.add(user);
-    });
+    // Best-effort metadata refresh (lastActive / device / fcm). Fire-once per
+    // successful sign-in; must not block or fail the emit below.
+    unawaited(updateUserMetaData(user));
+
+    // Emit immediately — the dual-listener coalescing already happened in
+    // _onAuthStateChanges. Debouncing here would let the next scheduled
+    // callback cancel this emit (the logout regression).
+    _userAppStream.add(user);
 
     if (onSuccessSigning != null) {
-      _debounce.call(() {
-        onSuccessSigning!(user);
-        onSuccessSigning = null;
-      });
+      onSuccessSigning!(user);
+      onSuccessSigning = null;
     }
   }
 
@@ -116,6 +116,29 @@ class UserRepo {
     if (res == null) return req.user;
     return UserApp.fromJson(res);
   }
+
+  /// Persists a profil edit and pushes the change everywhere reactively.
+  /// Writes via [createOrUpdateUser], then mirrors [_signing]'s emission so
+  /// `currentUserProvider` (ADR-0004) refreshes — without this the save would
+  /// be invisible until the next sign-in.
+  Future<UserApp> updateProfile(UserApp updated) async {
+    final res = await _fireStore.createOrUpdateUser(
+      PostUserRequest(user: updated),
+    );
+    final saved = res == null ? updated : UserApp.fromJson(res);
+
+    _localStorageService.saveUser(saved);
+    _signedUser = saved;
+    _userAppStream.add(saved);
+
+    return saved;
+  }
+
+  /// Synchronous best-effort read of the signed user, for gates that must
+  /// decide at tap time. `null` ⇒ Tamu (guest). Reactive updates flow through
+  /// [userAppStream]; this is only the seed/snapshot.
+  UserApp? get signedUserOrNull =>
+      _signedUser ?? _localStorageService.readUser();
 
   /// Get the current signed in User
   Future<UserApp?> getSignedUser() async {
@@ -266,14 +289,14 @@ class UserRepo {
     _signedUser = null;
     await _localStorageService.deleteUser();
     _firebaseUser = null;
-    _debounce.call(() {
-      _userAppStream.add(null);
-    });
+
+    // Emit + notify immediately. Previously both were scheduled on the shared
+    // _debounce, so the onSigningOut call cancelled the add(null) timer and the
+    // stream never went null — logout looked like a no-op.
+    _userAppStream.add(null);
 
     if (onSigningOut != null) {
-      _debounce.call(() {
-        onSigningOut!();
-      });
+      onSigningOut!();
     }
   }
 

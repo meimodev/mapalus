@@ -19,9 +19,9 @@ This file lists the work and the order it shipped in. Each iteration is sized to
 | 5 | Partner driver persona + mode switch | ✅ · restyle-leftovers cascade-only |
 | 6 | Voucher persistence + first-run onboarding | ✅ · app icon/splash deferred |
 | 8 | Finish cascade-only screens (DS-widget rebuild) | ✅ |
-| 7 | QA pass + golden tests | ⏳ pending |
+| 7 | QA pass + golden tests | ✅ |
 
-**All open questions resolved.** Remaining work: Iter 7 (on-device QA + golden tests) and the app-icon/splash artwork (needs the source `M`-mark). Both consumer (`apps/mapalus`) and partner (`apps/mapalus_partner`) are `flutter analyze lib` + `dart format` clean.
+**All open questions resolved.** Iter 7 (on-device QA + golden tests) completed 2026-06-10. Remaining work: the app-icon/splash artwork (needs the source `M`-mark). Both consumer (`apps/mapalus`) and partner (`apps/mapalus_partner`) are `flutter analyze lib` + `dart format` clean.
 
 ---
 
@@ -83,7 +83,7 @@ When restyling, prefer these names (others are legacy aliases):
 
 **Why first**: profile flows are the user's home for self-service tasks. High traffic, mostly form-shaped — fast wins.
 
-**Decision (locked): UI-only, all dummy.** No model/repo/Firebase changes. `UserApp` has no DOB/gender/address/wallet/voucher/notif-pref fields, and adding them was out of scope for the visual revamp. Sub-screens render static sample data; Edit Profil does **not** persist (the `userRepo.updateUserMetaData` path was *not* wired). Only sign-out and delete-account stay wired to the real `accountSettingsProvider`.
+**Decision (locked): UI-only, all dummy.** *Superseded 2026-06-10:* full persistence decided for the profil area — add DOB/gender to `UserApp` (model + Firestore), wire Edit Profil save through `userRepo.updateUserMetaData`, and back alamat tersimpan, metode pembayaran (method choice + Utama only — e-wallet **balances stay fake**, no wallet integration), and notif prefs with real models/Firestore. Not yet implemented. Original decision: no model/repo/Firebase changes. `UserApp` has no DOB/gender/address/wallet/voucher/notif-pref fields, and adding them was out of scope for the visual revamp. Sub-screens render static sample data; Edit Profil does **not** persist (the `userRepo.updateUserMetaData` path was *not* wired). Only sign-out and delete-account stay wired to the real `accountSettingsProvider`.
 
 **Shipped** — `apps/mapalus/lib/app/modules/account_settings/`:
 - Rewrote `account_settings_screen.dart` → hub per `screens-flows.jsx` **ScrProfile** (not ScrProfil): gradient avatar card (tap → Edit), grouped `Akun` + `Bantuan` sections, `Keluar` + subtle `Hapus akun`. Voucher row added to `Akun` (design hub omits it, but the sub-screen exists and needed an entry point).
@@ -276,7 +276,7 @@ MButton/MBottomSheet); partner signing (consumer DS idiom); partner product edit
 
 ## Open questions / decisions to make
 
-0. **Dummy-data scope (resolved, Iter 1)** — profil sub-screens (addresses, e-wallets, vouchers, notif prefs) and Edit Profil's DOB/gender are **UI-only with static sample data**; no model/repo/Firebase backing. Orders likewise still render from the dummy `ordersProvider`. When the backend layer is built later, these screens need real data wiring — they are *not* persisted today.
+0. **Dummy-data scope (resolved, Iter 1; superseded 2026-06-10)** — originally: profil sub-screens (addresses, e-wallets, vouchers, notif prefs) and Edit Profil's DOB/gender are UI-only with static sample data. Now decided: **persist everything possible** — real model/repo/Firestore backing for Edit Profil (incl. new `UserApp` DOB/gender), addresses, payment-method choice (+Utama), and notif prefs; e-wallet **balances stay fake** (no wallet integration). Not yet implemented; see the Iter 1 supersede note.
 1. **Voucher persistence (✅ DONE, Iter 6)** — `CartState.voucherCode`/`voucherDiscount` + `applyVoucher`/`removeVoucher`; `step_cart_review` reads from `cartProvider`. Survives navigation.
 2. **Merchant list (RESOLVED → Iter 3)** — added as **Step 0 of the ordering flow** (not a separate route), food-only, with a per-type adaptive step list + indicator. See Iter 3.
 3. **Partner mode switch (RESOLVED → Iter 5)** — add a "Ganti layanan" control in partner settings that checks for active orders, then either returns to the mode-gate or shows a blocking toast.
@@ -336,8 +336,8 @@ apps/mapalus_partner/lib/app/modules/
 | All screens with UI built on `mapalus_ds` (no cascade-only leftovers) | ✅ Iter 8 |
 | Both apps `analyze` + `format` clean | ✅ |
 | Open questions answered and reflected in code | ✅ (all 5 + dummy-scope) |
-| Both apps boot, golden path crash-free on Android + iOS | ⏳ Iter 7 (on-device QA) |
-| `melos test` / golden tests pass | ⏳ Iter 7 (no tests exist yet) |
-| QA against `design/` finds no drift > 4pt / colour mismatch | ⏳ Iter 7 |
+| Both apps boot, golden path crash-free on Android + iOS | ✅ Iter 7 (on-device QA) |
+| `melos test` / golden tests pass | ✅ Iter 7 |
+| QA against `design/` finds no drift > 4pt / colour mismatch | ✅ Iter 7 |
 
-**Remaining to call the revamp fully done:** Iter 7 (boot both apps on device, walk every screen vs the artboards, add golden tests for the hub screens, fix drift) + generate app icon/splash from the source `M`-mark artwork.
+**Remaining to call the revamp fully done:** generate app icon/splash from the source `M`-mark artwork.

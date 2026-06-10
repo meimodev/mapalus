@@ -12,6 +12,7 @@ class FirestoreService {
   final String _keyCollectionDeliveryTime = 'delivery_time';
   final String _keyCollectionOrders = 'orders';
   final String _keyCollectionPartners = 'partners';
+  final String _keyCollectionDrivers = 'drivers';
   final String _keyCollectionProducts = 'products';
   final String _keyCollectionUsers = 'users';
   static const _keyCollectionNotifications = 'notifications';
@@ -93,6 +94,60 @@ class FirestoreService {
     final res = await _run('getUsers $req', () => query.get());
     final result = res?.docs.map((e) => e.data()).toList() ?? [];
     _log.info('getUsers', 'count=${result.length}');
+    return result;
+  }
+
+  // ── Saved addresses (users/{doc}/addresses) ──────────────────────────────
+
+  Future<List<Map<String, dynamic>>> getUserAddresses(String userId) async {
+    final col = fireStore
+        .collection(_keyCollectionUsers)
+        .doc(userId)
+        .collection('addresses');
+    final docs = await _run('getUserAddresses $userId', col.get);
+    final result = docs?.docs.map((e) => e.data()).toList() ?? [];
+    _log.info('getUserAddresses', 'count=${result.length}');
+    return result;
+  }
+
+  Future<bool> setUserAddress(
+    String userId,
+    String addressId,
+    Map<String, dynamic> data,
+  ) async {
+    final col = fireStore
+        .collection(_keyCollectionUsers)
+        .doc(userId)
+        .collection('addresses');
+    await _run(
+      'setUserAddress $userId/$addressId',
+      () => col.doc(addressId).set(data),
+    );
+    return true;
+  }
+
+  Future<bool> deleteUserAddress(String userId, String addressId) async {
+    final col = fireStore
+        .collection(_keyCollectionUsers)
+        .doc(userId)
+        .collection('addresses');
+    await _run(
+      'deleteUserAddress $userId/$addressId',
+      () => col.doc(addressId).delete(),
+    );
+    return true;
+  }
+
+  // ── User vouchers (users/{doc}/vouchers) ──────────────────────────────────
+
+  Future<List<Map<String, dynamic>>> getUserVouchers(String userId) async {
+    final col = fireStore
+        .collection(_keyCollectionUsers)
+        .doc(userId)
+        .collection('vouchers');
+    final docs = await _run('getUserVouchers $userId', col.get);
+    final result = docs?.docs.map((e) => e.data()).toList() ?? [];
+    _log.info('getUserVouchers', 'count=${result.length}');
     return result;
   }
 
@@ -207,7 +262,7 @@ class FirestoreService {
     final docs = await _run(
       'readUserOrders',
       () => col
-          .where('ordering_user.phone', isEqualTo: userPhone.phoneCleanUseZero)
+          .where('order_by.phone', isEqualTo: userPhone.phoneCleanUseZero)
           .get(),
     );
     if (docs == null) return [];
@@ -289,6 +344,12 @@ class FirestoreService {
     final orders = fireStore.collection(_keyCollectionOrders);
 
     Query<Map<String, dynamic>> query = orders;
+    if (req.userApp != null) {
+      query = query.where(
+        'order_by.document_id',
+        isEqualTo: req.userApp!.documentId,
+      );
+    }
     if (req.partnerId != null) {
       query = query.where('partner_id', isEqualTo: req.partnerId);
     }
@@ -304,7 +365,10 @@ class FirestoreService {
           );
     }
 
-    _log.info('exposeOrders', 'partnerId=${req.partnerId}');
+    _log.info(
+      'exposeOrders',
+      'partnerId=${req.partnerId} userId=${req.userApp?.documentId}',
+    );
     return query.snapshots().map(
       (event) => event.docs.map((element) => element.data()).toList(),
     );
@@ -314,6 +378,98 @@ class FirestoreService {
     final orders = fireStore.collection(_keyCollectionOrders);
     _log.info('exposeOrderDetails', orderId);
     return orders.doc(orderId).snapshots().map((event) => event.data() ?? {});
+  }
+
+  /// The kurir claim pool: needs-driver orders still `accepted` with no driver
+  /// yet. See CONTEXT.md "Pengantaran lewat kurir".
+  Stream<List<Map<String, dynamic>>> exposeDriverPool() {
+    _log.info('exposeDriverPool', '');
+    return fireStore
+        .collection(_keyCollectionOrders)
+        .where('fulfillment', isEqualTo: 'NEEDS_DRIVER')
+        .where('status', isEqualTo: 'ACCEPTED')
+        .where('driver_id', isEqualTo: '')
+        .snapshots()
+        .map((event) => event.docs.map((e) => e.data()).toList());
+  }
+
+  /// Orders currently owned by a kurir (claimed / inTransit / delivered).
+  Stream<List<Map<String, dynamic>>> exposeDriverOrders(String driverId) {
+    _log.info('exposeDriverOrders', driverId);
+    return fireStore
+        .collection(_keyCollectionOrders)
+        .where('driver_id', isEqualTo: driverId)
+        .snapshots()
+        .map((event) => event.docs.map((e) => e.data()).toList());
+  }
+
+  /// Atomically claim a pooled order for a kurir. Returns false if it was
+  /// already claimed (lost the race) or is no longer claimable. See CONTEXT.md
+  /// "Pool & claim".
+  Future<bool> claimOrder(String orderId, Map<String, dynamic> patch) async {
+    final ref = fireStore.collection(_keyCollectionOrders).doc(orderId);
+    try {
+      return await fireStore.runTransaction<bool>((tx) async {
+        final snap = await tx.get(ref);
+        final data = snap.data();
+        if (data == null) return false;
+        final claimable =
+            data['status'] == 'ACCEPTED' &&
+            data['fulfillment'] == 'NEEDS_DRIVER' &&
+            (data['driver_id'] == null || data['driver_id'] == '');
+        if (!claimable) return false;
+        final now = Timestamp.now();
+        tx.set(ref, {
+          ...patch,
+          'status': 'CLAIMED',
+          'claimed_at': now,
+          'last_update': now,
+        }, SetOptions(merge: true));
+        return true;
+      });
+    } catch (e, st) {
+      _log.error('claimOrder', detail: orderId, error: e, stackTrace: st);
+      return false;
+    }
+  }
+
+  // ── Drivers ───────────────────────────────────────────────────────────
+
+  Future<Map<String, dynamic>?> getDriver(String id) async {
+    final drivers = fireStore.collection(_keyCollectionDrivers);
+    final doc = await _run('getDriver $id', () => drivers.doc(id).get());
+    return doc?.data();
+  }
+
+  Stream<Map<String, dynamic>?> exposeDriver(String driverId) {
+    _log.info('exposeDriver', driverId);
+    return fireStore
+        .collection(_keyCollectionDrivers)
+        .doc(driverId)
+        .snapshots()
+        .map((doc) => doc.data());
+  }
+
+  /// Admin view: all drivers, optionally filtered by vetting status.
+  Stream<List<Map<String, dynamic>>> exposeDrivers({DriverStatus? status}) {
+    _log.info('exposeDrivers', status?.name ?? 'all');
+    Query<Map<String, dynamic>> query = fireStore.collection(
+      _keyCollectionDrivers,
+    );
+    if (status != null) {
+      query = query.where('status', isEqualTo: status.name.toUpperCase());
+    }
+    return query.snapshots().map(
+      (event) => event.docs.map((e) => e.data()).toList(),
+    );
+  }
+
+  Future<void> setDriver(Driver driver) async {
+    final drivers = fireStore.collection(_keyCollectionDrivers);
+    await _run(
+      'setDriver ${driver.id}',
+      () => drivers.doc(driver.id).set(driver.toJson()),
+    );
   }
 
   // ── Partners ──────────────────────────────────────────────────────────

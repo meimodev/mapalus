@@ -12,163 +12,155 @@ class AccountSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncState = ref.watch(accountSettingsProvider);
-    final state = asyncState.value;
-    final user = state?.user;
+    final user = ref.watch(currentUserProvider);
+    final version =
+        ref.watch(accountSettingsProvider).value?.currentVersion ?? '-';
 
-    return LoadingWrapper(
-      loading: state?.loading ?? true,
-      child: Scaffold(
-        backgroundColor: BaseColor.canvas,
-        body: ListView(
-          padding: EdgeInsets.fromLTRB(
-            16.w,
-            MediaQuery.of(context).padding.top + 12.h,
-            16.w,
-            96.h,
+    return Scaffold(
+      backgroundColor: BaseColor.canvas,
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          16.w,
+          MediaQuery.of(context).padding.top + 12.h,
+          16.w,
+          96.h,
+        ),
+        children: [
+          // ── Large title ─────────────────────────────────────
+          Padding(
+            padding: EdgeInsets.only(left: 4.w, bottom: 16.h),
+            child: Text('Profil', style: BaseTypography.displayMd),
           ),
-          children: [
-            // ── Large title ─────────────────────────────────────
-            Padding(
-              padding: EdgeInsets.only(left: 4.w, bottom: 16.h),
-              child: Text('Profil', style: BaseTypography.displayMd),
-            ),
 
-            // ── Profile card → Edit ─────────────────────────────
-            MCard(
-              onTap: user == null
-                  ? () async {
-                      await context.pushNamed(Routes.signing);
-                      ref.invalidate(accountSettingsProvider);
-                    }
-                  : () => context.pushNamed(Routes.accountEdit),
-              padding: EdgeInsets.all(16.w),
-              child: Row(
-                children: [
-                  _Avatar(name: user?.name),
-                  SizedBox(width: 14.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? 'Masuk ke akun',
-                          style: BaseTypography.bodyLg.copyWith(
-                            color: BaseColor.inkHi,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        SizedBox(height: 2.h),
-                        Text(
-                          user?.phone ?? 'Daftar atau masuk untuk mulai',
-                          style: BaseTypography.caption.copyWith(
-                            color: BaseColor.inkLo,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18.sp,
-                    color: BaseColor.inkLo,
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 20.h),
-
-            // ── Akun ────────────────────────────────────────────
-            const ProfilSectionLabel('Akun'),
-            ProfilGroup(
+          // ── Profile card → Edit ─────────────────────────────
+          MCard(
+            onTap: user == null
+                ? () => context.pushNamed(Routes.signing)
+                : () => context.pushNamed(Routes.accountEdit),
+            padding: EdgeInsets.all(16.w),
+            child: Row(
               children: [
-                ProfilRow(
-                  icon: Icons.location_on_rounded,
-                  label: 'Alamat tersimpan',
-                  detail: '3 alamat',
-                  onTap: () => context.pushNamed(Routes.accountAddresses),
+                _Avatar(name: user?.name),
+                SizedBox(width: 14.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user?.name ?? 'Masuk ke akun',
+                        style: BaseTypography.bodyLg.copyWith(
+                          color: BaseColor.inkHi,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        user?.phone ?? 'Daftar atau masuk untuk mulai',
+                        style: BaseTypography.caption.copyWith(
+                          color: BaseColor.inkLo,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                ProfilRow(
-                  icon: Icons.account_balance_wallet_rounded,
-                  label: 'Metode pembayaran',
-                  detail: 'OVO, DANA, QRIS',
-                  onTap: () => context.pushNamed(Routes.accountPaymentMethods),
-                ),
-                ProfilRow(
-                  icon: Icons.confirmation_number_rounded,
-                  label: 'Voucher saya',
-                  detail: '3 aktif',
-                  onTap: () => context.pushNamed(Routes.accountVouchers),
-                ),
-                ProfilRow(
-                  icon: Icons.notifications_rounded,
-                  label: 'Notifikasi',
-                  detail: 'Aktif',
-                  onTap: () => context.pushNamed(Routes.accountNotifications),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18.sp,
+                  color: BaseColor.inkLo,
                 ),
               ],
             ),
-            SizedBox(height: 16.h),
+          ),
+          SizedBox(height: 20.h),
 
-            // ── Bantuan ─────────────────────────────────────────
-            const ProfilSectionLabel('Bantuan'),
-            ProfilGroup(
-              children: [
-                ProfilRow(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  label: 'Pusat bantuan',
-                  onTap: () => context.pushNamed(Routes.accountHelp),
-                ),
-                ProfilRow(
-                  icon: Icons.settings_rounded,
-                  label: 'Pengaturan aplikasi',
-                  detail: 'Versi ${state?.currentVersion ?? '-'}',
-                  onTap: () => context.pushNamed(Routes.accountSettings),
-                ),
-              ],
-            ),
-
-            if (user != null) ...[
-              SizedBox(height: 20.h),
-              MButton(
-                full: true,
-                variant: MButtonVariant.tertiary,
-                label: 'Keluar',
-                onPressed: () async {
-                  await showSimpleConfirmationDialogWidget(
-                    context: context,
-                    action: 'keluar dari akun ini',
-                    onPressedPositive: () {
-                      ref
-                          .read(accountSettingsProvider.notifier)
-                          .onPressedSignOut();
-                    },
-                  );
-                },
+          // ── Akun ────────────────────────────────────────────
+          const ProfilSectionLabel('Akun'),
+          ProfilGroup(
+            children: [
+              ProfilRow(
+                icon: Icons.location_on_rounded,
+                label: 'Alamat tersimpan',
+                detail: '3 alamat',
+                onTap: () => context.pushNamed(Routes.accountAddresses),
               ),
-              SizedBox(height: 4.h),
-              TextButton(
-                onPressed: () async {
-                  await showSimpleConfirmationDialogWidget(
-                    context: context,
-                    action: 'menghapus akun ini secara permanen',
-                    onPressedPositive: () {
-                      ref
-                          .read(accountSettingsProvider.notifier)
-                          .onPressedDeleteAccount(user.phone);
-                    },
-                  );
-                },
-                child: Text(
-                  'Hapus akun',
-                  style: BaseTypography.caption.copyWith(
-                    color: BaseColor.danger,
-                  ),
-                ),
+              ProfilRow(
+                icon: Icons.account_balance_wallet_rounded,
+                label: 'Metode pembayaran',
+                detail: 'OVO, DANA, QRIS',
+                onTap: () => context.pushNamed(Routes.accountPaymentMethods),
+              ),
+              ProfilRow(
+                icon: Icons.confirmation_number_rounded,
+                label: 'Voucher saya',
+                detail: '3 aktif',
+                onTap: () => context.pushNamed(Routes.accountVouchers),
+              ),
+              ProfilRow(
+                icon: Icons.notifications_rounded,
+                label: 'Notifikasi',
+                detail: 'Aktif',
+                onTap: () => context.pushNamed(Routes.accountNotifications),
               ),
             ],
+          ),
+          SizedBox(height: 16.h),
+
+          // ── Bantuan ─────────────────────────────────────────
+          const ProfilSectionLabel('Bantuan'),
+          ProfilGroup(
+            children: [
+              ProfilRow(
+                icon: Icons.chat_bubble_outline_rounded,
+                label: 'Pusat bantuan',
+                onTap: () => context.pushNamed(Routes.accountHelp),
+              ),
+              ProfilRow(
+                icon: Icons.settings_rounded,
+                label: 'Pengaturan aplikasi',
+                detail: 'Versi $version',
+                onTap: () => context.pushNamed(Routes.accountSettings),
+              ),
+            ],
+          ),
+
+          if (user != null) ...[
+            SizedBox(height: 20.h),
+            MButton(
+              full: true,
+              variant: MButtonVariant.tertiary,
+              label: 'Keluar',
+              onPressed: () async {
+                await showSimpleConfirmationDialogWidget(
+                  context: context,
+                  action: 'keluar dari akun ini',
+                  onPressedPositive: () {
+                    ref
+                        .read(accountSettingsProvider.notifier)
+                        .onPressedSignOut();
+                  },
+                );
+              },
+            ),
+            SizedBox(height: 4.h),
+            TextButton(
+              onPressed: () async {
+                await showSimpleConfirmationDialogWidget(
+                  context: context,
+                  action: 'menghapus akun ini secara permanen',
+                  onPressedPositive: () {
+                    ref
+                        .read(accountSettingsProvider.notifier)
+                        .onPressedDeleteAccount(user.phone);
+                  },
+                );
+              },
+              child: Text(
+                'Hapus akun',
+                style: BaseTypography.caption.copyWith(color: BaseColor.danger),
+              ),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }

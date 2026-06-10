@@ -1,3 +1,4 @@
+import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -62,6 +63,20 @@ UserRepo userRepo(Ref ref) {
   );
 }
 
+/// Reactive auth state — the single source of truth for "who is signed in".
+/// `null` ⇒ Tamu (guest). Seeds synchronously from the repo (local storage)
+/// so gates can decide at tap time, then tracks [UserRepo.userAppStream].
+@riverpod
+class CurrentUser extends _$CurrentUser {
+  @override
+  UserApp? build() {
+    final repo = ref.watch(userRepoProvider);
+    final sub = repo.userAppStream.listen((user) => state = user);
+    ref.onDispose(sub.cancel);
+    return repo.signedUserOrNull;
+  }
+}
+
 @riverpod
 OrderRepo orderRepo(Ref ref) {
   return OrderRepo(
@@ -91,8 +106,33 @@ PartnerRepo partnerRepo(Ref ref) {
 }
 
 @riverpod
+DriverRepo driverRepo(Ref ref) {
+  return DriverRepo(
+    ref.watch(firestoreServiceProvider),
+    logger: ref.watch(loggingServiceProvider).logger(LogCategory.general),
+  );
+}
+
+@riverpod
 VoucherRepo voucherRepo(Ref ref) {
-  return const VoucherRepo();
+  return VoucherRepo(fireStore: ref.watch(firestoreServiceProvider));
+}
+
+@riverpod
+AddressRepo addressRepo(Ref ref) {
+  return AddressRepo(fireStore: ref.watch(firestoreServiceProvider));
+}
+
+/// A user's saved addresses, keyed by [userId]. Re-fetch by invalidating.
+@riverpod
+Future<List<SavedAddress>> userAddresses(Ref ref, String userId) {
+  return ref.watch(addressRepoProvider).listForUser(userId);
+}
+
+/// A user's saved vouchers, keyed by [userId]. Empty in prod until issuance.
+@riverpod
+Future<List<Voucher>> userVouchers(Ref ref, String userId) {
+  return ref.watch(voucherRepoProvider).listForUser(userId);
 }
 
 @riverpod

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mapalus/app/modules/account_settings/account_settings_controller.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Edit. Maps to `screens-pesanan-profil.jsx` ScrProfileEdit.
 ///
-/// UI-only: fields are pre-filled from the signed user where available;
-/// DOB and gender are local-only (no model backing) per the revamp scope.
+/// Persists name/email/DOB/gender via [UserRepo.updateProfile], which emits on
+/// the user stream so `currentUserProvider` (ADR-0004) refreshes everywhere
+/// without a re-login. Pre-fill reads `currentUserProvider` (no local copy).
 class EditProfilScreen extends ConsumerStatefulWidget {
   const EditProfilScreen({super.key});
 
@@ -15,8 +15,31 @@ class EditProfilScreen extends ConsumerStatefulWidget {
 }
 
 class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  DateTime? _dob;
   int _gender = 0;
+  bool _initialized = false;
+  bool _saving = false;
+
   static const _genders = ['Laki-laki', 'Perempuan', 'Lainnya'];
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  void _initFrom(UserApp? user) {
+    if (_initialized || user == null) return;
+    _nameController.text = user.name;
+    _emailController.text = user.email;
+    _dob = user.dateOfBirth;
+    final idx = _genders.indexOf(user.gender ?? '');
+    if (idx >= 0) _gender = idx;
+    _initialized = true;
+  }
 
   String _initials(String? name) {
     if (name == null || name.trim().isEmpty) return '?';
@@ -29,9 +52,52 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
         .toUpperCase();
   }
 
+  Future<void> _pickDob() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dob ?? DateTime(now.year - 20),
+      firstDate: DateTime(1920),
+      lastDate: now,
+    );
+    if (picked != null) setState(() => _dob = picked);
+  }
+
+  Future<void> _save() async {
+    final user = ref.read(currentUserProvider);
+    if (user == null) return;
+
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(userRepoProvider)
+          .updateProfile(
+            user.copyWith(
+              name: _nameController.text.trim(),
+              email: _emailController.text.trim(),
+              dateOfBirth: _dob,
+              gender: _genders[_gender],
+            ),
+          );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Profil tersimpan')));
+      await Navigator.of(context).maybePop();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal menyimpan profil, coba lagi')),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final user = ref.watch(accountSettingsProvider).value?.user;
+    final user = ref.watch(currentUserProvider);
+    _initFrom(user);
 
     return Scaffold(
       backgroundColor: BaseColor.canvas,
@@ -39,15 +105,12 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
         title: 'Edit profil',
         actions: [
           TextButton(
-            onPressed: () {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Profil tersimpan')));
-              Navigator.of(context).maybePop();
-            },
+            onPressed: _saving ? null : _save,
             child: Text(
               'Simpan',
-              style: BaseTypography.bodyStrong.copyWith(color: BaseColor.brand),
+              style: BaseTypography.bodyStrong.copyWith(
+                color: _saving ? BaseColor.inkLo : BaseColor.brand,
+              ),
             ),
           ),
         ],
@@ -107,7 +170,7 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
           ),
           SizedBox(height: 24.h),
 
-          MField(label: 'Nama lengkap', initialValue: user?.name ?? ''),
+          MField(label: 'Nama lengkap', controller: _nameController),
           SizedBox(height: 14.h),
           MField(
             label: 'Nomor telepon',
@@ -119,14 +182,21 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
           MField(
             label: 'Email',
             placeholder: 'nama@email.com',
-            initialValue: user?.email ?? '',
+            controller: _emailController,
             keyboardType: TextInputType.emailAddress,
           ),
           SizedBox(height: 14.h),
-          const MField(
-            label: 'Tanggal lahir',
-            placeholder: 'dd / mm / yyyy',
-            trailing: Icon(Icons.calendar_today_rounded),
+          GestureDetector(
+            onTap: _pickDob,
+            child: AbsorbPointer(
+              child: MField(
+                key: ValueKey(_dob),
+                label: 'Tanggal lahir',
+                placeholder: 'dd / mm / yyyy',
+                initialValue: _dob == null ? '' : _dob!.ddMmmmYyyy,
+                trailing: const Icon(Icons.calendar_today_rounded),
+              ),
+            ),
           ),
           SizedBox(height: 14.h),
 

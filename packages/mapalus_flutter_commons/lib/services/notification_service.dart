@@ -27,6 +27,7 @@ class NotificationService {
             'destination': req.destination,
             'title': req.title,
             'body': req.body,
+            ...req.data,
           },
         }),
       ),

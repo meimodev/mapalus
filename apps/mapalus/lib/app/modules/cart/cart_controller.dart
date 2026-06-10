@@ -64,6 +64,30 @@ class CartNotifier extends _$CartNotifier {
     final newOrders = List.of(state.productOrders);
     newOrders.remove(productOrder);
     orderRepo.updateLocalProductOrders(newOrders);
+    // Emptying the basket drops the voucher too — a discount on zero products is
+    // meaningless. The note already auto-clears on empty (see [_init] stream).
+    if (newOrders.isEmpty && state.voucher != null) {
+      state = state.copyWith(voucher: null);
+    }
+    _calculateInfo(newOrders);
+  }
+
+  /// Re-inserts [productOrder] at [index], restoring the position lost on
+  /// delete. Used by the cart "Urungkan" (undo) action. When [restoreVoucher]
+  /// is given, the voucher dropped by the emptying delete is reinstated.
+  void insertProductAt(
+    ProductOrder productOrder,
+    int index, {
+    Voucher? restoreVoucher,
+  }) {
+    final orderRepo = ref.read(orderRepoProvider);
+    final newOrders = List.of(state.productOrders);
+    final at = index.clamp(0, newOrders.length);
+    newOrders.insert(at, productOrder);
+    orderRepo.updateLocalProductOrders(newOrders);
+    if (restoreVoucher != null) {
+      state = state.copyWith(voucher: restoreVoucher);
+    }
     _calculateInfo(newOrders);
   }
 
@@ -103,6 +127,20 @@ class CartNotifier extends _$CartNotifier {
 
   void addOrUpdateProduct(ProductOrder productOrder) {
     final orderRepo = ref.read(orderRepoProvider);
+
+    // Single-partner invariant (ADR-0002): a basket holds one partner's
+    // products. Adding a product from a different partner replaces the cart.
+    final current = state.productOrders;
+    final crossesPartner =
+        current.isNotEmpty &&
+        current.first.product.partnerId != productOrder.product.partnerId;
+    if (crossesPartner && productOrder.quantity > 0) {
+      final replaced = [productOrder];
+      orderRepo.updateLocalProductOrders(replaced);
+      _calculateInfo(replaced);
+      return;
+    }
+
     final updated = List<ProductOrder>.from(state.productOrders);
     final idx = updated.indexWhere(
       (po) => po.product.id == productOrder.product.id,

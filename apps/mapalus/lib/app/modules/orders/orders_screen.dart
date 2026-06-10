@@ -18,17 +18,12 @@ class OrdersScreen extends ConsumerStatefulWidget {
 class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   int _tab = 0;
 
-  static bool _isActive(OrderStatus s) =>
-      s == OrderStatus.placed ||
-      s == OrderStatus.accepted ||
-      s == OrderStatus.delivered;
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(ordersProvider);
-    final all = state.tempOrders;
-    final active = all.where((o) => _isActive(o.status)).toList();
-    final history = all.where((o) => !_isActive(o.status)).toList();
+    final all = state.orders;
+    final active = all.where((o) => o.status.isActive).toList();
+    final history = all.where((o) => !o.status.isActive).toList();
     final shown = _tab == 0 ? active : history;
 
     return LoadingWrapper(
@@ -164,6 +159,8 @@ class _OrderCard extends StatelessWidget {
   ({String label, MBadgeTone tone}) get _badge => switch (order.status) {
     OrderStatus.placed => (label: 'Menunggu', tone: MBadgeTone.warning),
     OrderStatus.accepted => (label: 'Sedang diproses', tone: MBadgeTone.info),
+    OrderStatus.claimed => (label: 'Kurir ditugaskan', tone: MBadgeTone.info),
+    OrderStatus.inTransit => (label: 'Diantar kurir', tone: MBadgeTone.brand),
     OrderStatus.delivered => (
       label: 'Dalam perjalanan',
       tone: MBadgeTone.brand,
@@ -207,7 +204,7 @@ class _OrderCard extends StatelessWidget {
           ),
           SizedBox(height: 10.h),
           Text(
-            order.partnerId,
+            order.partnerName.isNotEmpty ? order.partnerName : order.partnerId,
             style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
           ),
           SizedBox(height: 2.h),

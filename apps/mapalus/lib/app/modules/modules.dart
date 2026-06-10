@@ -15,7 +15,6 @@ export 'food/food_state.dart';
 export 'grocery/grocery_controller.dart';
 export 'grocery/grocery_state.dart';
 // HOME COMPONENT
-export 'home/home/home_controller.dart';
 export 'home/home/home_screen.dart';
 // MAIN HOME
 export 'home/main_home_controller.dart';
