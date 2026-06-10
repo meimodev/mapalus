@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
+import 'package:mapalus_partner/app/widgets/settings_gear_button.dart';
 
 /// Kurir (delivery driver) dashboard. Distinct from the intercity
 /// `DriverDashboardScreen`. Gated on an approved Driver record; otherwise shows
@@ -29,20 +30,36 @@ class KurirDashboardScreen extends ConsumerWidget {
 
     return ScreenWrapper(
       padding: EdgeInsets.symmetric(horizontal: BaseSize.w16),
-      child: driverAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat: $e')),
-        data: (driver) {
-          if (driver == null) {
-            return _NotRegistered(
-              onRegister: () => context.pushNamed('kurir-onboarding'),
-            );
-          }
-          if (!driver.status.canClaim) {
-            return _AwaitingVerification(driver: driver);
-          }
-          return _ApprovedDashboard(driver: driver);
-        },
+      // The mode-escape gear sits OUTSIDE `when` so it renders in every state —
+      // loading, error, not-registered, and pending-verification — never letting
+      // a kurir get stranded with no way back to the mode-gate.
+      // CONTEXT.md "Ganti layanan (mode escape)".
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Gap.h16,
+          const Align(
+            alignment: Alignment.centerRight,
+            child: SettingsGearButton(),
+          ),
+          Expanded(
+            child: driverAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Center(child: Text('Gagal memuat: $e')),
+              data: (driver) {
+                if (driver == null) {
+                  return _NotRegistered(
+                    onRegister: () => context.pushNamed('kurir-onboarding'),
+                  );
+                }
+                if (!driver.status.canClaim) {
+                  return _AwaitingVerification(driver: driver);
+                }
+                return _ApprovedDashboard(driver: driver);
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

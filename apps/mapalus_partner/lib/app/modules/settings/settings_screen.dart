@@ -9,46 +9,84 @@ import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_controller.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_state.dart';
 
-class SettingsScreen extends ConsumerStatefulWidget {
+/// Partner settings — one screen, branched by [PartnerMode]. The merchant
+/// profile section only renders (and only watches [settingsControllerProvider],
+/// which requires a Partner doc) for `foodGroceries`/`laundry`. The mode-escape
+/// footer (Ganti layanan + Keluar) is keyed off [partnerModeProvider] alone and
+/// always renders, so driver/kurir accounts — which may have no Partner doc —
+/// are never stranded behind a failing load. CONTEXT.md "Ganti layanan".
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(partnerModeProvider);
+    final isMerchant =
+        mode == PartnerMode.foodGroceries || mode == PartnerMode.laundry;
+
+    return ScreenWrapper(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(horizontal: BaseSize.w24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Gap.h24,
+            _buildHeader(context),
+            Gap.h24,
+            if (isMerchant) ...[
+              const _MerchantProfileSection(),
+              Gap.h24,
+            ],
+            const _ModeFooter(),
+            Gap.h24,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Row(
+      children: [
+        GestureDetector(
+          onTap: () => context.pop(),
+          child: Container(
+            width: BaseSize.w40,
+            height: BaseSize.w40,
+            decoration: BoxDecoration(
+              color: BaseColor.surface,
+              borderRadius: BorderRadius.circular(BaseSize.radiusSm),
+            ),
+            child: const Icon(
+              Icons.arrow_back_rounded,
+              color: BaseColor.foreground,
+              size: 20,
+            ),
+          ),
+        ),
+        Gap.w12,
+        Text('Pengaturan Partner', style: BaseTypography.heading),
+      ],
+    );
+  }
 }
 
-class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _placeController = TextEditingController();
-
-  String _openTime = "08:00";
-  String _closeTime = "22:00";
-
-  bool _initialized = false;
+/// Mode-escape footer — Ganti layanan (switch service) + Keluar (sign out).
+/// Always rendered regardless of mode or Partner-load state.
+class _ModeFooter extends ConsumerStatefulWidget {
+  const _ModeFooter();
 
   @override
-  void dispose() {
-    _nameController.dispose();
-    _placeController.dispose();
-    super.dispose();
-  }
+  ConsumerState<_ModeFooter> createState() => _ModeFooterState();
+}
 
-  void _initFromPartner(PartnerSettingsState state) {
-    if (_initialized) return;
-    final partner = state.partner;
-    if (partner == null) return;
-
-    _nameController.text = partner.name;
-    _placeController.text = partner.location?.place ?? '';
-    _openTime = partner.openHour.isNotEmpty ? partner.openHour : "08:00";
-    _closeTime = partner.closeHour.isNotEmpty ? partner.closeHour : "22:00";
-    _initialized = true;
-  }
-
+class _ModeFooterState extends ConsumerState<_ModeFooter> {
   /// Mode switch — only allowed when no active orders remain (design footer:
   /// "Selesaikan dulu pesanan aktif"). Clearing mode redirects to the gate.
   /// For a dual-identity account the guard spans both roles: an unfinished
   /// merchant order *or* an unfinished kurir claim blocks the switch
-  /// (CONTEXT.md "Dual identity").
+  /// (CONTEXT.md "Dual identity"). The intercity `driver` mode is unguarded —
+  /// no backing trip entity exists, so both clauses trivially pass.
   Future<void> _onSwitchMode() async {
     final orders = ref.read(ordersProvider).allOrders;
     // delivered no longer blocks the switch: only the consumer (or the 24h
@@ -79,6 +117,71 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) context.goNamed('mode-gate');
   }
 
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ButtonWidget(
+          text: 'Ganti Layanan',
+          backgroundColor: BaseColor.surface,
+          textColor: BaseColor.foreground,
+          onPressed: _onSwitchMode,
+        ),
+        Gap.h12,
+        ButtonWidget(
+          text: 'Keluar',
+          backgroundColor: BaseColor.danger.withAlpha(20),
+          textColor: BaseColor.danger,
+          onPressed: () async {
+            await ref.read(partnerAuthProvider.notifier).signOut();
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// Merchant-only profile editor — name, hours, location, image. Watches
+/// [settingsControllerProvider], which requires a Partner doc; only mounted for
+/// `foodGroceries`/`laundry`.
+class _MerchantProfileSection extends ConsumerStatefulWidget {
+  const _MerchantProfileSection();
+
+  @override
+  ConsumerState<_MerchantProfileSection> createState() =>
+      _MerchantProfileSectionState();
+}
+
+class _MerchantProfileSectionState
+    extends ConsumerState<_MerchantProfileSection> {
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _placeController = TextEditingController();
+
+  String _openTime = "08:00";
+  String _closeTime = "22:00";
+
+  bool _initialized = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _placeController.dispose();
+    super.dispose();
+  }
+
+  void _initFromPartner(PartnerSettingsState state) {
+    if (_initialized) return;
+    final partner = state.partner;
+    if (partner == null) return;
+
+    _nameController.text = partner.name;
+    _placeController.text = partner.location?.place ?? '';
+    _openTime = partner.openHour.isNotEmpty ? partner.openHour : "08:00";
+    _closeTime = partner.closeHour.isNotEmpty ? partner.closeHour : "22:00";
+    _initialized = true;
+  }
+
   Future<void> _onSave() async {
     final controller = ref.read(settingsControllerProvider.notifier);
     await controller.save(
@@ -100,103 +203,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final asyncState = ref.watch(settingsControllerProvider);
 
-    return ScreenWrapper(
-      child: asyncState.when(
-        data: (state) {
-          _initFromPartner(state);
-
-          return LoadingWrapper(
-            loading: state.isSaving || state.isUploadingImage,
-            child: _buildContent(context, ref, state),
-          );
-        },
-        error: (error, _) => _buildError(context, error),
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: BaseColor.accent),
-        ),
+    return asyncState.when(
+      data: (state) {
+        _initFromPartner(state);
+        return LoadingWrapper(
+          loading: state.isSaving || state.isUploadingImage,
+          child: _buildContent(state),
+        );
+      },
+      error: (error, _) => _buildError(context, error),
+      loading: () => const Center(
+        child: CircularProgressIndicator(color: BaseColor.accent),
       ),
     );
   }
 
-  Widget _buildContent(
-    BuildContext context,
-    WidgetRef ref,
-    PartnerSettingsState state,
-  ) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: BaseSize.w24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Gap.h24,
-          _buildHeader(context),
-          Gap.h24,
-          Text('Profil', style: BaseTypography.label),
-          Gap.h12,
-          _buildProfileSection(state),
-          Gap.h24,
-          Text('Jam Operasional', style: BaseTypography.label),
-          Gap.h12,
-          _buildHoursSection(),
-          Gap.h24,
-          Text('Lokasi', style: BaseTypography.label),
-          Gap.h12,
-          _buildLocationSection(),
-          Gap.h24,
-          if (state.errorMessage != null) ...[
-            _buildErrorBanner(state.errorMessage!),
-            Gap.h16,
-          ],
-          ButtonWidget(
-            text: 'Simpan Perubahan',
-            enable: !state.isSaving,
-            onPressed: _onSave,
-          ),
-          Gap.h12,
-          ButtonWidget(
-            text: 'Ganti Layanan',
-            backgroundColor: BaseColor.surface,
-            textColor: BaseColor.foreground,
-            enable: !state.isSaving,
-            onPressed: _onSwitchMode,
-          ),
-          Gap.h12,
-          ButtonWidget(
-            text: 'Keluar',
-            backgroundColor: BaseColor.danger.withAlpha(20),
-            textColor: BaseColor.danger,
-            enable: !state.isSaving,
-            onPressed: () async {
-              await ref.read(partnerAuthProvider.notifier).signOut();
-            },
-          ),
-          Gap.h24,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    return Row(
+  Widget _buildContent(PartnerSettingsState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GestureDetector(
-          onTap: () => context.pop(),
-          child: Container(
-            width: BaseSize.w40,
-            height: BaseSize.w40,
-            decoration: BoxDecoration(
-              color: BaseColor.surface,
-              borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-            ),
-            child: const Icon(
-              Icons.arrow_back_rounded,
-              color: BaseColor.foreground,
-              size: 20,
-            ),
-          ),
+        Text('Profil', style: BaseTypography.label),
+        Gap.h12,
+        _buildProfileSection(state),
+        Gap.h24,
+        Text('Jam Operasional', style: BaseTypography.label),
+        Gap.h12,
+        _buildHoursSection(),
+        Gap.h24,
+        Text('Lokasi', style: BaseTypography.label),
+        Gap.h12,
+        _buildLocationSection(),
+        Gap.h24,
+        if (state.errorMessage != null) ...[
+          _buildErrorBanner(state.errorMessage!),
+          Gap.h16,
+        ],
+        ButtonWidget(
+          text: 'Simpan Perubahan',
+          enable: !state.isSaving,
+          onPressed: _onSave,
         ),
-        Gap.w12,
-        Text('Pengaturan Partner', style: BaseTypography.heading),
       ],
     );
   }
@@ -349,30 +395,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildError(BuildContext context, Object error) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            size: 48,
-            color: BaseColor.danger,
-          ),
-          Gap.h16,
-          Text(
-            'Gagal memuat data',
-            style: BaseTypography.bodyMedium.copyWith(color: BaseColor.danger),
-          ),
-          Gap.h8,
-          Text(error.toString(), style: BaseTypography.small.toMuted),
-          Gap.h16,
-          ButtonWidget(
-            text: 'Coba Lagi',
-            onPressed: () => ref.invalidate(settingsControllerProvider),
-          ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.error_outline_rounded,
+          size: 48,
+          color: BaseColor.danger,
+        ),
+        Gap.h16,
+        Text(
+          'Gagal memuat data',
+          style: BaseTypography.bodyMedium.copyWith(color: BaseColor.danger),
+        ),
+        Gap.h8,
+        Text(error.toString(), style: BaseTypography.small.toMuted),
+        Gap.h16,
+        ButtonWidget(
+          text: 'Coba Lagi',
+          onPressed: () => ref.invalidate(settingsControllerProvider),
+        ),
+      ],
     );
   }
 

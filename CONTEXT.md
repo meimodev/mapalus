@@ -147,6 +147,14 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   and the delivery-courier persona (below). The intercity `driver` and the
   delivery courier are distinct personas that happen to both drive; they are not
   the same mode.
+- **Ganti layanan (mode escape)** — the act of leaving the current PartnerMode:
+  clearing the persisted mode returns the account to the mode-gate. **Invariant:**
+  the escape (Ganti layanan + Keluar) must be reachable from *every* mode's
+  dashboard and in *every* load/verification state — a merchant via Settings, a
+  `driver`, and a `kurir` whether `none`/`pending`/`approved` or even when the
+  Partner data load fails. A persona must never be stranded in a mode with no way
+  out. The escape affordance is therefore keyed off PartnerMode alone, never gated
+  behind merchant (Partner) data that driver/kurir accounts may not have.
 
 ## Super admin
 
@@ -180,7 +188,10 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   single account may own **both** a Partner and a Driver doc and switch between
   merchant and kurir mode (dual identity). The mode-gate's "active orders" guard
   must therefore span both roles: an account with an unfinished merchant order *or*
-  an unfinished kurir claim cannot switch modes.
+  an unfinished kurir claim cannot switch modes. The intercity `driver` mode is
+  **currently unguarded** — it has no backing trip entity, so the guard's two
+  clauses (merchant order, kurir claim) trivially pass. When `driver` trips become
+  backed (a real trip model), a third guard clause must block switching mid-trip.
 - **Pendaftaran kurir (Driver onboarding)** — self-serve: tapping the kurir card
   at the mode-gate launches a registration that creates the Driver doc. A new
   Driver starts **`pending`** and cannot see the pool or claim until an admin

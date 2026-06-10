@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/widgets/settings_gear_button.dart';
 
 /// Driver dashboard per `design/screens-partner.jsx` ScrDriverDash.
 /// Dummy data — the intercity rides domain has no backend model yet
@@ -87,6 +88,8 @@ class DriverDashboardScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                Gap.w12,
+                const SettingsGearButton(),
               ],
             ),
             Gap.h16,
