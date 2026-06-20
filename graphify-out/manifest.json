@@ -64,7 +64,7 @@
     "hash": "7ff912876acb30b13a8a0714f05a6b31"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/test/delivery_time_config_test.dart": {
-    "mtime": 1781003349.670063,
+    "mtime": 1781105513.6079066,
     "hash": "069a42d41671356e93384bc814b779bb"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/test/mapalus_flutter_commons_test.dart": {
@@ -80,8 +80,12 @@
     "hash": "098d098b99d657bb44beb5716b5cb2d3"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/test/delivery_time_wiring_test.dart": {
-    "mtime": 1781003349.6703658,
+    "mtime": 1781105513.6082835,
     "hash": "7b550f51b301c0a9f11b83ab74a52e08"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/firebase_emulators.dart": {
+    "mtime": 1781104675.9307592,
+    "hash": "4b3df4cf5b794bdc4368db0a71de78fc"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/providers.dart": {
     "mtime": 1781064925.4217565,
@@ -92,8 +96,12 @@
     "hash": "cafc56766eed5548dd7e0df0f314d567"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/mapalus_flutter_commons.dart": {
-    "mtime": 1778194910.9812496,
-    "hash": "c2386ea32d2c1f38e3a2ba16cea555b2"
+    "mtime": 1781104589.3845174,
+    "hash": "14fb44082f94f26e3baa14f2c2a56ae8"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/testing.dart": {
+    "mtime": 1781105448.61773,
+    "hash": "69ef4410b2d8532b4c8a5f1df3a0bd76"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/repos/voucher_repo.dart": {
     "mtime": 1781049961.3207295,
@@ -583,6 +591,26 @@
     "mtime": 1778194910.9829571,
     "hash": "54ed2ef800f2eaa573ff2cc79bd1dd7f"
   },
+  "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/testing/seed.dart": {
+    "mtime": 1781104721.9402373,
+    "hash": "b456e494d1aaedeb7440f474fc0a4bb1"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/testing/emulator_login.dart": {
+    "mtime": 1781105448.6124792,
+    "hash": "dceabad32d863046ab4d97b4a100e443"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/testing/human_gate.dart": {
+    "mtime": 1781105448.6138206,
+    "hash": "8cc71096748b9ad59917ce5f751c8460"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/testing/clear_emulator.dart": {
+    "mtime": 1781132043.2155066,
+    "hash": "b4f26167695a98f5a4bc2646b84f3aa6"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/testing/pump.dart": {
+    "mtime": 1781104620.3454282,
+    "hash": "5485c16dced1fb37413c0f764c2febff"
+  },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/services/local_storage_service.dart": {
     "mtime": 1778194910.9851973,
     "hash": "51083dfe9329f00aee26ed128ab3b4ff"
@@ -800,8 +828,8 @@
     "hash": "c6557db9aed010ff49a105410d7aa5df"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/widgets/location_picker/location_picker_screen.dart": {
-    "mtime": 1781092161.1388097,
-    "hash": "03ee7024bb5f6efdf0effbc52a8e9976"
+    "mtime": 1781101591.7603552,
+    "hash": "7c7024e710b3d06be0cad2996c459008"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/widgets/location_picker/location_picker_state.dart": {
     "mtime": 1781091955.0725956,
@@ -816,8 +844,12 @@
     "hash": "b45f9acf7b8b1969d2649f9e0b3bf700"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/lib/widgets/location_picker/location_picker_controller.dart": {
-    "mtime": 1781091966.9393876,
-    "hash": "09db2638de512dab3a62ea81723137cf"
+    "mtime": 1781101742.6195755,
+    "hash": "6076fe41338889dc3cdbc50f5b2c733d"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/integration_test/smoke_test.dart": {
+    "mtime": 1781105155.1744514,
+    "hash": "29fddd45709b94f9aaad4c60ff3d66e5"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/test/golden/account_settings_screen_golden_test.dart": {
     "mtime": 1781051981.3421369,
@@ -852,8 +884,8 @@
     "hash": "1bd9830a1427478adea8a2976261af67"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/ios/Runner/GeneratedPluginRegistrant.m": {
-    "mtime": 1780763001.8337617,
-    "hash": "15e9fbd383b43cc5fd0608ddeba14bc1"
+    "mtime": 1781105294.5559657,
+    "hash": "cf3f1e772318c58fd02e2a3f107a1296"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/ios/Flutter/ephemeral/flutter_lldb_helper.py": {
     "mtime": 1780975584.164213,
@@ -864,8 +896,8 @@
     "hash": "7f1cd7eb3f75a1dc85cd37753972a6e2"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java": {
-    "mtime": 1780763001.831128,
-    "hash": "720cccef69292aaa64eaf9dea20b606a"
+    "mtime": 1781105294.5533574,
+    "hash": "0b1d5a9b747ca2af073e7c0f073c735c"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/android/app/src/main/kotlin/com/meimodev/revamp/mapalus/MainActivity.kt": {
     "mtime": 1778194910.889295,
@@ -876,8 +908,8 @@
     "hash": "3af1acbb03ac294fca085aa96dcd4680"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/lib/main.dart": {
-    "mtime": 1780786341.0006208,
-    "hash": "79c24f4ab62673bc09156051ff252dcc"
+    "mtime": 1781104874.7881377,
+    "hash": "35a5943c45d6c41f0c7ce3cc92af1ce9"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/lib/app/modules/modules.dart": {
     "mtime": 1781092011.8819633,
@@ -1288,8 +1320,12 @@
     "hash": "48db77d38dcda242198c3d0482c4373b"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus_partner/integration_test/partner_location_picker_test.dart": {
-    "mtime": 1781100854.5675879,
-    "hash": "5ebd3cfe5a377c81cb78046b42cf3030"
+    "mtime": 1781105276.2168756,
+    "hash": "797df4d9bed5b86bae92945bf2764ad3"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus_partner/integration_test/smoke_test.dart": {
+    "mtime": 1781105133.593095,
+    "hash": "73ee59e0890d4167447a0b62bc81a2d9"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus_partner/test/widget_test.dart": {
     "mtime": 1778194910.9783201,
@@ -1344,8 +1380,8 @@
     "hash": "7d1ccce3ad4d2bbda90e56deda84a79e"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus_partner/lib/main.dart": {
-    "mtime": 1781004618.7901044,
-    "hash": "f864a8813aad0b067dbc7e4bdde9b46a"
+    "mtime": 1781104858.7097054,
+    "hash": "2c7714b75f507e5160f3fbda73cad9a9"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus_partner/lib/app/modules/modules.dart": {
     "mtime": 1781081376.766931,
@@ -1575,13 +1611,21 @@
     "mtime": 1781066085.2725637,
     "hash": "a1353331c2842f17c38b8030761b1de3"
   },
+  "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/test_driver/integration_test.dart": {
+    "mtime": 1781105174.6605349,
+    "hash": "bd0111a382aabb901455a9e4bba89eb9"
+  },
+  "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/integration_test/smoke_test.dart": {
+    "mtime": 1781132034.5965052,
+    "hash": "3508478384c693f02c2f974630cbd0b0"
+  },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/firebase_options.dart": {
     "mtime": 1781081733.6166816,
     "hash": "d5145c61731c29746ee621855d2fbd89"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/main.dart": {
-    "mtime": 1781081301.0810494,
-    "hash": "11844a1f03c56854e171595f8c9a917a"
+    "mtime": 1781104900.4803143,
+    "hash": "b7abaf3bc4b7e6b40438aa580e4a96c4"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/app/auth/admin_auth.dart": {
     "mtime": 1781081570.1230872,
@@ -1596,11 +1640,11 @@
     "hash": "035db0ed571c8432ca817c678a86af6e"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/app/modules/partners_screen.dart": {
-    "mtime": 1781090304.9339423,
+    "mtime": 1781105513.6069243,
     "hash": "6c6d52330cd28a944bb37863495a93fd"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/app/modules/dashboard_screen.dart": {
-    "mtime": 1781090304.9333563,
+    "mtime": 1781105513.6054733,
     "hash": "f3023ccffccdfcd6022bd759749ed7d0"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/app/modules/stub_screens.dart": {
@@ -1612,7 +1656,7 @@
     "hash": "680a0d351ced90eced6b5687df9a500e"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/app/modules/driver_approval_screen.dart": {
-    "mtime": 1781090304.933667,
+    "mtime": 1781105513.6062143,
     "hash": "07c66dbad3fa8592322bfbb1e1cf79da"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/shared/admin_theme.dart": {
@@ -1620,7 +1664,7 @@
     "hash": "31c093afc89195c55582fed71ebea587"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/shared/admin_widgets.dart": {
-    "mtime": 1781090304.9351544,
+    "mtime": 1781105513.6074255,
     "hash": "2a8e35099a1055de5a7b4db7914b4231"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/lib/shared/admin_router.dart": {
@@ -1648,8 +1692,8 @@
     "hash": "532a9f05b19ea5881d054c30526d787b"
   },
   "/Users/edotanod/IdeaProjects/mapalus/melos.yaml": {
-    "mtime": 1778194910.9807022,
-    "hash": "2fc44f6e073f11b7e6344fbf75a85ee8"
+    "mtime": 1781105100.375177,
+    "hash": "d5f05ef31e182ff975bf3f7ce605d84c"
   },
   "/Users/edotanod/IdeaProjects/mapalus/analysis_options.yaml": {
     "mtime": 1778194910.8881154,
@@ -1719,6 +1763,10 @@
     "mtime": 1781003349.651949,
     "hash": "0a5280b5d4741ff731e444aeae553c4a"
   },
+  "/Users/edotanod/IdeaProjects/mapalus/docs/adr/0011-integration-test-strategy.md": {
+    "mtime": 1781104267.6386256,
+    "hash": "b10d3cb4167701c8abb9433f398578e4"
+  },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/CHANGELOG.md": {
     "mtime": 1778194910.9809625,
     "hash": "a752c607756c890c82ff4f1a562cb66b"
@@ -1728,16 +1776,16 @@
     "hash": "2d80856634be7cfd6c3b3ec27662a9f8"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/pubspec.yaml": {
-    "mtime": 1778194910.9913456,
-    "hash": "3ac2373618588ce9a39a33da08ff3b83"
+    "mtime": 1781105381.3081203,
+    "hash": "5a367b0cde66c44e52dfe9076f566bdb"
   },
   "/Users/edotanod/IdeaProjects/mapalus/packages/mapalus_flutter_commons/analysis_options.yaml": {
     "mtime": 1778194910.981139,
     "hash": "10c9905e302b8015025c15eceff3083d"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/pubspec.yaml": {
-    "mtime": 1780969876.39848,
-    "hash": "ee2a10f92320cf07315d36e0a4f68a67"
+    "mtime": 1781105393.6657937,
+    "hash": "021318ebaa003f1f7dc3dd08bc5862cf"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus/analysis_options.yaml": {
     "mtime": 1778194910.8882873,
@@ -1752,8 +1800,8 @@
     "hash": "f079472cf374cf70df027eaed3f352b0"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus_partner/pubspec.yaml": {
-    "mtime": 1781100652.1699798,
-    "hash": "823e33ad0c6344af7f049a93ad03ac7d"
+    "mtime": 1781105414.1341846,
+    "hash": "dba90243fbde78cf75770b3a73290811"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/mapalus_partner/analysis_options.yaml": {
     "mtime": 1778194910.9099681,
@@ -1772,8 +1820,8 @@
     "hash": "d0d67f7ab273576deb2d6de9b6b47081"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/pubspec.yaml": {
-    "mtime": 1781080939.5218477,
-    "hash": "5981fb4f65f9bbe26b60ada5dab04c4b"
+    "mtime": 1781104924.9968684,
+    "hash": "e7b913350102dccbcb94bacb2fc0b7ea"
   },
   "/Users/edotanod/IdeaProjects/mapalus/apps/super_admin/analysis_options.yaml": {
     "mtime": 1781080889.3237438,

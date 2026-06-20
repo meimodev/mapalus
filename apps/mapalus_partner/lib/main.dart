@@ -18,6 +18,13 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 Future<void> bootstrap() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
+  // Integration tests pass --dart-define=useFirebaseEmulator=true to point
+  // Auth/Firestore/Storage at the local emulator suite. Inert in shipped builds
+  // (kUseFirebaseEmulator is false). See ADR-0011.
+  if (kUseFirebaseEmulator) {
+    await connectFirebaseEmulators();
+  }
+
   // Debug mode → debug provider; release → Play Integrity.
   await FirebaseAppCheck.instance.activate(
     providerAndroid: kDebugMode

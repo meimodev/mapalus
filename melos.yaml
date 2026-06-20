@@ -45,3 +45,21 @@ scripts:
   test:
     exec: flutter test
     description: Run tests.
+
+  # Integration tests run the real app against the local Firebase Emulator Suite
+  # (see ADR-0011). Start `melos run emulators` in one terminal, then run an
+  # `it:*` script in another. Requires the Firebase CLI; `it:admin` also needs
+  # chromedriver running on :4444. The Functions emulator needs a one-time
+  # `npm install` in apps/mapalus_partner/functions.
+  emulators:
+    run: cd apps/mapalus_partner && firebase emulators:start --only auth,firestore,storage,functions
+    description: Start the Firebase emulator suite for integration tests.
+  it:partner:
+    run: cd apps/mapalus_partner && flutter test integration_test --dart-define=useFirebaseEmulator=true
+    description: Run mapalus_partner integration tests against the emulator (needs a device).
+  it:consumer:
+    run: cd apps/mapalus && flutter test integration_test --dart-define=useFirebaseEmulator=true
+    description: Run mapalus integration tests against the emulator (needs a device).
+  it:admin:
+    run: cd apps/super_admin && flutter drive --driver=test_driver/integration_test.dart --target=integration_test/smoke_test.dart -d chrome --dart-define=useFirebaseEmulator=true
+    description: Run super_admin (web) integration tests via chromedriver against the emulator.

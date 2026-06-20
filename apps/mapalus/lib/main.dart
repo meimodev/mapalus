@@ -34,6 +34,13 @@ Future<void> bootstrap() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   log.info('Firebase.initializeApp');
 
+  // Integration tests pass --dart-define=useFirebaseEmulator=true. Inert in
+  // shipped builds (kUseFirebaseEmulator is false). See ADR-0011.
+  if (kUseFirebaseEmulator) {
+    await connectFirebaseEmulators();
+    log.info('connectFirebaseEmulators');
+  }
+
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   await FirebaseAppCheck.instance.activate(

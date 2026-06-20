@@ -128,15 +128,6 @@ class PartnerModeGateScreen extends ConsumerWidget {
                         if (context.mounted) context.goNamed('home');
                       },
                     ),
-                    const Spacer(),
-                    const MToast(
-                      tone: MToastTone.warning,
-                      title: 'Catatan penting',
-                      message:
-                          'Setelah dipilih, layanan tidak bisa diubah selama masih '
-                          'ada pesanan aktif.',
-                      icon: Icons.warning_amber_rounded,
-                    ),
                   ],
                 ),
               ),

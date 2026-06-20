@@ -31,6 +31,7 @@ export 'package:transparent_image/transparent_image.dart';
 export 'package:url_launcher/url_launcher.dart';
 export 'package:url_launcher/url_launcher_string.dart';
 
+export 'firebase_emulators.dart';
 export 'models/models.dart';
 export 'providers.dart';
 export 'repos/repos.dart';
