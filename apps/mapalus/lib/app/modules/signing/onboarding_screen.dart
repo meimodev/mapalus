@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 const _onboardingBox = 'onboarding';
@@ -32,9 +35,17 @@ final onboardingSeenProvider = NotifierProvider<OnboardingNotifier, bool>(
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
 
-  Future<void> _continue(BuildContext context, WidgetRef ref) async {
+  Future<void> _continue(
+    BuildContext context,
+    WidgetRef ref, {
+    bool signIn = false,
+  }) async {
+    final router = GoRouter.of(context);
+    // A login can outlive a reinstall.
+    final ask = signIn && ref.read(currentUserProvider) == null;
     await ref.read(onboardingSeenProvider.notifier).markSeen();
-    if (context.mounted) context.go('/');
+    router.go('/');
+    if (ask) unawaited(router.pushNamed(Routes.signing));
   }
 
   @override
@@ -74,8 +85,8 @@ class OnboardingScreen extends ConsumerWidget {
               Text('Halo, Manado.', style: BaseTypography.displayLg),
               SizedBox(height: 14.h),
               Text(
-                'Pesan makanan, belanja kebutuhan, atur laundry, dan '
-                'jadwalkan perjalanan antar kota — semua dalam satu aplikasi.',
+                'Pesan makanan, belanja kebutuhan, dan atur laundry — '
+                'semua dalam satu aplikasi.',
                 style: BaseTypography.bodyLg.copyWith(color: BaseColor.ink),
               ),
               const Spacer(),
@@ -90,7 +101,7 @@ class OnboardingScreen extends ConsumerWidget {
                 label: 'Saya sudah punya akun',
                 variant: MButtonVariant.tertiary,
                 full: true,
-                onPressed: () => _continue(context, ref),
+                onPressed: () => _continue(context, ref, signIn: true),
               ),
               SizedBox(height: 24.h),
             ],

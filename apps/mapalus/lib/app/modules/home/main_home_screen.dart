@@ -5,7 +5,21 @@ import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Bottom-tab host. 4 slots: Beranda, Cari, Pesanan, Profil.
+/// The open tab, so other screens can choose it before going home.
+class HomeTabNotifier extends Notifier<int> {
+  static const orders = 1;
+
+  @override
+  int build() => 0;
+
+  void open(int tab) => state = tab;
+}
+
+final homeTabProvider = NotifierProvider<HomeTabNotifier, int>(
+  HomeTabNotifier.new,
+);
+
+/// Bottom-tab host. 3 slots: Beranda, Pesanan, Profil.
 class MainHomeScreen extends ConsumerStatefulWidget {
   const MainHomeScreen({super.key});
 
@@ -14,10 +28,11 @@ class MainHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
-  int _currentIndex = 0;
   DateTime? _currentBackPressTime;
 
-  late final PageController _pageController = PageController(initialPage: 0);
+  late final PageController _pageController = PageController(
+    initialPage: ref.read(homeTabProvider),
+  );
 
   @override
   void dispose() {
@@ -25,27 +40,27 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
     super.dispose();
   }
 
-  // Pesanan (2) and Profil (3) are account-bound — gated for a Tamu. See
+  // Pesanan (1) and Profil (2) are account-bound — gated for a Tamu. See
   // login_gate / ADR-0003.
-  static const _gatedTabs = {2, 3};
+  static const _gatedTabs = {HomeTabNotifier.orders, 2};
 
   void _onTabSelected(int index) async {
     if (_gatedTabs.contains(index) && ref.read(currentUserProvider) == null) {
       final ok = await requireLogin(
         context,
         ref,
-        message: index == 2
+        message: index == HomeTabNotifier.orders
             ? 'Masuk untuk melihat pesanan kamu.'
             : 'Masuk untuk mengakses akun kamu.',
       );
       if (!ok) return;
     }
-    setState(() => _currentIndex = index);
-    _pageController.jumpToPage(index);
+    ref.read(homeTabProvider.notifier).open(index);
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(homeTabProvider, (_, tab) => _pageController.jumpToPage(tab));
     return Scaffold(
       backgroundColor: BaseColor.canvas,
       body: PopScope(
@@ -77,7 +92,6 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
               controller: _pageController,
               children: const [
                 HomeScreen(),
-                SearchScreen(),
                 OrdersScreen(),
                 AccountSettingsScreen(),
               ],
@@ -87,7 +101,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
               right: 0,
               bottom: 0,
               child: MapalusBottomNav(
-                currentIndex: _currentIndex,
+                currentIndex: ref.watch(homeTabProvider),
                 onTap: _onTabSelected,
               ),
             ),

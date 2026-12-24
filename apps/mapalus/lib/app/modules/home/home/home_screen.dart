@@ -9,16 +9,20 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 /// Home tab — Mapalus Revamp screens.html (ScrHome).
 ///
 /// Layout:
-/// - Header: location pill (`Antar ke ...`) + notification bell.
+/// - Header: notification bell.
 /// - Editorial greeting (Fraunces 300, brand-coloured first name).
-/// - Four service cards: Makanan, Belanja, Laundry, Antar Kota.
-/// - "Pesan lagi" recap section (recent activity, single quiet row group).
+/// - Three service cards: Makanan, Belanja, Laundry. Antar Kota is hidden until it is real.
+/// - The last order, once there is one.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    // Newest first.
+    final lastOrder = user == null
+        ? null
+        : ref.watch(ordersProvider).orders.firstOrNull;
     final greeting = _greeting();
     final firstName = (user?.name ?? 'Kawan').split(' ').first;
 
@@ -29,7 +33,13 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: EdgeInsets.only(bottom: 120.h),
           children: [
-            _Header(),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 0),
+                child: _NotificationBell(),
+              ),
+            ),
             SizedBox(height: 32.h),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 20.w),
@@ -92,33 +102,23 @@ class HomeScreen extends ConsumerWidget {
                       queryParameters: {'type': 'laundry'},
                     ),
                   ),
-                  SizedBox(height: 10.h),
-                  MServiceCard(
-                    icon: Icons.directions_car_rounded,
-                    label: 'Antar Kota',
-                    subtitle: 'Manado · Tomohon · Bitung',
-                    onTap: () => context.pushNamed(Routes.intercity),
-                  ),
                 ],
               ),
             ),
-            const MSectionHeader(label: 'Pesan lagi'),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20.w),
-              child: Column(
-                children: [
-                  if (user == null)
-                    _SignInRow(onTap: () => context.pushNamed(Routes.signing))
-                  else
-                    _RecapRow(
-                      icon: Icons.restaurant_rounded,
-                      title: 'Belum ada riwayat',
-                      meta: 'Pesanan terakhirmu akan tampil di sini',
-                      onTapPesan: () => context.pushNamed(Routes.orders),
-                    ),
-                ],
+            if (user == null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 0),
+                child: _SignInRow(
+                  onTap: () => context.pushNamed(Routes.signing),
+                ),
+              )
+            else if (lastOrder != null) ...[
+              const MSectionHeader(label: 'Pesanan terakhir'),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.w),
+                child: _LastOrderRow(order: lastOrder),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -131,61 +131,6 @@ class HomeScreen extends ConsumerWidget {
     if (h < 15) return 'Selamat siang';
     if (h < 18) return 'Selamat sore';
     return 'Selamat malam';
-  }
-}
-
-class _Header extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ANTAR KE',
-                  style: BaseTypography.overline.copyWith(
-                    fontSize: 11.sp,
-                    color: BaseColor.inkLo,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.location_on_rounded,
-                      size: 14.sp,
-                      color: BaseColor.brand,
-                    ),
-                    SizedBox(width: 4.w),
-                    Flexible(
-                      child: Text(
-                        'Megamas, Manado',
-                        overflow: TextOverflow.ellipsis,
-                        style: BaseTypography.bodyStrong.copyWith(
-                          fontSize: 14.sp,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.expand_more_rounded,
-                      size: 16.sp,
-                      color: BaseColor.inkLo,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          _NotificationBell(),
-        ],
-      ),
-    );
   }
 }
 
@@ -235,66 +180,62 @@ class _NotificationBell extends ConsumerWidget {
   }
 }
 
-class _RecapRow extends StatelessWidget {
-  const _RecapRow({
-    required this.icon,
-    required this.title,
-    required this.meta,
-    this.onTapPesan,
-  });
+class _LastOrderRow extends StatelessWidget {
+  const _LastOrderRow({required this.order});
 
-  final IconData icon;
-  final String title;
-  final String meta;
-  final VoidCallback? onTapPesan;
+  final OrderApp order;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: 14.h),
-      child: Row(
-        children: [
-          Container(
-            width: 36.w,
-            height: 36.w,
-            decoration: BoxDecoration(
-              color: BaseColor.surfaceAlt,
-              borderRadius: BorderRadius.circular(10.r),
+    return InkWell(
+      onTap: () => context.pushNamed(Routes.orderDetail, extra: order),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 14.h),
+        child: Row(
+          children: [
+            Container(
+              width: 36.w,
+              height: 36.w,
+              decoration: BoxDecoration(
+                color: BaseColor.surfaceAlt,
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.receipt_long_outlined,
+                size: 16.sp,
+                color: BaseColor.inkHi,
+              ),
             ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 16.sp, color: BaseColor.inkHi),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: BaseTypography.bodyMedium.copyWith(fontSize: 13.sp),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  meta,
-                  style: BaseTypography.caption.copyWith(
-                    color: BaseColor.inkLo,
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
+                    style: BaseTypography.bodyMedium.copyWith(fontSize: 13.sp),
                   ),
-                ),
-              ],
+                  SizedBox(height: 2.h),
+                  Text(
+                    '${order.createdAt.EddMMMHHmm} · '
+                    '${order.totalAmount.formatNumberToCurrency()}',
+                    style: BaseTypography.caption.copyWith(
+                      color: BaseColor.inkLo,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          GestureDetector(
-            onTap: onTapPesan,
-            behavior: HitTestBehavior.opaque,
-            child: Text(
-              'Pesan',
+            Text(
+              'Lihat',
               style: BaseTypography.bodyStrong.copyWith(
                 color: BaseColor.brand,
                 fontSize: 12.sp,
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

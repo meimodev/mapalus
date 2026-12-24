@@ -253,6 +253,8 @@ class _AddressFormState extends State<_AddressForm> {
       _saving = true;
       _error = null;
     });
+    // A new address text no longer belongs to the old map point; checkout asks for it again.
+    final moved = address != widget.existing?.address;
     try {
       await widget.onSave(
         (widget.existing ?? SavedAddress(id: _id, label: '', address: ''))
@@ -261,6 +263,8 @@ class _AddressFormState extends State<_AddressForm> {
               address: address,
               detail: _detailCtrl.text.trim(),
               isPrimary: _primary,
+              lat: moved ? null : widget.existing?.lat,
+              lng: moved ? null : widget.existing?.lng,
             ),
       );
       if (mounted) Navigator.of(context).pop();

@@ -5,7 +5,6 @@ import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'order_detail_controller.dart';
-import 'order_help_screen.dart';
 
 /// Order detail / live tracking — Mapalus Revamp `screens-pesanan-profil.jsx`
 /// ScrPesananDetailAktif.
@@ -342,33 +341,6 @@ class OrderDetailScreen extends ConsumerWidget {
                   onPressed: () =>
                       context.pushNamed(Routes.orderRating, extra: order),
                 ),
-              ],
-              if (isActive) ...[
-                SizedBox(height: 12.h),
-                MButton(
-                  full: true,
-                  variant: MButtonVariant.tertiary,
-                  label: 'Bantuan untuk pesanan ini',
-                  onPressed: () => context.pushNamed(
-                    Routes.orderHelp,
-                    extra: OrderHelpArgs(orderId: order.id),
-                  ),
-                ),
-                if (status == OrderStatus.placed) ...[
-                  SizedBox(height: 8.h),
-                  MButton(
-                    full: true,
-                    variant: MButtonVariant.tertiary,
-                    label: 'Batalkan pesanan',
-                    onPressed: () => context.pushNamed(
-                      Routes.orderHelp,
-                      extra: OrderHelpArgs(
-                        orderId: order.id,
-                        topic: 'batalkan',
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ],
           );

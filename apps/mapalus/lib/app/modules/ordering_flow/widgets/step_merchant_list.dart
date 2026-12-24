@@ -5,10 +5,9 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Food and laundry flows — Step 0. Merchant list per `design/screens-food.jsx`
 /// ScrFoodList, showing the shops that sell something of [type]. Vertical
-/// merchant cards (hero, name, kategori, rating, eta). Tapping a card
+/// merchant cards (hero, name, kategori, rating). Tapping a card
 /// selects the merchant and advances to its menu or services. Data is repo-backed via
-/// [foodProvider]; `eta` is a static estimate (unmodeled), `distance` is shown
-/// only when the partner has a [Location] (else hidden).
+/// [foodProvider].
 class StepMerchantList extends ConsumerStatefulWidget {
   const StepMerchantList({
     super.key,
@@ -159,9 +158,6 @@ class _MerchantCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // eta is unmodeled — derive a stable estimate from id so it doesn't flicker.
-    final eta = 15 + (merchant.id.hashCode.abs() % 20);
-
     return MCard(
       padding: EdgeInsets.zero,
       onTap: onTap,
@@ -223,19 +219,6 @@ class _MerchantCard extends StatelessWidget {
                           : 'Baru',
                       style: BaseTypography.small.copyWith(
                         color: BaseColor.ink,
-                      ),
-                    ),
-                    SizedBox(width: 10.w),
-                    const Icon(
-                      Icons.schedule_rounded,
-                      size: 14,
-                      color: BaseColor.inkLo,
-                    ),
-                    SizedBox(width: 4.w),
-                    Text(
-                      '$eta mnt',
-                      style: BaseTypography.small.copyWith(
-                        color: BaseColor.inkLo,
                       ),
                     ),
                   ],

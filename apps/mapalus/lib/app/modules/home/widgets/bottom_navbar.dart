@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Mapalus bottom navigation — 4 slots per `screens.html` MTabBar.
+/// Mapalus bottom navigation — 3 slots per `screens.html` MTabBar.
 ///
-/// Beranda · Cari · Pesanan · Profil. Brand active, muted ink default.
+/// Beranda · Pesanan · Profil. Brand active, muted ink default.
 class MapalusBottomNav extends StatelessWidget {
   const MapalusBottomNav({
     super.key,
@@ -25,7 +25,6 @@ class MapalusBottomNav extends StatelessWidget {
           icon: Icons.home_outlined,
           activeIcon: Icons.home_rounded,
         ),
-        MTabItem(label: 'Cari', icon: Icons.search_rounded),
         MTabItem(
           label: 'Pesanan',
           icon: Icons.inbox_outlined,

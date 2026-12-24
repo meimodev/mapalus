@@ -31,6 +31,8 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
       partner: partner,
       modifiers: modifiers,
       deliveryTimes: deliveryTimes,
+      // The only one offered, whatever the account saved as preferred before.
+      paymentMethod: PaymentMethod.cash,
     );
   }
 

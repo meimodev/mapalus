@@ -3,43 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Profil — Notifikasi. Maps to `screens-pesanan-profil.jsx` ScrNotifPrefs.
-///
-/// The two headline toggles persist to the user's `notifyOrders` /
-/// `notifyPromo` via [UserRepo.updateProfile] (R6); the finer-grained sub
-/// toggles remain local (no backing field yet).
-class NotifikasiPengaturanScreen extends ConsumerStatefulWidget {
+/// Profil — Notifikasi. Saved as the user's `notifyOrders` and `notifyPromo`, which the database
+/// checks before it sends a push.
+class NotifikasiPengaturanScreen extends ConsumerWidget {
   const NotifikasiPengaturanScreen({super.key});
 
   @override
-  ConsumerState<NotifikasiPengaturanScreen> createState() =>
-      _NotifikasiPengaturanScreenState();
-}
-
-class _NotifikasiPengaturanScreenState
-    extends ConsumerState<NotifikasiPengaturanScreen> {
-  // Local-only sub toggles (no model backing).
-  final List<_Group> _groups = [
-    _Group('Pesanan', [
-      const _Toggle('Pesan dari driver', 'Chat & panggilan masuk', true),
-      const _Toggle(
-        'Pesanan dijadwalkan',
-        'Pengingat sebelum slot dimulai',
-        true,
-      ),
-    ]),
-    _Group('Promo & Voucher', [
-      const _Toggle('Promo akhir pekan', 'Diskon mingguan dari Mapalus', false),
-      const _Toggle('Email pemasaran', 'Newsletter bulanan', false),
-    ]),
-  ];
-
-  Future<void> _save(UserApp Function(UserApp user) edit) =>
-      tryOrTell(context, () => ref.read(userRepoProvider).updateProfile(edit));
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+
+    ValueChanged<bool>? save(UserApp Function(UserApp user, bool on) edit) =>
+        user == null
+        ? null
+        : (on) => tryOrTell(
+            context,
+            () => ref
+                .read(userRepoProvider)
+                .updateProfile((user) => edit(user, on)),
+          );
 
     return Scaffold(
       backgroundColor: BaseColor.canvas,
@@ -47,51 +28,20 @@ class _NotifikasiPengaturanScreenState
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
         children: [
-          const ProfilSectionLabel('Pesanan'),
           ProfilGroup(
             children: [
               _ToggleRow(
-                toggle: _Toggle(
-                  'Status pesanan',
-                  'Konfirmasi, dimasak, di jalan, tiba',
-                  user?.notifyOrders ?? true,
-                ),
-                onChanged: user == null
-                    ? null
-                    : (v) => _save((user) => user.copyWith(notifyOrders: v)),
+                title: 'Status pesanan',
+                sub: 'Konfirmasi, dimasak, di jalan, tiba',
+                on: user?.notifyOrders ?? true,
+                onChanged: save((user, on) => user.copyWith(notifyOrders: on)),
               ),
-              for (var t = 0; t < _groups[0].toggles.length; t++)
-                _ToggleRow(
-                  toggle: _groups[0].toggles[t],
-                  onChanged: (v) => setState(
-                    () => _groups[0].toggles[t] = _groups[0].toggles[t]
-                        .copyWith(on: v),
-                  ),
-                ),
-            ],
-          ),
-          SizedBox(height: 16.h),
-          const ProfilSectionLabel('Promo & Voucher'),
-          ProfilGroup(
-            children: [
               _ToggleRow(
-                toggle: _Toggle(
-                  'Voucher baru',
-                  'Saat ada voucher untuk kamu',
-                  user?.notifyPromo ?? true,
-                ),
-                onChanged: user == null
-                    ? null
-                    : (v) => _save((user) => user.copyWith(notifyPromo: v)),
+                title: 'Voucher baru',
+                sub: 'Saat ada voucher untuk kamu',
+                on: user?.notifyPromo ?? true,
+                onChanged: save((user, on) => user.copyWith(notifyPromo: on)),
               ),
-              for (var t = 0; t < _groups[1].toggles.length; t++)
-                _ToggleRow(
-                  toggle: _groups[1].toggles[t],
-                  onChanged: (v) => setState(
-                    () => _groups[1].toggles[t] = _groups[1].toggles[t]
-                        .copyWith(on: v),
-                  ),
-                ),
             ],
           ),
         ],
@@ -101,9 +51,16 @@ class _NotifikasiPengaturanScreenState
 }
 
 class _ToggleRow extends StatelessWidget {
-  const _ToggleRow({required this.toggle, required this.onChanged});
+  const _ToggleRow({
+    required this.title,
+    required this.sub,
+    required this.on,
+    required this.onChanged,
+  });
 
-  final _Toggle toggle;
+  final String title;
+  final String sub;
+  final bool on;
   final ValueChanged<bool>? onChanged;
 
   @override
@@ -117,7 +74,7 @@ class _ToggleRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  toggle.title,
+                  title,
                   style: BaseTypography.body.copyWith(
                     color: BaseColor.inkHi,
                     fontWeight: FontWeight.w500,
@@ -125,7 +82,7 @@ class _ToggleRow extends StatelessWidget {
                 ),
                 SizedBox(height: 2.h),
                 Text(
-                  toggle.sub,
+                  sub,
                   style: BaseTypography.caption.copyWith(
                     color: BaseColor.inkLo,
                   ),
@@ -133,24 +90,9 @@ class _ToggleRow extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: toggle.on, onChanged: onChanged),
+          Switch(value: on, onChanged: onChanged),
         ],
       ),
     );
   }
-}
-
-class _Group {
-  _Group(this.title, this.toggles);
-  final String title;
-  final List<_Toggle> toggles;
-}
-
-class _Toggle {
-  const _Toggle(this.title, this.sub, this.on);
-  final String title;
-  final String sub;
-  final bool on;
-
-  _Toggle copyWith({bool? on}) => _Toggle(title, sub, on ?? this.on);
 }

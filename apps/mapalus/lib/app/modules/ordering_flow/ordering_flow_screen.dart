@@ -91,6 +91,11 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
 
   void _goHome() => context.goNamed('home');
 
+  void _seeOrders() {
+    ref.read(homeTabProvider.notifier).open(HomeTabNotifier.orders);
+    _goHome();
+  }
+
   /// The order may already be sent there, so only its own buttons lead back.
   bool get _isSending => _currentStep == _labels.length - 1;
 
@@ -166,7 +171,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
 
   Widget _processing(int summaryStep) => StepOrderProcessing(
     orderId: _orderId,
-    onBackToHome: _goHome,
+    onSeeOrders: _seeOrders,
     onBackToSummary: () => _goToStep(summaryStep),
   );
 
