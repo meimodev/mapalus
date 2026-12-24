@@ -63,15 +63,17 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           child: Row(
             children: List.generate(_tabs.length, (i) {
               final count = all.where((o) => _matchesTab(o.status, i)).length;
-              return Padding(
-                padding: EdgeInsets.only(
-                  right: i == _tabs.length - 1 ? 0 : 6.w,
-                ),
-                child: _Segment(
-                  label: _tabs[i],
-                  count: i == 3 ? null : count,
-                  active: _tab == i,
-                  onTap: () => setState(() => _tab = i),
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    right: i == _tabs.length - 1 ? 0 : 6.w,
+                  ),
+                  child: _Segment(
+                    label: _tabs[i],
+                    count: i == 3 ? null : count,
+                    active: _tab == i,
+                    onTap: () => setState(() => _tab = i),
+                  ),
                 ),
               );
             }),
@@ -124,45 +126,43 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 10.h),
-          decoration: BoxDecoration(
-            color: active ? BaseColor.surface : BaseColor.transparent,
-            border: Border.all(
-              color: active ? BaseColor.border : BaseColor.transparent,
-            ),
-            borderRadius: BorderRadius.circular(12.r),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 10.h),
+        decoration: BoxDecoration(
+          color: active ? BaseColor.surface : BaseColor.transparent,
+          border: Border.all(
+            color: active ? BaseColor.border : BaseColor.transparent,
           ),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: BaseTypography.caption.copyWith(
-                    color: active ? BaseColor.inkHi : BaseColor.inkLo,
-                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                  ),
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: BaseTypography.caption.copyWith(
+                  color: active ? BaseColor.inkHi : BaseColor.inkLo,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-              if (count != null && count! > 0) ...[
-                SizedBox(width: 3.w),
-                Text(
-                  '·$count',
-                  style: BaseTypography.caption.copyWith(
-                    color: BaseColor.brand,
-                    fontWeight: FontWeight.w700,
-                  ),
+            ),
+            if (count != null && count! > 0) ...[
+              SizedBox(width: 3.w),
+              Text(
+                '·$count',
+                style: BaseTypography.caption.copyWith(
+                  color: BaseColor.brand,
+                  fontWeight: FontWeight.w700,
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

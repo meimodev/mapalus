@@ -7,11 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Melos-managed Dart/Flutter monorepo (workspace declared in root `pubspec.yaml`):
 
 - `apps/mapalus` — consumer mobile app
-- `apps/mapalus_partner` — partner/merchant mobile app (also contains a Firebase Cloud Functions JS project under `apps/mapalus_partner/functions`)
+- `apps/mapalus_partner` — partner/merchant mobile app
+- `apps/super_admin` — admin web console
+- `supabase/` — database migrations, access rules, SQL tests and edge functions (`push`, `set-role`)
 - `packages/mapalus_flutter_commons` — shared models, repos, services, theme, widgets, and Riverpod providers used by both apps
 - `docs/Mapalus_UI_UX_Architecture.md` — design tokens, navigation model, and per-screen UX spec; treat as source of truth for UI/UX decisions
 
-The two apps consume `mapalus_flutter_commons` via path/workspace dependency. Cross-app behavior changes that touch models, repos, or services almost always belong in the commons package, not in an app.
+The three apps consume `mapalus_flutter_commons` via path/workspace dependency. Cross-app behavior changes that touch models, repos, or services almost always belong in the commons package, not in an app.
 
 ## Common commands
 
@@ -52,7 +54,7 @@ State management is **Riverpod 3** (`flutter_riverpod`, `riverpod_annotation`). 
 ### Shared package (`mapalus_flutter_commons`)
 
 - `models/` — Freezed/json_serializable DTOs split into `request/`, `response/`, `converter/`
-- `repos/` — repository interfaces + Firebase-backed implementations (data access boundary; UI never calls Firebase directly)
+- `repos/` — Supabase-backed repositories (data access boundary; UI never calls Supabase or Firebase directly)
 - `services/` — cross-cutting services (image picker, image optimization, time picker, etc.)
 - `widgets/` — reusable widgets including `input/` and `dialog/`
 - `shared/theme/` — design tokens; mirror values from `docs/Mapalus_UI_UX_Architecture.md`
@@ -63,8 +65,8 @@ Barrel export is `mapalus_flutter_commons.dart`. Import that in apps rather than
 
 ### Backend
 
-- **Firebase**: `firebase_core`, `firebase_auth`, `firebase_messaging`, `firebase_storage`, `firebase_app_check` (App Check is configured in both apps). Each app needs its own `google-services.json` (`apps/<app>/android/app/`) and `GoogleService-Info.plist` (`apps/<app>/ios/Runner/`).
-- **Cloud Functions** (partner only): JS project at `apps/mapalus_partner/functions/`.
+- **Supabase**: database, storage, realtime, scheduled jobs and order logic. Order status changes only through database functions. See ADR-0012 and `docs/SUPABASE_MIGRATION_PLAN.md`.
+- **Firebase**: login (`firebase_auth`, imported only by `AuthRepo`) and push delivery (`firebase_messaging`). Each mobile app needs its own `google-services.json` (`apps/<app>/android/app/`) and `GoogleService-Info.plist` (`apps/<app>/ios/Runner/`).
 - **Google Maps**: API keys live in platform-native config (Android manifest, iOS `AppDelegate`); see README "API Keys" section.
 
 ### Lints
@@ -75,7 +77,7 @@ Barrel export is `mapalus_flutter_commons.dart`. Import that in apps rather than
 
 - New shared models, repos, services, or widgets go in `mapalus_flutter_commons` — not duplicated per app.
 - Follow the design tokens in `docs/Mapalus_UI_UX_Architecture.md` (color palette, 8pt spacing grid, 12/16px radii, typography scale) when building UI.
-- Generated files (`*.g.dart`, `*.freezed.dart`) are committed; regenerate via `melos gen` after changes — do not hand-edit.
+- Generated files (`*.g.dart`, `*.freezed.dart`) are ignored by git; generate them via `melos gen` after changes — do not hand-edit.
 
 ## graphify
 

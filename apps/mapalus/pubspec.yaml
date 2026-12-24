@@ -12,7 +12,6 @@ resolution: workspace
 
 dependencies:
   clock: ^1.1.1
-  firebase_app_check: ^0.4.3
   firebase_core: ^4.7.0
   flutter:
     sdk: flutter
@@ -39,6 +38,9 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   json_serializable: ^6.11.2
+  # Only for integration_test/order_test.dart, which runs both apps.
+  mapalus_partner:
+    path: ../mapalus_partner
   riverpod_generator: ^4.0.3
   riverpod_lint: ^3.1.3
 

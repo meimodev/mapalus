@@ -483,6 +483,23 @@ separate production project: a fictional number is a login with a fixed code.
 
 **Phase 5 clean-up**
 
+Status (2026-12-24): **done in the repository. The Firebase project itself is not cleaned yet.**
+
+- **Also removed:** the partner Xcode step that uploaded Crashlytics symbols, and `ios/firebase_app_id_file.json`, which
+  nothing else used. The step needs the `flutterfire` tool and the Crashlytics pod, which the project does not have,
+  and it stopped the iOS build here. It was the last reader of `firebase.json`.
+- **iOS:** both `Podfile.lock` pinned a Firebase too old for the current packages, so pods could not install. They are
+  regenerated, and both Podfiles build every pod for iOS 15, the lowest Xcode 27 accepts.
+- **Order test:** `melos run it:order` takes one order through the real screens of both apps on a device: order,
+  accept, claim, deliver, rate. It uses the local database and replaces the Firebase login and push, so it does not
+  cover those two. It replaces the test-helper item below.
+- **Checked:** analysis, all tests (of the four golden tests above, `orders` and `dashboard` still fail by 0.13 and
+  0.07%; the images of the other two were updated), Android debug builds, iOS debug device builds without signing,
+  and the console's web build. **Not checked:** release builds and running on iOS. An iOS
+  simulator build fails with Flutter 3.41.9 and Xcode 27.3, because Flutter calls `lipo` in a way it now refuses.
+
+The original list:
+
 - Repo: delete `firestore.rules`, `firestore.indexes.json`, `storage.rules`, `firebase_emulators.dart`,
   and the four old functions in `functions/index.js`. Remove `cloud_firestore`, `firebase_storage`,
   `firebase_app_check`. Delete the rest of `functions/`, `.firebaserc` and

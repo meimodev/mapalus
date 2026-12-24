@@ -216,7 +216,7 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   category). `driverId` on an order points at a Driver, which is also the
   aggregation target the orphan **Driver rating** has lacked. The two *models*
   stay separate — a Driver carries no menu, a Partner carries no trips — but a
-  single account may own **both** a Partner and a Driver doc and switch between
+  single account may own **both** a Partner and a Driver record and switch between
   merchant and kurir mode (dual identity). The mode-gate's "active orders" guard
   must therefore span both roles: an account with an unfinished merchant order *or*
   an unfinished kurir claim cannot switch modes. The intercity `driver` mode is
@@ -225,7 +225,7 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   backed (a real trip model), a third guard clause must block switching mid-trip.
 - **Pendaftaran kurir (Driver onboarding)** — self-serve, and open to anyone: a
   kurir does **not** need a shop. Tapping the kurir card
-  at the mode-gate launches a registration that creates the Driver doc. A new
+  at the mode-gate launches a registration that creates the Driver record. A new
   Driver starts **`pending`** and cannot see the pool or claim until an admin
   (`super_admin`) approves it; an unapproved kurir's dashboard shows "menunggu
   verifikasi." Approval is a vetting gate because a kurir physically holds

@@ -1,6 +1,6 @@
 # Mapalus Monorepo
 
-Mobile apps for the Mapalus platform.
+Mobile apps and admin console for the Mapalus platform.
 
 ## Structure
 
@@ -8,9 +8,11 @@ Mobile apps for the Mapalus platform.
 mapalus/
 ├── apps/
 │   ├── mapalus/              # Consumer mobile app
-│   └── mapalus_partner/      # Partner mobile app
+│   ├── mapalus_partner/      # Partner and courier mobile app
+│   └── super_admin/          # Admin web console
 ├── packages/
 │   └── mapalus_flutter_commons/  # Shared models, services, repos, theme, widgets
+├── supabase/                 # Database, access rules, edge functions
 ├── pubspec.yaml              # Workspace configuration
 ├── melos.yaml                # Multi-package orchestration
 └── analysis_options.yaml     # Shared lint rules
@@ -71,13 +73,15 @@ Place `google-services.json` in `apps/<app>/android/app/` and
 | `melos pub_upgrade` | Upgrade all dependencies |
 | `melos format` | Format all Dart files |
 | `melos test` | Run tests |
+| `melos run it:order` | Run a whole order through both apps on a device, using the local database (`supabase start` first) |
 
 ## Build with
 
 - Flutter & Dart
 - Riverpod (state management)
 - go_router (navigation)
-- Firebase (backend)
+- Supabase (database, storage, realtime, edge functions)
+- Firebase (login and push delivery)
 - Google Maps
 
 ## License
