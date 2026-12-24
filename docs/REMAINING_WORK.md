@@ -34,7 +34,7 @@ change that finishes it.
   actor"): recent orders, a status filter, and one order's details with the shop's and courier's contact.
 - [ ] **A7. Prepare iPhone push.** Add the push entitlement to both apps, and the `remote-notification` background mode to
   the partner app, which lacks it. Receiving a push stays unchecked until B2.
-- [ ] **A8. Remove `onPressedSeeTransferStatus`** in the customer app's order controller. Nothing calls it.
+- [x] **A8. Remove `onPressedSeeTransferStatus`** in the customer app's order controller. Nothing calls it.
 
 ## B. Only the owner can do
 
