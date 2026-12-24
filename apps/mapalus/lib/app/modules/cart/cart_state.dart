@@ -18,6 +18,11 @@ abstract class CartState with _$CartState {
 }
 
 extension CartStateX on CartState {
+  /// Whether the basket already holds something from this partner.
+  bool isFor(String partnerId) =>
+      productOrders.isNotEmpty &&
+      productOrders.first.product.partnerId == partnerId;
+
   /// Product subtotal — the basket's single price source.
   double get productPrice => productOrders.fold<double>(
     0,

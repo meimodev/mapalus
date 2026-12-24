@@ -16,9 +16,10 @@ class OrderRatingScreen extends ConsumerStatefulWidget {
 }
 
 class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
-  int _merchantStars = 4;
-  int _driverStars = 5;
-  final Set<int> _tags = {0, 2};
+  // 0 = not rated. The order needs a rating, the kurir does not.
+  int _merchantStars = 0;
+  int _driverStars = 0;
+  final Set<int> _tags = {};
   bool _sending = false;
   final _reviewController = TextEditingController();
 
@@ -214,7 +215,7 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
                   size: MButtonSize.lg,
                   label: 'Kirim ulasan',
                   loading: _sending,
-                  onPressed: _sending ? null : _submit,
+                  onPressed: _sending || _merchantStars == 0 ? null : _submit,
                 ),
               ),
             ],

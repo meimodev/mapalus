@@ -7,7 +7,6 @@ import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Pengaturan. Maps to `screens-pesanan-profil.jsx` ScrSettings.
-/// Mostly static rows; sign-out is wired to the real controller.
 class PengaturanScreen extends ConsumerWidget {
   const PengaturanScreen({super.key});
 
@@ -44,38 +43,9 @@ class PengaturanScreen extends ConsumerWidget {
             ],
           ),
           SizedBox(height: 16.h),
-          const ProfilSectionLabel('Keamanan'),
-          const ProfilGroup(
-            children: [
-              ProfilRow(
-                icon: Icons.password_rounded,
-                label: 'Ubah PIN',
-                detail: '6 digit',
-              ),
-              ProfilRow(
-                icon: Icons.phonelink_lock_rounded,
-                label: 'Verifikasi 2 langkah',
-                detail: 'Aktif via SMS',
-              ),
-              ProfilRow(
-                icon: Icons.devices_rounded,
-                label: 'Sesi & perangkat',
-                detail: '2 perangkat aktif',
-              ),
-            ],
-          ),
-          SizedBox(height: 16.h),
           const ProfilSectionLabel('Tentang'),
           ProfilGroup(
             children: [
-              const ProfilRow(
-                icon: Icons.description_rounded,
-                label: 'Syarat & ketentuan',
-              ),
-              const ProfilRow(
-                icon: Icons.privacy_tip_rounded,
-                label: 'Kebijakan privasi',
-              ),
               ProfilRow(
                 icon: Icons.info_rounded,
                 label: 'Versi aplikasi',
@@ -84,20 +54,22 @@ class PengaturanScreen extends ConsumerWidget {
               ),
             ],
           ),
-          SizedBox(height: 20.h),
-          MButton(
-            full: true,
-            variant: MButtonVariant.tertiary,
-            label: 'Keluar dari akun',
-            onPressed: () async {
-              await showSimpleConfirmationDialogWidget(
-                context: context,
-                action: 'keluar dari akun ini',
-                onPressedPositive: () =>
-                    tryOrTell(context, ref.read(userRepoProvider).signOut),
-              );
-            },
-          ),
+          if (ref.watch(currentUserProvider) != null) ...[
+            SizedBox(height: 20.h),
+            MButton(
+              full: true,
+              variant: MButtonVariant.tertiary,
+              label: 'Keluar dari akun',
+              onPressed: () async {
+                await showSimpleConfirmationDialogWidget(
+                  context: context,
+                  action: 'keluar dari akun ini',
+                  onPressedPositive: () =>
+                      tryOrTell(context, ref.read(userRepoProvider).signOut),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );

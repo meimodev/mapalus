@@ -13,12 +13,12 @@ class StepOrderProcessing extends ConsumerStatefulWidget {
   const StepOrderProcessing({
     super.key,
     required this.orderId,
-    required this.onBackToHome,
+    required this.onSeeOrders,
     required this.onBackToSummary,
   });
 
   final String orderId;
-  final VoidCallback onBackToHome;
+  final VoidCallback onSeeOrders;
   final VoidCallback onBackToSummary;
 
   @override
@@ -131,7 +131,7 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
                   : 'Perubahan terakhir Anda tidak ikut. Total pesanan yang '
                         'terkirim: ${placed.totalAmount.formatNumberToCurrency()}.',
               orderId: placed.id,
-              onSeeOrders: widget.onBackToHome,
+              onSeeOrders: widget.onSeeOrders,
             );
           }
           final error = snapshot.error!;

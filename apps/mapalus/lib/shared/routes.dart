@@ -20,8 +20,6 @@ class Routes {
 
   static const String onboarding = 'onboarding';
 
-  static const String search = 'search';
-
   static const String notifications = 'notifications';
 
   // Profil hub sub-screens
@@ -30,10 +28,8 @@ class Routes {
   static const String accountPaymentMethods = 'account-payment-methods';
   static const String accountVouchers = 'account-vouchers';
   static const String accountNotifications = 'account-notifications';
-  static const String accountHelp = 'account-help';
   static const String accountSettings = 'account-settings';
 
   // Pesanan secondary screens
   static const String orderRating = 'order-rating';
-  static const String orderHelp = 'order-help';
 }

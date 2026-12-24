@@ -31,10 +31,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Aktif** vs **Riwayat** (see below) are derived views over this status, not
   separate states.
 - **Batalkan (consumer cancel)** — the consumer never cancels directly.
-  "Batalkan pesanan" is offered only while the order is `placed` (before the
-  partner accepts) and merely routes the consumer to **Bantuan** to *request* a
-  cancellation; the actual `canceled`/`rejected` transition is still the
-  partner's act.
+  The `canceled`/`rejected` transition is the partner's act. The app has no way
+  to *request* a cancellation until **Bantuan** returns with a contact number.
 
 ## Penilaian (Rating)
 
@@ -127,7 +125,7 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 ## Profil
 
 - **Profil hub** — the bottom-tab account home. Tapping the profile card opens
-  **Edit profil**; grouped rows route to the Akun and Bantuan sub-screens.
+  **Edit profil**; grouped rows route to the Akun and Aplikasi sub-screens.
 - **Utama** — the primary/default marker on a saved address or e-wallet.
 
 ## Laundry

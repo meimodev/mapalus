@@ -137,51 +137,24 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
         children: [
           // ── Avatar ──────────────────────────────────────────────
           Center(
-            child: SizedBox(
+            child: Container(
               width: 96.w,
               height: 96.w,
-              child: Stack(
-                children: [
-                  Container(
-                    width: 96.w,
-                    height: 96.w,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [BaseColor.brand, BaseColor.brandLo],
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      _initials(user?.name),
-                      style: BaseTypography.h2.copyWith(
-                        color: BaseColor.onBrand,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      width: 32.w,
-                      height: 32.w,
-                      decoration: BoxDecoration(
-                        color: BaseColor.brand,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: BaseColor.canvas, width: 3),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.photo_camera_rounded,
-                        size: 14.sp,
-                        color: BaseColor.onBrand,
-                      ),
-                    ),
-                  ),
-                ],
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [BaseColor.brand, BaseColor.brandLo],
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                _initials(user?.name),
+                style: BaseTypography.h2.copyWith(
+                  color: BaseColor.onBrand,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

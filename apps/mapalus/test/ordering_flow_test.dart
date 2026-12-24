@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/modules.dart';
@@ -72,6 +73,29 @@ class _Partners extends Fake implements PartnerRepo {
       shops.firstWhere((shop) => shop.id == id);
 }
 
+class _Addresses extends Fake implements AddressRepo {
+  final saved = <SavedAddress>[];
+
+  @override
+  Future<List<SavedAddress>> listForUser(String userId) async => const [
+    SavedAddress(id: 'k', label: 'Kantor', address: 'Jl. Boulevard 2'),
+    SavedAddress(
+      id: 'r',
+      label: 'Rumah',
+      address: 'Jl. Sam Ratulangi 1',
+      detail: 'Pagar biru',
+      isPrimary: true,
+      lat: 1.48,
+      lng: 124.85,
+    ),
+  ];
+  @override
+  Future<SavedAddress> save(SavedAddress address) async {
+    saved.add(address);
+    return address;
+  }
+}
+
 class _App extends Fake implements AppRepo {
   @override
   Future<DeliveryModifiers?> getDeliveryModifiers() async =>
@@ -106,6 +130,7 @@ void main() {
             productRepoProvider.overrideWithValue(_Products()),
             partnerRepoProvider.overrideWithValue(_Partners()),
             appRepoProvider.overrideWithValue(_App()),
+            addressRepoProvider.overrideWithValue(_Addresses()),
           ],
           child: goldenApp(const OrderingFlowScreen(initialType: 'laundry')),
         ),
@@ -168,4 +193,111 @@ void main() {
       expect(orders.basket, isEmpty);
     });
   }
+
+  testWidgets('food: the product note and a saved address go with the order', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform_views,
+      (_) async => 1,
+    );
+    final orders = _Orders();
+    final addresses = _Addresses();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(
+            // Saved when transfer could still be chosen.
+            const UserApp(
+              id: 'budi',
+              name: 'Budi',
+              phone: '+62812',
+              preferredPaymentMethod: 'transfer',
+            ),
+          ),
+          orderRepoProvider.overrideWithValue(orders),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWithValue(_Partners()),
+          appRepoProvider.overrideWithValue(_App()),
+          addressRepoProvider.overrideWithValue(addresses),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(OrderingFlowScreen)),
+    );
+    // Left over from another shop: must not reach this one.
+    container.read(cartProvider.notifier)
+      ..addOrUpdateProduct(
+        ProductOrder(
+          product: _Products()._product('lain', ProductType.food, 'Nasi', 1),
+          quantity: 1,
+          totalPrice: 1,
+        ),
+      )
+      ..onChangedNote('untuk toko lain');
+
+    await tester.tap(find.text('Toko warung'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tinutuan'));
+    await tester.pumpAndSettle();
+    expect(find.text('untuk toko lain'), findsNothing);
+    await tester.enterText(find.byType(TextField).last, 'tanpa sambal');
+    await tester.tap(find.textContaining('Tambah ·'));
+    await tester.pumpAndSettle();
+    expect(container.read(cartProvider).productOrders, hasLength(1));
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+    expect(find.text('tanpa sambal'), findsOneWidget);
+    await tester.tap(find.text('Lanjutkan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Transfer bank'), findsNothing);
+
+    // Without a map point: marked on the map once, then kept.
+    await tester.tap(find.text('Pilih lokasi pengantaran'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Belum ada titik peta'), findsOneWidget);
+    await tester.tap(find.text('Kantor'));
+    await tester.pumpAndSettle();
+    Navigator.of(
+      tester.element(find.byType(LocationPickerScreen)),
+    ).pop(const Location(latitude: 1.5, longitude: 124.9, place: '1.5, 124.9'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jl. Boulevard 2'), findsOneWidget);
+    expect(
+      (addresses.saved.single.lat, addresses.saved.single.lng),
+      (1.5, 124.9),
+    );
+
+    await tester.tap(find.text('Jl. Boulevard 2'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rumah'));
+    await tester.pumpAndSettle();
+    container
+        .read(orderSummaryProvider.notifier)
+        .onSelectedDeliveryTime(
+          container.read(orderSummaryProvider).value!.deliveryTimes.last,
+          'nanti',
+        );
+    await tester.pump();
+    orders.answers.add(const AppException('network'));
+    await tester.tap(find.text('Pesan sekarang'));
+    await tester.pumpAndSettle();
+
+    final sent = orders.sent.single;
+    expect(sent.note, 'tanpa sambal');
+    expect(sent.payment.method, PaymentMethod.cash);
+    expect(
+      sent.delivery!.destination,
+      const Location(
+        latitude: 1.48,
+        longitude: 124.85,
+        place: 'Jl. Sam Ratulangi 1',
+        detail: 'Pagar biru',
+      ),
+    );
+  });
 }

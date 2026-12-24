@@ -128,7 +128,7 @@ class CartNotifier extends _$CartNotifier {
     state = state.copyWith(voucher: null);
   }
 
-  /// For laundry, which has no Keranjang step to review what was there before.
+  /// Starts a new basket. Laundry always does: it has no Keranjang step to review the last one.
   void replaceWith(ProductOrder productOrder) {
     ref.read(orderRepoProvider).updateLocalProductOrders([productOrder]);
     onChangedNote('');
@@ -139,15 +139,11 @@ class CartNotifier extends _$CartNotifier {
     final orderRepo = ref.read(orderRepoProvider);
 
     // Single-partner invariant (ADR-0002): a basket holds one partner's
-    // products. Adding a product from a different partner replaces the cart.
-    final current = state.productOrders;
-    final crossesPartner =
-        current.isNotEmpty &&
-        current.first.product.partnerId != productOrder.product.partnerId;
-    if (crossesPartner && productOrder.quantity > 0) {
-      final replaced = [productOrder];
-      orderRepo.updateLocalProductOrders(replaced);
-      _calculateInfo(replaced);
+    // products. Adding a product from a different partner replaces the cart,
+    // and a new basket never keeps the note written for the last one.
+    if (!state.isFor(productOrder.product.partnerId) &&
+        productOrder.quantity > 0) {
+      replaceWith(productOrder);
       return;
     }
 

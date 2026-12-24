@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mapalus_flutter_commons/models/location.dart';
 
 part 'saved_address.freezed.dart';
 part 'saved_address.g.dart';
@@ -21,4 +22,17 @@ abstract class SavedAddress with _$SavedAddress {
 
   factory SavedAddress.fromJson(Map<String, Object?> json) =>
       _$SavedAddressFromJson(json);
+}
+
+extension XSavedAddress on SavedAddress {
+  /// Where an order to this address goes. Null without a map point, which the ongkir needs.
+  Location? get location => switch ((lat, lng)) {
+    (final lat?, final lng?) => Location(
+      latitude: lat,
+      longitude: lng,
+      place: address,
+      detail: detail,
+    ),
+    _ => null,
+  };
 }

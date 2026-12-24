@@ -47,17 +47,6 @@ GoRouter appRouter(Ref ref) {
             OrderRatingScreen(order: state.extra as OrderApp?),
       ),
       GoRoute(
-        path: '/order/help',
-        name: Routes.orderHelp,
-        builder: (_, state) {
-          final extra = state.extra;
-          final args = extra is OrderHelpArgs
-              ? extra
-              : OrderHelpArgs(orderId: extra as String?);
-          return OrderHelpScreen(orderId: args.orderId, topic: args.topic);
-        },
-      ),
-      GoRoute(
         path: '/account/edit',
         name: Routes.accountEdit,
         builder: (_, _) => const EditProfilScreen(),
@@ -83,19 +72,9 @@ GoRouter appRouter(Ref ref) {
         builder: (_, _) => const NotifikasiPengaturanScreen(),
       ),
       GoRoute(
-        path: '/account/help',
-        name: Routes.accountHelp,
-        builder: (_, _) => const PusatBantuanScreen(),
-      ),
-      GoRoute(
         path: '/account/settings',
         name: Routes.accountSettings,
         builder: (_, _) => const PengaturanScreen(),
-      ),
-      GoRoute(
-        path: '/search',
-        name: 'search',
-        builder: (_, _) => const SearchScreen(),
       ),
       GoRoute(
         path: '/ordering-flow',

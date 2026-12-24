@@ -66,48 +66,6 @@ class _VoucherSayaScreenState extends ConsumerState<VoucherSayaScreen> {
           ),
           SizedBox(height: 14.h),
 
-          // ── Tukar kode row ─────────────────────────────────────
-          GestureDetector(
-            onTap: () {},
-            child: Container(
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: BaseColor.surface,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: BaseColor.borderStrong,
-                  style: BorderStyle.solid,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.confirmation_number_outlined,
-                    size: 16.sp,
-                    color: BaseColor.brand,
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Text(
-                      'Punya kode voucher?',
-                      style: BaseTypography.bodyStrong.copyWith(
-                        color: BaseColor.inkHi,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'Tukar',
-                    style: BaseTypography.caption.copyWith(
-                      color: BaseColor.brand,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 14.h),
-
           _buildContent(user),
         ],
       ),

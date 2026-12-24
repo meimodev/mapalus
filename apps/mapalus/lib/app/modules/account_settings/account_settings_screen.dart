@@ -60,6 +60,12 @@ class AccountSettingsScreen extends ConsumerWidget {
     final account = ref.watch(currentSessionProvider).account;
     final version =
         ref.watch(accountSettingsProvider).value?.currentVersion ?? '-';
+    final addresses = user == null
+        ? 0
+        : ref.watch(userAddressesProvider(user.id)).value?.length ?? 0;
+    final vouchers = user == null
+        ? 0
+        : ref.watch(userVouchersProvider(user.id)).value?.length ?? 0;
 
     return Scaffold(
       backgroundColor: BaseColor.canvas,
@@ -129,25 +135,23 @@ class AccountSettingsScreen extends ConsumerWidget {
               ProfilRow(
                 icon: Icons.location_on_rounded,
                 label: 'Alamat tersimpan',
-                detail: '3 alamat',
+                detail: addresses == 0 ? null : '$addresses alamat',
                 onTap: () => context.pushNamed(Routes.accountAddresses),
               ),
               ProfilRow(
                 icon: Icons.account_balance_wallet_rounded,
                 label: 'Metode pembayaran',
-                detail: 'OVO, DANA, QRIS',
                 onTap: () => context.pushNamed(Routes.accountPaymentMethods),
               ),
               ProfilRow(
                 icon: Icons.confirmation_number_rounded,
                 label: 'Voucher saya',
-                detail: '3 aktif',
+                detail: vouchers == 0 ? null : '$vouchers aktif',
                 onTap: () => context.pushNamed(Routes.accountVouchers),
               ),
               ProfilRow(
                 icon: Icons.notifications_rounded,
                 label: 'Notifikasi',
-                detail: 'Aktif',
                 onTap: () => context.pushNamed(Routes.accountNotifications),
               ),
             ],
@@ -188,15 +192,10 @@ class AccountSettingsScreen extends ConsumerWidget {
             SizedBox(height: 16.h),
           ],
 
-          // ── Bantuan ─────────────────────────────────────────
-          const ProfilSectionLabel('Bantuan'),
+          // ── Aplikasi ────────────────────────────────────────
+          const ProfilSectionLabel('Aplikasi'),
           ProfilGroup(
             children: [
-              ProfilRow(
-                icon: Icons.chat_bubble_outline_rounded,
-                label: 'Pusat bantuan',
-                onTap: () => context.pushNamed(Routes.accountHelp),
-              ),
               ProfilRow(
                 icon: Icons.settings_rounded,
                 label: 'Pengaturan aplikasi',

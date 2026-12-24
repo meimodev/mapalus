@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
@@ -30,6 +31,10 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     final state = summaryAsync.value;
     final notifier = ref.read(orderSummaryProvider.notifier);
     final cart = ref.watch(cartProvider);
+    final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+    final addresses = userId == null
+        ? const <SavedAddress>[]
+        : ref.watch(userAddressesProvider(userId)).value ?? const [];
 
     if (summaryAsync.hasError && !summaryAsync.isLoading) {
       return Center(
@@ -92,7 +97,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                   ),
                   SizedBox(height: 8.h),
                   MCard(
-                    onTap: () => _openLocationPicker(notifier),
+                    onTap: () => _chooseLocation(notifier, addresses),
                     child: Row(
                       children: [
                         Container(
@@ -285,18 +290,46 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     );
   }
 
-  void _openLocationPicker(OrderSummaryNotifier notifier) async {
-    final result = await Navigator.of(context).push<Location>(
+  /// A saved address, or a point on the map. Straight to the map when nothing is saved.
+  Future<void> _chooseLocation(
+    OrderSummaryNotifier notifier,
+    List<SavedAddress> addresses,
+  ) async {
+    SavedAddress? address;
+    if (addresses.isNotEmpty) {
+      final choice = await showMSheet<(SavedAddress?,)>(
+        context: context,
+        builder: (_) => _AddressSheet(addresses: addresses),
+      );
+      if (choice == null || !mounted) return;
+      address = choice.$1;
+    }
+    if (address?.location case final saved?) {
+      notifier.onSelectedDeliveryLocation(saved);
+      return;
+    }
+
+    final point = await Navigator.of(context).push<Location>(
       MaterialPageRoute(
         builder: (_) => LocationPickerScreen(
-          initialLocation: ref
-              .read(orderSummaryProvider)
-              .value
-              ?.deliveryLocation,
+          initialLocation: address != null
+              ? null
+              : ref.read(orderSummaryProvider).value?.deliveryLocation,
         ),
       ),
     );
-    if (result != null) notifier.onSelectedDeliveryLocation(result);
+    if (point == null || !mounted) return;
+    if (address == null) {
+      notifier.onSelectedDeliveryLocation(point);
+      return;
+    }
+
+    final located = address.copyWith(lat: point.latitude, lng: point.longitude);
+    notifier.onSelectedDeliveryLocation(located.location!);
+    // Kept with the address, so the map is needed only once.
+    final repo = ref.read(addressRepoProvider);
+    final saved = await tryOrTell(context, () => repo.save(located));
+    if (saved && mounted) ref.invalidate(userAddressesProvider);
   }
 
   void _openVoucherSheet() async {
@@ -348,6 +381,48 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _AddressSheet extends StatelessWidget {
+  const _AddressSheet({required this.addresses});
+
+  final List<SavedAddress> addresses;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 24.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const MSheetHeader(title: 'Antar ke mana?'),
+          ProfilGroup(
+            children: [
+              for (final address in [
+                ...addresses.where((a) => a.isPrimary),
+                ...addresses.where((a) => !a.isPrimary),
+              ])
+                ProfilRow(
+                  icon: Icons.location_on_rounded,
+                  label: address.label,
+                  detail: address.location == null
+                      ? '${address.address}\nBelum ada titik peta. '
+                            'Tandai sekali di peta untuk menghitung ongkir.'
+                      : address.address,
+                  onTap: () => Navigator.of(context).pop((address,)),
+                ),
+              ProfilRow(
+                icon: Icons.map_rounded,
+                label: 'Pilih di peta',
+                onTap: () =>
+                    Navigator.of(context).pop(const (null as SavedAddress?,)),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -588,13 +663,6 @@ class _PaymentMethodSelector extends StatelessWidget {
             label: 'Tunai (bayar di tempat)',
             active: selected == PaymentMethod.cash,
             onTap: () => onSelected(PaymentMethod.cash, 'Cash'),
-            showBorder: true,
-          ),
-          _PaymentOption(
-            icon: Icons.account_balance_outlined,
-            label: 'Transfer bank',
-            active: selected == PaymentMethod.transfer,
-            onTap: () => onSelected(PaymentMethod.transfer, 'Transfer'),
             showBorder: false,
           ),
         ],

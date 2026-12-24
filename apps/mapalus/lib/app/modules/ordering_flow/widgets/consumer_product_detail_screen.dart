@@ -31,6 +31,8 @@ class _ConsumerProductDetailScreenState
       orElse: () => null,
     );
     if (existing != null) _qty = existing.quantity.toInt().clamp(1, 99);
+    // The order has one note, so this edits the same one as the Keranjang.
+    if (cart.isFor(widget.product.partnerId)) _notesCtrl.text = cart.note;
   }
 
   @override
@@ -110,7 +112,7 @@ class _ConsumerProductDetailScreenState
               Padding(
                 padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 24.h),
                 child: MField(
-                  placeholder: 'Tambah catatan (opsional)',
+                  placeholder: 'Berlaku untuk seluruh pesanan (opsional)',
                   controller: _notesCtrl,
                   multiline: true,
                 ),
@@ -150,15 +152,15 @@ class _ConsumerProductDetailScreenState
                         size: MButtonSize.lg,
                         label: 'Tambah · ${total.formatNumberToCurrency()}',
                         onPressed: () {
-                          ref
-                              .read(cartProvider.notifier)
-                              .addOrUpdateProduct(
-                                ProductOrder(
-                                  product: p,
-                                  quantity: _qty.toDouble(),
-                                  totalPrice: total,
-                                ),
-                              );
+                          ref.read(cartProvider.notifier)
+                            ..addOrUpdateProduct(
+                              ProductOrder(
+                                product: p,
+                                quantity: _qty.toDouble(),
+                                totalPrice: total,
+                              ),
+                            )
+                            ..onChangedNote(_notesCtrl.text.trim());
                           Navigator.of(context).pop();
                         },
                       ),
