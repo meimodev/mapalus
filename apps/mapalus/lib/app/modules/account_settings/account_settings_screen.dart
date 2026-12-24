@@ -202,6 +202,12 @@ class AccountSettingsScreen extends ConsumerWidget {
                 detail: 'Versi $version',
                 onTap: () => context.pushNamed(Routes.accountSettings),
               ),
+              const ProfilRow(
+                icon: Icons.chat_outlined,
+                label: 'Hubungi kami',
+                detail: 'WhatsApp',
+                onTap: contactAdmin,
+              ),
               ProfilRow(
                 icon: Icons.description_outlined,
                 label: 'Syarat Layanan',

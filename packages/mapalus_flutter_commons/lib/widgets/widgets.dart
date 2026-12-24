@@ -3,6 +3,7 @@ export 'camera_guide_screen.dart';
 export 'card_order.dart';
 export 'checkbox_widget.dart';
 export 'chip_category.dart';
+export 'contact_admin.dart';
 export 'custom_image.dart';
 export 'dialog/dialog.dart';
 export 'image_picker_widget.dart';

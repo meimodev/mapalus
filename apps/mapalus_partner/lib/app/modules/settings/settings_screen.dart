@@ -197,6 +197,10 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
         Wrap(
           alignment: WrapAlignment.center,
           children: [
+            const TextButton(
+              onPressed: contactAdmin,
+              child: Text('Hubungi kami'),
+            ),
             TextButton(
               onPressed: () => launchUrl(AppRepo.termsUrl),
               child: const Text('Syarat Layanan'),

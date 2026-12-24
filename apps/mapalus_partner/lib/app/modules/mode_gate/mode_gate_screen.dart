@@ -127,6 +127,10 @@ class PartnerModeGateScreen extends ConsumerWidget {
                           color: BaseColor.inkLo,
                         ),
                       ),
+                      const TextButton(
+                        onPressed: contactAdmin,
+                        child: Text('Hubungi admin'),
+                      ),
                     ],
                     const Spacer(),
                     SizedBox(height: 16.h),
