@@ -68,7 +68,7 @@ class _Drivers extends Fake implements DriverRepo {
 }
 
 class _Orders extends Fake implements OrderRepo {
-  final pool = StreamController<List<OrderApp>>();
+  final pool = StreamController<List<PoolOrder>>();
   final mine = StreamController<List<OrderApp>>();
   final queue = StreamController<List<OrderApp>>.broadcast();
   OrderApp? detail;
@@ -82,7 +82,7 @@ class _Orders extends Fake implements OrderRepo {
   }
 
   @override
-  Stream<List<OrderApp>> readDriverPoolStream() => pool.stream;
+  Stream<List<PoolOrder>> readDriverPoolStream() => pool.stream;
   @override
   Stream<List<OrderApp>> readDriverOrdersStream(String id) => mine.stream;
   @override
@@ -192,7 +192,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Belum ada pesanan di antrean.'), findsNothing);
     orders.mine.add([]);
-    orders.pool.add([_order('taken', OrderStatus.accepted)]);
+    orders.pool.add([
+      const PoolOrder(
+        id: 'taken',
+        partnerName: 'Toko Warung',
+        deliveryFee: 5000,
+      ),
+    ]);
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
     await tester.tap(find.text('Ambil'));

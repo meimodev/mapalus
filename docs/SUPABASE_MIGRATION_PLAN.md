@@ -176,7 +176,7 @@ as RLS. Guests browse without signing in (ADR-0003), so catalogue tables also ne
 | `partners`, `products`, `app_config` | Everyone (inactive partners: owner and admin only) | Owner: own shop's editable columns and products. Admin: config |
 | `profiles` | Self, admin | Self, editable columns only (never `partner_id`) |
 | `drivers` | Self, admin | Insert self as `PENDING`; no edits, because the admin checked those details |
-| `orders` | Its consumer, its merchant, its courier, admin; pool orders to approved couriers | **Nothing.** RPC only |
+| `orders` | Its consumer, its merchant, its courier, admin. Unclaimed orders: `courier_pool()`, below | **Nothing.** RPC only |
 | `addresses` | Self | Self |
 | `device_tokens` | Self | Delete self. Added with `register_device`, because the phone may still belong to its previous user |
 | `notifications` | Self | Self: `is_read`, delete |
@@ -198,10 +198,13 @@ an error if no row matched. The server stamps the time.
 | `reject_order(id, reason)` | Merchant | `PLACED` → `REJECTED` |
 | `cancel_order(id, reason)` | Merchant | `ACCEPTED`, needs driver, unclaimed → `CANCELED` |
 | `claim_order(id)` | Approved courier | `ACCEPTED`, needs driver, unclaimed → `CLAIMED` |
-| `release_order(id)` | Its courier | `CLAIMED` → `ACCEPTED` |
+| `release_order(id)` | Its courier | `CLAIMED` → `ACCEPTED`. Returns nothing |
 | `mark_in_transit(id)` | Its courier | `CLAIMED` → `IN_TRANSIT` |
 | `mark_delivered(id)` | Merchant if self-deliver, courier if not | → `DELIVERED` |
 | `rate_order(id, …)` | Consumer, once | `DELIVERED` or unrated `FINISHED` → `FINISHED` |
+
+**`courier_pool()`** gives approved couriers the unclaimed orders, with only the id, shop name and ongkir. The
+customer's name, phone, note and address become readable when the courier claims, and stop when they release.
 
 Others: `claim_profile`, `register_profile`, `delete_my_account`, `register_device`, `redeem_voucher(code)`; admin: `provision_partner`,
 `set_partner_active`, `set_driver_status`.
@@ -230,7 +233,7 @@ every live list, `SupabaseService`: listen for a change, then run the normal que
 | Claim pool, courier's own orders | `watchPings()`: ping and refetch, below |
 
 *Ping and refetch:* the order trigger sends an empty message to a private channel (`kurir-pool` or
-`kurir:<id>`), and the app re-runs its normal query. The ping carries no order data. The app also
+`kurir:<id>`), and the app re-runs its normal query (`courier_pool()` for the pool). The ping carries no order data. The app also
 refetches on every (re)subscribe. This is one small helper in commons.
 
 **Deletes** never reach a filtered listener, so the helper refetches after the app's own deletes. A delete
@@ -465,6 +468,9 @@ tomorrow is not canceled overnight. A courier who claims and releases does not r
 **Review fixes (2026-12-24):** `…_review_fixes.sql` changes the two timers, account deletion and the courier grants.
 Applied to hosted.
 
+**Courier pool (2026-12-24):** `…_private_courier_pool.sql` hides the customer from couriers until they claim.
+Not applied to hosted yet. Apply it together with the new app: an older partner app shows an empty pool.
+
 Phase 1 can start alongside Phase 0: pgTAP tests set the token claims directly and need no real login.
 Phases 2 and 3 land together, because commons and the apps do not compile apart.
 
@@ -522,8 +528,6 @@ separate production project: a fictional number is a login with a fixed code.
 - **Real SMS:** Firebase's pricing page lists phone auth as not available on the free plan. Whether the
   current project already has billing was not checked.
 - **Local stack:** the tests sign their own local tokens. Whether it accepts real Firebase tokens was not tested.
-- **Pool orders show the customer's phone and address** to every approved courier before claiming.
-  Same as today; hide them later with a dedicated pool query if wanted.
 - The deployed Firebase rules were not checked. The repo only contains the emulator ones.
 
 ## 13. Not in scope
