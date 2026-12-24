@@ -172,8 +172,16 @@ class FakeFirebaseUser extends Fake implements User {
   Future<void> sendEmailVerification([ActionCodeSettings? settings]) async =>
       verificationMails++;
 
+  /// Makes [delete] fail, like a connection that drops.
+  var refusesDelete = false;
+
   @override
-  Future<void> delete() async => deleted = true;
+  Future<void> delete() async {
+    if (refusesDelete) {
+      throw FirebaseAuthException(code: 'network-request-failed');
+    }
+    deleted = true;
+  }
 }
 
 class FakeCredential extends Fake implements UserCredential {}
@@ -221,6 +229,17 @@ class FakeDb extends Fake implements SupabaseService {
       'register_profile' => {...budiRow, 'name': params['p_name']},
       _ => null,
     };
+  }
+
+  /// The saved profile, and what each edit sent.
+  final row = <String, dynamic>{...budiRow};
+  final edits = <DbRow>[];
+
+  @override
+  Future<DbRow> update(String table, String id, DbRow values) async {
+    edits.add(values);
+    await Future<void>.delayed(Duration.zero);
+    return {...row..addAll(values)};
   }
 
   @override

@@ -10,7 +10,9 @@ import '../../shared/admin_widgets.dart';
 /// create/edit pane on the right. "Create" provisions both the Partner entity
 /// and the phone or email that may sign in to it (ADR-0009); "delete" is a
 /// reversible deactivate, never a hard delete.
-final partnersProvider = StreamProvider<List<Partner>>(
+///
+/// The console's live lists are auto-disposed, because signing out ends their streams for good.
+final partnersProvider = StreamProvider.autoDispose<List<Partner>>(
   (ref) => ref.watch(partnerRepoProvider).watchPartners(),
 );
 

@@ -96,7 +96,7 @@ insert into tests.writes values
   ('consumer', 'registers already approved', 'denied', $$ insert into public.drivers (id, name, status) values ('consumer', 'X', 'APPROVED') $$),
   ('courier-new', 'approves self', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
   ('courier-new', 'sets own rating', 'denied', $$ update public.drivers set rating = 5 $$),
-  ('courier-new', 'edits own courier record only', '1', $$ update public.drivers set plate = 'DB 1' $$),
+  ('courier', 'edits the details the admin checked', 'denied', $$ update public.drivers set plate = 'DB 1' $$),
   ('admin', 'approves without the RPC', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
   ('consumer', 'places an order directly', 'denied', $$ insert into public.orders (id) values (gen_random_uuid()) $$),
   ('merchant-a', 'changes an order directly', 'denied', $$ update public.orders set status = 'FINISHED' $$),

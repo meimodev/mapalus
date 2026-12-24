@@ -4,6 +4,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_state.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
 
 part 'product_detail_controller.g.dart';
 
@@ -18,6 +19,8 @@ class ProductDetail extends _$ProductDetail {
       final laundry = ref.read(partnerModeProvider) == PartnerMode.laundry;
       return ProductDetailState(
         product: Product(
+          // Made once per form, so saving again cannot add the product twice.
+          id: const Uuid().v4(),
           status: ProductStatus.available,
           type: laundry ? ProductType.laundry : ProductType.food,
           unit: laundry ? ProductUnit.kilogram : ProductUnit.serve,
@@ -101,7 +104,7 @@ class ProductDetail extends _$ProductDetail {
     if (partnerId == null) return;
     final repo = ref.read(productRepoProvider);
 
-    // What is saved so far, so that trying again after a failed image does not add the product twice.
+    // What is saved so far, so that trying again after a failed image goes on from there.
     var saving = current.copyWith(isSaving: true, errorMessage: null);
     state = AsyncData(saving);
 

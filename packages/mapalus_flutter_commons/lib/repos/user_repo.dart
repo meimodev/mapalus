@@ -55,7 +55,10 @@ class UserRepo {
   /// Goes up whenever the login may have changed, so a slow answer for an earlier one is dropped.
   var _round = 0;
 
+  Timer? _retry;
+
   void dispose() {
+    _retry?.cancel();
     _authSub.cancel();
     _sessions.close();
   }
@@ -69,8 +72,10 @@ class UserRepo {
       sessionStream.map((session) => session.user).distinct();
 
   /// Reads the profile again. Runs by itself on sign-in and sign-out; call it after the email was
-  /// verified, or to retry when the session [SessionStatus.failed].
+  /// verified, or to retry when the session [SessionStatus.failed]. Without a connection it tries again
+  /// by itself, because someone already known here sees no error to act on.
   Future<void> reload() async {
+    _retry?.cancel();
     final round = ++_round;
     final account = _auth.account;
     if (account == null) {
@@ -103,12 +108,18 @@ class UserRepo {
     } catch (e, st) {
       _log.error('reload', error: e, stackTrace: st);
       if (round != _round) return;
+      final error = e is AppException
+          ? e
+          : AppException('unknown', detail: '$e');
+      if (const {'network', 'network-request-failed'}.contains(error.code)) {
+        _retry = Timer(const Duration(seconds: 15), reload);
+      }
       _emit(
         Session(
           SessionStatus.failed,
           user: cached,
           account: account,
-          error: e is AppException ? e : AppException('unknown', detail: '$e'),
+          error: error,
         ),
       );
     }
@@ -136,27 +147,41 @@ class UserRepo {
     return user;
   }
 
-  /// Saves a profil edit and tells the whole app about it.
-  Future<UserApp> updateProfile(UserApp updated) async {
-    final json = updated.toJson();
-    final user = UserApp.fromJson(
-      await _db.update('profiles', updated.id, {
-        for (final column in const [
-          'name',
-          'phone',
-          'email',
-          'profile_image',
-          'date_of_birth',
-          'gender',
-          'notify_orders',
-          'notify_promo',
-          'preferred_payment_method',
-        ])
-          column: json[column],
-      }),
+  Future<void> _saving = Future.value();
+
+  /// Saves a profil edit and tells the whole app about it. Only what [edit] changes is written, one
+  /// edit after the other, so quick edits or an old copy in the other app do not undo each other.
+  Future<void> updateProfile(UserApp Function(UserApp user) edit) {
+    final save = _saving.then((_) => _saveProfile(edit));
+    _saving = save.onError((_, _) {});
+    return save;
+  }
+
+  Future<void> _saveProfile(UserApp Function(UserApp user) edit) async {
+    final user = _session.user;
+    if (user == null) throw const AppException('not_signed_in');
+    final before = user.toJson();
+    final after = edit(user).toJson();
+    final changes = {
+      for (final column in const [
+        'name',
+        'phone',
+        'email',
+        'profile_image',
+        'date_of_birth',
+        'gender',
+        'notify_orders',
+        'notify_promo',
+        'preferred_payment_method',
+      ])
+        if (after[column] != before[column]) column: after[column],
+    };
+    if (changes.isEmpty) return;
+    final saved = UserApp.fromJson(
+      await _db.update('profiles', user.id, changes),
     );
-    _signedIn(user);
-    return user;
+    // They may have signed out meanwhile.
+    if (_session.user?.id == user.id) _signedIn(saved);
   }
 
   /// For the admin console, which must turn everyone else away.
@@ -165,10 +190,16 @@ class UserRepo {
   Future<void> signOut() => _auth.signOut();
 
   /// Hapus akun. Throws `login_again` unless the user signed in within the last minutes, and
-  /// `active_order` while an order is running.
+  /// `active_order` while an order is running. If only the login is left at the end, signs out and
+  /// throws `login_not_removed`.
   Future<void> deleteAccount() async {
     await _auth.requireRecentLogin();
     await _db.rpc('delete_my_account');
-    await _auth.deleteAccount();
+    try {
+      await _auth.deleteAccount();
+    } on AppException {
+      await signOut();
+      throw const AppException('login_not_removed');
+    }
   }
 }

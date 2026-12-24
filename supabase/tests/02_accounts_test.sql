@@ -88,8 +88,19 @@ select results_eq($$ select status, fulfillment, string_agg(a, ' ' order by a) f
   $$ values ('ACCEPTED', 'NEEDS_DRIVER', 'courier'), ('ACCEPTED', 'SELF_DELIVER', 'courier'),
     ('CANCELED', 'SELF_DELIVER', 'consumer courier merchant-a'), ('DELIVERED', 'SELF_DELIVER', 'courier'),
     ('FINISHED', 'NEEDS_DRIVER', 'consumer courier merchant-a'), ('FINISHED', 'SELF_DELIVER', 'consumer courier merchant-a'),
-    ('PLACED', 'SELF_DELIVER', 'courier'), ('REJECTED', 'SELF_DELIVER', 'consumer courier merchant-a') $$,
-  'nobody involved in an active order can delete their account');
+    ('PLACED', 'SELF_DELIVER', 'consumer courier'), ('REJECTED', 'SELF_DELIVER', 'consumer courier merchant-a') $$,
+  'nobody involved in an active order can delete their account, except a consumer nobody has answered');
+
+select tests.order('PLACED', p_id => 'd2000000-0000-0000-0000-000000000000');
+delete from public.notifications;
+update public.orders set consumer_id = 'stranger' where id = 'd2000000-0000-0000-0000-000000000000';
+select tests.login('stranger');
+select lives_ok('select public.delete_my_account()', 'an unanswered order does not keep someone from deleting');
+reset role;
+select results_eq($$ select status, cancel_reason from public.orders where id = 'd2000000-0000-0000-0000-000000000000' $$,
+  $$ values ('CANCELED', 'Pemesan menghapus akunnya') $$, 'it is canceled');
+select results_eq('select user_id, title from public.notifications', $$ values ('merchant-a', 'Pesanan dibatalkan') $$, 'and the merchant is told');
+delete from public.orders where id = 'd2000000-0000-0000-0000-000000000000';
 
 insert into public.addresses (user_id, label) values ('consumer', 'Rumah');
 insert into public.drivers (id, name) values ('consumer', 'Also a courier');

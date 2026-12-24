@@ -11,7 +11,8 @@ void main() {
   late FakeUsers users;
   late List<String> log;
 
-  setUp(() {
+  /// A widget test calls it again, so that its fake clock also runs the service's timers.
+  void start() {
     log = [];
     messaging = FakeMessaging(log);
     users = FakeUsers();
@@ -24,7 +25,9 @@ void main() {
       ).logger(LogCategory.messaging),
     )..followLogin('partner');
     addTearDown(service.dispose);
-  });
+  }
+
+  setUp(start);
 
   UserApp user(String id) =>
       UserApp.fromJson({'id': id, 'name': id, 'phone': '+62812'});
@@ -76,6 +79,28 @@ void main() {
       contains('register token-0 partner'),
     );
   });
+
+  testWidgets('a failed registration is tried again, but not for a guest', (
+    tester,
+  ) async {
+    start();
+    messaging.noToken = true;
+    users.emit(Session(SessionStatus.signedIn, user: user('budi')));
+    await tester.pump();
+    expect(log, isEmpty);
+    messaging.noToken = false;
+    await tester.pump(const Duration(seconds: 61));
+    expect(log, ['register token-0 partner', 'permission']);
+
+    log.clear();
+    messaging.noToken = true;
+    messaging.refresh.add('x');
+    await tester.pump();
+    users.emit(const Session(SessionStatus.guest));
+    messaging.noToken = false;
+    await tester.pump(const Duration(minutes: 5));
+    expect(log, ['drop token-0']);
+  });
 }
 
 class FakeMessaging extends Fake implements FirebaseMessaging {
@@ -84,6 +109,7 @@ class FakeMessaging extends Fake implements FirebaseMessaging {
   final List<String> log;
   final refresh = StreamController<String>.broadcast();
   var offline = false;
+  var noToken = false;
   var _token = 0;
 
   @override
@@ -92,7 +118,7 @@ class FakeMessaging extends Fake implements FirebaseMessaging {
   Future<String?> getToken({
     String? vapidKey,
     String? serviceWorkerScriptPath,
-  }) async => 'token-$_token';
+  }) async => noToken ? throw Exception('offline') : 'token-$_token';
   @override
   Future<void> deleteToken() async {
     if (offline) throw Exception('offline');
@@ -130,7 +156,8 @@ class FakeDb extends Fake implements SupabaseService {
 
   @override
   Future<dynamic> rpc(String name, [DbRow params = const {}]) async {
-    expect(name, 'register_device');
+    // Not expect(): that is refused while a widget test's clock runs.
+    assert(name == 'register_device');
     log.add('register ${params['p_token']} ${params['p_app']}');
   }
 }

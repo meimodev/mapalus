@@ -324,16 +324,18 @@ void main() {
       ),
     );
     await live.settle();
-    rice = await merchant.products.createProduct(
-      const Product(
-        name: 'Nasi',
-        price: 15500,
-        weight: 350,
-        unit: ProductUnit.serve,
-        type: ProductType.food,
-      ),
-      shop.id,
+    final draft = Product(
+      id: const Uuid().v4(),
+      name: 'Nasi',
+      price: 15500,
+      weight: 350,
+      unit: ProductUnit.serve,
+      type: ProductType.food,
     );
+    await merchant.products.createProduct(draft.copyWith(price: 1), shop.id);
+    // Saving again after a lost answer changes the same product.
+    rice = await merchant.products.createProduct(draft, shop.id);
+    expect(rice.price, 15500);
     await live.until((p) => p.length == 1, 'new product');
     rice = await merchant.products.updateProduct(rice.copyWith(price: 15750));
     await live.until((p) => p.single.price == 15750, 'new price');
@@ -341,10 +343,21 @@ void main() {
     expect(rice.createdAt!.difference(DateTime.now()).inMinutes.abs(), 0);
 
     final extra = await merchant.products.createProduct(
-      const Product(name: 'Sementara', price: 1),
+      Product(id: const Uuid().v4(), name: 'Sementara', price: 1),
       shop.id,
     );
     await live.until((p) => p.length == 2, 'second product');
+    await expectLater(
+      rival.products.createProduct(extra, shop.id),
+      throwsA(isA<AppException>()),
+    );
+
+    final all = await guest.products.readProducts(const GetProductRequest());
+    guest.db.pageSize = 2;
+    final paged = await guest.products.readProducts(const GetProductRequest());
+    guest.db.pageSize = 1000;
+    expect(all.length, greaterThan(2));
+    expect(paged.map((p) => p.id), all.map((p) => p.id));
     await expectLater(
       rival.products.deleteProduct(extra.id),
       fails('not_found'),
@@ -384,18 +397,27 @@ void main() {
   test('profile and addresses', () async {
     final me = consumer.users.signedUserOrNull!;
     final birthday = DateTime(1995, 8, 17);
-    final saved = await consumer.users.updateProfile(
-      me.copyWith(dateOfBirth: birthday, gender: 'female', notifyPromo: false),
+    await consumer.users.updateProfile(
+      (me) => me.copyWith(
+        dateOfBirth: birthday,
+        gender: 'female',
+        notifyPromo: false,
+      ),
     );
-    expect(saved.dateOfBirth, birthday);
+    expect(consumer.users.signedUserOrNull!.dateOfBirth, birthday);
     expect(consumer.local.user!.notifyPromo, isFalse);
 
-    const blank = SavedAddress(id: '', label: 'Rumah', address: 'Jl. A');
-    final home = await consumer.addresses.save(blank.copyWith(isPrimary: true));
-    final work = await consumer.addresses.save(
-      blank.copyWith(label: 'Kantor', isPrimary: true, lat: 1.5, lng: 124.8),
+    SavedAddress blank() =>
+        SavedAddress(id: const Uuid().v4(), label: 'Rumah', address: 'Jl. A');
+    final home = await consumer.addresses.add(
+      blank().copyWith(isPrimary: true),
+    );
+    await consumer.addresses.add(home); // sent again after a lost answer
+    final work = await consumer.addresses.add(
+      blank().copyWith(label: 'Kantor', isPrimary: true, lat: 1.5, lng: 124.8),
     );
     final all = await consumer.addresses.listForUser(me.id);
+    expect(all, hasLength(2));
     expect(all.singleWhere((a) => a.isPrimary).id, work.id);
     expect(all.singleWhere((a) => a.id == home.id).lat, isNull);
     await consumer.addresses.delete(home.id);
@@ -422,31 +444,34 @@ void main() {
     await live.cancel();
   });
 
-  test(
-    'prices: Dart and the database agree, or the order is refused',
-    () async {
-      await expectLater(
-        consumer.orders.createOrder(
-          PostOrderRequest(order: cart(2, wrongBy: 1)),
-        ),
-        fails('price_changed'),
-      );
-      final order = cart(1.35);
-      final placed = await consumer.orders.createOrder(
-        PostOrderRequest(order: order),
-      );
-      expect(placed.totalAmount, order.totalAmount);
-      // A retry after a lost answer returns the same order.
-      final again = await consumer.orders.createOrder(
-        PostOrderRequest(order: order),
-      );
-      expect(again.id, placed.id);
-      expect(again.createdAt, placed.createdAt);
-      final rejected = await merchant.orders.rejectOrder(placed.id, 'Habis');
-      expect(rejected.status, OrderStatus.rejected);
-      expect(rejected.cancelReason, 'Habis');
-    },
-  );
+  test('prices: Dart and the database agree, or the order is refused', () async {
+    await expectLater(
+      consumer.orders.createOrder(PostOrderRequest(order: cart(2, wrongBy: 1))),
+      fails('price_changed'),
+    );
+    final order = cart(1.35);
+    final placed = await consumer.orders.createOrder(
+      PostOrderRequest(order: order),
+    );
+    expect(placed.totalAmount, order.totalAmount);
+    expect(placed.sameContentsAs(order), isTrue);
+    // A retry after a lost answer returns the same order.
+    final again = await consumer.orders.createOrder(
+      PostOrderRequest(order: order),
+    );
+    expect(again.id, placed.id);
+    expect(again.createdAt, placed.createdAt);
+    // Changed before sending again: the first order stands, and the app can tell.
+    final edited = cart(2, id: order.id);
+    final first = await consumer.orders.createOrder(
+      PostOrderRequest(order: edited),
+    );
+    expect(first.totalAmount, placed.totalAmount);
+    expect(first.sameContentsAs(edited), isFalse);
+    final rejected = await merchant.orders.rejectOrder(placed.id, 'Habis');
+    expect(rejected.status, OrderStatus.rejected);
+    expect(rejected.cancelReason, 'Habis');
+  });
 
   test('a whole order, live on every phone', () async {
     final incoming = Live(
@@ -620,14 +645,20 @@ void main() {
     await expectLater(consumer.users.deleteAccount(), fails('login_again'));
     consumer.login.signedInAt = DateTime.now();
     final open = await place(1);
+    final unanswered = await place(1);
+    await merchant.orders.acceptOrder(open.id, FulfillmentType.needsDriver);
     await expectLater(consumer.users.deleteAccount(), fails('active_order'));
     expect(consumer.login.deleted, isFalse);
-    await merchant.orders.rejectOrder(open.id, 'Tutup');
+    await merchant.orders.cancelOrder(open.id);
     await consumer.users.deleteAccount();
     expect(consumer.login.deleted, isTrue);
     final old = await merchant.orders.readOrders(
       GetOrdersRequest(partnerId: shop.id),
     );
     expect(old.map((o) => o.orderBy.name).toSet(), {''});
+    expect(
+      old.singleWhere((o) => o.id == unanswered.id).status,
+      OrderStatus.canceled,
+    );
   });
 }

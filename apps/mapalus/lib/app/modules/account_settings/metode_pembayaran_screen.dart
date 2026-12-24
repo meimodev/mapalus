@@ -20,7 +20,9 @@ class MetodePembayaranScreen extends ConsumerWidget {
         context,
         () => ref
             .read(userRepoProvider)
-            .updateProfile(user.copyWith(preferredPaymentMethod: method)),
+            .updateProfile(
+              (user) => user.copyWith(preferredPaymentMethod: method),
+            ),
       );
     }
 

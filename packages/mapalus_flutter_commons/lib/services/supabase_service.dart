@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:http/http.dart' show ClientException;
 import 'package:mapalus_flutter_commons/services/logging_service.dart';
@@ -18,8 +19,12 @@ class SupabaseService {
   final SupabaseClient _client;
   final ScopedLogger _log;
 
+  /// The most rows the API returns at once.
+  @visibleForTesting
+  int pageSize = 1000;
+
   /// [equals] with a null value matches empty columns. Newest first unless [orderBy] says otherwise.
-  // ponytail: the API returns at most 1000 rows; add paging when a list can outgrow that.
+  /// Without a [limit] it returns every row, asking for [pageSize] at a time.
   Future<List<DbRow>> select(
     String table, {
     Map<String, Object?> equals = const {},
@@ -38,7 +43,15 @@ class SupabaseService {
           .lte('created_at', createdIn.end.toUtc().toIso8601String());
     }
     final sorted = query.order(orderBy, ascending: ascending);
-    return limit > 0 ? sorted.limit(limit) : sorted;
+    if (limit > 0) return sorted.limit(limit);
+    // The id keeps rows made at the same moment in one order across pages.
+    final paged = sorted.order('id');
+    final rows = <DbRow>[];
+    while (true) {
+      final page = await paged.range(rows.length, rows.length + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) return rows;
+    }
   });
 
   Future<DbRow?> selectById(String table, String id) async {
@@ -73,6 +86,22 @@ class SupabaseService {
     'insert $table',
     () => _client.from(table).insert(values).select().single(),
   );
+
+  /// Adds a row whose [id] the app made. Sending the same id again, after a lost answer, updates that
+  /// row instead of adding a second one. [fixed] columns are sent only when the row is new.
+  Future<DbRow> create(
+    String table,
+    String id,
+    DbRow values, {
+    DbRow fixed = const {},
+  }) async {
+    try {
+      return await insert(table, {'id': id, ...fixed, ...values});
+    } on AppException catch (e) {
+      if (e.code != 'duplicate') rethrow;
+      return update(table, id, values);
+    }
+  }
 
   /// Send only columns the user may edit. Asking for the row back turns "no row you may change" into
   /// an error; the database reports that as success otherwise.
@@ -270,6 +299,10 @@ class SupabaseService {
   static AppException _toAppException(Object e) => switch (e) {
     AppException() => e,
     PostgrestException(code: 'PGRST116') => const AppException('not_found'),
+    PostgrestException(code: '23505') => AppException(
+      'duplicate',
+      detail: '$e',
+    ),
     PostgrestException(:final message, :final details)
         when _raisedByUs.hasMatch(message) =>
       AppException(message, detail: details?.toString()),

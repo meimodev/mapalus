@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
-import 'package:uuid/uuid.dart';
 
 class ProductRepo {
   ProductRepo(this._db, this._storage);
@@ -37,13 +36,15 @@ class ProductRepo {
     await _db.update('products', product.id, _editable(product)),
   );
 
+  /// The caller makes the id once and keeps it when trying again, so a retry cannot add it twice.
   Future<Product> createProduct(Product product, String partnerId) async =>
       Product.fromJson(
-        await _db.insert('products', {
-          'id': const Uuid().v4(),
-          'partner_id': partnerId,
-          ..._editable(product),
-        }),
+        await _db.create(
+          'products',
+          product.id,
+          _editable(product),
+          fixed: {'partner_id': partnerId},
+        ),
       );
 
   Future<void> deleteProduct(String productId) =>

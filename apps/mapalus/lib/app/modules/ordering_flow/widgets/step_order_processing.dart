@@ -119,9 +119,18 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
           if (snapshot.connectionState != ConnectionState.done) {
             return const _Processing();
           }
-          if (snapshot.hasData) {
+          if (snapshot.data case final placed?) {
+            // False when an earlier try did arrive and something was changed before sending again.
+            final same = placed.sameContentsAs(_order!);
             return _Success(
-              orderId: snapshot.data!.id,
+              title: same
+                  ? 'Pesanan berhasil dibuat!'
+                  : 'Pesanan sudah terkirim sebelumnya',
+              message: same
+                  ? null
+                  : 'Perubahan terakhir Anda tidak ikut. Total pesanan yang '
+                        'terkirim: ${placed.totalAmount.formatNumberToCurrency()}.',
+              orderId: placed.id,
               onSeeOrders: widget.onBackToHome,
             );
           }
@@ -187,8 +196,15 @@ class _Processing extends StatelessWidget {
 }
 
 class _Success extends StatelessWidget {
-  const _Success({required this.orderId, required this.onSeeOrders});
+  const _Success({
+    required this.title,
+    this.message,
+    required this.orderId,
+    required this.onSeeOrders,
+  });
 
+  final String title;
+  final String? message;
   final String orderId;
   final VoidCallback onSeeOrders;
 
@@ -212,12 +228,16 @@ class _Success extends StatelessWidget {
             ),
           ),
           SizedBox(height: 16.h),
-          Text(
-            'Pesanan berhasil dibuat!',
-            style: BaseTypography.h3,
-            textAlign: TextAlign.center,
-          ),
+          Text(title, style: BaseTypography.h3, textAlign: TextAlign.center),
           SizedBox(height: 8.h),
+          if (message case final message?) ...[
+            Text(
+              message,
+              style: BaseTypography.caption,
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: 8.h),
+          ],
           Text(orderId, style: BaseTypography.caption),
           SizedBox(height: 24.h),
           MButton(

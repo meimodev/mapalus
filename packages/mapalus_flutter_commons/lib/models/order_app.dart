@@ -42,3 +42,20 @@ abstract class OrderApp with _$OrderApp {
   factory OrderApp.fromJson(Map<String, Object?> json) =>
       _$OrderAppFromJson(json);
 }
+
+extension XOrderApp on OrderApp {
+  /// Whether [other] asks for exactly this: everything the customer chose, and the total they saw.
+  bool sameContentsAs(OrderApp other) => _contents == other._contents;
+
+  Object get _contents => (
+    [
+      for (final item in products) '${item.product.id} ${item.quantity}',
+    ].join(','),
+    delivery?.destination,
+    delivery?.selectedTime.name,
+    payment.method,
+    voucher?.code,
+    note,
+    totalAmount.round(),
+  );
+}

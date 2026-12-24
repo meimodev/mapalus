@@ -21,7 +21,8 @@ class OrderRepo {
   }
 
   /// The database recalculates every price and throws `price_changed` if [OrderApp.totalAmount] is
-  /// out of date. Retry with the same order id: it can never order twice.
+  /// out of date. Retry with the same order id: it can never order twice. An id that was already sent
+  /// returns that first order, which may differ from this one: see [XOrderApp.sameContentsAs].
   Future<OrderApp> createOrder(PostOrderRequest req) {
     final order = req.order;
     final delivery = order.delivery;

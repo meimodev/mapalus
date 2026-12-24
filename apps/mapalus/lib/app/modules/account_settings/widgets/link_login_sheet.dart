@@ -39,12 +39,14 @@ class _LinkLoginSheetState extends ConsumerState<LinkLoginSheet> {
     final auth = ref.read(authRepoProvider);
     final users = ref.read(userRepoProvider);
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final byPhone = widget.byPhone;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      if (!widget.byPhone) {
+      if (!byPhone) {
         await auth.linkEmail(_contact.text, _secret.text);
       } else if (!_codeSent) {
         await auth.sendCode(_contact.text, link: true);
@@ -58,6 +60,15 @@ class _LinkLoginSheetState extends ConsumerState<LinkLoginSheet> {
       }
       await users.reload();
       if (mounted) navigator.pop();
+      if (!byPhone) {
+        // The email is linked either way, so a failed mail is not a failed link.
+        try {
+          await auth.sendEmailVerification();
+        } catch (_) {
+          const notSent = AppException('email_not_sent');
+          messenger.showSnackBar(SnackBar(content: Text(notSent.message)));
+        }
+      }
     } catch (e) {
       if (mounted) setState(() => _error = AppException.messageOf(e));
     } finally {

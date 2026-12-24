@@ -28,22 +28,17 @@ class DriverRepo {
       });
 
   /// Self-serve registration. The database always starts a driver as `pending`; approval is an admin
-  /// act (see [setStatus]).
+  /// act (see [setStatus]). Not editable afterwards, because the admin checked these details.
   Future<Driver> register(Driver driver) async => Driver.fromJson(
-    await _db.insert('drivers', {'id': driver.id, ..._editable(driver)}),
+    await _db.insert('drivers', {
+      'id': driver.id,
+      'name': driver.name,
+      'phone': driver.phone,
+      'image': driver.image,
+      'vehicle': driver.vehicle,
+      'plate': driver.plate,
+    }),
   );
-
-  Future<Driver> save(Driver driver) async => Driver.fromJson(
-    await _db.update('drivers', driver.id, _editable(driver)),
-  );
-
-  Map<String, dynamic> _editable(Driver driver) => {
-    'name': driver.name,
-    'phone': driver.phone,
-    'image': driver.image,
-    'vehicle': driver.vehicle,
-    'plate': driver.plate,
-  };
 
   /// Admin verification decision: approved or suspended. The database records who decided and when.
   /// See ADR-0008.

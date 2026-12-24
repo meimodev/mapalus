@@ -37,6 +37,10 @@ select is(tests.pings(), 'kurir-pool kurir:courier', 'the pool and that courier 
 select private.release_stale_claims();
 select is((select status from public.orders), 'CLAIMED', 'a fresh claim is left alone');
 update public.orders set claimed_at = now() - interval '21 minutes';
+update public.orders set delivery = delivery || jsonb_build_object('selected_date', now() - interval '19 minutes');
+select private.release_stale_claims();
+select is((select status from public.orders), 'CLAIMED', 'an order for later is held until 20 minutes into its slot');
+update public.orders set delivery = delivery || jsonb_build_object('selected_date', now() - interval '21 minutes');
 select private.release_stale_claims();
 select results_eq('select status, driver_id, claimed_at from public.orders', $$ values ('ACCEPTED', null::text, null::timestamptz) $$, 'a stale claim returns to the pool');
 select is(tests.told(), 'partner courier: Pesanan baru, partner courier-2: Pesanan baru', 'couriers are told again; the consumer is not');
@@ -108,8 +112,8 @@ select tests.order('ACCEPTED', 'NEEDS_DRIVER', 'f5000000-0000-0000-0000-00000000
 select tests.order('ACCEPTED', 'NEEDS_DRIVER', 'f6000000-0000-0000-0000-000000000000'); -- slot is later
 select tests.order('ACCEPTED', 'SELF_DELIVER', 'f7000000-0000-0000-0000-000000000000');
 select tests.order('CLAIMED', 'NEEDS_DRIVER', 'f8000000-0000-0000-0000-000000000000');
-update public.orders set last_update = now() - interval '181 minutes';
-update public.orders set last_update = now() - interval '179 minutes' where id = 'f5000000-0000-0000-0000-000000000000';
+update public.orders set confirmed_at = now() - interval '181 minutes'; -- last_update is now, as after a release
+update public.orders set confirmed_at = now() - interval '179 minutes' where id = 'f5000000-0000-0000-0000-000000000000';
 update public.orders set delivery = jsonb_build_object('selected_date', now() - interval '1 hour') where id = 'f6000000-0000-0000-0000-000000000000';
 select tests.told();
 select private.cancel_unclaimed_orders();

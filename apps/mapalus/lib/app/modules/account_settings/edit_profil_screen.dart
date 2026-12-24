@@ -72,14 +72,11 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
   }
 
   Future<void> _save() async {
-    final user = ref.read(currentUserProvider);
-    if (user == null) return;
+    if (ref.read(currentUserProvider) == null) return;
     final phone = _phoneController.text.trim();
     final problem = _nameController.text.trim().isEmpty
         ? 'Nama wajib diisi'
-        : phone.isNotEmpty &&
-              _loginPhone.isEmpty &&
-              !phone.isValidIdMobileNational
+        : _loginPhone.isEmpty && !phone.isValidIdMobileNational
         ? 'Nomor telepon tidak valid'
         : null;
     if (problem != null) {
@@ -96,7 +93,7 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
       () => ref
           .read(userRepoProvider)
           .updateProfile(
-            user.copyWith(
+            (user) => user.copyWith(
               name: _nameController.text.trim(),
               phone: phone.isEmpty ? '' : phone.phoneCleanUseCountryCode,
               email: _emailController.text.trim(),

@@ -9,14 +9,14 @@ import '../../shared/admin_widgets.dart';
 /// "Antrean vs Riwayat"). **Antrean**: the live `pending` vetting queue, worked
 /// as a master/detail action surface. **Riwayat**: settled decisions
 /// (`approved`/`suspended`), read-only, showing who decided and when.
-final pendingDriversProvider = StreamProvider<List<Driver>>(
+final pendingDriversProvider = StreamProvider.autoDispose<List<Driver>>(
   (ref) =>
       ref.watch(driverRepoProvider).watchDrivers(status: DriverStatus.pending),
 );
 
 /// All drivers — Riwayat filters this to the settled (non-`pending`) ones
 /// client-side (admin-scale data; no composite query/index — see ADR-0008).
-final allDriversProvider = StreamProvider<List<Driver>>(
+final allDriversProvider = StreamProvider.autoDispose<List<Driver>>(
   (ref) => ref.watch(driverRepoProvider).watchDrivers(),
 );
 

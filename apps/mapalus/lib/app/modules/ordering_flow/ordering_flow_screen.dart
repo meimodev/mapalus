@@ -27,7 +27,6 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   Partner? _selectedMerchant;
 
   /// One order per visit: sending the same id again can never order twice.
-  // ponytail: after a lost response, an order edited and sent again stays as it was first sent.
   final _orderId = const Uuid().v4();
   late final PageController _pageController = PageController();
 

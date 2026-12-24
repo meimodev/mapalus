@@ -26,10 +26,14 @@ class PushService {
   /// Whose notifications this phone gets now.
   String? _owner;
 
+  Timer? _retry;
+
   /// One at a time: dropping the old address must not catch the next person's new one.
   Future<void> _work = Future.value();
 
   void dispose() {
+    _owner = null;
+    _retry?.cancel();
     for (final sub in _subs) {
       sub.cancel();
     }
@@ -37,12 +41,29 @@ class PushService {
 
   /// Points this phone's notifications at whoever is signed in. [app] is `consumer` or `partner`.
   void followLogin(String app) {
+    void register() {
+      _retry?.cancel();
+      _then(() async {
+        final owner = _owner;
+        try {
+          await _register(app);
+        } catch (_) {
+          // Without this the phone stays silent until the app restarts.
+          if (owner != null && owner == _owner) {
+            _retry = Timer(const Duration(minutes: 1), register);
+          }
+          rethrow;
+        }
+      });
+    }
+
     void follow(Session session) {
       final user = session.user?.id;
       if (session.status == SessionStatus.signedIn && user != _owner) {
         _owner = user;
-        _then(() => _register(app));
+        register();
       } else if (session.status == SessionStatus.guest) {
+        _retry?.cancel();
         _owner = null;
         // Needs no login, and runs at every start as a guest, so signing out offline heals itself.
         // The database forgets the address the next time it fails.
@@ -54,7 +75,7 @@ class PushService {
       ..add(_users.sessionStream.listen(follow))
       ..add(
         _messaging.onTokenRefresh.listen((_) {
-          if (_owner != null) _then(() => _register(app));
+          if (_owner != null) register();
         }),
       );
     follow(_users.session);
@@ -65,7 +86,7 @@ class PushService {
     final token = await _messaging.getToken();
     if (token == null || _owner == null) return;
     await _db.rpc('register_device', {'p_token': token, 'p_app': app});
-    await _messaging.requestPermission();
+    _then(_messaging.requestPermission);
   }
 
   void _then(Future<void> Function() step) {

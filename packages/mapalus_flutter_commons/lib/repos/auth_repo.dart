@@ -185,14 +185,14 @@ class AuthRepo {
         await sendEmailVerification();
       });
 
-  /// Adds an email login to the current (phone) account.
-  Future<void> linkEmail(String email, String password) =>
-      _guard('linkEmail', () async {
-        await _requireUser().linkWithCredential(
-          EmailAuthProvider.credential(email: email.trim(), password: password),
-        );
-        await sendEmailVerification();
-      });
+  /// Adds an email login to the current (phone) account. Call [sendEmailVerification] next; it is
+  /// apart because the email stays linked when that mail cannot be sent.
+  Future<void> linkEmail(String email, String password) => _guard(
+    'linkEmail',
+    () => _requireUser().linkWithCredential(
+      EmailAuthProvider.credential(email: email.trim(), password: password),
+    ),
+  );
 
   Future<void> sendEmailVerification() =>
       _guard('sendEmailVerification', () async {

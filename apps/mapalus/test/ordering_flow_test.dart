@@ -89,70 +89,83 @@ class _App extends Fake implements AppRepo {
 void main() {
   useOfflineHttp();
 
-  testWidgets('laundry: pick a shop, then a price change and a lost answer', (
-    tester,
-  ) async {
-    await setGoldenSurface(tester);
-    final orders = _Orders();
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          currentUserProvider.overrideWithValue(
-            const UserApp(id: 'budi', name: 'Budi', phone: '+62812'),
-          ),
-          orderRepoProvider.overrideWithValue(orders),
-          productRepoProvider.overrideWithValue(_Products()),
-          partnerRepoProvider.overrideWithValue(_Partners()),
-          appRepoProvider.overrideWithValue(_App()),
-        ],
-        child: goldenApp(const OrderingFlowScreen(initialType: 'laundry')),
-      ),
-    );
-    await tester.pumpAndSettle();
+  for (final firstOneArrived in [false, true]) {
+    testWidgets('laundry: pick a shop, then a price change and a lost answer'
+        '${firstOneArrived ? ' to an order that did arrive' : ''}', (
+      tester,
+    ) async {
+      await setGoldenSurface(tester);
+      final orders = _Orders();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentUserProvider.overrideWithValue(
+              const UserApp(id: 'budi', name: 'Budi', phone: '+62812'),
+            ),
+            orderRepoProvider.overrideWithValue(orders),
+            productRepoProvider.overrideWithValue(_Products()),
+            partnerRepoProvider.overrideWithValue(_Partners()),
+            appRepoProvider.overrideWithValue(_App()),
+          ],
+          child: goldenApp(const OrderingFlowScreen(initialType: 'laundry')),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Toko warung'), findsNothing);
-    await tester.tap(find.text('Toko kilat'));
-    await tester.pumpAndSettle();
-    expect(find.text('Cuci kering'), findsNothing);
-    await tester.tap(find.text('Express'));
-    await tester.enterText(find.byType(TextField), '2,5');
-    await tester.tap(find.text('Lanjut ke penjemputan'));
-    await tester.pumpAndSettle();
+      expect(find.text('Toko warung'), findsNothing);
+      await tester.tap(find.text('Toko kilat'));
+      await tester.pumpAndSettle();
+      expect(find.text('Cuci kering'), findsNothing);
+      await tester.tap(find.text('Express'));
+      await tester.enterText(find.byType(TextField), '2,5');
+      await tester.tap(find.text('Lanjut ke penjemputan'));
+      await tester.pumpAndSettle();
 
-    // The map and the slot sheet need a device, so choose behind them.
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(OrderingFlowScreen)),
-    );
-    final summary = container.read(orderSummaryProvider.notifier);
-    final slots = container.read(orderSummaryProvider).value!.deliveryTimes;
-    summary.onSelectedDeliveryLocation(
-      const Location(latitude: 1.48, longitude: 124.85, place: 'Rumah'),
-    );
-    summary.onSelectedDeliveryTime(slots.last, 'nanti');
-    summary.onSelectedPayment(PaymentMethod.cash, 'Tunai');
-    await tester.pump();
+      // The map and the slot sheet need a device, so choose behind them.
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(OrderingFlowScreen)),
+      );
+      final summary = container.read(orderSummaryProvider.notifier);
+      final slots = container.read(orderSummaryProvider).value!.deliveryTimes;
+      summary.onSelectedDeliveryLocation(
+        const Location(latitude: 1.48, longitude: 124.85, place: 'Rumah'),
+      );
+      summary.onSelectedDeliveryTime(slots.last, 'nanti');
+      summary.onSelectedPayment(PaymentMethod.cash, 'Tunai');
+      await tester.pump();
 
-    orders.answers.addAll([
-      const AppException('price_changed', detail: '61000'),
-      const AppException('network'),
-    ]);
-    await tester.tap(find.text('Pesan sekarang'));
-    await tester.pumpAndSettle();
-    expect(orders.sent.single.products.single.totalPrice, 50000);
-    expect(orders.sent.single.partnerName, 'Toko kilat');
-    expect(orders.sent.single.note, '');
-    expect(find.textContaining('Rp. 61.000'), findsOneWidget);
+      orders.answers.addAll([
+        const AppException('price_changed', detail: '61000'),
+        const AppException('network'),
+      ]);
+      await tester.tap(find.text('Pesan sekarang'));
+      await tester.pumpAndSettle();
+      expect(orders.sent.single.products.single.totalPrice, 50000);
+      expect(orders.sent.single.partnerName, 'Toko kilat');
+      expect(orders.sent.single.note, '');
+      expect(find.textContaining('Rp. 61.000'), findsOneWidget);
 
-    await tester.tap(find.text('Pesan dengan harga baru'));
-    await tester.pumpAndSettle();
-    expect(orders.sent.last.totalAmount, 61000);
-    expect(find.textContaining('Koneksi internet'), findsOneWidget);
+      await tester.tap(find.text('Pesan dengan harga baru'));
+      await tester.pumpAndSettle();
+      expect(orders.sent.last.totalAmount, 61000);
+      expect(find.textContaining('Koneksi internet'), findsOneWidget);
 
-    orders.answers.add(orders.sent.last);
-    await tester.tap(find.text('Coba lagi'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pesanan berhasil dibuat!'), findsOneWidget);
-    expect({for (final order in orders.sent) order.id}, hasLength(1));
-    expect(orders.basket, isEmpty);
-  });
+      if (firstOneArrived) {
+        // The server answers with what it already had, before the change.
+        orders.answers.add(orders.sent.last.copyWith(totalAmount: 50000));
+        await tester.tap(find.text('Coba lagi'));
+        await tester.pumpAndSettle();
+        expect(find.text('Pesanan berhasil dibuat!'), findsNothing);
+        expect(find.text('Pesanan sudah terkirim sebelumnya'), findsOneWidget);
+        expect(find.textContaining('Rp. 50.000'), findsOneWidget);
+        return;
+      }
+      orders.answers.add(orders.sent.last);
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pesanan berhasil dibuat!'), findsOneWidget);
+      expect({for (final order in orders.sent) order.id}, hasLength(1));
+      expect(orders.basket, isEmpty);
+    });
+  }
 }

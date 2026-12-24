@@ -21,13 +21,16 @@ void main() {
     minimumLevel: LogLevel.error,
   ).logger(LogCategory.auth);
 
-  setUp(() {
+  /// A widget test calls it again, so that its fake clock also runs the login's timers.
+  void start() {
     db = FakeDb();
     firebase = FakeFirebaseAuth();
     local = FakeLocalStorage();
     auth = AuthRepo(firebase, db, logger: logger);
     users = UserRepo(db, auth, local, logger: logger);
-  });
+  }
+
+  setUp(start);
   tearDown(() {
     users.dispose();
     auth.dispose();
@@ -93,6 +96,69 @@ void main() {
       db.profile = () async => [budiRow];
       await users.reload();
       expect(users.session.status, SessionStatus.signedIn);
+    });
+
+    testWidgets('it tries again by itself until the connection is back', (
+      tester,
+    ) async {
+      users.dispose();
+      auth.dispose();
+      start();
+      local.user = budi;
+      db.profile = () async => throw const AppException('network');
+      firebase.signInAs(FakeFirebaseUser('budi', phoneNumber: '+62812'));
+      await tester.pump();
+      expect(users.session.status, SessionStatus.failed);
+      await tester.pump(const Duration(seconds: 16));
+      expect(users.session.status, SessionStatus.failed);
+
+      db.profile = () async => [budiRow];
+      await tester.pump(const Duration(seconds: 16));
+      expect(users.session.status, SessionStatus.signedIn);
+      final calls = db.calls.length;
+      await tester.pump(const Duration(minutes: 1));
+      expect(db.calls, hasLength(calls), reason: 'nothing left to retry');
+      auth.dispose();
+    });
+
+    test('quick edits do not undo each other', () async {
+      final session = settled();
+      firebase.signInAs(FakeFirebaseUser('budi', phoneNumber: '+62812'));
+      await session;
+      await Future.wait([
+        users.updateProfile((u) => u.copyWith(notifyOrders: false)),
+        users.updateProfile((u) => u.copyWith(notifyPromo: false)),
+        users.updateProfile((u) => u.copyWith(notifyPromo: true)),
+        users.updateProfile((u) => u),
+      ]);
+      expect(db.edits, [
+        {'notify_orders': false},
+        {'notify_promo': false},
+        {'notify_promo': true},
+      ]);
+      expect(users.signedUserOrNull!.notifyOrders, isFalse);
+      expect(users.signedUserOrNull!.notifyPromo, isTrue);
+    });
+
+    test('a login that cannot be deleted is signed out', () async {
+      final session = settled();
+      final login = FakeFirebaseUser('budi', phoneNumber: '+62812')
+        ..refusesDelete = true;
+      firebase.signInAs(login);
+      await session;
+      await expectLater(
+        users.deleteAccount(),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.code,
+            'code',
+            'login_not_removed',
+          ),
+        ),
+      );
+      await pumpEventQueue();
+      expect(users.session.status, SessionStatus.guest);
+      expect(local.user, isNull);
     });
 
     test('another person never sees the previous one', () async {

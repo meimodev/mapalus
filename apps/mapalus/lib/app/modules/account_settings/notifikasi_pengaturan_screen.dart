@@ -34,8 +34,8 @@ class _NotifikasiPengaturanScreenState
     ]),
   ];
 
-  Future<void> _save(UserApp user) =>
-      tryOrTell(context, () => ref.read(userRepoProvider).updateProfile(user));
+  Future<void> _save(UserApp Function(UserApp user) edit) =>
+      tryOrTell(context, () => ref.read(userRepoProvider).updateProfile(edit));
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +58,7 @@ class _NotifikasiPengaturanScreenState
                 ),
                 onChanged: user == null
                     ? null
-                    : (v) => _save(user.copyWith(notifyOrders: v)),
+                    : (v) => _save((user) => user.copyWith(notifyOrders: v)),
               ),
               for (var t = 0; t < _groups[0].toggles.length; t++)
                 _ToggleRow(
@@ -82,7 +82,7 @@ class _NotifikasiPengaturanScreenState
                 ),
                 onChanged: user == null
                     ? null
-                    : (v) => _save(user.copyWith(notifyPromo: v)),
+                    : (v) => _save((user) => user.copyWith(notifyPromo: v)),
               ),
               for (var t = 0; t < _groups[1].toggles.length; t++)
                 _ToggleRow(

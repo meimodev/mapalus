@@ -127,7 +127,8 @@ What differs is only what happens to someone new:
   `delete_my_account()`, then deletes the Firebase account. Profile, addresses and tokens go;
   `orders.consumer_id` becomes null, and the name, phone, note and delivery address on old orders are
   blanked, so merchants keep their totals. "Active" covers all three roles: consumer, courier and
-  merchant. A shop with nobody left to run it is switched off.
+  merchant. A consumer's own `PLACED` orders do not count: they are canceled and the merchant is told, because
+  nobody else could end them. A shop with nobody left to run it is switched off.
 
 ## 5. Schema
 
@@ -174,7 +175,7 @@ as RLS. Guests browse without signing in (ADR-0003), so catalogue tables also ne
 |---|---|---|
 | `partners`, `products`, `app_config` | Everyone (inactive partners: owner and admin only) | Owner: own shop's editable columns and products. Admin: config |
 | `profiles` | Self, admin | Self, editable columns only (never `partner_id`) |
-| `drivers` | Self, admin | Insert self as `PENDING`; editable columns only |
+| `drivers` | Self, admin | Insert self as `PENDING`; no edits, because the admin checked those details |
 | `orders` | Its consumer, its merchant, its courier, admin; pool orders to approved couriers | **Nothing.** RPC only |
 | `addresses` | Self | Self |
 | `device_tokens` | Self | Delete self. Added with `register_device`, because the phone may still belong to its previous user |
@@ -257,8 +258,8 @@ order insert/update → trigger inserts notifications rows → webhook → `push
   reason). The merchant is also told when the courier is on the way, as CONTEXT.md says.
 - Assume a failed webhook is not retried. Acceptable, because the row is still visible in the app.
 - `push` removes tokens that FCM reports as unregistered.
-- Cron: finish `DELIVERED` orders after 24 h (hourly); release `CLAIMED` orders after 20 min (every
-  15 min); ask couriers again about unclaimed orders, or cancel after 3 h (every 10 min). Their notifications come from the same trigger.
+- Cron: finish `DELIVERED` orders after 24 h (hourly); release `CLAIMED` orders after 20 min, or 20 min
+  into the delivery slot if that is later (every 15 min); ask couriers again about unclaimed orders, or cancel after 3 h (every 10 min). Their notifications come from the same trigger.
 
 That leaves **two** Edge Functions, `push` and `set-role` (§4), and **no** Firebase functions. `push`
 accepts only calls carrying the webhook secret, which lives only in the database's Vault: `push` asks the
@@ -371,8 +372,8 @@ existing Firebase config. The `useFirebaseEmulator` branch disappears. Update
 
 **Orders no courier takes** (decided 2026-12-23): couriers are asked again every 10 minutes during operating
 hours, until one claims it or the merchant cancels. After 3 hours it is canceled automatically and both sides
-are told; the 3 hours start at the delivery slot if that is later, so an order for tomorrow is not canceled
-overnight. No switch to self-delivery. The merchant is told once that nobody has taken it. The partner app has the "Batalkan" button for this.
+are told; the 3 hours start when the merchant accepts, or at the delivery slot if that is later, so an order for
+tomorrow is not canceled overnight. A courier who claims and releases does not restart them. No switch to self-delivery. The merchant is told once that nobody has taken it. The partner app has the "Batalkan" button for this.
 
 **Phase 2 status (2026-12-24)**
 
@@ -460,6 +461,9 @@ overnight. No switch to self-delivery. The merchant is told once that nobody has
 - **Known limits:** Android bundles several notices of one app; tapping the closed bundle only opens the app. If the
   consumer's connection is dead at the tap, it waits up to 20 seconds, then shows the notification list.
 - **Not covered:** iOS, which needs an APNs key and the push capability in Xcode first. A failed send is not retried.
+
+**Review fixes (2026-12-24):** `…_review_fixes.sql` changes the two timers, account deletion and the courier grants.
+It must be applied to hosted together with the app changes of the same commit.
 
 Phase 1 can start alongside Phase 0: pgTAP tests set the token claims directly and need no real login.
 Phases 2 and 3 land together, because commons and the apps do not compile apart.

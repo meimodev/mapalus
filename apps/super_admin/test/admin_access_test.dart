@@ -6,7 +6,6 @@ import 'package:super_admin/app/auth/sign_in_screen.dart';
 import 'package:super_admin/app/modules/dashboard_screen.dart';
 import 'package:super_admin/app/modules/driver_approval_screen.dart'
     show pendingDriversProvider;
-import 'package:super_admin/app/modules/partners_screen.dart';
 import 'package:super_admin/main.dart';
 
 const _account = AuthAccount(uid: 'ops', email: 'ops@example.com');
@@ -30,6 +29,13 @@ class _Auth extends Fake implements AuthRepo {}
 
 class _Partners extends Fake implements PartnerRepo {
   final created = <(Partner, String?, String?)>[];
+  var opened = 0;
+  @override
+  Stream<List<Partner>> watchPartners() {
+    opened++;
+    return Stream.value(const []);
+  }
+
   Object? refuse;
   @override
   Future<Partner> createPartner(
@@ -63,7 +69,6 @@ void main() {
           userRepoProvider.overrideWithValue(users),
           authRepoProvider.overrideWithValue(_Auth()),
           partnerRepoProvider.overrideWithValue(partners),
-          partnersProvider.overrideWith((ref) => Stream.value(const [])),
           pendingDriversProvider.overrideWith(
             (ref) => Stream.error(const AppException('unknown')),
           ),
@@ -96,9 +101,14 @@ void main() {
     await tester.pump();
     expect(find.byType(DashboardScreen), findsOneWidget);
 
+    expect(partners.opened, 1);
     session.set(const Session(SessionStatus.guest));
     await tester.pumpAndSettle();
     expect(find.byType(AdminSignInScreen), findsOneWidget);
+
+    // Signing out ended the live lists, so the next sign-in opens new ones.
+    await signedIn(tester, true);
+    expect(partners.opened, 2);
   });
 
   testWidgets('anyone else is turned away', (tester) async {

@@ -14,7 +14,7 @@ import 'partners_screen.dart' show partnersProvider;
 
 /// Orders within a rolling window — enough to derive today's count, the active
 /// count, and the stuck queue client-side without composite indexes.
-final recentOrdersProvider = StreamProvider<List<OrderApp>>((ref) {
+final recentOrdersProvider = StreamProvider.autoDispose<List<OrderApp>>((ref) {
   final now = DateTime.now();
   return ref
       .watch(orderRepoProvider)

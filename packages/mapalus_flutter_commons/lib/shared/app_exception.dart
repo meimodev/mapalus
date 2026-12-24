@@ -32,6 +32,12 @@ class AppException implements Exception {
     'name_required': 'Nama wajib diisi',
     'active_order':
         'Masih ada pesanan yang berjalan. Selesaikan dulu sebelum menghapus akun',
+    'login_not_removed':
+        'Data akun sudah dihapus, tetapi login belum. Untuk menghapusnya, masuk '
+        'dan daftar lagi, lalu pilih Hapus akun',
+    'email_not_sent':
+        'Email terhubung, tetapi tautan verifikasi gagal dikirim. Ketuk Email '
+        'di Profil untuk mengirim ulang',
     'contact_already_linked':
         'Nomor HP atau email ini sudah dipakai mitra lain',
 
