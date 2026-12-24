@@ -1,0 +1,92 @@
+-- Shared by every test file. Everything here is rolled back at the end of the file.
+create extension if not exists pgtap with schema extensions;
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+create function tests.login(p_uid text, p_claims jsonb default '{}') returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', (jsonb_build_object(
+    'iss', 'https://securetoken.google.com/mapalus-a26af', 'aud', 'mapalus-a26af',
+    'role', 'authenticated', 'sub', p_uid) || p_claims)::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+create function tests.guest() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', '{"role": "anon"}', true);
+  perform set_config('role', 'anon', true);
+end $$;
+
+-- Start empty, whatever seed.sql loaded.
+truncate public.partners, public.profiles, public.admins, public.vouchers cascade;
+
+-- Shop A (run by merchant-a), shop B (merchant-b), and shop C, which is switched off.
+insert into public.partners (id, name, location, is_active) values
+  ('a0000000-0000-0000-0000-000000000000', 'Shop A', '{"latitude": 1.4748, "longitude": 124.8421, "place": "Manado"}', true),
+  ('b0000000-0000-0000-0000-000000000000', 'Shop B', '{"latitude": 0, "longitude": 0, "place": ""}', true),
+  ('c0000000-0000-0000-0000-000000000000', 'Shop C', null, false);
+insert into public.profiles (id, name, phone, partner_id) values
+  ('consumer', 'Consumer', '+6281100000001', null), ('stranger', 'Stranger', '', null),
+  ('merchant-a', 'Merchant A', '', 'a0000000-0000-0000-0000-000000000000'),
+  ('merchant-b', 'Merchant B', '', 'b0000000-0000-0000-0000-000000000000'),
+  ('merchant-c', 'Merchant C', '', 'c0000000-0000-0000-0000-000000000000'),
+  ('courier', 'Courier', '', null), ('courier-2', 'Courier 2', '', null), ('courier-new', 'New', '', null);
+insert into public.admins values ('admin');
+insert into public.drivers (id, name, phone, status) values
+  ('courier', 'Courier', '+6281100000002', 'APPROVED'), ('courier-2', 'Courier 2', '', 'APPROVED'),
+  ('courier-new', 'New', '', 'PENDING');
+insert into public.products (id, partner_id, name, price, weight, status) values
+  ('a1000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Nasi', 15000, 500, 'AVAILABLE'),
+  ('a2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Habis', 9000, 500, 'UNAVAILABLE'),
+  ('b1000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000', 'Cuci', 12345, 1000, 'AVAILABLE'),
+  ('c1000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'Tutup', 5000, 100, 'AVAILABLE');
+insert into public.app_config values
+  ('delivery_fee', '{"distance_price": 2000, "distance_unit": 1, "weight_price": 1000, "weight_unit": 1}')
+  on conflict (key) do update set value = excluded.value;
+insert into public.vouchers (code, discount, minimum_order, maximum_discount, is_active, expires_at) values
+  ('TEN', 0.10, 0, 0, true, null), ('CAPPED', 0.50, 20000, 5000, true, null),
+  ('OFF', 0.10, 0, 0, false, null), ('OLD', 0.10, 0, 0, true, now() - interval '1 day');
+
+-- An order for Shop A by `consumer`, already in the given state.
+create function tests.order(p_status text, p_fulfillment text default 'SELF_DELIVER', p_id uuid default gen_random_uuid())
+returns uuid language sql as $$
+  insert into public.orders (id, consumer_id, partner_id, partner_name, total_amount, delivery_fee, products,
+    order_by, payment, delivery, status, fulfillment, driver_id, driver_name, claimed_at, delivered_at)
+  select p_id, 'consumer', 'a0000000-0000-0000-0000-000000000000', 'Shop A', 25000, 5000, '[{}]',
+    '{"id": "consumer", "name": "Consumer", "phone": "+6281100000001"}', '{}',
+    '{"destination": {"latitude": 1.5, "longitude": 124.8, "place": "Rumah", "detail": "Pagar biru"}}',
+    p_status, p_fulfillment, d.id, coalesce(d.name, ''),
+    case when d.id is not null then now() end,
+    case when p_status in ('DELIVERED', 'FINISHED') then now() end
+  from (select 1) one left join public.drivers d on d.id = 'courier' and p_fulfillment = 'NEEDS_DRIVER'
+    and p_status in ('CLAIMED', 'IN_TRANSIT', 'DELIVERED', 'FINISHED')
+  returning id
+$$;
+
+create table tests.actors (actor text primary key);
+insert into tests.actors values ('guest'), ('consumer'), ('stranger'), ('merchant-a'), ('merchant-b'),
+  ('courier'), ('courier-2'), ('courier-new'), ('admin');
+create table tests.states (status text, fulfillment text);
+insert into tests.states values ('PLACED', 'SELF_DELIVER'), ('REJECTED', 'SELF_DELIVER'), ('CANCELED', 'SELF_DELIVER'),
+  ('ACCEPTED', 'SELF_DELIVER'), ('DELIVERED', 'SELF_DELIVER'), ('FINISHED', 'SELF_DELIVER'),
+  ('ACCEPTED', 'NEEDS_DRIVER'), ('CLAIMED', 'NEEDS_DRIVER'), ('IN_TRANSIT', 'NEEDS_DRIVER'),
+  ('DELIVERED', 'NEEDS_DRIVER'), ('FINISHED', 'NEEDS_DRIVER');
+
+-- Runs one statement as an actor and undoes it. Returns 'ok', the row count for a query, or the error.
+create function tests.attempt(p_actor text, p_sql text) returns text language plpgsql as $$
+declare
+  v_rows bigint;
+  v_result text;
+begin
+  begin
+    if p_actor = 'guest' then perform tests.guest(); else perform tests.login(p_actor); end if;
+    execute p_sql;
+    get diagnostics v_rows = row_count;
+    raise exception using errcode = 'TE000', message = v_rows::text;
+  exception
+    when sqlstate 'TE000' then v_result := sqlerrm;
+    when insufficient_privilege then v_result := 'denied';
+    when others then v_result := sqlerrm;
+  end;
+  return v_result;
+end $$;

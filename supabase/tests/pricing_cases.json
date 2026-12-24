@@ -1,0 +1,21 @@
+{
+  "modifiers": {"distance_price": 2000, "distance_unit": 1, "weight_price": 1000, "weight_unit": 1},
+  "delivery": [
+    {"name": "same spot, 1 kg", "from": [1.4748, 124.8421], "to": [1.4748, 124.8421], "weight": 1000, "discount": 0, "fee": 1000},
+    {"name": "0.01 degree north is 1.11 km, so 2 distance units", "from": [1.4748, 124.8421], "to": [1.4848, 124.8421], "weight": 1000, "discount": 0, "fee": 5000},
+    {"name": "a few metres still costs one distance unit", "from": [1.4748, 124.8421], "to": [1.47481, 124.8421], "weight": 1000, "discount": 0, "fee": 3000},
+    {"name": "Manado to Tomohon, 2.5 kg", "from": [1.4748, 124.8421], "to": [1.3234, 124.8405], "weight": 2500, "discount": 0, "fee": 37000},
+    {"name": "slot discount 10%", "from": [1.4748, 124.8421], "to": [1.3234, 124.8405], "weight": 2500, "discount": 0.1, "fee": 33300},
+    {"name": "slot discount 5%", "from": [1.4748, 124.8421], "to": [1.4848, 124.8421], "weight": 1000, "discount": 0.05, "fee": 4750},
+    {"name": "partner point not set", "from": [0, 0], "to": [1.4848, 124.8421], "weight": 1200, "discount": 0, "fee": 2000},
+    {"name": "no weight, no fee", "from": [1.4748, 124.8421], "to": [1.3234, 124.8405], "weight": 0, "discount": 0, "fee": 0}
+  ],
+  "vouchers": [
+    {"name": "10%", "subtotal": 30000, "discount": 0.1, "minimum_order": 0, "maximum_discount": 0, "off": 3000},
+    {"name": "half a rupiah rounds up", "subtotal": 12345, "discount": 0.1, "minimum_order": 0, "maximum_discount": 0, "off": 1235},
+    {"name": "just under half in floating point rounds down, in both languages", "subtotal": 100, "discount": 0.285, "minimum_order": 0, "maximum_discount": 0, "off": 28},
+    {"name": "capped", "subtotal": 100000, "discount": 0.5, "minimum_order": 0, "maximum_discount": 5000, "off": 5000},
+    {"name": "below the minimum order", "subtotal": 19999, "discount": 0.5, "minimum_order": 20000, "maximum_discount": 0, "off": 0},
+    {"name": "exactly the minimum order", "subtotal": 20000, "discount": 0.5, "minimum_order": 20000, "maximum_discount": 0, "off": 10000}
+  ]
+}
