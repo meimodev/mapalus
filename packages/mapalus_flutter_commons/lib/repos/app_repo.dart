@@ -9,7 +9,11 @@ class AppRepo {
   final SupabaseService _db;
   final ScopedLogger _log;
 
-  static const String adminPhone = '089503162551';
+  static const String adminPhone = '+62 881-0800-88816';
+  static final Uri contactUrl = Uri.https(
+    'wa.me',
+    adminPhone.replaceAll(RegExp(r'\D'), ''),
+  );
 
   // Mapalus still has to be added to both pages. See README, "Privacy policy and terms".
   static final Uri termsUrl = Uri.https('activid.id', '/terms');

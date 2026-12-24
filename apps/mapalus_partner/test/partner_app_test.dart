@@ -250,6 +250,37 @@ void main() {
     expect(find.text('Pesanan sudah diambil kurir lain.'), findsOneWidget);
   });
 
+  testWidgets('every place that says to contact Mapalus opens WhatsApp', (
+    tester,
+  ) async {
+    final opened = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async {
+        opened.add((call.arguments as Map)['url']);
+        return true;
+      },
+    );
+    await start(tester, _courier);
+    await tester.tap(find.text('Hubungi admin'));
+    await tester.tap(find.text('Kurir Pengantaran'));
+    await tester.pumpAndSettle();
+    drivers.live.add(
+      Driver(
+        id: 'kiki',
+        name: 'Kiki',
+        status: DriverStatus.suspended,
+        createdAt: DateTime.now(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hubungi admin'));
+    await tester.tap(find.byType(SettingsGearButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hubungi kami'));
+    expect(opened, List.filled(3, 'https://wa.me/62881080088816'));
+  });
+
   testWidgets('the mode belongs to the account, not the phone', (tester) async {
     await start(tester, _courier, PartnerMode.kurir);
     expect(find.text('Daftar kurir'), findsOneWidget);

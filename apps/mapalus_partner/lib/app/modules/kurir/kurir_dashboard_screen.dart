@@ -91,6 +91,8 @@ class _AwaitingVerification extends StatelessWidget {
           icon: Icons.block_rounded,
           title: 'Akun kurir ditangguhkan',
           subtitle: 'Hubungi admin Mapalus untuk mengaktifkannya kembali.',
+          actionLabel: 'Hubungi admin',
+          onAction: contactAdmin,
         ),
       );
     }
