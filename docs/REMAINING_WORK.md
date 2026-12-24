@@ -22,7 +22,7 @@ change that finishes it.
 - [x] **A1. Repair the `melos` commands.** Melos 7 reads scripts from the root `pubspec.yaml`, but ours are in
   `melos.yaml`, so every script in the README and CLAUDE.md fails with "no scripts defined". Done when `melos run analyze`,
   `format`, `gen` and `test` work, and one place defines them.
-- [ ] **A2. Format the six unformatted Dart files**: four in `super_admin`, two tests in commons.
+- [x] **A2. Format the six unformatted Dart files**: four in `super_admin`, two tests in commons.
 - [ ] **A3. Make the image tests reliable.** `orders_screen` (0.13%) and `dashboard_screen` (0.07%) fail because this
   machine draws text slightly differently. Allow a small difference (at most 0.5%) in the shared test setup; do not
   just replace the images. Also remove the four committed files in `apps/mapalus/test/golden/failures/` and ignore that

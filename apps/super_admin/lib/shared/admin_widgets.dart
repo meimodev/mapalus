@@ -298,11 +298,7 @@ class AdminColumn {
 /// zebra-free rows with a hover highlight. Scrolls vertically; intended for the
 /// admin-scale datasets the console deals in (tens of rows), not virtualized.
 class AdminTable extends StatelessWidget {
-  const AdminTable({
-    super.key,
-    required this.columns,
-    required this.rows,
-  });
+  const AdminTable({super.key, required this.columns, required this.rows});
 
   final List<AdminColumn> columns;
 
@@ -338,7 +334,8 @@ class AdminTable extends StatelessWidget {
               itemCount: rows.length,
               separatorBuilder: (_, _) =>
                   const Divider(height: 1, color: BaseColor.border),
-              itemBuilder: (_, r) => _TableRow(cells: rows[r], columns: columns),
+              itemBuilder: (_, r) =>
+                  _TableRow(cells: rows[r], columns: columns),
             ),
           ),
         ],
@@ -374,10 +371,7 @@ class _TableRowState extends State<_TableRow> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             for (var i = 0; i < widget.cells.length; i++)
-              Expanded(
-                flex: widget.columns[i].flex,
-                child: widget.cells[i],
-              ),
+              Expanded(flex: widget.columns[i].flex, child: widget.cells[i]),
           ],
         ),
       ),

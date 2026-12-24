@@ -19,18 +19,19 @@ DeliveryTime _slot(
   );
 }
 
-OrderDelivery _delivery(DeliveryTime slot, DateTime selectedDate) => OrderDelivery(
-  id: '',
-  orderId: '',
-  weight: 1,
-  price: 0,
-  distance: 0,
-  status: DeliveryStatus.placed,
-  selectedTime: slot,
-  selectedDate: selectedDate,
-  lastUpdate: DateTime.now(),
-  destination: const Location(place: 'x'),
-);
+OrderDelivery _delivery(DeliveryTime slot, DateTime selectedDate) =>
+    OrderDelivery(
+      id: '',
+      orderId: '',
+      weight: 1,
+      price: 0,
+      distance: 0,
+      status: DeliveryStatus.placed,
+      selectedTime: slot,
+      selectedDate: selectedDate,
+      lastUpdate: DateTime.now(),
+      destination: const Location(place: 'x'),
+    );
 
 void main() {
   group('DeliveryTime.nextOccurrence', () {

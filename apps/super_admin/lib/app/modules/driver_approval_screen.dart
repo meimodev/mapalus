@@ -282,7 +282,10 @@ class _RiwayatView extends ConsumerWidget {
                 Text(
                   d.vehicle.isEmpty
                       ? '—'
-                      : [d.vehicle, d.plate].where((s) => s.isNotEmpty).join(' · '),
+                      : [
+                          d.vehicle,
+                          d.plate,
+                        ].where((s) => s.isNotEmpty).join(' · '),
                   style: AdminType.body,
                 ),
                 Align(
