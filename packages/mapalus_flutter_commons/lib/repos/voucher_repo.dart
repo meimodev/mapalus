@@ -10,6 +10,7 @@ class VoucherRepo {
   final SupabaseService _db;
 
   /// Returns the resolved [Voucher], or `null` if [code] is unknown, expired or switched off.
+  /// Throws `voucher_used` if this customer already used it.
   Future<Voucher?> redeem(String code) async {
     try {
       final row = await _db.rpc('redeem_voucher', {'p_code': code});

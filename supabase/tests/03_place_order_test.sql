@@ -44,8 +44,25 @@ select throws_ok($$ select tests.place(null) $$, 'P0001', 'price_changed', 'so i
 select throws_ok($$ select tests.place('NaN') $$, 'P0001', 'price_changed', 'and NaN');
 select is((tests.place(30900, p_slot => 'morning')).delivery_fee::int, 900, 'the slot discount applies to the delivery fee');
 select is((tests.place(28000, p_voucher => 'ten')).voucher ->> 'code', 'TEN', 'a voucher takes 10% off the products');
-select is((tests.place(26000, p_voucher => 'CAPPED')).total_amount::int, 26000, 'a voucher stops at its maximum');
-select is((tests.place(16000, '[{"product_id": "a1000000-0000-0000-0000-000000000000", "quantity": 1}]', p_voucher => 'CAPPED')).total_amount::int, 16000, 'and gives nothing below its minimum order');
+select results_eq($$ select total_amount::int, voucher from tests.place(16000, '[{"product_id": "a1000000-0000-0000-0000-000000000000", "quantity": 1}]', p_voucher => 'CAPPED') $$,
+  $$ values (16000, null::jsonb) $$, 'below its minimum order a voucher gives nothing and is not used up');
+select is((tests.place(26000, p_voucher => 'CAPPED', p_id => 'e2000000-0000-0000-0000-000000000000')).total_amount::int, 26000, 'a voucher stops at its maximum');
+
+-- ── A voucher works once per customer ──
+select throws_ok($$ select tests.place(26000, p_voucher => 'capped') $$, 'P0001', 'voucher_used', 'a second order cannot use it');
+select throws_ok($$ select public.redeem_voucher('CAPPED') $$, 'P0001', 'voucher_used', 'nor can the code be entered again');
+select is((tests.place(26000, p_voucher => 'CAPPED', p_id => 'e2000000-0000-0000-0000-000000000000')).total_amount::int, 26000, 'a retry still gets its order');
+select tests.login('stranger');
+select is((tests.place(26000, p_voucher => 'CAPPED')).total_amount::int, 26000, 'another customer can use it');
+reset role;
+create function tests.reuse(p_status text) returns text language plpgsql as $$
+begin
+  update public.orders set status = p_status where id = 'e2000000-0000-0000-0000-000000000000';
+  return tests.attempt('consumer', $q$ select public.redeem_voucher('CAPPED') $q$);
+end $$;
+select is(tests.reuse(s), r, 'after ' || s) from (values
+  ('REJECTED', '1'), ('CANCELED', '1'), ('ACCEPTED', 'voucher_used'), ('FINISHED', 'voucher_used')) t(s, r);
+select tests.login('consumer');
 select results_eq($$ select total_amount::int, delivery_fee::int from tests.place(33863, '[{"product_id": "b1000000-0000-0000-0000-000000000000", "quantity": 2.5}]') $$,
   $$ values (33863, 3000) $$, '2.5 kg × 12345 = 30862.5 → 30863; no map point, so no distance fee');
 

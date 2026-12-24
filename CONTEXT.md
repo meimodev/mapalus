@@ -69,6 +69,7 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   subtotal (not a flat amount). `diskon voucher = harga produk × fraction`. There
   is one voucher model across the flow; a code is resolved to a Voucher by a single
   redemption step, in the database. An unknown code is an error, never a silent discount.
+  A customer uses a code **once**; a rejected or cancelled order gives the use back.
 
 ## Waktu pengantaran (Delivery time)
 

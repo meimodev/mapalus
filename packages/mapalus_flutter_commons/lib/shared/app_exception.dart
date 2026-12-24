@@ -54,6 +54,7 @@ class AppException implements Exception {
     'payment_method_invalid': 'Metode pembayaran tidak tersedia',
     'price_changed': 'Harga berubah. Periksa kembali total pesanan Anda',
     'voucher_invalid': 'Voucher tidak berlaku',
+    'voucher_used': 'Voucher ini sudah pernah Anda pakai',
     'order_not_available': 'Status pesanan ini sudah berubah',
     'rate_invalid': 'Pilih penilaian terlebih dahulu',
 
