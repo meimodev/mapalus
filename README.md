@@ -47,13 +47,13 @@ cd apps/mapalus && fvm flutter run
 ### Google Maps
 
 #### Android
-Add to `apps/mapalus/android/local.properties`:
+Add to `apps/<app>/android/local.properties`, for both mobile apps:
 ```
 google.maps.api.key=YOUR_GOOGLE_MAPS_API_KEY
 ```
 
 #### iOS
-Create `apps/mapalus/ios/Flutter/Config.xcconfig` (gitignored):
+Create `apps/<app>/ios/Flutter/Config.xcconfig` (gitignored), for both mobile apps:
 ```
 GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY
 ```
@@ -66,13 +66,11 @@ Place `google-services.json` in `apps/<app>/android/app/` and
 
 ### Privacy policy and terms
 
-The pages are plain HTML in `site/`, opened from the sign-in and profile screens. Unfinished parts are
-highlighted with `<mark>`, and the deploy stops while any are left:
+The apps open `https://activid.id/terms` and `https://activid.id/privacy` from the sign-in and profile
+screens. **Before launch**, Mapalus must be added to both pages and to `https://activid.id/account-deletion`,
+which is the account deletion link for Google Play.
 
-`npx firebase-tools deploy --only hosting --project mapalus-a26af`
-
-They are then at `https://mapalus-a26af.web.app/syarat` and `/privasi`. Google Play's account deletion
-link is `/privasi#hapus-akun`.
+`site/` holds the Mapalus text to add there. Parts to fill in or confirm are marked with `<mark>`.
 
 ## Workspace Scripts
 
