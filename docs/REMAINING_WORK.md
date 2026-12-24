@@ -1,12 +1,11 @@
 # Remaining work
 
-Checked 2026-12-25 against `main` (PR 17), the hosted Supabase project and activid.id. Firebase, Google and Apple
+Checked 2026-12-25 against the code, the hosted Supabase project and activid.id. Firebase, Google and Apple
 settings could not be checked, so those items come from the earlier plans.
 
 This is the only list of open work. [REVAMP_PLAN.md](REVAMP_PLAN.md) and
 [SUPABASE_MIGRATION_PLAN.md](SUPABASE_MIGRATION_PLAN.md) say how things were built and why. Tick an item in the same
 change that finishes it.
-[GOAL_PROMPT.md](GOAL_PROMPT.md) is a ready `/goal` prompt for section A.
 
 ## Where the project stands
 
@@ -17,24 +16,20 @@ change that finishes it.
 - Intercity rides (Antar Kota) have no backend. They are hidden in both apps, and their screens stay in the code.
 - Payment is cash only. Transfer is hidden until the app can show an account to pay to.
 
-## A. Code work, no decision needed
+## A. Code work, done 2026-12-25
 
-- [x] **A1. Repair the `melos` commands.** Melos 7 reads scripts from the root `pubspec.yaml`, but ours are in
-  `melos.yaml`, so every script in the README and CLAUDE.md fails with "no scripts defined". Done when `melos run analyze`,
-  `format`, `gen` and `test` work, and one place defines them.
-- [x] **A2. Format the six unformatted Dart files**: four in `super_admin`, two tests in commons.
-- [x] **A3. Make the image tests reliable.** `orders_screen` (0.13%) and `dashboard_screen` (0.07%) fail because this
-  machine draws text slightly differently. Allow a small difference (at most 0.5%) in the shared test setup; do not
-  just replace the images. Also remove the four committed files in `apps/mapalus/test/golden/failures/` and ignore that
-  folder in git. Done when `flutter test` passes in every package and a real layout change still fails.
-- [ ] **A4. Run the checks on every pull request.** The repository has no CI. Add one GitHub Actions workflow: code
-  generation, analysis, format, Flutter tests, the database tests and the edge function tests. No secrets.
-- [x] **A5. Open an order from the merchant dashboard.** Its order cards do nothing when tapped; the Orders tab does it.
-- [x] **A6. Build the console's "Order" page.** Today it is a placeholder. Read-only (CONTEXT.md, "Admin is not an order
-  actor"): recent orders, a status filter, and one order's details with the shop's and courier's contact.
-- [x] **A7. Prepare iPhone push.** Add the push entitlement to both apps, and the `remote-notification` background mode to
-  the partner app, which lacks it. Receiving a push stays unchecked until B2.
-- [x] **A8. Remove `onPressedSeeTransferStatus`** in the customer app's order controller. Nothing calls it.
+- [x] **A1. `melos` commands.** Melos 7 reads scripts from the root `pubspec.yaml`, so they moved there from `melos.yaml`.
+- [x] **A2. Format.** Six Dart files in `super_admin` and commons were unformatted.
+- [x] **A3. Image tests.** They now allow a 0.3% difference, because machines draw letter edges slightly differently. A
+  layout moved by 2 pixels still fails, by more than 4%.
+- [ ] **A4. Checks on every pull request.** `.github/workflows/checks.yml` runs code generation, analysis, format, the
+  Flutter tests, the database tests and the edge function tests. It uses no secrets.
+- [x] **A5. Merchant dashboard.** A tap on an order card opens the order.
+- [x] **A6. The console's "Order" page.** The last 30 days, a status filter, and one order with the shop's and courier's
+  phone. Read-only (CONTEXT.md, "Admin is not an order actor").
+- [x] **A7. iPhone push settings.** Both apps have the push entitlement and the `remote-notification` background mode.
+  Receiving a push stays unchecked until B2.
+- [x] **A8. Unused code.** `onPressedSeeTransferStatus` is gone from the customer app.
 
 ## B. Only the owner can do
 
@@ -58,13 +53,16 @@ change that finishes it.
 - [ ] **C1. Courier ID photos.** The approval page has room for them, but nothing collects them. They are sensitive: this
   needs a private bucket, a retention rule and a change to the privacy policy. Alternative: check IDs in person.
 - [ ] **C2. Crash reporting.** There is none, so crashes after launch stay invisible. It adds a service and a line in the
-  privacy policy. Recommended before launch.
+  privacy policy. Recommended before launch. If not, remove the unused Crashlytics line in
+  `apps/mapalus/android/settings.gradle`.
 - [ ] **C3. App icon and splash.** Both apps have them. Confirm the artwork is final: the customer icon is the full word
   "mapalus", which is hard to read at phone size, and neither app has an Android adaptive icon.
 - [ ] **C4. Newer Flutter.** 3.41.9 cannot build for the iPhone simulator with Xcode 27.3. Whether a newer version can
   was not tested.
 - [ ] **C5. First voucher codes.** None were known to exist when the plans were written.
 - [ ] **C6. Public repository.** Anyone can read the code and these plans on GitHub. Confirm that is intended.
+- [ ] **C7. Pin the package versions.** Git ignores `pubspec.lock`, so every machine and every check installs the newest
+  allowed versions, and a new release can break a build without a change here. Recommended: commit that file.
 
 ## D. Never tested
 

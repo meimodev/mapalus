@@ -430,11 +430,10 @@ tomorrow is not canceled overnight. A courier who claims and releases does not r
   console, iOS, and `melos run it:admin` (needs chromedriver).
 - **Before the console goes online:** add its domain in Firebase → Authentication → Settings → Authorized domains,
   or phone login fails there.
-- **Already there before.** Fixed since, except the dashboard cards (A5 in
-  [REMAINING_WORK.md](REMAINING_WORK.md)): "Lihat pesanan saya" and "Saya sudah punya akun" both open the home page;
+- **Already there before, all fixed since:** "Lihat pesanan saya" and "Saya sudah punya akun" both open the home page;
   the home page's "Belum ada riwayat" is fixed text; merchant dashboard cards do not open the order (the Orders tab
   does); Pengaturan, Profil and the payment screen show some made-up rows.
-- **Four golden tests fail on this machine, also on the old commit:** `account_settings`, `home` and `orders`
+- **Four golden tests failed on this machine, also on the old commit** (fixed 2026-12-25)**:** `account_settings`, `home` and `orders`
   (consumer) and `dashboard` (partner), by 0.07 to 0.23% of pixels. The new screens are byte for byte the same as
   the old commit's, so this is how the machine draws text. The images were not regenerated.
 
@@ -467,8 +466,7 @@ tomorrow is not canceled overnight. A courier who claims and releases does not r
 - **Icon:** `ic_notification` is the mark from the logo. Android draws the launcher icon as a white square there.
 - **Known limits:** Android bundles several notices of one app; tapping the closed bundle only opens the app. If the
   consumer's connection is dead at the tap, it waits up to 20 seconds, then shows the notification list.
-- **Not covered:** iOS, which needs an APNs key and the push entitlement first (A7 and B2 in
-  [REMAINING_WORK.md](REMAINING_WORK.md)). A failed send is not retried.
+- **Not covered:** iOS, which needs an APNs key first (B2 in [REMAINING_WORK.md](REMAINING_WORK.md)). A failed send is not retried.
 
 **Review fixes (2026-12-24):** `…_review_fixes.sql` changes the two timers, account deletion and the courier grants.
 Applied to hosted.
@@ -528,8 +526,8 @@ The original list:
    `updatePartnerMetaData`, which nothing calls.
 4. **(Fixed) "Hapus akun" leaves the profile behind.** It deletes `users/<phone>`, but self-registered users
    are stored under a random uuid.
-5. **(Fixed in the repository; delete the old function in Firebase) Anyone can send push notifications.** `sendPushNotification` has no auth check, and its URL ships
-   inside the app. It can target any topic, including all consumers. Worth disabling now if deployed.
+5. **(Fixed in the repository; delete the old function in Firebase) Anyone can send push notifications.**
+   `sendPushNotification` has no auth check, and its URL ships inside the app. It can target any topic, including all consumers. Worth disabling now if deployed.
 6. **(Fixed) Ratings are never added up.** CONTEXT.md says they feed the partner and driver scores; no code
    does it. `rate_order` can, in one statement each.
 7. **(Fixed) The consumer app checks the partner app's version** (`checkIfLatestVersion(false)`).

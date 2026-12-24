@@ -45,7 +45,7 @@ This file lists the work and the order it shipped in. Each iteration is sized to
 - **Iteration 6 — Voucher persistence + onboarding** ✅.
 - Both apps `flutter analyze lib` clean, `dart format` clean.
 
-> **Codegen note**: every `melos` script fails in this checkout: Melos 7 reads scripts from `pubspec.yaml`, but ours are in `melos.yaml` (A1 in [REMAINING_WORK.md](REMAINING_WORK.md)). Until that is fixed, run `cd <pkg> && fvm dart run build_runner build` per package, commons first. Generated files are not committed, so analysis means nothing on a fresh checkout until this has run.
+> **Codegen note**: generated files are not committed, so analysis means nothing on a fresh checkout until `fvm dart run melos run gen` has run.
 
 ---
 
@@ -57,8 +57,8 @@ For every screen below, follow the same loop:
 3. **Inventory existing controller/state** in `apps/<app>/lib/app/modules/<feature>/`. Identify what behaviour is wired, what's missing.
 4. **Decide controller changes vs UI-only changes.** Prefer UI-only when possible — the Riverpod controllers are mostly correct.
 5. **Rebuild the screen** using the DS widgets above. Import via the barrel `package:mapalus_flutter_commons/mapalus_flutter_commons.dart` only — never reach into subpaths from inside `apps/`.
-6. **Run codegen** if you touch `*_state.dart` or `*_controller.dart`: `melos gen` from repo root.
-7. **Analyze and format**: `melos analyze` + `melos format`. Both must pass before commit. The repo enforces `--fatal-infos`.
+6. **Run codegen** if you touch `*_state.dart` or `*_controller.dart`: `melos run gen` from repo root.
+7. **Analyze and format**: `melos run analyze` + `melos run format`. Both must pass before commit. The repo enforces `--fatal-infos`.
 8. **Boot in emulator** for any non-trivial screen change: `./run_app.sh mapalus android` / `./run_app.sh mapalus_partner android`. Walk the golden path manually.
 9. **Commit per phase**, never per screen — bundles read better in review and reduces churn.
 
@@ -161,8 +161,8 @@ When restyling, prefer these names (others are legacy aliases):
 
 ## Iteration 3.5 — Intercity (Antar Kota) + Driver counterpart  ✅ DONE
 
-> **Hidden since:** the home tile (2026-12-24) and the "Driver Antar Kota" card (2026-12-25), because there is no backend. The screens and
-> routes stay. A phone that had saved the `driver` mode returns to the mode gate.
+> **Hidden since:** the home tile (2026-12-24) and the "Driver Antar Kota" card (2026-12-25), because there is no backend.
+> The screens and routes stay. A phone that had saved the `driver` mode returns to the mode gate.
 
 **Shipped (2026-06-07)** — consumer side, dummy (no `Trip`/`Vehicle` backend):
 - **`intercity/intercity_screen.dart`** (new) — ScrIntercityRoute: route card (Dari/Ke dot+square markers), Tanggal & jam / Penumpang info cards, vehicle tier list (Standar/Premium/Hemat, selectable), "Booking untuk …" CTA. The date card opens an in-file `_DatePickerSheet` (ScrDatePicker: Mei-2026 calendar grid + departure-time `MChip`s + confirm) returning `(date, time)`.
@@ -341,10 +341,10 @@ apps/mapalus_partner/lib/app/modules/
 |---|---|
 | Every screen named in `design/` has a matching Flutter implementation | ✅ (intercity screens hidden) |
 | All screens with UI built on `mapalus_ds` (no cascade-only leftovers) | ✅ Iter 8 |
-| Both apps `analyze` + `format` clean | ✅ (six files in the console and commons are unformatted, A2) |
+| Both apps `analyze` + `format` clean | ✅ |
 | Open questions answered and reflected in code | ✅ (all 5 + dummy-scope) |
 | Both apps boot, golden path crash-free on Android + iOS | ⚠️ Android ✅ · iOS only starts in the simulator, never on a real iPhone |
-| Tests / golden tests pass | ⚠️ `orders_screen` and `dashboard_screen` differ by about 0.1% on this machine (A3) |
+| Tests / golden tests pass | ✅ |
 | QA against `design/` finds no drift > 4pt / colour mismatch | ✅ Iter 7 |
 
 **Remaining:** see [REMAINING_WORK.md](REMAINING_WORK.md).
