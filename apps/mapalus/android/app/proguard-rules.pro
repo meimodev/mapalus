@@ -14,6 +14,7 @@
 -keep class io.flutter.view.** { *; }
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
+-dontwarn io.flutter.embedding.**
 
 # Keep data classes used for serialization
 -keepattributes *Annotation*

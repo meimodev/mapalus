@@ -132,10 +132,7 @@ void main() {
     await tester.tapOnText(find.textRange.ofSubstring('Syarat Layanan'));
     await tester.tapOnText(find.textRange.ofSubstring('Kebijakan Privasi'));
     await settle(tester);
-    expect(opened, [
-      'https://mapalus-a26af.web.app/syarat',
-      'https://mapalus-a26af.web.app/privasi',
-    ]);
+    expect(opened, ['https://activid.id/terms', 'https://activid.id/privacy']);
     container.read(authRepoProvider).dispose();
   });
 
