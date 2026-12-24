@@ -5,7 +5,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 /// Partner mode — single service handled at a time.
 /// `foodGroceries` / `laundry` are order-receiving merchants (→ merchant
 /// dashboard); `driver` is the intercity passenger-driver persona (→ driver
-/// dashboard); `kurir` is the delivery courier who fulfills food/laundry orders
+/// dashboard), hidden until it is real; `kurir` is the delivery courier who fulfills food/laundry orders
 /// (→ kurir dashboard). See CONTEXT.md "PartnerMode".
 enum PartnerMode {
   foodGroceries,
@@ -19,7 +19,8 @@ enum PartnerMode {
 const partnerModeBox = 'partner_mode';
 
 /// The chosen mode, kept per account on this phone: the next person to sign in chooses their own.
-/// Merchant modes need a shop, so they count as "not chosen" without one.
+/// Merchant modes need a shop, so they count as "not chosen" without one. So does `driver`, which
+/// phones may still have saved from before it was hidden.
 class PartnerModeNotifier extends Notifier<PartnerMode?> {
   Box<String> get _box => Hive.box<String>(partnerModeBox);
 
@@ -28,6 +29,7 @@ class PartnerModeNotifier extends Notifier<PartnerMode?> {
     final user = ref.watch(currentUserProvider);
     if (user == null) return null;
     final mode = PartnerMode.values.asNameMap()[_box.get(user.id)];
+    if (mode == PartnerMode.driver) return null;
     return mode != null && mode.isMerchant && user.partnerId == null
         ? null
         : mode;
@@ -52,7 +54,7 @@ final partnerModeProvider = NotifierProvider<PartnerModeNotifier, PartnerMode?>(
 );
 
 /// Hard-gate screen — partner must choose a service before using the app. Accounts without a shop
-/// can only drive or deliver. Mapalus Revamp `screens-extras.jsx` ScrPartnerMode.
+/// can only deliver. Mapalus Revamp `screens-extras.jsx` ScrPartnerMode.
 class PartnerModeGateScreen extends ConsumerWidget {
   const PartnerModeGateScreen({super.key});
 
@@ -105,13 +107,6 @@ class PartnerModeGateScreen extends ConsumerWidget {
                       ),
                       SizedBox(height: 12.h),
                     ],
-                    _ModeCard(
-                      icon: Icons.local_taxi_rounded,
-                      title: 'Driver Antar Kota',
-                      subtitle: 'Ambil trip antar kota di Sulawesi Utara.',
-                      onTap: () => choose(PartnerMode.driver),
-                    ),
-                    SizedBox(height: 12.h),
                     _ModeCard(
                       icon: Icons.local_shipping_rounded,
                       title: 'Kurir Pengantaran',

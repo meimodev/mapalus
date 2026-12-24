@@ -292,6 +292,14 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
   });
 
+  testWidgets('intercity driving is hidden, also for who chose it before', (
+    tester,
+  ) async {
+    await start(tester, _courier, PartnerMode.driver);
+    expect(find.text('Kurir Pengantaran'), findsOneWidget);
+    expect(find.text('Driver Antar Kota'), findsNothing);
+  });
+
   Future<void> openOrder(WidgetTester tester, OrderApp order) async {
     orders.detail = order;
     unawaited(

@@ -1,7 +1,8 @@
 # Firebase → Supabase migration plan
 
-Status (2026-12-24): **Phases 0 to 3 are done** (§10). All three apps run on the hosted Supabase project.
-Phase 4 (push) is live on the hosted project for Android and was tried end to end (§10).
+Status (2026-12-25): **the move is done in the repository and on the hosted project** (§10), with all 13 migrations
+applied. Two parts are open: push on iPhone, and cleaning the old Firebase project. All open work is in
+[REMAINING_WORK.md](REMAINING_WORK.md); the dated notes below say what was true on that day.
 Premise: the apps are unreleased, so there is **no data migration, no dual-write and no
 rollback path to Firestore**. We rebuild the backend clean and delete the old one.
 
@@ -429,14 +430,15 @@ tomorrow is not canceled overnight. A courier who claims and releases does not r
   console, iOS, and `melos run it:admin` (needs chromedriver).
 - **Before the console goes online:** add its domain in Firebase → Authentication → Settings → Authorized domains,
   or phone login fails there.
-- **Already there before, not changed:** "Lihat pesanan saya" and "Saya sudah punya akun" both open the home page;
+- **Already there before.** Fixed since, except the dashboard cards (A5 in
+  [REMAINING_WORK.md](REMAINING_WORK.md)): "Lihat pesanan saya" and "Saya sudah punya akun" both open the home page;
   the home page's "Belum ada riwayat" is fixed text; merchant dashboard cards do not open the order (the Orders tab
   does); Pengaturan, Profil and the payment screen show some made-up rows.
 - **Four golden tests fail on this machine, also on the old commit:** `account_settings`, `home` and `orders`
   (consumer) and `dashboard` (partner), by 0.07 to 0.23% of pixels. The new screens are byte for byte the same as
   the old commit's, so this is how the machine draws text. The images were not regenerated.
 
-**Phase 4 status (2026-12-24): works end to end on Android; iOS not started**
+**Phase 4 status (2026-12-24): works end to end on Android; not set up on iOS**
 
 - **Sending.** A trigger on `notifications` makes one `pg_net` call per statement to `push`, which sends to each of the
   person's phones and deletes only tokens FCM calls `UNREGISTERED`. A failing push never fails the order.
@@ -465,13 +467,17 @@ tomorrow is not canceled overnight. A courier who claims and releases does not r
 - **Icon:** `ic_notification` is the mark from the logo. Android draws the launcher icon as a white square there.
 - **Known limits:** Android bundles several notices of one app; tapping the closed bundle only opens the app. If the
   consumer's connection is dead at the tap, it waits up to 20 seconds, then shows the notification list.
-- **Not covered:** iOS, which needs an APNs key and the push capability in Xcode first. A failed send is not retried.
+- **Not covered:** iOS, which needs an APNs key and the push entitlement first (A7 and B2 in
+  [REMAINING_WORK.md](REMAINING_WORK.md)). A failed send is not retried.
 
 **Review fixes (2026-12-24):** `…_review_fixes.sql` changes the two timers, account deletion and the courier grants.
 Applied to hosted.
 
 **Courier pool (2026-12-24):** `…_private_courier_pool.sql` hides the customer from couriers until they claim.
-Not applied to hosted yet. Apply it together with the new app: an older partner app shows an empty pool.
+Applied to hosted. A partner app from before it shows an empty pool.
+
+**Later migrations:** `…_customer_cancel_order.sql`, `…_drop_birth_date_and_gender.sql` and
+`…_voucher_once_per_customer.sql` are also applied to hosted (checked 2026-12-25).
 
 Phase 1 can start alongside Phase 0: pgTAP tests set the token claims directly and need no real login.
 Phases 2 and 3 land together, because commons and the apps do not compile apart.
@@ -518,16 +524,16 @@ The original list:
    weight part of ongkir is too low.
 2. **(Fixed) Courier-only accounts cannot sign in.** Both partner sign-in paths reject accounts without a
    `partnerId`.
-3. **Merchants are never told about new orders.** `Partner.fcmToken` is only written by
+3. **(Fixed) Merchants are never told about new orders.** `Partner.fcmToken` is only written by
    `updatePartnerMetaData`, which nothing calls.
 4. **(Fixed) "Hapus akun" leaves the profile behind.** It deletes `users/<phone>`, but self-registered users
    are stored under a random uuid.
-5. **Anyone can send push notifications.** `sendPushNotification` has no auth check, and its URL ships
+5. **(Fixed in the repository; delete the old function in Firebase) Anyone can send push notifications.** `sendPushNotification` has no auth check, and its URL ships
    inside the app. It can target any topic, including all consumers. Worth disabling now if deployed.
-6. **Ratings are never added up.** CONTEXT.md says they feed the partner and driver scores; no code
+6. **(Fixed) Ratings are never added up.** CONTEXT.md says they feed the partner and driver scores; no code
    does it. `rate_order` can, in one statement each.
-7. **The consumer app checks the partner app's version** (`checkIfLatestVersion(false)`).
-8. **The admin console may be open to anyone.** It accepts any account that can sign in, and Firebase lets
+7. **(Fixed) The consumer app checks the partner app's version** (`checkIfLatestVersion(false)`).
+8. **(Fixed) The admin console may be open to anyone.** It accepts any account that can sign in, and Firebase lets
    anyone create an email account unless that is switched off. Checked 2026-12-23: email login is on, and
    sign-up appears open (a too-short password was refused as too short, not as "sign-up disabled").
 

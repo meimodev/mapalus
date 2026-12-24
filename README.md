@@ -25,6 +25,10 @@ mapalus/
 - CocoaPods (iOS)
 - Firebase project (with google-services.json / GoogleService-Info.plist)
 
+## What is left to do
+
+[docs/REMAINING_WORK.md](docs/REMAINING_WORK.md) lists all open work.
+
 ## Getting Started
 
 ```bash

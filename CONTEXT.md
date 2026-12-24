@@ -163,9 +163,10 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   `foreground == inkHi`, `accent == brand`, `muted == inkLo`).
 - **PartnerMode** — the partner persona, set at the mode-gate and remembered on the
   phone **per account**, so the next person on a shared phone picks their own. The
-  merchant modes need a shop; without one only the driving modes are offered. Four
+  merchant modes need a shop; without one only the delivery courier is offered. Four
   personas: `foodGroceries` and `laundry` (order-*receiving*
-  merchants), `driver` (intercity *passenger* trips — pax-based, dummy/unbacked),
+  merchants), `driver` (intercity *passenger* trips — pax-based,
+  dummy/unbacked, and **hidden from the mode-gate until it is real**),
   and the delivery-courier persona (below). The intercity `driver` and the
   delivery courier are distinct personas that happen to both drive; they are not
   the same mode.
