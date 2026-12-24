@@ -196,6 +196,7 @@ an error if no row matched. The server stamps the time.
 | `place_order` | Consumer | → `PLACED` |
 | `accept_order(id, fulfillment)` | Merchant | `PLACED` → `ACCEPTED` |
 | `reject_order(id, reason)` | Merchant | `PLACED` → `REJECTED` |
+| `cancel_my_order(id)` | Consumer | `PLACED` → `CANCELED`. The merchant is told |
 | `cancel_order(id, reason)` | Merchant | `ACCEPTED`, needs driver, unclaimed → `CANCELED` |
 | `claim_order(id)` | Approved courier | `ACCEPTED`, needs driver, unclaimed → `CLAIMED` |
 | `release_order(id)` | Its courier | `CLAIMED` → `ACCEPTED`. Returns nothing |

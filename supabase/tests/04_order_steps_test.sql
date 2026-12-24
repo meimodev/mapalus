@@ -6,7 +6,8 @@ select no_plan();
 create table tests.steps (step text, call text);
 insert into tests.steps values
   ('accept', 'select public.accept_order(%L)'), ('accept for courier', $$select public.accept_order(%L, 'NEEDS_DRIVER')$$),
-  ('reject', $$select public.reject_order(%L, 'Habis')$$), ('cancel', 'select public.cancel_order(%L)'), ('claim', 'select public.claim_order(%L)'),
+  ('reject', $$select public.reject_order(%L, 'Habis')$$), ('cancel', 'select public.cancel_order(%L)'),
+  ('cancel own', 'select public.cancel_my_order(%L)'), ('claim', 'select public.claim_order(%L)'),
   ('release', 'select public.release_order(%L)'), ('pick up', 'select public.mark_in_transit(%L)'),
   ('deliver', 'select public.mark_delivered(%L)'), ('rate', 'select public.rate_order(%L, 5, 4)');
 
@@ -14,7 +15,7 @@ create table tests.outcomes as
 select step, status, fulfillment, actor, tests.attempt(actor, format(call, tests.order(status, fulfillment))) as result
 from tests.steps, tests.states, tests.actors;
 
-select is((select count(*)::int from tests.outcomes), 9 * 11 * 9, 'every combination was tried');
+select is((select count(*)::int from tests.outcomes), 10 * 11 * 9, 'every combination was tried');
 select results_eq($$ select step || ': ' || status || '/' || fulfillment || ' by ' || string_agg(actor, ' ' order by actor collate "C")
     from tests.outcomes where result = '1' group by step, status, fulfillment order by 1 $$,
   $$ select * from unnest(array[
@@ -22,6 +23,7 @@ select results_eq($$ select step || ': ' || status || '/' || fulfillment || ' by
     'accept for courier: PLACED/SELF_DELIVER by merchant-a',
     'reject: PLACED/SELF_DELIVER by merchant-a',
     'cancel: ACCEPTED/NEEDS_DRIVER by merchant-a',
+    'cancel own: PLACED/SELF_DELIVER by consumer',
     'claim: ACCEPTED/NEEDS_DRIVER by courier courier-2',
     'release: CLAIMED/NEEDS_DRIVER by courier',
     'pick up: CLAIMED/NEEDS_DRIVER by courier',
