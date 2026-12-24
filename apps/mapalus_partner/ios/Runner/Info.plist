@@ -26,6 +26,27 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneConfigurationName</key>
+					<string>flutter</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlutterSceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -43,8 +64,23 @@
 	<key>GOOGLE_MAPS_API_KEY</key>
 	<string>$(GOOGLE_MAPS_API_KEY)</string>
 	<key>NSCameraUsageDescription</key>
-    <string>Taking photo for the display of the product managed by this app</string>
-    <key>NSMicrophoneUsageDescription</key>
-    <string>Taking video for the display of the product managed by this app</string>
+	<string>Mapalus Partner memakai kamera untuk mengambil foto produk, toko atau profil.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mapalus Partner tidak merekam suara. Izin ini hanya bagian dari fitur kamera.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Mapalus Partner memakai lokasi Anda untuk menentukan titik toko di peta.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Mapalus Partner memakai foto yang Anda pilih sebagai gambar produk, toko atau profil.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.342086903599-q3kinoaoub8fi30arvkitatld4rioojc</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

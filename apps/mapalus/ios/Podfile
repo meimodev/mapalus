@@ -32,6 +32,8 @@ target 'Runner' do
   use_modular_headers!
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  # Firebase phone login needs it: the project has reCAPTCHA SMS protection on.
+  pod 'RecaptchaEnterprise', '~> 18.9'
   target 'RunnerTests' do
     inherit! :search_paths
   end
