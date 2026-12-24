@@ -19,7 +19,7 @@ change that finishes it.
 
 ## A. Code work, no decision needed
 
-- [ ] **A1. Repair the `melos` commands.** Melos 7 reads scripts from the root `pubspec.yaml`, but ours are in
+- [x] **A1. Repair the `melos` commands.** Melos 7 reads scripts from the root `pubspec.yaml`, but ours are in
   `melos.yaml`, so every script in the README and CLAUDE.md fails with "no scripts defined". Done when `melos run analyze`,
   `format`, `gen` and `test` work, and one place defines them.
 - [ ] **A2. Format the six unformatted Dart files**: four in `super_admin`, two tests in commons.
