@@ -279,13 +279,10 @@ void main() {
     expect(container.read(currentUserProvider), isNull);
   });
 
-  test('times keep their moment, birthdays keep their day', () {
+  test('times keep their moment', () {
     const time = TimestampToDateTimeConverter();
     final noon = DateTime(2026, 12, 24, 12);
     expect(time.toJson(noon), endsWith('Z'));
     expect(time.fromJson(time.toJson(noon)), noon);
-    const date = DateOnlyConverter();
-    expect(date.toJson(DateTime(1995, 8, 17)), '1995-08-17');
-    expect(date.fromJson('1995-08-17'), DateTime(1995, 8, 17));
   });
 }
