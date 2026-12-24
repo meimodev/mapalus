@@ -69,3 +69,6 @@ pubspec.lock
 .claude/
 .opencode/
 graphify-out/cache/
+
+# What image tests write when they fail
+**/test/golden/failures/
