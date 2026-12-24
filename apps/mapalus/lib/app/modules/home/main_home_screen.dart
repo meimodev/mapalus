@@ -46,8 +46,6 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(mainHomeProvider);
-
     return Scaffold(
       backgroundColor: BaseColor.canvas,
       body: PopScope(

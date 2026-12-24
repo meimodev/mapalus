@@ -9,21 +9,16 @@ abstract class UserApp with _$UserApp {
   // ignore: invalid_annotation_target
   @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
   const factory UserApp({
-    String? deviceInfo,
-    String? fcmToken,
-    required String documentId,
-    @TimestampToDateTimeConverter() DateTime? lastActiveTimeStamp,
+    /// The Firebase uid. Empty on orders whose consumer deleted their account.
+    required String id,
     required String name,
     String? partnerId,
     required String phone,
-    required String uid,
     @Default('') String email,
     @Default('') String profileImage,
-    @Default(0) int orderCount,
     @TimestampToDateTimeConverter() DateTime? createdAt,
-    // Profil fields (R6). All nullable/defaulted so legacy Firestore docs and
-    // the embedded `order_by` copy on orders keep parsing.
-    @TimestampToDateTimeConverter() DateTime? dateOfBirth,
+    // Nullable/defaulted because `order_by` on orders holds only id, name and phone.
+    @DateOnlyConverter() DateTime? dateOfBirth,
     String? gender,
     @Default(true) bool notifyOrders,
     @Default(true) bool notifyPromo,

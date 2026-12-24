@@ -3,58 +3,55 @@ import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 /// Data access for the kurir (delivery driver) identity. See CONTEXT.md
-/// "Pengantaran lewat kurir".
+/// "Pengantaran lewat kurir". A driver's id is the user's own id.
 class DriverRepo {
-  final FirestoreService _firestore;
-  final ScopedLogger _log;
+  DriverRepo(this._db);
 
-  DriverRepo(this._firestore, {required ScopedLogger logger}) : _log = logger;
+  final SupabaseService _db;
 
   Future<Driver?> getDriver(String id) async {
-    final data = await _firestore.getDriver(id);
-    if (data == null) return null;
-    return Driver.fromJson(data);
+    final row = await _db.selectById('drivers', id);
+    return row == null ? null : Driver.fromJson(row);
   }
 
-  Stream<Driver?> watchDriver(String id) {
-    return _firestore.exposeDriver(id).map((data) {
-      if (data == null) return null;
-      return Driver.fromJson(data);
-    });
-  }
+  Stream<Driver?> watchDriver(String id) =>
+      _db.watch('drivers', () => getDriver(id), where: ('id', id));
 
   /// Admin: stream drivers, optionally filtered by vetting status.
-  Stream<List<Driver>> watchDrivers({DriverStatus? status}) {
-    return _firestore
-        .exposeDrivers(status: status)
-        .map((list) => list.map(Driver.fromJson).toList());
-  }
+  Stream<List<Driver>> watchDrivers({DriverStatus? status}) =>
+      _db.watch('drivers', () async {
+        final rows = await _db.select('drivers');
+        return rows
+            .map(Driver.fromJson)
+            .where((d) => status == null || d.status == status)
+            .toList();
+      });
 
-  /// Self-serve registration — creates a `pending` Driver. Approval is an
-  /// admin act (see [approve]).
-  Future<Driver> register(Driver driver) async {
-    final pending = driver.copyWith(status: DriverStatus.pending);
-    await _firestore.setDriver(pending);
-    _log.info('register', pending.id);
-    return pending;
-  }
+  /// Self-serve registration. The database always starts a driver as `pending`; approval is an admin
+  /// act (see [setStatus]).
+  Future<Driver> register(Driver driver) async => Driver.fromJson(
+    await _db.insert('drivers', {'id': driver.id, ..._editable(driver)}),
+  );
 
-  Future<void> save(Driver driver) => _firestore.setDriver(driver);
+  Future<Driver> save(Driver driver) async => Driver.fromJson(
+    await _db.update('drivers', driver.id, _editable(driver)),
+  );
 
-  /// Admin verification decision. Stamps who decided ([decidedBy]) and when so
-  /// the console's Riwayat view can show provenance. See ADR-0008.
-  Future<void> setStatus(
-    Driver driver,
-    DriverStatus status, {
-    required String decidedBy,
-  }) async {
-    await _firestore.setDriver(
-      driver.copyWith(
-        status: status,
-        decidedAt: DateTime.now(),
-        decidedBy: decidedBy,
-      ),
-    );
-    _log.info('setStatus', '${driver.id} -> ${status.name} by $decidedBy');
+  Map<String, dynamic> _editable(Driver driver) => {
+    'name': driver.name,
+    'phone': driver.phone,
+    'image': driver.image,
+    'vehicle': driver.vehicle,
+    'plate': driver.plate,
+  };
+
+  /// Admin verification decision: approved or suspended. The database records who decided and when.
+  /// See ADR-0008.
+  Future<Driver> setStatus(String driverId, DriverStatus status) async {
+    final row = await _db.rpc('set_driver_status', {
+      'p_id': driverId,
+      'p_status': status.name.toUpperCase(),
+    });
+    return Driver.fromJson(row as Map<String, dynamic>);
   }
 }

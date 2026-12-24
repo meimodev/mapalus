@@ -3,12 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Alamat tersimpan. Maps to `screens-pesanan-profil.jsx`
-/// ScrSavedAddresses. Backed by [AddressRepo] (`users/{doc}/addresses`).
+/// ScrSavedAddresses. Backed by [AddressRepo].
 class AlamatTersimpanScreen extends ConsumerWidget {
   const AlamatTersimpanScreen({super.key});
 
-  Future<void> _refresh(WidgetRef ref, String userId) async {
-    ref.invalidate(userAddressesProvider(userId));
+  Future<void> _change(
+    BuildContext context,
+    WidgetRef ref,
+    String userId,
+    Future<void> Function(AddressRepo repo) change,
+  ) async {
+    final repo = ref.read(addressRepoProvider);
+    final done = await tryOrTell(context, () => change(repo));
+    if (done && context.mounted) ref.invalidate(userAddressesProvider(userId));
   }
 
   Future<void> _openForm(
@@ -21,21 +28,8 @@ class AlamatTersimpanScreen extends ConsumerWidget {
       context: context,
       builder: (_) => _AddressForm(existing: existing),
     );
-    if (result == null) return;
-    await ref.read(addressRepoProvider).save(userId, result);
-    await _refresh(ref, userId);
-  }
-
-  Future<void> _setPrimary(WidgetRef ref, String userId, SavedAddress a) async {
-    await ref
-        .read(addressRepoProvider)
-        .save(userId, a.copyWith(isPrimary: true));
-    await _refresh(ref, userId);
-  }
-
-  Future<void> _delete(WidgetRef ref, String userId, SavedAddress a) async {
-    await ref.read(addressRepoProvider).delete(userId, a.id);
-    await _refresh(ref, userId);
+    if (result == null || !context.mounted) return;
+    await _change(context, ref, userId, (repo) => repo.save(result));
   }
 
   @override
@@ -54,7 +48,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
       );
     }
 
-    final userId = user.documentId;
+    final userId = user.id;
     final addressesAsync = ref.watch(userAddressesProvider(userId));
 
     return Scaffold(
@@ -69,7 +63,9 @@ class AlamatTersimpanScreen extends ConsumerWidget {
           child: MEmptyState(
             icon: Icons.error_outline_rounded,
             title: 'Gagal memuat',
-            subtitle: '$e',
+            subtitle: AppException.messageOf(e),
+            actionLabel: 'Coba lagi',
+            onAction: () => ref.invalidate(userAddressesProvider(userId)),
           ),
         ),
         data: (addresses) {
@@ -159,9 +155,19 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                           case 'edit':
                             _openForm(context, ref, userId, existing: a);
                           case 'primary':
-                            _setPrimary(ref, userId, a);
+                            _change(
+                              context,
+                              ref,
+                              userId,
+                              (repo) => repo.save(a.copyWith(isPrimary: true)),
+                            );
                           case 'delete':
-                            _delete(ref, userId, a);
+                            _change(
+                              context,
+                              ref,
+                              userId,
+                              (repo) => repo.delete(a.id),
+                            );
                         }
                       },
                       itemBuilder: (_) => [

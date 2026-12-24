@@ -11,11 +11,11 @@ import '../app/modules/slot_settings_screen.dart';
 import '../app/modules/stub_screens.dart';
 import '../app/shell/console_shell.dart';
 
-/// Bridges the [adminAuthStateProvider] stream to GoRouter's refreshListenable
+/// Bridges [adminAccessProvider] to GoRouter's refreshListenable
 /// so the auth redirect re-runs on sign-in / sign-out.
 class _AuthRefresh extends ChangeNotifier {
   _AuthRefresh(Ref ref) {
-    ref.listen(adminAuthStateProvider, (_, _) => notifyListeners());
+    ref.listen(adminAccessProvider, (_, _) => notifyListeners());
   }
 }
 
@@ -26,17 +26,15 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     refreshListenable: refresh,
     redirect: (context, state) {
-      final auth = ref.read(adminAuthStateProvider);
-      // Hold during the first auth resolution.
-      if (auth.isLoading) return null;
-      final signedIn = auth.value != null;
+      // Keeps the last answer while asking again, so a renewed login does not throw anyone out.
+      final isAdmin = ref.read(adminAccessProvider).value ?? false;
       final onSignIn = state.matchedLocation == '/sign-in';
-      if (!signedIn) return onSignIn ? null : '/sign-in';
+      if (!isAdmin) return onSignIn ? null : '/sign-in';
       if (onSignIn) return '/';
       return null;
     },
     routes: [
-      GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
+      GoRoute(path: '/sign-in', builder: (_, _) => const AdminSignInScreen()),
       ShellRoute(
         builder: (_, _, child) => ConsoleShell(child: child),
         routes: [

@@ -23,7 +23,7 @@ enum LogLevel {
 }
 
 enum LogCategory {
-  firestore,
+  database,
   auth,
   storage,
   messaging,

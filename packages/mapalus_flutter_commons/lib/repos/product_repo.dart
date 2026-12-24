@@ -5,110 +5,92 @@ import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:uuid/uuid.dart';
 
 class ProductRepo {
-  final FirestoreService firestore;
-  final OnlineStorageService onlineStorage;
-  final ScopedLogger _log;
+  ProductRepo(this._db, this._storage);
 
-  ProductRepo({
-    required this.firestore,
-    required this.onlineStorage,
-    required ScopedLogger logger,
-  }) : _log = logger;
-
-  /// currently using on device search, change later to backend search
-  Future<List<Product>> searchProduct(
-    List<Product> allProducts,
-    String searchText,
-  ) {
-    return Future.value(
-      allProducts
-          .where(
-            (element) => searchText.isEmpty
-                ? true
-                : element.name.toLowerCase().contains(searchText.toLowerCase()),
-          )
-          .toList(),
-    );
-  }
+  final SupabaseService _db;
+  final OnlineStorageService _storage;
 
   Future<Product?> readProduct(String productId) async {
-    final result = await firestore.getProducts(
-      GetProductRequest(productId: productId),
-    );
-    if (result.isEmpty) return null;
-
-    return Product.fromJson(result.first);
+    final row = await _db.selectById('products', productId);
+    return row == null ? null : Product.fromJson(row);
   }
 
   Future<List<Product>> readProducts(GetProductRequest req) async {
-    final result = await firestore.getProducts(req);
-    return result.map(Product.fromJson).toList();
-  }
-
-  Stream<List<Product>> readProductsStream(GetProductRequest req) {
-    final products = firestore.exposeProducts(req);
-    return products.map((event) => event.map(Product.fromJson).toList());
-  }
-
-  Future<Product> updateProduct(Product product) async {
-    _log.info('updateProduct', product.id);
-    try {
-      final res = await firestore.createOrUpdateProduct(
-        product.toJson(),
-        product.id,
-      );
-      if (res == null) return product;
-      return Product.fromJson(res);
-    } catch (e, st) {
-      _log.error('updateProduct', detail: product.id, error: e, stackTrace: st);
-      rethrow;
-    }
-  }
-
-  Future<Product> createProduct(Product product, String partnerId) async {
-    final alteredProduct = product.copyWith(
-      id: const Uuid().v4(),
-      partnerId: partnerId,
+    final rows = await _db.select(
+      'products',
+      equals: {
+        if (req.productId.isNotEmpty) 'id': req.productId,
+        if (req.partnerId.isNotEmpty) 'partner_id': req.partnerId,
+      },
+      limit: req.limit,
     );
-    _log.info('createProduct', alteredProduct.id);
-    try {
-      final res = await firestore.createOrUpdateProduct(
-        alteredProduct.toJson(),
-        alteredProduct.id,
+    return rows.map(Product.fromJson).toList();
+  }
+
+  Stream<List<Product>> readProductsStream(GetProductRequest req) => _db.watch(
+    'products',
+    () => readProducts(req),
+    where: req.partnerId.isEmpty ? null : ('partner_id', req.partnerId),
+  );
+
+  Future<Product> updateProduct(Product product) async => Product.fromJson(
+    await _db.update('products', product.id, _editable(product)),
+  );
+
+  Future<Product> createProduct(Product product, String partnerId) async =>
+      Product.fromJson(
+        await _db.insert('products', {
+          'id': const Uuid().v4(),
+          'partner_id': partnerId,
+          ..._editable(product),
+        }),
       );
-      if (res == null) return alteredProduct;
-      return Product.fromJson(res);
-    } catch (e, st) {
-      _log.error(
-        'createProduct',
-        detail: alteredProduct.id,
-        error: e,
-        stackTrace: st,
-      );
-      rethrow;
-    }
+
+  Future<void> deleteProduct(String productId) =>
+      _db.delete('products', productId);
+
+  Map<String, dynamic> _editable(Product product) {
+    final json = product.toJson();
+    return {
+      for (final column in const [
+        'name',
+        'description',
+        'image',
+        'category',
+        'price',
+        'minimum_price',
+        'custom_price',
+        'weight',
+        'type',
+        'unit',
+        'stock_count',
+      ])
+        column: json[column],
+      'status': ?json['status'],
+    };
   }
 
-  Future<void> deleteProduct(String productId) async {
-    _log.info('deleteProduct', productId);
-    try {
-      await firestore.deleteProduct(productId);
-    } catch (e, st) {
-      _log.error('deleteProduct', detail: productId, error: e, stackTrace: st);
-      rethrow;
-    }
-  }
+  Future<List<String>> getCategories() async =>
+      (await _db.config('categories') as List? ?? const []).cast<String>();
 
-  Future<List<String>> getCategories() async {
-    final result = await firestore.getProductCategories();
-    return result;
-  }
+  /// Returns the URL to save as [Product.image].
+  Future<String> uploadProductImage(
+    File image, {
+    required String partnerId,
+    required String productId,
+  }) => _storage.uploadImage(
+    image,
+    bucket: 'products',
+    partnerId: partnerId,
+    name: productId,
+  );
 
-  Future<String?> uploadProductImage(File image, String productId) async {
-    return await onlineStorage.uploadImage(image, "products", productId);
-  }
-
-  Future<bool> deleteProductImage(String productId) async {
-    return await onlineStorage.deleteImage("products", productId);
-  }
+  Future<bool> deleteProductImage({
+    required String partnerId,
+    required String productId,
+  }) => _storage.deleteImage(
+    bucket: 'products',
+    partnerId: partnerId,
+    name: productId,
+  );
 }

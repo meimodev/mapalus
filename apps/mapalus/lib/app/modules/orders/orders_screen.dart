@@ -62,7 +62,17 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               ),
             ),
             Expanded(
-              child: shown.isEmpty
+              child: shown.isEmpty && state.error != null
+                  ? Center(
+                      child: MEmptyState(
+                        icon: Icons.error_outline_rounded,
+                        title: 'Gagal memuat',
+                        subtitle: state.error,
+                        actionLabel: 'Coba lagi',
+                        onAction: () => ref.invalidate(ordersProvider),
+                      ),
+                    )
+                  : shown.isEmpty
                   ? Center(
                       child: MEmptyState(
                         icon: Icons.receipt_long_outlined,
@@ -161,10 +171,7 @@ class _OrderCard extends StatelessWidget {
     OrderStatus.accepted => (label: 'Sedang diproses', tone: MBadgeTone.info),
     OrderStatus.claimed => (label: 'Kurir ditugaskan', tone: MBadgeTone.info),
     OrderStatus.inTransit => (label: 'Diantar kurir', tone: MBadgeTone.brand),
-    OrderStatus.delivered => (
-      label: 'Dalam perjalanan',
-      tone: MBadgeTone.brand,
-    ),
+    OrderStatus.delivered => (label: 'Telah diantar', tone: MBadgeTone.brand),
     OrderStatus.finished => (label: 'Selesai', tone: MBadgeTone.success),
     OrderStatus.rejected => (label: 'Ditolak', tone: MBadgeTone.danger),
     OrderStatus.canceled => (label: 'Dibatalkan', tone: MBadgeTone.neutral),

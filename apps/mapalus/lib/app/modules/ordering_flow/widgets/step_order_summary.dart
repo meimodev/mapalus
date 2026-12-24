@@ -31,6 +31,18 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     final notifier = ref.read(orderSummaryProvider.notifier);
     final cart = ref.watch(cartProvider);
 
+    if (summaryAsync.hasError && !summaryAsync.isLoading) {
+      return Center(
+        child: MEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Gagal memuat',
+          subtitle: AppException.messageOf(summaryAsync.error!),
+          actionLabel: 'Coba lagi',
+          onAction: () => ref.invalidate(orderSummaryProvider),
+        ),
+      );
+    }
+
     // Smart default: open the scheduled tab if the now-slot is unavailable or an
     // existing selection is a scheduled slot; otherwise open Antar sekarang.
     if (_deliveryMode == null && state != null) {

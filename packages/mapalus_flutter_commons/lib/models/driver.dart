@@ -19,15 +19,12 @@ abstract class Driver with _$Driver {
     required String name,
     @Default('') String phone,
     @Default('') String image,
-    @Default('') String fcmToken,
     @Default('') String vehicle,
     @Default('') String plate,
     @Default(DriverStatus.pending) DriverStatus status,
     @Default(0) double rating,
-    @Default(0) int totalDeliveries,
     @TimestampToDateTimeConverter() required DateTime createdAt,
-    @TimestampToDateTimeConverter() DateTime? lastActiveTimeStamp,
-    // Verification decision provenance — stamped by [DriverRepo.setStatus] when
+    // Verification decision provenance — stamped by the database when
     // an admin approves/suspends. Null while `pending` (and on drivers decided
     // before this field existed). See ADR-0008 "Courier verification history".
     @TimestampToDateTimeConverter() DateTime? decidedAt,

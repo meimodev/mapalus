@@ -1,18 +1,23 @@
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:firebase_messaging/firebase_messaging.dart'
+    show FirebaseMessaging;
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 part 'providers.g.dart';
 
-// --- Service Providers ---
+// The login and the live streams must outlive any one screen, so these are kept alive.
 
 // --- Service Providers ---
 
-@riverpod
-FirestoreService firestoreService(Ref ref) {
-  return FirestoreService(
-    logger: ref.watch(loggingServiceProvider).logger(LogCategory.firestore),
+@Riverpod(keepAlive: true)
+SupabaseService supabaseService(Ref ref) {
+  return SupabaseService(
+    Supabase.instance.client,
+    logger: ref.watch(loggingServiceProvider).logger(LogCategory.database),
   );
 }
 
@@ -24,16 +29,10 @@ LocalStorageService localStorageService(Ref ref) {
 }
 
 @riverpod
-NotificationService notificationService(Ref ref) {
-  return NotificationService(
-    logger: ref.watch(loggingServiceProvider).logger(LogCategory.functions),
-  );
-}
-
-@riverpod
 OnlineStorageService onlineStorageService(Ref ref) {
   return OnlineStorageService(
-    logger: ref.watch(loggingServiceProvider).logger(LogCategory.storage),
+    Supabase.instance.client,
+    ref.watch(supabaseServiceProvider),
   );
 }
 
@@ -47,81 +46,99 @@ LoggingService loggingService(Ref ref) {
 @riverpod
 AppRepo appRepo(Ref ref) {
   return AppRepo(
-    firestoreService: ref.watch(firestoreServiceProvider),
-    notificationService: ref.watch(notificationServiceProvider),
+    ref.watch(supabaseServiceProvider),
     logger: ref.watch(loggingServiceProvider).logger(LogCategory.general),
   );
 }
 
-@riverpod
-UserRepo userRepo(Ref ref) {
-  return UserRepo(
-    fireStore: ref.watch(firestoreServiceProvider),
-    appRepo: ref.watch(appRepoProvider),
-    localStorageService: ref.watch(localStorageServiceProvider),
+@Riverpod(keepAlive: true)
+AuthRepo authRepo(Ref ref) {
+  final repo = AuthRepo(
+    FirebaseAuth.instance,
+    ref.watch(supabaseServiceProvider),
     logger: ref.watch(loggingServiceProvider).logger(LogCategory.auth),
   );
+  ref.onDispose(repo.dispose);
+  return repo;
 }
 
-/// Reactive auth state — the single source of truth for "who is signed in".
-/// `null` ⇒ Tamu (guest). Seeds synchronously from the repo (local storage)
-/// so gates can decide at tap time, then tracks [UserRepo.userAppStream].
-@riverpod
-class CurrentUser extends _$CurrentUser {
+@Riverpod(keepAlive: true)
+UserRepo userRepo(Ref ref) {
+  final repo = UserRepo(
+    ref.watch(supabaseServiceProvider),
+    ref.watch(authRepoProvider),
+    ref.watch(localStorageServiceProvider),
+    logger: ref.watch(loggingServiceProvider).logger(LogCategory.auth),
+  );
+  ref.onDispose(repo.dispose);
+  return repo;
+}
+
+/// For the phone apps only; the admin console has no notifications.
+@Riverpod(keepAlive: true)
+PushService pushService(Ref ref) {
+  final service = PushService(
+    FirebaseMessaging.instance,
+    ref.watch(userRepoProvider),
+    ref.watch(supabaseServiceProvider),
+    logger: ref.watch(loggingServiceProvider).logger(LogCategory.messaging),
+  );
+  ref.onDispose(service.dispose);
+  return service;
+}
+
+/// Where the user is in signing in; see [SessionStatus].
+@Riverpod(keepAlive: true)
+class CurrentSession extends _$CurrentSession {
   @override
-  UserApp? build() {
+  Session build() {
     final repo = ref.watch(userRepoProvider);
-    final sub = repo.userAppStream.listen((user) => state = user);
+    final sub = repo.sessionStream.listen((session) => state = session);
     ref.onDispose(sub.cancel);
-    return repo.signedUserOrNull;
+    return repo.session;
   }
 }
+
+/// The single source of truth for "who is signed in". `null` ⇒ Tamu (guest). Known at once from
+/// local storage, so gates can decide at tap time.
+@Riverpod(keepAlive: true)
+UserApp? currentUser(Ref ref) => ref.watch(currentSessionProvider).user;
 
 @riverpod
 OrderRepo orderRepo(Ref ref) {
   return OrderRepo(
-    api: ref.watch(firestoreServiceProvider),
+    db: ref.watch(supabaseServiceProvider),
     localStorageService: ref.watch(localStorageServiceProvider),
-    logger: ref.watch(loggingServiceProvider).logger(LogCategory.firestore),
   );
 }
 
 @riverpod
 ProductRepo productRepo(Ref ref) {
   return ProductRepo(
-    firestore: ref.watch(firestoreServiceProvider),
-    onlineStorage: ref.watch(onlineStorageServiceProvider),
-    logger: ref.watch(loggingServiceProvider).logger(LogCategory.firestore),
+    ref.watch(supabaseServiceProvider),
+    ref.watch(onlineStorageServiceProvider),
   );
 }
 
 @riverpod
 PartnerRepo partnerRepo(Ref ref) {
   return PartnerRepo(
-    ref.watch(appRepoProvider),
-    ref.watch(firestoreServiceProvider),
+    ref.watch(supabaseServiceProvider),
     ref.watch(onlineStorageServiceProvider),
-    logger: ref.watch(loggingServiceProvider).logger(LogCategory.general),
   );
 }
 
 @riverpod
-DriverRepo driverRepo(Ref ref) {
-  return DriverRepo(
-    ref.watch(firestoreServiceProvider),
-    logger: ref.watch(loggingServiceProvider).logger(LogCategory.general),
-  );
-}
+DriverRepo driverRepo(Ref ref) =>
+    DriverRepo(ref.watch(supabaseServiceProvider));
 
 @riverpod
-VoucherRepo voucherRepo(Ref ref) {
-  return VoucherRepo(fireStore: ref.watch(firestoreServiceProvider));
-}
+VoucherRepo voucherRepo(Ref ref) =>
+    VoucherRepo(ref.watch(supabaseServiceProvider));
 
 @riverpod
-AddressRepo addressRepo(Ref ref) {
-  return AddressRepo(fireStore: ref.watch(firestoreServiceProvider));
-}
+AddressRepo addressRepo(Ref ref) =>
+    AddressRepo(ref.watch(supabaseServiceProvider));
 
 /// A user's saved addresses, keyed by [userId]. Re-fetch by invalidating.
 @riverpod
@@ -136,9 +153,5 @@ Future<List<Voucher>> userVouchers(Ref ref, String userId) {
 }
 
 @riverpod
-NotificationRepo notificationRepo(Ref ref) {
-  return NotificationRepo(
-    api: ref.watch(firestoreServiceProvider),
-    logger: ref.watch(loggingServiceProvider).logger(LogCategory.firestore),
-  );
-}
+NotificationRepo notificationRepo(Ref ref) =>
+    NotificationRepo(ref.watch(supabaseServiceProvider));

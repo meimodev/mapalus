@@ -13,17 +13,14 @@ abstract class Partner with _$Partner {
     required String id,
     required String name,
     @Default('') String image,
-    @Default('') String fcmToken,
     @Default('') String openHour,
     @Default('') String closeHour,
-    @TimestampToDateTimeConverter() required DateTime lastActiveTimeStamp,
     Location? location,
     @Default('') String description,
     @Default('') String phone,
     @Default('') String category,
     @Default(true) bool isActive,
     @Default(0) double rating,
-    @Default(0) int totalOrders,
   }) = _Partner;
 
   factory Partner.fromJson(Map<String, Object?> json) =>

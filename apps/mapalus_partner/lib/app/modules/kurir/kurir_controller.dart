@@ -1,78 +1,35 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'kurir_controller.g.dart';
 
-/// The signed account's id — used as the Driver doc id. A kurir account is the
-/// same Firebase identity as a merchant; the two roles are distinguished by
-/// which doc (Partner vs Driver) exists. See CONTEXT.md "Dual identity".
-String? currentAccountId() => FirebaseAuth.instance.currentUser?.uid;
+/// A kurir's [Driver] id is their own user id. One account can be both merchant and kurir; see
+/// CONTEXT.md "Dual identity".
+final _userIdProvider = currentUserProvider.select((user) => user?.id);
+
+// The live streams retry by themselves. Opening the pool a second time would disconnect the first.
+Duration? _noRetry(int retryCount, Object error) => null;
 
 /// The current account's Driver record (null until they register). Drives the
 /// kurir dashboard's verify-gate.
-@riverpod
+@Riverpod(retry: _noRetry)
 Stream<Driver?> currentDriver(Ref ref) {
-  final id = currentAccountId();
+  final id = ref.watch(_userIdProvider);
   if (id == null) return Stream.value(null);
   return ref.watch(driverRepoProvider).watchDriver(id);
 }
 
 /// The claim pool: needs-driver orders still `accepted` with no kurir.
-@riverpod
+@Riverpod(retry: _noRetry)
 Stream<List<OrderApp>> kurirPool(Ref ref) {
   return ref.watch(orderRepoProvider).readDriverPoolStream();
 }
 
 /// Orders this kurir currently owns or has completed.
-@riverpod
+@Riverpod(retry: _noRetry)
 Stream<List<OrderApp>> kurirOrders(Ref ref) {
-  final id = currentAccountId();
+  final id = ref.watch(_userIdProvider);
   if (id == null) return Stream.value(const []);
   return ref.watch(orderRepoProvider).readDriverOrdersStream(id);
-}
-
-@riverpod
-class KurirActions extends _$KurirActions {
-  @override
-  void build() {}
-
-  OrderRepo get _orders => ref.read(orderRepoProvider);
-  DriverRepo get _drivers => ref.read(driverRepoProvider);
-
-  /// Self-serve registration — creates a `pending` Driver keyed by the account
-  /// id. Approval is an admin act.
-  Future<void> register({
-    required String name,
-    required String phone,
-    required String vehicle,
-    required String plate,
-  }) async {
-    final id = currentAccountId();
-    if (id == null) return;
-    await _drivers.register(
-      Driver(
-        id: id,
-        name: name,
-        phone: phone,
-        vehicle: vehicle,
-        plate: plate,
-        createdAt: DateTime.now(),
-      ),
-    );
-  }
-
-  /// First-come claim. Returns false if the race was lost.
-  Future<bool> claim(OrderApp order) async {
-    final driver = await ref
-        .read(driverRepoProvider)
-        .getDriver(currentAccountId() ?? '');
-    if (driver == null || !driver.status.canClaim) return false;
-    return _orders.claimOrder(order, driver);
-  }
-
-  Future<bool> release(OrderApp order) => _orders.releaseOrder(order);
-
-  Future<bool> markInTransit(OrderApp order) => _orders.markInTransit(order);
-
-  Future<bool> markDelivered(OrderApp order) => _orders.markDelivered(order);
 }

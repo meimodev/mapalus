@@ -17,3 +17,4 @@ export 'screen_wrapper.dart';
 export 'shimmer_partner_info_card.dart';
 export 'shimmer_revenue_card.dart';
 export 'shimmer_status_card.dart';
+export 'try_or_tell.dart';

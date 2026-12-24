@@ -69,14 +69,8 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
     final isEmpty = items.isEmpty;
 
     // Voucher is a Summary-step concern; the cart shows a plain subtotal.
-    final subtotal = items.fold<double>(
-      0,
-      (total, po) => total + (po.quantity * po.product.price),
-    );
-    final totalWeight = items.fold<double>(
-      0,
-      (total, po) => total + (po.quantity * po.product.weight),
-    );
+    final subtotal = cartState.productPrice;
+    final totalWeight = cartState.productWeight;
 
     return Column(
       children: [
@@ -110,13 +104,19 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                         onIncrement: () => notifier.onChangedQuantity(
                           po.copyWith(
                             quantity: po.quantity + 1,
-                            totalPrice: (po.quantity + 1) * po.product.price,
+                            totalPrice: lineTotal(
+                              po.quantity + 1,
+                              po.product.price,
+                            ),
                           ),
                         ),
                         onDecrement: () => notifier.onChangedQuantity(
                           po.copyWith(
                             quantity: po.quantity - 1,
-                            totalPrice: (po.quantity - 1) * po.product.price,
+                            totalPrice: lineTotal(
+                              po.quantity - 1,
+                              po.product.price,
+                            ),
                           ),
                         ),
                         onRemove: () => _removeItem(po, index),
@@ -193,7 +193,10 @@ class _CartItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtotal = productOrder.quantity * productOrder.product.price;
+    final subtotal = lineTotal(
+      productOrder.quantity,
+      productOrder.product.price,
+    );
 
     return MCard(
       padding: EdgeInsets.all(10.w),

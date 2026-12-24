@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:super_admin/app/auth/sign_in_screen.dart';
+import 'package:super_admin/app/modules/dashboard_screen.dart';
+import 'package:super_admin/app/modules/driver_approval_screen.dart'
+    show pendingDriversProvider;
+import 'package:super_admin/app/modules/partners_screen.dart';
+import 'package:super_admin/main.dart';
+
+const _account = AuthAccount(uid: 'ops', email: 'ops@example.com');
+
+class _Session extends CurrentSession {
+  @override
+  Session build() => const Session(SessionStatus.loading);
+  void set(Session session) => state = session;
+}
+
+class _Users extends Fake implements UserRepo {
+  Object answer = true;
+  @override
+  Future<void> reload() async {} // the session comes back the same
+  @override
+  Future<bool> isAdmin() async =>
+      answer is bool ? answer as bool : throw answer;
+}
+
+class _Auth extends Fake implements AuthRepo {}
+
+class _Partners extends Fake implements PartnerRepo {
+  final created = <(Partner, String?, String?)>[];
+  Object? refuse;
+  @override
+  Future<Partner> createPartner(
+    Partner partner, {
+    String? merchantPhone,
+    String? merchantEmail,
+  }) async {
+    if (refuse case final error?) throw error;
+    created.add((partner, merchantPhone, merchantEmail));
+    return partner.copyWith(id: 'new');
+  }
+}
+
+void main() {
+  late _Session session;
+  late _Users users;
+  late _Partners partners;
+
+  Future<void> start(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    session = _Session();
+    users = _Users();
+    partners = _Partners();
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: retryNetwork,
+        overrides: [
+          currentSessionProvider.overrideWith(() => session),
+          userRepoProvider.overrideWithValue(users),
+          authRepoProvider.overrideWithValue(_Auth()),
+          partnerRepoProvider.overrideWithValue(partners),
+          partnersProvider.overrideWith((ref) => Stream.value(const [])),
+          pendingDriversProvider.overrideWith(
+            (ref) => Stream.error(const AppException('unknown')),
+          ),
+          recentOrdersProvider.overrideWith((ref) => Stream.value(const [])),
+        ],
+        child: const AdminApp(),
+      ),
+    );
+    await tester.pump();
+  }
+
+  Future<void> signedIn(WidgetTester tester, Object answer) async {
+    users.answer = answer;
+    // An admin has no profile, so the shared login says "register".
+    session.set(const Session(SessionStatus.register, account: _account));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('an admin gets in and stays in while the login renews', (
+    tester,
+  ) async {
+    await start(tester);
+    expect(find.byType(AdminSignInScreen), findsOneWidget);
+    await signedIn(tester, true);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    // "Kurir menunggu" failed to load, so it must not read as zero.
+    expect(find.text('—'), findsOneWidget);
+
+    session.set(const Session(SessionStatus.loading, account: _account));
+    await tester.pump();
+    expect(find.byType(DashboardScreen), findsOneWidget);
+
+    session.set(const Session(SessionStatus.guest));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminSignInScreen), findsOneWidget);
+  });
+
+  testWidgets('anyone else is turned away', (tester) async {
+    await start(tester);
+    await signedIn(tester, false);
+    expect(find.byType(DashboardScreen), findsNothing);
+    expect(find.text('Akun ini bukan admin'), findsOneWidget);
+  });
+
+  testWidgets('a failed check is not a "no"', (tester) async {
+    await start(tester);
+    await signedIn(tester, const AppException('unknown'));
+    expect(find.byType(DashboardScreen), findsNothing);
+    expect(find.text('Akun ini bukan admin'), findsNothing);
+
+    users.answer = true;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
+  });
+
+  testWidgets('a new shop needs a phone or an email', (tester) async {
+    await start(tester);
+    await signedIn(tester, true);
+    await tester.tap(find.byIcon(Icons.storefront_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah mitra'));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+      of: find.byType(SingleChildScrollView),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(0), 'Warung');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(partners.created, isEmpty);
+
+    await tester.enterText(fields.at(1), '0812 0000 0000');
+    partners.refuse = const AppException('contact_already_linked');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('sudah dipakai mitra lain'), findsOneWidget);
+    partners.refuse = null;
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    final (shop, phone, email) = partners.created.single;
+    expect((shop.name, phone, email), ('Warung', '+6281200000000', null));
+  });
+}

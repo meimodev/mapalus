@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus/app/modules/account_settings/account_settings_controller.dart';
+import 'package:mapalus/app/modules/account_settings/widgets/link_login_sheet.dart';
 import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
@@ -10,9 +13,51 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 class AccountSettingsScreen extends ConsumerWidget {
   const AccountSettingsScreen({super.key});
 
+  Future<void> _deleteAccount(BuildContext context, WidgetRef ref) async {
+    final repo = ref.read(userRepoProvider);
+    final router = GoRouter.of(context);
+    await tryOrTell(context, () async {
+      try {
+        await repo.deleteAccount();
+      } on AppException catch (e) {
+        if (e.code == 'login_again') {
+          await repo.signOut();
+          unawaited(router.pushNamed(Routes.signing));
+        }
+        rethrow;
+      }
+    });
+  }
+
+  /// The person comes back here after opening the link in the email, or asks for a new one.
+  Future<void> _checkEmail(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final auth = ref.read(authRepoProvider);
+    final users = ref.read(userRepoProvider);
+    await tryOrTell(context, () async {
+      final verified = await auth.checkEmailVerified();
+      if (verified) {
+        await users.reload();
+      } else {
+        await auth.sendEmailVerification();
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            verified
+                ? 'Email terverifikasi'
+                : 'Buka tautan di email verifikasi yang baru kami kirim, '
+                      'lalu ketuk lagi di sini',
+          ),
+        ),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
+    final account = ref.watch(currentSessionProvider).account;
     final version =
         ref.watch(accountSettingsProvider).value?.currentVersion ?? '-';
 
@@ -55,7 +100,11 @@ class AccountSettingsScreen extends ConsumerWidget {
                       ),
                       SizedBox(height: 2.h),
                       Text(
-                        user?.phone ?? 'Daftar atau masuk untuk mulai',
+                        user == null
+                            ? 'Daftar atau masuk untuk mulai'
+                            : user.phone.isEmpty
+                            ? user.email
+                            : user.phone,
                         style: BaseTypography.caption.copyWith(
                           color: BaseColor.inkLo,
                         ),
@@ -105,6 +154,40 @@ class AccountSettingsScreen extends ConsumerWidget {
           ),
           SizedBox(height: 16.h),
 
+          // ── Cara masuk ──────────────────────────────────────
+          if (user != null && account != null) ...[
+            const ProfilSectionLabel('Cara masuk'),
+            ProfilGroup(
+              children: [
+                ProfilRow(
+                  icon: Icons.phone_rounded,
+                  label: 'Nomor HP',
+                  detail: account.phone.isEmpty
+                      ? 'Hubungkan nomor HP'
+                      : account.phone,
+                  onTap: account.phone.isEmpty
+                      ? () => showLinkLoginSheet(context, byPhone: true)
+                      : null,
+                ),
+                ProfilRow(
+                  icon: Icons.mail_outline_rounded,
+                  label: 'Email',
+                  detail: account.email.isEmpty
+                      ? 'Hubungkan email'
+                      : account.emailVerified
+                      ? account.email
+                      : '${account.email} · belum diverifikasi',
+                  onTap: account.email.isEmpty
+                      ? () => showLinkLoginSheet(context, byPhone: false)
+                      : account.emailVerified
+                      ? null
+                      : () => _checkEmail(context, ref),
+                ),
+              ],
+            ),
+            SizedBox(height: 16.h),
+          ],
+
           // ── Bantuan ─────────────────────────────────────────
           const ProfilSectionLabel('Bantuan'),
           ProfilGroup(
@@ -133,11 +216,8 @@ class AccountSettingsScreen extends ConsumerWidget {
                 await showSimpleConfirmationDialogWidget(
                   context: context,
                   action: 'keluar dari akun ini',
-                  onPressedPositive: () {
-                    ref
-                        .read(accountSettingsProvider.notifier)
-                        .onPressedSignOut();
-                  },
+                  onPressedPositive: () =>
+                      tryOrTell(context, ref.read(userRepoProvider).signOut),
                 );
               },
             ),
@@ -147,11 +227,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                 await showSimpleConfirmationDialogWidget(
                   context: context,
                   action: 'menghapus akun ini secara permanen',
-                  onPressedPositive: () {
-                    ref
-                        .read(accountSettingsProvider.notifier)
-                        .onPressedDeleteAccount(user.phone);
-                  },
+                  onPressedPositive: () => _deleteAccount(context, ref),
                 );
               },
               child: Text(

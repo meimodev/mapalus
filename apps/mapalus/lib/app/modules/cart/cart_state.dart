@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 part 'cart_state.freezed.dart';
 
@@ -17,10 +18,10 @@ abstract class CartState with _$CartState {
 }
 
 extension CartStateX on CartState {
-  /// Raw product subtotal (qty × price) — the basket's single price source.
+  /// Product subtotal — the basket's single price source.
   double get productPrice => productOrders.fold<double>(
     0,
-    (sum, po) => sum + po.quantity * po.product.price,
+    (sum, po) => sum + lineTotal(po.quantity, po.product.price),
   );
 
   /// Total basket weight in grams.
@@ -29,17 +30,6 @@ extension CartStateX on CartState {
     (sum, po) => sum + po.quantity * po.product.weight,
   );
 
-  /// Money taken off by the chosen voucher: a fraction of the subtotal, capped
-  /// by [Voucher.maximumDiscount] when set. Zero when no voucher / below the
-  /// voucher's minimum order.
-  double get voucherDiscount {
-    final v = voucher;
-    if (v == null) return 0;
-    if (v.minimumOrder > 0 && productPrice < v.minimumOrder) return 0;
-    final raw = productPrice * v.discount;
-    if (v.maximumDiscount > 0 && raw > v.maximumDiscount) {
-      return v.maximumDiscount;
-    }
-    return raw;
-  }
+  /// Money taken off by the chosen voucher.
+  double get voucherDiscount => voucher?.discountOn(productPrice) ?? 0;
 }

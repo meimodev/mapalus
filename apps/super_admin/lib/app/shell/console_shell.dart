@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import '../../shared/admin_theme.dart';
-import '../auth/admin_auth.dart';
 
 class AdminNavItem {
   const AdminNavItem(this.path, this.icon, this.label);
@@ -66,7 +65,8 @@ class _ConsoleShellState extends ConsumerState<ConsoleShell> {
                 child: _RailContent(
                   expanded: _expanded,
                   activePath: active.path,
-                  onSignOut: () => ref.read(adminAuthProvider).signOut(),
+                  onSignOut: () =>
+                      tryOrTell(context, ref.read(userRepoProvider).signOut),
                 ),
               ),
             ),

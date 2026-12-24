@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 import 'package:mapalus_flutter_commons/widgets/widgets.dart';
-import 'package:mapalus_partner/app/modules/auth/partner_auth_notifier.dart';
 import 'package:mapalus_partner/app/modules/home/home.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   final _pageController = PageController();
 
@@ -30,30 +27,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final authStatus = ref.watch(partnerAuthProvider);
-
-    ref.listen(partnerAuthProvider, (_, state) {
-      if (state == PartnerAuthStatus.unauthenticated) {
-        context.go('/signing');
-      }
-    });
-
-    if (authStatus != PartnerAuthStatus.authenticated) {
-      // Fallback: If it's already unauthenticated on the first build, listen won't fire.
-      if (authStatus == PartnerAuthStatus.unauthenticated) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) context.go('/signing');
-        });
-      }
-
-      return const ScreenWrapper(
-        padding: EdgeInsets.zero,
-        child: Center(
-          child: CircularProgressIndicator(color: BaseColor.accent),
-        ),
-      );
-    }
-
     return ScreenWrapper(
       padding: EdgeInsets.zero,
       child: Column(

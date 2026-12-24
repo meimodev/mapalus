@@ -62,7 +62,7 @@ class DeliveryTimeConfig {
     );
   }
 
-  /// Built-in resilience floor used when the Firestore doc is missing or
+  /// Built-in resilience floor used when the setting is missing or
   /// unparseable — the feature degrades to sane defaults instead of dead tabs.
   factory DeliveryTimeConfig.fallback() => const DeliveryTimeConfig(
     operatingOpenMinutes: 8 * 60,
@@ -126,7 +126,7 @@ class DeliveryTimeConfig {
     }).toList();
   }
 
-  /// Serializes back to the Firestore `delivery_time/config` shape. The inverse
+  /// Serializes back to the `delivery_time` setting. The inverse
   /// of [fromJson] — used by the admin console to persist slot edits.
   Map<String, dynamic> toJson() => {
     'operating_hours': {

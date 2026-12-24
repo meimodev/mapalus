@@ -1,41 +1,28 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:mapalus_flutter_commons/shared/shared.dart';
+import 'package:json_annotation/json_annotation.dart';
 
-class TimestampToDateTimeConverter implements JsonConverter<DateTime, dynamic> {
+/// Postgres `timestamptz`. Always sent as UTC: without an offset the server would shift it by the
+/// phone's time zone.
+class TimestampToDateTimeConverter implements JsonConverter<DateTime, String> {
   const TimestampToDateTimeConverter();
 
   @override
-  DateTime fromJson(dynamic timestamp) {
-    if (timestamp == null) {
-      return DateTime(2024, 1, 1, 1, 1, 1);
-    }
-
-    if (timestamp is Timestamp) {
-      return timestamp.toDate();
-    }
-
-    if (timestamp is Map) {
-      return Timestamp(timestamp["seconds"], timestamp["nanoseconds"]).toDate();
-    }
-
-    if (timestamp is String) {
-      if (timestamp.contains("seconds")) {
-        return Timestamp(
-          int.parse(timestamp.getStringBetween("seconds=", ",")),
-          int.parse(timestamp.getStringBetween("nanoseconds=", ")")),
-        ).toDate();
-      }
-      return DateTime.parse(timestamp);
-    }
-
-    if (timestamp is DateTime) {
-      return timestamp;
-    }
-
-    return (timestamp as Timestamp).toDate();
-  }
+  DateTime fromJson(String json) => DateTime.parse(json).toLocal();
 
   @override
-  dynamic toJson(DateTime date) => date;
+  String toJson(DateTime date) => date.toUtc().toIso8601String();
+}
+
+/// Postgres `date`. Never converted to UTC, which would move a birthday to the day before.
+class DateOnlyConverter implements JsonConverter<DateTime, String> {
+  const DateOnlyConverter();
+
+  @override
+  DateTime fromJson(String json) => DateTime.parse(json);
+
+  @override
+  String toJson(DateTime date) => DateTime.utc(
+    date.year,
+    date.month,
+    date.day,
+  ).toIso8601String().substring(0, 10);
 }

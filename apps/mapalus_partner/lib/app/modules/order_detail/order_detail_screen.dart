@@ -14,6 +14,7 @@ class OrderDetailScreen extends ConsumerWidget {
     final asyncOrder = ref.watch(orderDetailProvider(orderId));
 
     return asyncOrder.when(
+      skipError: true, // keep what we have while it retries
       loading: () => _buildShell(
         context,
         body: const Center(
@@ -23,7 +24,11 @@ class OrderDetailScreen extends ConsumerWidget {
       error: (e, _) => _buildShell(
         context,
         body: Center(
-          child: Text('Gagal memuat: $e', style: BaseTypography.body.toMuted),
+          child: MEmptyState(
+            icon: Icons.cloud_off_rounded,
+            title: 'Gagal memuat pesanan',
+            subtitle: AppException.messageOf(e),
+          ),
         ),
       ),
       data: (order) => _buildShell(
@@ -234,7 +239,7 @@ class _ProductListSection extends StatelessWidget {
                   ),
                   child: Center(
                     child: Text(
-                      '${po.quantity.toInt()}x',
+                      '${po.quantity.toStringWithoutPointZeroTrail()}x',
                       style: BaseTypography.small.toAccent.bold,
                     ),
                   ),

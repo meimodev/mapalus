@@ -5,7 +5,6 @@ part 'saved_address.g.dart';
 
 /// A consumer's saved delivery address in their Profil. Richer than the
 /// order-time [Location]: it carries a [label] and an [isPrimary] (Utama) flag.
-/// Persisted under `users/{documentId}/addresses/{id}`.
 @freezed
 abstract class SavedAddress with _$SavedAddress {
   // ignore: invalid_annotation_target

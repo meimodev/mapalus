@@ -1,5 +1,3 @@
-import 'dart:developer' show log;
-
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -7,23 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/shared/app_router.dart';
 
 import 'firebase_options.dart';
 
-Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  log('[FCM Background Partner] Received message: ${message.messageId}');
-}
-
 Future<void> bootstrap() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  // Integration tests pass --dart-define=useFirebaseEmulator=true to point
-  // Auth/Firestore/Storage at the local emulator suite. Inert in shipped builds
-  // (kUseFirebaseEmulator is false). See ADR-0011.
-  if (kUseFirebaseEmulator) {
-    await connectFirebaseEmulators();
-  }
+  await initSupabase();
 
   // Debug mode → debug provider; release → Play Integrity.
   await FirebaseAppCheck.instance.activate(
@@ -34,12 +24,9 @@ Future<void> bootstrap() async {
 
   await Hive.initFlutter();
   await HiveService().init();
+  // Open before the first frame, so the router knows the chosen mode at once.
+  await Hive.openBox<String>(partnerModeBox);
   await Jiffy.setLocale('id');
-
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
-
-  await FirebaseMessaging.instance.setAutoInitEnabled(true);
-  await FirebaseMessaging.instance.subscribeToTopic('mapalus_partner');
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 }
@@ -48,7 +35,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await bootstrap();
 
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(const ProviderScope(retry: retryNetwork, child: MyApp()));
 }
 
 class MyApp extends ConsumerStatefulWidget {
@@ -62,21 +49,18 @@ class _MyAppState extends ConsumerState<MyApp> {
   @override
   void initState() {
     super.initState();
-    _setupNotificationTaps();
+    ref.read(pushServiceProvider)
+      ..followLogin('partner')
+      ..listen(_openNotification);
   }
 
-  /// Routes a `new_order` notification tap to its order detail. Handles both a
-  /// tap that opened the app from background and one that launched it cold.
-  Future<void> _setupNotificationTaps() async {
-    FirebaseMessaging.onMessageOpenedApp.listen(_handleMessage);
-    final initial = await FirebaseMessaging.instance.getInitialMessage();
-    if (initial != null) _handleMessage(initial);
-  }
-
-  void _handleMessage(RemoteMessage message) {
-    final orderId = message.data['order_id'];
-    if (orderId == null || orderId.isEmpty) return;
-    ref.read(appRouterProvider).push('/order-detail', extra: orderId);
+  /// Opens the notification's order, or the pool for a kurir.
+  void _openNotification(Map<String, dynamic> data) {
+    final orderId = data['order_id'];
+    final router = ref.read(appRouterProvider);
+    if (data['type'] == 'order_pool') return router.go('/');
+    if (orderId is! String || orderId.isEmpty) return;
+    router.push('/order-detail', extra: orderId);
   }
 
   @override

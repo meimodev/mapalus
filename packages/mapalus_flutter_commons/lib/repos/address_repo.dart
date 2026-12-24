@@ -1,43 +1,42 @@
-import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
-import 'package:uuid/uuid.dart';
+import 'package:mapalus_flutter_commons/models/models.dart';
+import 'package:mapalus_flutter_commons/services/services.dart';
 
-/// CRUD over a consumer's saved Profil addresses
-/// (`users/{userId}/addresses/{id}`). Shape mirrors [VoucherRepo].
+/// A consumer's saved Profil addresses.
 class AddressRepo {
-  final FirestoreService _fireStore;
+  const AddressRepo(this._db);
 
-  const AddressRepo({required FirestoreService fireStore})
-    : _fireStore = fireStore;
+  final SupabaseService _db;
 
   Future<List<SavedAddress>> listForUser(String userId) async {
-    final res = await _fireStore.getUserAddresses(userId);
-    return res.map(SavedAddress.fromJson).toList();
+    final rows = await _db.select('addresses', equals: {'user_id': userId});
+    return rows.map(_fromRow).toList();
   }
 
-  /// Creates or updates an address. When [address.isPrimary] is set, demotes
-  /// every other address so exactly one Utama remains.
-  Future<SavedAddress> save(String userId, SavedAddress address) async {
-    final id = address.id.isEmpty ? const Uuid().v4() : address.id;
-    final toSave = address.copyWith(id: id);
-
-    if (toSave.isPrimary) {
-      final existing = await listForUser(userId);
-      for (final other in existing) {
-        if (other.id != id && other.isPrimary) {
-          await _fireStore.setUserAddress(
-            userId,
-            other.id,
-            other.copyWith(isPrimary: false).toJson(),
-          );
-        }
-      }
-    }
-
-    await _fireStore.setUserAddress(userId, id, toSave.toJson());
-    return toSave;
+  /// Creates the address if it has no id yet. Marking one as Utama demotes the others (done by the
+  /// database).
+  Future<SavedAddress> save(SavedAddress address) async {
+    final values = {
+      'label': address.label,
+      'address': address.address,
+      'detail': address.detail,
+      'is_primary': address.isPrimary,
+      'lat': address.lat ?? 0,
+      'lng': address.lng ?? 0,
+    };
+    return _fromRow(
+      address.id.isEmpty
+          ? await _db.insert('addresses', values)
+          : await _db.update('addresses', address.id, values),
+    );
   }
 
-  Future<bool> delete(String userId, String addressId) {
-    return _fireStore.deleteUserAddress(userId, addressId);
+  Future<void> delete(String addressId) => _db.delete('addresses', addressId);
+
+  /// The database stores a missing map point as 0,0.
+  SavedAddress _fromRow(DbRow row) {
+    final address = SavedAddress.fromJson(row);
+    return address.lat == 0 && address.lng == 0
+        ? address.copyWith(lat: null, lng: null)
+        : address;
   }
 }

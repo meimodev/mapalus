@@ -8,7 +8,7 @@ import '../../shared/admin_widgets.dart';
 /// Manajemen mitra — admin CRUD over Partners (see CONTEXT.md "Mitra (Partner) —
 /// admin sense"). Master-detail: a searchable partner list on the left, a
 /// create/edit pane on the right. "Create" provisions both the Partner entity
-/// and the phone link that makes it loginable (ADR-0009); "delete" is a
+/// and the phone or email that may sign in to it (ADR-0009); "delete" is a
 /// reversible deactivate, never a hard delete.
 final partnersProvider = StreamProvider<List<Partner>>(
   (ref) => ref.watch(partnerRepoProvider).watchPartners(),
@@ -33,11 +33,12 @@ class _PartnersScreenState extends ConsumerState<PartnersScreen> {
     return Padding(
       padding: const EdgeInsets.all(AdminSpace.x6),
       child: partnersAsync.when(
+        skipError: true, // keep what we have while it retries
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AdminEmptyState(
           icon: Icons.error_outline,
           title: 'Gagal memuat mitra',
-          subtitle: '$e',
+          subtitle: AppException.messageOf(e),
         ),
         data: (partners) {
           final sorted = [...partners]
@@ -266,11 +267,11 @@ class _PartnerForm extends ConsumerStatefulWidget {
 class _PartnerFormState extends ConsumerState<_PartnerForm> {
   late final TextEditingController _name;
   late final TextEditingController _phone;
+  final _email = TextEditingController();
   late final TextEditingController _category;
   late final TextEditingController _openHour;
   late final TextEditingController _closeHour;
   late final TextEditingController _description;
-  late bool _isActive;
 
   bool _saving = false;
   String? _error;
@@ -287,13 +288,13 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
     _openHour = TextEditingController(text: p?.openHour ?? '');
     _closeHour = TextEditingController(text: p?.closeHour ?? '');
     _description = TextEditingController(text: p?.description ?? '');
-    _isActive = p?.isActive ?? true;
   }
 
   @override
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _email.dispose();
     _category.dispose();
     _openHour.dispose();
     _closeHour.dispose();
@@ -304,13 +305,24 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
   Future<void> _save() async {
     final name = _name.text.trim();
     final phone = _phone.text.trim();
+    final email = _email.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Nama mitra wajib diisi.');
       return;
     }
-    if (_isCreate && phone.isEmpty) {
-      setState(() => _error = 'Nomor telepon wajib diisi untuk mitra baru.');
-      return;
+    if (_isCreate) {
+      if (phone.isEmpty && email.isEmpty) {
+        setState(
+          () => _error = 'Isi nomor telepon atau email untuk login mitra.',
+        );
+        return;
+      }
+      if (phone.isNotEmpty && !phone.isValidIdMobileNational) {
+        setState(
+          () => _error = const AppException('invalid-phone-number').message,
+        );
+        return;
+      }
     }
 
     setState(() {
@@ -320,82 +332,38 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
 
     final partnerRepo = ref.read(partnerRepoProvider);
     try {
-      if (_isCreate) {
-        final err = await _createWithLink(partnerRepo, name, phone);
-        if (err != null) {
-          if (!mounted) return;
-          setState(() {
-            _saving = false;
-            _error = err;
-          });
-          return;
-        }
-      } else {
-        // Edit: text fields + isActive only. Phone (the login link) is
-        // read-only after create (ADR-0009).
-        await partnerRepo.updatePartner(
-          UpdatePartnerRequest(partner: _draft(widget.partner!)),
-        );
-      }
+      final draft = (widget.partner ?? const Partner(id: '', name: ''))
+          .copyWith(
+            name: name,
+            category: _category.text.trim(),
+            openHour: _openHour.text.trim(),
+            closeHour: _closeHour.text.trim(),
+            description: _description.text.trim(),
+          );
+      // The login is chosen once, at create (ADR-0009). The database refuses one that already runs
+      // another shop.
+      final saved = _isCreate
+          ? await partnerRepo.createPartner(
+              draft,
+              merchantPhone: phone.isEmpty
+                  ? null
+                  : phone.phoneCleanUseCountryCode,
+              merchantEmail: email.isEmpty ? null : email,
+            )
+          : await partnerRepo.updatePartner(
+              UpdatePartnerRequest(partner: draft),
+            );
+      if (!mounted) return;
+      setState(() => _saving = false);
+      _toast('Mitra disimpan');
+      widget.onDone(saved.id);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Gagal menyimpan: $e';
+        _error = AppException.messageOf(e);
       });
-      return;
     }
-
-    if (!mounted) return;
-    setState(() => _saving = false);
-    final id = _isCreate ? '' : widget.partner!.id;
-    widget.onDone(id);
-    _toast('Mitra disimpan');
-  }
-
-  Partner _draft(Partner base) => base.copyWith(
-    name: _name.text.trim(),
-    category: _category.text.trim(),
-    openHour: _openHour.text.trim(),
-    closeHour: _closeHour.text.trim(),
-    description: _description.text.trim(),
-    isActive: _isActive,
-  );
-
-  /// Provisions a new Partner and links the merchant phone so it can sign in.
-  /// Returns an error message on a guarded collision, else null (ADR-0009).
-  Future<String?> _createWithLink(
-    PartnerRepo partnerRepo,
-    String name,
-    String phone,
-  ) async {
-    final userRepo = ref.read(userRepoProvider);
-
-    // Collision guard: a phone already linked to *another* partner is rejected;
-    // a plain consumer phone is attached; an unknown phone mints a waiting
-    // UserApp keyed by the phone.
-    final existing = await userRepo.getUser(GetUserRequest(phone: phone));
-    if (existing != null && (existing.partnerId?.isNotEmpty ?? false)) {
-      return 'Nomor $phone sudah terhubung ke mitra lain.';
-    }
-
-    final created = await partnerRepo.createPartner(
-      _draft(
-        Partner(id: '', name: name, phone: phone, lastActiveTimeStamp: DateTime.now()),
-      ),
-    );
-
-    final linked =
-        (existing ??
-                UserApp(
-                  documentId: phone,
-                  name: name,
-                  phone: phone,
-                  uid: '',
-                ))
-            .copyWith(partnerId: created.id);
-    await userRepo.updateUser(PostUserRequest(user: linked));
-    return null;
   }
 
   Future<void> _toggleActive() async {
@@ -405,24 +373,20 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
       final ok = await _confirmDeactivate(p.name);
       if (ok != true) return;
     }
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
-      await ref
-          .read(partnerRepoProvider)
-          .updatePartner(
-            UpdatePartnerRequest(partner: p.copyWith(isActive: !p.isActive)),
-          );
+      await ref.read(partnerRepoProvider).setActive(p.id, !p.isActive);
       if (!mounted) return;
-      setState(() {
-        _isActive = !p.isActive;
-        _saving = false;
-      });
+      setState(() => _saving = false);
       _toast(deactivating ? 'Mitra dinonaktifkan' : 'Mitra diaktifkan');
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = 'Gagal mengubah status: $e';
+        _error = AppException.messageOf(e);
       });
     }
   }
@@ -474,21 +438,31 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
                     style: AdminType.h1,
                   ),
                 ),
-                if (!_isCreate) _ActiveBadge(active: _isActive),
+                if (!_isCreate) _ActiveBadge(active: p!.isActive),
               ],
             ),
             const SizedBox(height: AdminSpace.x5),
             AdminTextField(controller: _name, label: 'Nama mitra'),
             const SizedBox(height: AdminSpace.x4),
-            // Phone is the login link: editable only at create (ADR-0009).
-            if (_isCreate)
+            if (_isCreate) ...[
+              Text(
+                'Mitra masuk dengan salah satu kontak ini.',
+                style: AdminType.small,
+              ),
+              const SizedBox(height: AdminSpace.x3),
               AdminTextField(
                 controller: _phone,
-                label: 'Telepon (akun login mitra)',
+                label: 'Telepon login',
                 keyboardType: TextInputType.phone,
-              )
-            else
-              _ReadOnlyField(label: 'Telepon (login)', value: p!.phone),
+              ),
+              const SizedBox(height: AdminSpace.x4),
+              AdminTextField(
+                controller: _email,
+                label: 'Email login',
+                keyboardType: TextInputType.emailAddress,
+              ),
+            ] else
+              _ReadOnlyField(label: 'Telepon', value: p!.phone),
             const SizedBox(height: AdminSpace.x4),
             AdminTextField(controller: _category, label: 'Kategori'),
             const SizedBox(height: AdminSpace.x4),
@@ -528,8 +502,8 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
                 const Spacer(),
                 if (!_isCreate)
                   AdminButton(
-                    label: _isActive ? 'Nonaktifkan' : 'Aktifkan',
-                    variant: _isActive
+                    label: p!.isActive ? 'Nonaktifkan' : 'Aktifkan',
+                    variant: p.isActive
                         ? AdminButtonVariant.danger
                         : AdminButtonVariant.secondary,
                     onPressed: _saving ? null : _toggleActive,

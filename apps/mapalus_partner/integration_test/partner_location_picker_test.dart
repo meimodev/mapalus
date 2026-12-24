@@ -12,7 +12,7 @@
 //
 // This is the one case that keeps the legacy faked-boundary harness (no
 // Firebase/Hive/login): the GoogleMap picker is the subject, and the human gate
-// (ADR-0011) is what it really needs — not the emulator. The settings UI, the
+// (ADR-0011) is what it really needs. The settings UI, the
 // controller logic, and the real GoogleMap picker are exercised for real.
 
 import 'package:flutter/material.dart';
@@ -22,6 +22,7 @@ import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_flutter_commons/testing.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_screen.dart';
 
@@ -32,26 +33,28 @@ void main() {
     tester,
   ) async {
     // A partner whose map point was never set: coords (0,0) = "Belum diatur".
-    final partner = Partner(
+    const partner = Partner(
       id: 'test-partner',
       name: 'Toko Uji',
       openHour: '08:00',
       closeHour: '22:00',
-      lastActiveTimeStamp: DateTime(2024, 1, 1),
-      location: const Location(
-        place: 'Jl. Uji No. 1',
-        latitude: 0,
-        longitude: 0,
-      ),
+      location: Location(place: 'Jl. Uji No. 1', latitude: 0, longitude: 0),
     );
 
-    final localStorage = _FakeLocalStorage(partner);
     final repo = _SpyPartnerRepo(partner);
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          localStorageServiceProvider.overrideWithValue(localStorage),
+          currentUserProvider.overrideWithValue(
+            const UserApp(
+              id: 'u',
+              name: 'Uji',
+              phone: '',
+              partnerId: 'test-partner',
+            ),
+          ),
+          kurirOrdersProvider.overrideWith((ref) => Stream.value(const [])),
           partnerRepoProvider.overrideWithValue(repo),
           partnerModeProvider.overrideWith(_FakeMode.new),
         ],
@@ -146,20 +149,6 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 class _FakeMode extends PartnerModeNotifier {
   @override
   PartnerMode? build() => PartnerMode.foodGroceries;
-}
-
-class _FakeLocalStorage implements LocalStorageService {
-  _FakeLocalStorage(this._partner);
-  Partner? _partner;
-
-  @override
-  Partner? readPartner() => _partner;
-
-  @override
-  void savePartner(Partner partner) => _partner = partner;
-
-  @override
-  noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _SpyPartnerRepo implements PartnerRepo {

@@ -1,141 +1,105 @@
 import 'dart:io';
 
 import 'package:mapalus_flutter_commons/models/models.dart';
-import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 
 class PartnerRepo {
-  final FirestoreService _firestore;
+  PartnerRepo(this._db, this._storage);
 
-  final AppRepo _appRepo;
+  final SupabaseService _db;
   final OnlineStorageService _storage;
-  final ScopedLogger _log;
 
   Partner? _partner;
 
-  PartnerRepo(
-    this._appRepo,
-    this._firestore,
-    this._storage, {
-    required ScopedLogger logger,
-  }) : _log = logger;
-
   String? get currentPartnerId => _partner?.id;
 
-  Future<Partner?> getCurrentPartner() async {
-    if (_partner == null) {
-      _log.warning(
-        'getCurrentPartner',
-        'Partner not logged in, call setCurrentPartnerFirst()',
-      );
-    }
-    return _partner;
-  }
+  Future<Partner?> getCurrentPartner() async => _partner;
 
-  Stream<Partner?> watchPartner(String partnerId) {
-    return _firestore.exposePartner(partnerId).map((data) {
-      if (data == null) return null;
-      return Partner.fromJson(data);
-    });
-  }
-
-  Future<Partner?> setCurrentPartner(String partnerId) async {
-    final partner = await getPartners(GetPartnerRequest(partnerId: partnerId));
-    _partner = partner;
-    return partner;
-  }
+  Future<Partner?> setCurrentPartner(String partnerId) async =>
+      _partner = await fetchPartner(partnerId);
 
   Future<Partner?> fetchPartner(String partnerId) async {
-    _log.info('fetchPartner', partnerId);
-    final data = await _firestore.getPartnerKey(partnerId);
-    if (data == null) return null;
-    return Partner.fromJson(data);
+    final row = await _db.selectById('partners', partnerId);
+    return row == null ? null : Partner.fromJson(row);
   }
 
-  Future<Partner?> getPartners(GetPartnerRequest req) async {
-    final res = await _firestore.getPartners(req);
-    if (res.isEmpty) {
-      return null;
-    }
-    return Partner.fromJson(res.first);
+  Stream<Partner?> watchPartner(String partnerId) => _db.watch(
+    'partners',
+    () => fetchPartner(partnerId),
+    where: ('id', partnerId),
+  );
+
+  /// Shops that take orders.
+  Future<List<Partner>> readPartnersForHome() => _partners({'is_active': true});
+
+  /// Admin: every partner, switched off ones too.
+  Stream<List<Partner>> watchPartners() =>
+      _db.watch('partners', () => _partners({}));
+
+  Future<List<Partner>> _partners(Map<String, Object?> equals) async {
+    final rows = await _db.select('partners', equals: equals);
+    return rows.map(Partner.fromJson).toList();
   }
 
-  /// Admin: stream every partner, newest-active first is left to the caller.
-  /// Admin-scale data — filtered client-side, no composite index (cf. ADR-0008).
-  Stream<List<Partner>> watchPartners() {
-    return _firestore.exposePartners().map(
-      (list) => list.map(Partner.fromJson).toList(),
-    );
+  /// Admin: creates the shop and invites whoever signs in with this verified phone (`+62…`) or email
+  /// to run it (ADR-0009). At least one of the two is needed.
+  Future<Partner> createPartner(
+    Partner partner, {
+    String? merchantPhone,
+    String? merchantEmail,
+  }) async {
+    final row = await _db.rpc('provision_partner', {
+      'p_name': partner.name,
+      'p_phone': merchantPhone,
+      'p_email': merchantEmail,
+      'p_category': partner.category,
+      'p_open_hour': partner.openHour,
+      'p_close_hour': partner.closeHour,
+      'p_description': partner.description,
+    });
+    return Partner.fromJson(row as Map<String, dynamic>);
   }
 
-  /// Admin: provision a new Partner with a fresh auto-id (ADR-0009). Linking a
-  /// merchant phone (the `UserApp.partnerId` write that makes the partner
-  /// loginable) is orchestrated by the caller, not here — this only mints the
-  /// Partner entity.
-  Future<Partner> createPartner(Partner partner) async {
-    final created = partner.copyWith(
-      id: _firestore.newPartnerId(),
-      lastActiveTimeStamp: DateTime.now(),
-    );
-    _log.info('createPartner', created.id);
-    await _firestore.updatePartner(UpdatePartnerRequest(partner: created));
-    return created;
+  /// Admin: a switched-off shop is hidden and takes no orders.
+  Future<Partner> setActive(String partnerId, bool active) async {
+    final row = await _db.rpc('set_partner_active', {
+      'p_id': partnerId,
+      'p_active': active,
+    });
+    return Partner.fromJson(row as Map<String, dynamic>);
   }
 
+  /// Saves everything the shop or an admin may edit; use [setActive] to switch it on or off.
   Future<Partner> updatePartner(UpdatePartnerRequest req) async {
-    _log.info('updatePartner', req.partner.id);
-    final res = await _firestore.updatePartner(req);
-    if (res == null) return req.partner;
-    final updated = Partner.fromJson(res);
-    _partner = updated;
+    final partner = req.partner;
+    final updated = Partner.fromJson(
+      await _db.update('partners', partner.id, {
+        'name': partner.name,
+        'image': partner.image,
+        'open_hour': partner.openHour,
+        'close_hour': partner.closeHour,
+        'location': partner.location?.toJson(),
+        'description': partner.description,
+        'phone': partner.phone,
+        'category': partner.category,
+      }),
+    );
+    if (_partner?.id == updated.id) _partner = updated;
     return updated;
   }
 
-  Future<Partner> updatePartnerMetaData(Partner partner) async {
-    final String updatedFcmToken = await _appRepo.getPushNotificationToken();
+  /// Returns the URL to save as [Partner.image].
+  Future<String> uploadImage(File image, String partnerId) =>
+      _storage.uploadImage(
+        image,
+        bucket: 'partners',
+        partnerId: partnerId,
+        name: 'logo',
+      );
 
-    return await updatePartner(
-      UpdatePartnerRequest(
-        partner: partner.copyWith(
-          lastActiveTimeStamp: DateTime.now(),
-          fcmToken: updatedFcmToken,
-        ),
-      ),
-    );
-  }
-
-  Future<String?> uploadImage(File image, String partnerId) async {
-    return await _storage.uploadImage(image, "partners", partnerId);
-  }
-
-  Future<bool> deleteImage(String partnerId) async {
-    return await _storage.deleteImage("partners", partnerId);
-  }
-
-  Future<DeliveryModifiers?> getDeliveryModifiers() async {
-    final result = await _firestore.readDeliveryModifiers();
-    if (result == null) return null;
-    return DeliveryModifiers.fromJson(result);
-  }
-
-  Future<void> setDeliveryModifiers(DeliveryModifiers data) async {
-    await _firestore.createDeliveryModifiers(data.toJson());
-  }
-
-  Future<UsersInfo?> getUsersInfo() async {
-    final result = await _firestore.getUsersInfo();
-    if (result == null) return null;
-    return UsersInfo.fromMap(result);
-  }
-
-  Future<UsersInfo?> queryUsersInfo(String dateTimeString) async {
-    final result = await _firestore.queryUsersInfo(dateTimeString);
-    if (result == null) return null;
-    return UsersInfo.fromMap(result);
-  }
-
-  Future<List<Partner>> readPartnersForHome() async {
-    final result = await _firestore.getPartners(const GetPartnerRequest());
-    return result.map(Partner.fromJson).toList();
-  }
+  Future<bool> deleteImage(String partnerId) => _storage.deleteImage(
+    bucket: 'partners',
+    partnerId: partnerId,
+    name: 'logo',
+  );
 }

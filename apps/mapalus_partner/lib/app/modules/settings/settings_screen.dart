@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
-import 'package:mapalus_partner/app/modules/auth/partner_auth_notifier.dart';
-import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_controller.dart';
@@ -21,8 +19,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(partnerModeProvider);
-    final isMerchant =
-        mode == PartnerMode.foodGroceries || mode == PartnerMode.laundry;
+    final isMerchant = mode?.isMerchant ?? false;
 
     return ScreenWrapper(
       child: SingleChildScrollView(
@@ -85,20 +82,33 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
   /// (CONTEXT.md "Dual identity"). The intercity `driver` mode is unguarded —
   /// no backing trip entity exists, so both clauses trivially pass.
   Future<void> _onSwitchMode() async {
-    final orders = ref.read(ordersProvider).allOrders;
-    // delivered no longer blocks the switch: only the consumer (or the 24h
-    // backstop) finishes a delivered order (ADR-0005), so waiting on it could
-    // strand the partner. Guard narrows to placed/accepted.
-    final hasActiveMerchant = orders.any(
-      (o) => o.status == OrderStatus.placed || o.status == OrderStatus.accepted,
-    );
-    // A kurir claim the account still holds (claimed/inTransit) also blocks.
-    final kurirOrders = ref.read(kurirOrdersProvider).value ?? const [];
-    final hasActiveClaim = kurirOrders.any(
-      (o) =>
-          o.status == OrderStatus.claimed || o.status == OrderStatus.inTransit,
-    );
-    if (hasActiveMerchant || hasActiveClaim) {
+    var active = false;
+    final checked = await tryOrTell(context, () async {
+      final partnerId = ref.read(currentUserProvider)?.partnerId;
+      final merchant = partnerId == null
+          ? const <OrderApp>[]
+          : await ref
+                .read(orderRepoProvider)
+                .readOrders(GetOrdersRequest(partnerId: partnerId));
+      final kurir = await ref.read(kurirOrdersProvider.future);
+      // delivered no longer blocks the switch: only the consumer (or the 24h
+      // backstop) finishes a delivered order (ADR-0005), so waiting on it could
+      // strand the partner. Guard narrows to placed/accepted.
+      active =
+          merchant.any(
+            (o) =>
+                o.status == OrderStatus.placed ||
+                o.status == OrderStatus.accepted,
+          ) ||
+          // A kurir claim the account still holds also blocks.
+          kurir.any(
+            (o) =>
+                o.status == OrderStatus.claimed ||
+                o.status == OrderStatus.inTransit,
+          );
+    });
+    if (!checked) return;
+    if (active) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -116,6 +126,7 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(kurirOrdersProvider, (_, _) {}); // kept loaded for the guard
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -130,9 +141,8 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
           text: 'Keluar',
           backgroundColor: BaseColor.danger.withAlpha(20),
           textColor: BaseColor.danger,
-          onPressed: () async {
-            await ref.read(partnerAuthProvider.notifier).signOut();
-          },
+          onPressed: () =>
+              tryOrTell(context, ref.read(userRepoProvider).signOut),
         ),
       ],
     );
@@ -478,7 +488,10 @@ class _MerchantProfileSectionState
           style: BaseTypography.bodyMedium.copyWith(color: BaseColor.danger),
         ),
         Gap.h8,
-        Text(error.toString(), style: BaseTypography.small.toMuted),
+        Text(
+          AppException.messageOf(error),
+          style: BaseTypography.small.toMuted,
+        ),
         Gap.h16,
         ButtonWidget(
           text: 'Coba Lagi',

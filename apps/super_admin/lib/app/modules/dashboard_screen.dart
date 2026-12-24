@@ -22,7 +22,8 @@ final recentOrdersProvider = StreamProvider<List<OrderApp>>((ref) {
         GetOrdersRequest(
           dateRange: DateTimeRange(
             start: now.subtract(const Duration(days: 2)),
-            end: now.add(const Duration(days: 1)),
+            // Open-ended, for a console that stays open for days.
+            end: now.add(const Duration(days: 365)),
           ),
         ),
       );
@@ -38,10 +39,18 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final partners = ref.watch(partnersProvider).value ?? const <Partner>[];
-    final pending = ref.watch(pendingDriversProvider).value ?? const <Driver>[];
+    final partnersAsync = ref.watch(partnersProvider);
+    final partners = partnersAsync.value ?? const <Partner>[];
+    final pendingAsync = ref.watch(pendingDriversProvider);
+    final pending = pendingAsync.value ?? const <Driver>[];
     final ordersAsync = ref.watch(recentOrdersProvider);
     final orders = ordersAsync.value ?? const <OrderApp>[];
+
+    final error =
+        partnersAsync.error ?? pendingAsync.error ?? ordersAsync.error;
+    // A number that is not known yet must not read as zero.
+    String known(AsyncValue<Object?> source, int count) =>
+        source.hasValue ? '$count' : '—';
 
     final now = DateTime.now();
     final activePartners = partners.where((p) => p.isActive).length;
@@ -67,6 +76,13 @@ class DashboardScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (error != null) ...[
+            Text(
+              AppException.messageOf(error),
+              style: AdminType.body.copyWith(color: BaseColor.danger),
+            ),
+            const SizedBox(height: AdminSpace.x4),
+          ],
           Wrap(
             spacing: AdminSpace.x4,
             runSpacing: AdminSpace.x4,
@@ -74,26 +90,26 @@ class DashboardScreen extends ConsumerWidget {
               _StatCard(
                 icon: Icons.storefront_outlined,
                 label: 'Mitra aktif',
-                value: '$activePartners',
+                value: known(partnersAsync, activePartners),
                 hint: 'dari ${partners.length} total',
               ),
               _StatCard(
                 icon: Icons.verified_user_outlined,
                 label: 'Kurir menunggu',
-                value: '${pending.length}',
+                value: known(pendingAsync, pending.length),
                 hint: 'perlu verifikasi',
                 accent: pending.isNotEmpty,
               ),
               _StatCard(
                 icon: Icons.receipt_long_outlined,
                 label: 'Order hari ini',
-                value: '$todayOrders',
+                value: known(ordersAsync, todayOrders),
                 hint: 'dibuat hari ini',
               ),
               _StatCard(
                 icon: Icons.local_shipping_outlined,
                 label: 'Order aktif',
-                value: '$activeOrders',
+                value: known(ordersAsync, activeOrders),
                 hint: 'sedang berjalan',
               ),
             ],
@@ -101,11 +117,11 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: AdminSpace.x6),
           Text('Perlu tindakan', style: AdminType.h1),
           const SizedBox(height: AdminSpace.x4),
-          _KurirQueueCard(pending: pending),
+          _KurirQueueCard(pending: pending, loading: !pendingAsync.hasValue),
           const SizedBox(height: AdminSpace.x4),
           _StuckOrdersCard(
             stuck: stuck,
-            loading: ordersAsync.isLoading,
+            loading: !ordersAsync.hasValue,
             partnerPhones: partnerPhones,
           ),
         ],
@@ -173,8 +189,9 @@ class _StatCard extends StatelessWidget {
 // ── Antrean kurir ────────────────────────────────────────────────────────────
 
 class _KurirQueueCard extends StatelessWidget {
-  const _KurirQueueCard({required this.pending});
+  const _KurirQueueCard({required this.pending, required this.loading});
   final List<Driver> pending;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -201,7 +218,9 @@ class _KurirQueueCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AdminSpace.x3),
-          if (pending.isEmpty)
+          if (loading)
+            Text('Memuat…', style: AdminType.small)
+          else if (pending.isEmpty)
             Text(
               'Tidak ada kurir menunggu verifikasi.',
               style: AdminType.small,
@@ -265,7 +284,7 @@ class _StuckOrdersCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AdminSpace.x3),
-          if (loading && stuck.isEmpty)
+          if (loading)
             Text('Memuat…', style: AdminType.small)
           else if (stuck.isEmpty)
             Text(

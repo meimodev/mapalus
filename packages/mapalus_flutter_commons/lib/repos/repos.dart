@@ -1,5 +1,6 @@
 export 'address_repo.dart';
 export 'app_repo.dart';
+export 'auth_repo.dart';
 export 'driver_repo.dart';
 export 'location_repo.dart';
 export 'notification_repo.dart';

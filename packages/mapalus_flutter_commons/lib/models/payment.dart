@@ -17,7 +17,7 @@ abstract class Payment with _$Payment {
     required PaymentStatus status,
     @TimestampToDateTimeConverter() required DateTime lastUpdate,
     required double amount,
-    required DateTime createdAt,
+    @TimestampToDateTimeConverter() required DateTime createdAt,
     @Default('') String transactionRef,
     @Default('') String note,
   }) = _Payment;

@@ -5,6 +5,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_controller.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_state.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
+import 'package:mapalus_partner/app/modules/order_detail/widgets/order_decision_sheets.dart';
 
 /// Merchant dashboard per `design/screens-partner.jsx` ScrMerchantDash.
 /// Stats header + order-queue tabs (Baru/Diproses/Siap) with accept/reject.
@@ -21,7 +22,7 @@ class DashboardScreen extends ConsumerWidget {
       child: asyncDashboard.when(
         loading: () => const _DashboardShimmer(),
         error: (error, _) => _DashboardError(
-          message: error.toString(),
+          message: AppException.messageOf(error),
           onRetry: () => ref.invalidate(dashboardProvider),
         ),
         data: (data) => _DashboardContent(data: data),
@@ -40,13 +41,13 @@ class _DashboardContent extends ConsumerStatefulWidget {
 }
 
 class _DashboardContentState extends ConsumerState<_DashboardContent> {
-  /// 0 = Baru (placed), 1 = Diproses (accepted), 2 = Siap (delivered).
+  /// 0 = Baru (placed), 1 = Diproses (accepted, also with a kurir), 2 = Siap (delivered).
   int _tab = 0;
 
-  OrderStatus get _tabStatus => switch (_tab) {
-    0 => OrderStatus.placed,
-    1 => OrderStatus.accepted,
-    _ => OrderStatus.delivered,
+  bool _inTab(OrderStatus status, int tab) => switch (tab) {
+    0 => status == OrderStatus.placed,
+    1 => isInProgress(status),
+    _ => status == OrderStatus.delivered,
   };
 
   @override
@@ -61,8 +62,8 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
         partner.closeHour.isNotEmpty;
 
     final orders = ordersState.allOrders;
-    int countOf(OrderStatus s) => orders.where((o) => o.status == s).length;
-    final tabOrders = orders.where((o) => o.status == _tabStatus).toList();
+    int countOf(int tab) => orders.where((o) => _inTab(o.status, tab)).length;
+    final tabOrders = orders.where((o) => _inTab(o.status, _tab)).toList();
 
     return SingleChildScrollView(
       child: Column(
@@ -109,21 +110,21 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
             children: [
               _Tab(
                 label: 'Baru',
-                count: countOf(OrderStatus.placed),
+                count: countOf(0),
                 active: _tab == 0,
                 onTap: () => setState(() => _tab = 0),
               ),
               Gap.w8,
               _Tab(
                 label: 'Diproses',
-                count: countOf(OrderStatus.accepted),
+                count: countOf(1),
                 active: _tab == 1,
                 onTap: () => setState(() => _tab = 1),
               ),
               Gap.w8,
               _Tab(
                 label: 'Siap',
-                count: countOf(OrderStatus.delivered),
+                count: countOf(2),
                 active: _tab == 2,
                 onTap: () => setState(() => _tab = 2),
               ),
@@ -136,12 +137,15 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (tabOrders.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
               child: MEmptyState(
                 icon: Icons.receipt_long_outlined,
-                title: 'Belum ada pesanan',
-                subtitle: 'Pesanan baru akan muncul di sini.',
+                title: ordersState.error == null
+                    ? 'Belum ada pesanan'
+                    : 'Gagal memuat pesanan',
+                subtitle:
+                    ordersState.error ?? 'Pesanan baru akan muncul di sini.',
               ),
             )
           else
@@ -152,13 +156,13 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
                 child: isFirstNew
                     ? _NewOrderAlert(
                         order: e.value,
-                        onAccept: () => _accept(e.value),
-                        onReject: () => _reject(e.value),
+                        onAccept: () => showAcceptSheet(context, e.value),
+                        onReject: () => showRejectSheet(context, e.value),
                       )
                     : _OrderRow(
                         order: e.value,
                         showAccept: _tab == 0,
-                        onAccept: () => _accept(e.value),
+                        onAccept: () => showAcceptSheet(context, e.value),
                       ),
               );
             }),
@@ -167,12 +171,6 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
       ),
     );
   }
-
-  Future<void> _accept(OrderApp order) =>
-      ref.read(ordersProvider.notifier).acceptOrder(order);
-
-  Future<void> _reject(OrderApp order) =>
-      ref.read(ordersProvider.notifier).rejectOrder(order, 'Ditolak partner');
 }
 
 class _Header extends StatelessWidget {
@@ -361,7 +359,10 @@ class _NewOrderAlert extends StatelessWidget {
           Gap.h4,
           Text(
             order.products
-                .map((p) => '${p.quantity.toInt()}× ${p.product.name}')
+                .map(
+                  (p) =>
+                      '${p.quantity.toStringWithoutPointZeroTrail()}× ${p.product.name}',
+                )
                 .join(', '),
             style: BaseTypography.small.copyWith(color: BaseColor.ink),
             maxLines: 2,

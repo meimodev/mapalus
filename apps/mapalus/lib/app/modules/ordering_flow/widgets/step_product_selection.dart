@@ -46,7 +46,10 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
   }
 
   List<Product> _filterProducts(List<Product> products) {
-    var filtered = products;
+    // Laundry is sold per kg in its own flow.
+    var filtered = products
+        .where((p) => p.type != ProductType.laundry)
+        .toList();
     if (widget.partnerId != null) {
       filtered = filtered
           .where((p) => p.partnerId == widget.partnerId)
@@ -79,7 +82,9 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
         child: MEmptyState(
           icon: Icons.error_outline_rounded,
           title: 'Gagal memuat produk',
-          subtitle: '${foodAsync.error}',
+          subtitle: AppException.messageOf(foodAsync.error!),
+          actionLabel: 'Coba lagi',
+          onAction: () => ref.invalidate(foodProvider),
         ),
       );
     }
@@ -90,7 +95,7 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
     final cartCount = cartState.productOrders.length;
     final cartPrice = cartState.productOrders.fold<double>(
       0,
-      (total, po) => total + (po.quantity * po.product.price),
+      (total, po) => total + lineTotal(po.quantity, po.product.price),
     );
 
     return LoadingWrapper(
@@ -279,7 +284,7 @@ class _ProductCard extends ConsumerWidget {
           ProductOrder(
             product: product,
             quantity: newQty.toDouble().clamp(0, double.infinity),
-            totalPrice: newQty * product.price,
+            totalPrice: lineTotal(newQty.toDouble(), product.price),
           ),
         );
   }

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
-import 'package:mapalus_partner/app/modules/order_detail/order_detail_controller.dart';
+import 'package:mapalus_partner/app/modules/order_detail/widgets/order_decision_sheets.dart';
+import 'package:mapalus_partner/app/widgets/widgets.dart';
 
 /// Bottom action bar for the partner order detail. DS-widget rebuild (Iter 8):
-/// MButton actions + MBottomSheet reject flow.
+/// MButton actions + MBottomSheet flows. Only for the order's own merchant; a kurir acts from their
+/// dashboard.
 class OrderActionBar extends ConsumerWidget {
   const OrderActionBar({super.key, required this.order});
 
@@ -26,7 +28,9 @@ class OrderActionBar extends ConsumerWidget {
   }
 
   List<Widget> _buildActions(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(orderDetailProvider(order.id).notifier);
+    if (ref.watch(currentUserProvider)?.partnerId != order.partnerId) {
+      return const [];
+    }
 
     return switch (order.status) {
       OrderStatus.placed => [
@@ -35,7 +39,7 @@ class OrderActionBar extends ConsumerWidget {
             label: 'Tolak',
             variant: MButtonVariant.secondary,
             full: true,
-            onPressed: () => _showRejectSheet(context, notifier),
+            onPressed: () => showRejectSheet(context, order),
           ),
         ),
         SizedBox(width: 12.w),
@@ -44,17 +48,17 @@ class OrderActionBar extends ConsumerWidget {
           child: MButton(
             label: 'Terima Pesanan',
             full: true,
-            onPressed: () => _showAcceptSheet(context, notifier),
+            onPressed: () => showAcceptSheet(context, order),
           ),
         ),
       ],
       // A self-deliver order is still merchant-carried (Tandai Diantar). A
       // needs-driver order leaves the merchant's hands: a kurir claims and
-      // delivers it, so the merchant has no delivery action.
+      // delivers it, so the merchant can only cancel, until a kurir has it.
       OrderStatus.accepted =>
         order.fulfillment == FulfillmentType.needsDriver
-            ? const [
-                Expanded(
+            ? [
+                const Expanded(
                   child: MToast(
                     tone: MToastTone.info,
                     title: 'Menunggu kurir',
@@ -62,13 +66,20 @@ class OrderActionBar extends ConsumerWidget {
                     icon: Icons.local_shipping_outlined,
                   ),
                 ),
+                SizedBox(width: 12.w),
+                MButton(
+                  label: 'Batalkan',
+                  size: MButtonSize.sm,
+                  variant: MButtonVariant.secondary,
+                  onPressed: () => showCancelSheet(context, order),
+                ),
               ]
             : [
                 Expanded(
-                  child: MButton(
+                  child: AsyncButton(
                     label: 'Tandai Diantar',
-                    full: true,
-                    onPressed: notifier.markDelivered,
+                    action: () =>
+                        ref.read(orderRepoProvider).markDelivered(order.id),
                   ),
                 ),
               ],
@@ -77,120 +88,5 @@ class OrderActionBar extends ConsumerWidget {
       // not close the consumer's confirmation window.
       _ => [],
     };
-  }
-
-  void _showAcceptSheet(BuildContext context, OrderDetailNotifier notifier) {
-    showMSheet(
-      context: context,
-      builder: (_) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const MSheetHeader(
-            title: 'Terima pesanan',
-            subtitle: 'Pilih cara pengantaran.',
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MButton(
-                  label: 'Antar sendiri',
-                  full: true,
-                  onPressed: () {
-                    notifier.acceptOrder(
-                      fulfillment: FulfillmentType.selfDeliver,
-                    );
-                    Navigator.of(context).pop();
-                  },
-                ),
-                SizedBox(height: 12.h),
-                MButton(
-                  label: 'Pakai kurir',
-                  variant: MButtonVariant.secondary,
-                  full: true,
-                  onPressed: () {
-                    notifier.acceptOrder(
-                      fulfillment: FulfillmentType.needsDriver,
-                    );
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showRejectSheet(BuildContext context, OrderDetailNotifier notifier) {
-    showMSheet(
-      context: context,
-      builder: (_) => _RejectSheet(notifier: notifier),
-    );
-  }
-}
-
-class _RejectSheet extends StatefulWidget {
-  const _RejectSheet({required this.notifier});
-  final OrderDetailNotifier notifier;
-
-  @override
-  State<_RejectSheet> createState() => _RejectSheetState();
-}
-
-class _RejectSheetState extends State<_RejectSheet> {
-  final _ctrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const MSheetHeader(
-            title: 'Tolak pesanan',
-            subtitle: 'Beri tahu pelanggan alasan penolakan.',
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MField(
-                  placeholder: 'Alasan penolakan…',
-                  controller: _ctrl,
-                  multiline: true,
-                  autofocus: true,
-                  onChanged: (_) => setState(() {}),
-                ),
-                SizedBox(height: 16.h),
-                MButton(
-                  label: 'Tolak pesanan',
-                  variant: MButtonVariant.destructive,
-                  full: true,
-                  onPressed: _ctrl.text.trim().isEmpty
-                      ? null
-                      : () {
-                          widget.notifier.rejectOrder(_ctrl.text.trim());
-                          Navigator.of(context).pop();
-                        },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/modules.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -8,34 +9,27 @@ part 'app_router.g.dart';
 
 // ── Router notifier ───────────────────────────────────────────────────────────
 
-/// Bridges [PartnerAuthNotifier] → GoRouter's [refreshListenable].
+/// Bridges who is signed in and their mode → GoRouter's [refreshListenable].
 class _RouterNotifier extends ChangeNotifier {
   _RouterNotifier(this._ref) {
-    _ref.listen(partnerAuthProvider, (_, _) => notifyListeners());
+    _ref.listen(currentUserProvider, (_, _) => notifyListeners());
     _ref.listen(partnerModeProvider, (_, _) => notifyListeners());
   }
 
   final Ref _ref;
 
   String? redirect(BuildContext context, GoRouterState routerState) {
-    final authStatus = _ref.read(partnerAuthProvider);
-    final mode = _ref.read(partnerModeProvider);
     final location = routerState.matchedLocation;
     final isOnSigning = location == '/signing';
     final isOnModeGate = location == '/mode-gate';
 
-    switch (authStatus) {
-      case PartnerAuthStatus.loading:
-        return null;
-      case PartnerAuthStatus.unauthenticated:
-        return isOnSigning ? null : '/signing';
-      case PartnerAuthStatus.authenticated:
-        if (mode == null) {
-          return isOnModeGate ? null : '/mode-gate';
-        }
-        if (isOnSigning || isOnModeGate) return '/';
-        return null;
+    if (_ref.read(currentUserProvider) == null) {
+      return isOnSigning ? null : '/signing';
     }
+    if (_ref.read(partnerModeProvider) == null) {
+      return isOnModeGate ? null : '/mode-gate';
+    }
+    return isOnSigning || isOnModeGate ? '/' : null;
   }
 }
 
@@ -64,8 +58,9 @@ GoRouter appRouter(Ref ref) {
                 return const KurirDashboardScreen();
               case PartnerMode.foodGroceries:
               case PartnerMode.laundry:
-              case null:
                 return const HomeScreen();
+              case null: // for a frame, until the redirect above
+                return const Scaffold(backgroundColor: BaseColor.canvas);
             }
           },
         ),
@@ -89,7 +84,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/signing',
         name: 'signing',
-        builder: (_, _) => const SigningScreen(),
+        builder: (_, _) => const SignInScreen(
+          title: 'Mapalus Partner',
+          icon: Icons.storefront_rounded,
+        ),
       ),
       GoRoute(
         path: '/mode-gate',

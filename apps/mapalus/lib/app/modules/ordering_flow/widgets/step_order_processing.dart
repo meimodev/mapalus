@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
-import 'package:uuid/uuid.dart';
 
 /// Final step: the order is already confirmed on the summary ("Pesan sekarang").
 /// This step **auto-submits once on entry** and shows real progress — there is
@@ -11,9 +10,16 @@ import 'package:uuid/uuid.dart';
 /// error. The cart is cleared only after the server accepts the order
 /// (inside [OrderingNotifier.placeOrder]), so a failed attempt keeps the basket.
 class StepOrderProcessing extends ConsumerStatefulWidget {
-  const StepOrderProcessing({super.key, required this.onBackToHome});
+  const StepOrderProcessing({
+    super.key,
+    required this.orderId,
+    required this.onBackToHome,
+    required this.onBackToSummary,
+  });
 
+  final String orderId;
   final VoidCallback onBackToHome;
+  final VoidCallback onBackToSummary;
 
   @override
   ConsumerState<StepOrderProcessing> createState() =>
@@ -22,14 +28,15 @@ class StepOrderProcessing extends ConsumerStatefulWidget {
 
 class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
   Future<OrderApp>? _placement;
+  OrderApp? _order;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _submit());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
-  void _submit() {
+  void _start() {
     final cart = ref.read(cartProvider);
     final state = ref.read(orderSummaryProvider).value;
 
@@ -41,12 +48,14 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
       return; // guarded by the summary's canOrder gate; nothing to submit.
     }
 
-    setState(() {
-      _placement = ref
-          .read(orderingProvider.notifier)
-          .placeOrder(_buildOrder(cart, state));
-    });
+    _submit(_buildOrder(cart, state));
   }
+
+  void _submit(OrderApp order) => setState(() {
+    _order = order;
+    _placement = ref.read(orderingProvider.notifier).placeOrder(order)
+      ..ignore(); // it may fail before the builder below listens
+  });
 
   OrderApp _buildOrder(CartState cart, OrderSummaryState state) {
     final now = DateTime.now();
@@ -60,7 +69,7 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
     );
 
     return OrderApp(
-      id: const Uuid().v4(),
+      id: widget.orderId,
       products: products,
       partnerId: partnerId,
       partnerName: state.partner?.name ?? '',
@@ -71,8 +80,8 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
       deliveryFee: state.effectiveDeliveryFee(cart),
       note: cart.note,
       orderBy:
-          state.user ??
-          const UserApp(documentId: '', name: 'Pengguna', phone: '', uid: ''),
+          ref.read(currentUserProvider) ??
+          const UserApp(id: '', name: 'Pengguna', phone: ''),
       payment: Payment(
         id: '',
         orderId: '',
@@ -100,29 +109,42 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
 
   @override
   Widget build(BuildContext context) {
+    // Keeps what was chosen for when the user goes back to change it.
+    ref.listen(orderSummaryProvider, (_, _) {});
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 32.w),
       child: FutureBuilder<OrderApp>(
         future: _placement,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.done &&
-              snapshot.hasData) {
-            final id = snapshot.data!.id;
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const _Processing();
+          }
+          if (snapshot.hasData) {
             return _Success(
-              orderId: id.isNotEmpty
-                  ? id
-                  : '#ORD-${DateTime.now().millisecondsSinceEpoch}',
+              orderId: snapshot.data!.id,
               onSeeOrders: widget.onBackToHome,
             );
           }
-          if (snapshot.hasError) {
-            return _Failure(
-              message: snapshot.error.toString(),
-              onRetry: _submit,
-              onBack: widget.onBackToHome,
-            );
-          }
-          return const _Processing();
+          final error = snapshot.error!;
+          final newTotal =
+              error is AppException && error.code == 'price_changed'
+              ? double.tryParse(error.detail ?? '')
+              : null;
+          final order = _order!;
+          return _Failure(
+            message: newTotal == null
+                ? AppException.messageOf(error)
+                : 'Harga berubah. Total baru '
+                      '${newTotal.formatNumberToCurrency()}, sebelumnya '
+                      '${order.totalAmount.formatNumberToCurrency()}.',
+            retryLabel: newTotal == null
+                ? 'Coba lagi'
+                : 'Pesan dengan harga baru',
+            onRetry: () => _submit(
+              newTotal == null ? order : order.copyWith(totalAmount: newTotal),
+            ),
+            onBack: widget.onBackToSummary,
+          );
         },
       ),
     );
@@ -213,11 +235,13 @@ class _Success extends StatelessWidget {
 class _Failure extends StatelessWidget {
   const _Failure({
     required this.message,
+    required this.retryLabel,
     required this.onRetry,
     required this.onBack,
   });
 
   final String message;
+  final String retryLabel;
   final VoidCallback onRetry;
   final VoidCallback onBack;
 
@@ -258,7 +282,7 @@ class _Failure extends StatelessWidget {
           MButton(
             full: true,
             size: MButtonSize.lg,
-            label: 'Coba lagi',
+            label: retryLabel,
             onPressed: onRetry,
           ),
           SizedBox(height: 8.h),

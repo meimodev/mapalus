@@ -3,34 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Laundry flow — Step 0. Service-type picker per `design/screens-flows.jsx`
-/// ScrLaundry: four service cards (price/kg), an estimated-weight field, and a
-/// "Lanjut ke penjemputan" CTA. There is no product cart — the picker
-/// synthesises a single [ProductOrder] (service × est. weight at the per-kg
-/// rate, fixed product id so re-selection replaces) and hands off to the shared
-/// summary/processing steps.
+/// Laundry flow — Step 1. Service picker per `design/screens-flows.jsx`
+/// ScrLaundry: the chosen shop's laundry products (price/kg), an
+/// estimated-weight field, and a "Lanjut ke penjemputan" CTA. There is no cart
+/// step — the choice replaces the basket with one [ProductOrder] whose quantity
+/// is the weight in kg.
 class StepLaundryService extends ConsumerStatefulWidget {
-  const StepLaundryService({super.key, required this.onNext});
+  const StepLaundryService({
+    super.key,
+    required this.partner,
+    required this.onNext,
+  });
 
+  final Partner? partner;
   final VoidCallback onNext;
 
   @override
   ConsumerState<StepLaundryService> createState() => _StepLaundryServiceState();
 }
-
-class _LaundryService {
-  const _LaundryService(this.name, this.ratePerKg, this.detail);
-  final String name;
-  final double ratePerKg;
-  final String detail;
-}
-
-const _services = <_LaundryService>[
-  _LaundryService('Cuci kering + setrika', 12000, '2 hari · paling laris'),
-  _LaundryService('Cuci kering saja', 8000, '1 hari'),
-  _LaundryService('Setrika saja', 6000, '1 hari'),
-  _LaundryService('Express (selesai hari ini)', 20000, '6 jam'),
-];
 
 class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
   int _selected = 0;
@@ -42,31 +32,24 @@ class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
     super.dispose();
   }
 
-  void _continue() {
-    final service = _services[_selected];
-    final weight = double.tryParse(_weightController.text.trim()) ?? 0;
+  void _continue(Product service) {
+    final weight =
+        double.tryParse(_weightController.text.trim().replaceAll(',', '.')) ??
+        0;
     if (weight <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Masukkan estimasi berat dulu (kg).')),
       );
       return;
     }
-
-    final product = Product(
-      id: 'laundry-service',
-      name: service.name,
-      price: service.ratePerKg,
-      category: 'Laundry',
-      type: ProductType.laundry,
-      weight: 1,
-    );
+    FocusScope.of(context).unfocus();
     ref
         .read(cartProvider.notifier)
-        .addOrUpdateProduct(
+        .replaceWith(
           ProductOrder(
-            product: product,
+            product: service,
             quantity: weight,
-            totalPrice: service.ratePerKg * weight,
+            totalPrice: lineTotal(weight, service.price),
           ),
         );
     widget.onNext();
@@ -74,10 +57,35 @@ class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
 
   @override
   Widget build(BuildContext context) {
+    // Loaded, with its errors shown, by the merchant step before this one.
+    final services = [
+      for (final product
+          in ref.watch(foodProvider).value?.products ?? <Product>[])
+        if (product.type == ProductType.laundry &&
+            product.partnerId == widget.partner?.id)
+          product,
+    ];
+    if (services.isEmpty) {
+      return Column(
+        children: [
+          MAppBar(title: widget.partner?.name ?? 'Laundry'),
+          const Expanded(
+            child: Center(
+              child: MEmptyState(
+                icon: Icons.dry_cleaning_rounded,
+                title: 'Belum ada layanan',
+                subtitle: 'Pilih tempat laundry lain.',
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const MAppBar(title: 'Laundry'),
+        MAppBar(title: widget.partner?.name ?? 'Laundry'),
         Expanded(
           child: ListView(
             physics: const BouncingScrollPhysics(),
@@ -95,71 +103,23 @@ class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
                 style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
               ),
               SizedBox(height: 20.h),
-              ...List.generate(_services.length, (i) {
-                final s = _services[i];
-                final active = i == _selected;
-                return Padding(
+              for (final (i, service) in services.indexed)
+                Padding(
                   padding: EdgeInsets.only(bottom: 10.h),
-                  child: MCard(
+                  child: _ServiceCard(
+                    service: service,
+                    active: i == _selected,
                     onTap: () => setState(() => _selected = i),
-                    background: active ? BaseColor.brandSoft : null,
-                    borderColor: active ? BaseColor.brand : null,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40.w,
-                          height: 40.w,
-                          decoration: BoxDecoration(
-                            color: active
-                                ? BaseColor.brand
-                                : BaseColor.surfaceAlt,
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
-                          child: Icon(
-                            Icons.dry_cleaning_rounded,
-                            size: 18,
-                            color: active ? BaseColor.onBrand : BaseColor.inkHi,
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.name,
-                                style: BaseTypography.bodyStrong.copyWith(
-                                  color: BaseColor.inkHi,
-                                ),
-                              ),
-                              SizedBox(height: 2.h),
-                              Text(
-                                s.detail,
-                                style: BaseTypography.small.copyWith(
-                                  color: BaseColor.inkLo,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        Text(
-                          'Rp ${s.ratePerKg ~/ 1000}rb/kg',
-                          style: BaseTypography.bodyStrong.copyWith(
-                            color: BaseColor.inkHi,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
-                );
-              }),
+                ),
               SizedBox(height: 8.h),
               MField(
                 label: 'Estimasi berat',
                 placeholder: 'Contoh: 4',
                 controller: _weightController,
-                keyboardType: TextInputType.number,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 trailing: Text(
                   'kg',
                   style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
@@ -174,10 +134,76 @@ class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
             label: 'Lanjut ke penjemputan',
             full: true,
             size: MButtonSize.lg,
-            onPressed: _continue,
+            onPressed: () => _continue(services[_selected]),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard({
+    required this.service,
+    required this.active,
+    required this.onTap,
+  });
+
+  final Product service;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return MCard(
+      onTap: onTap,
+      background: active ? BaseColor.brandSoft : null,
+      borderColor: active ? BaseColor.brand : null,
+      child: Row(
+        children: [
+          Container(
+            width: 40.w,
+            height: 40.w,
+            decoration: BoxDecoration(
+              color: active ? BaseColor.brand : BaseColor.surfaceAlt,
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Icon(
+              Icons.dry_cleaning_rounded,
+              size: 18,
+              color: active ? BaseColor.onBrand : BaseColor.inkHi,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  service.name,
+                  style: BaseTypography.bodyStrong.copyWith(
+                    color: BaseColor.inkHi,
+                  ),
+                ),
+                if (service.description.isNotEmpty) ...[
+                  SizedBox(height: 2.h),
+                  Text(
+                    service.description,
+                    style: BaseTypography.small.copyWith(
+                      color: BaseColor.inkLo,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          SizedBox(width: 8.w),
+          Text(
+            '${service.price.formatNumberToCurrency()}/kg',
+            style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
+          ),
+        ],
+      ),
     );
   }
 }
