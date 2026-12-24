@@ -11,6 +11,10 @@ class AppRepo {
 
   static const String adminPhone = '089503162551';
 
+  // The pages in /site. See README, "Privacy policy and terms".
+  static final Uri termsUrl = Uri.https('mapalus-a26af.web.app', '/syarat');
+  static final Uri privacyUrl = Uri.https('mapalus-a26af.web.app', '/privasi');
+
   Future<List<DeliveryTime>> getDeliveryTimes() async =>
       (await getDeliveryTimeConfig()).toDeliveryTimes();
 

@@ -64,6 +64,16 @@ This value is injected into `Info.plist` at build time.
 Place `google-services.json` in `apps/<app>/android/app/` and
 `GoogleService-Info.plist` in `apps/<app>/ios/Runner/`.
 
+### Privacy policy and terms
+
+The pages are plain HTML in `site/`, opened from the sign-in and profile screens. Unfinished parts are
+highlighted with `<mark>`, and the deploy stops while any are left:
+
+`npx firebase-tools deploy --only hosting --project mapalus-a26af`
+
+They are then at `https://mapalus-a26af.web.app/syarat` and `/privasi`. Google Play's account deletion
+link is `/privasi#hapus-akun`.
+
 ## Workspace Scripts
 
 | Command | Description |
