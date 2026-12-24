@@ -367,7 +367,7 @@ existing Firebase config. The `useFirebaseEmulator` branch disappears. Update
   in the first migration. Change it later in `app_config`, key `delivery_fee`.
 - **First admin: added** on hosted. Add others by inserting their Firebase uid into `admins`. Never use the test
   phone number: its code is fixed.
-- **Vouchers.** None are created. A code has no limit on repeat use; decide that before issuing real ones.
+- **Vouchers.** None are created. Each customer can use a code once.
 
 **Open rules**
 
