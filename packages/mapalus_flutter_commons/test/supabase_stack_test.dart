@@ -182,7 +182,12 @@ void main() {
   late DeliveryModifiers fees;
 
   OrderApp cart(double quantity, {double wrongBy = 0, String? id}) {
-    const home = Location(latitude: 1.5, longitude: 124.86, place: 'Rumah');
+    // As many decimals as a real map point has.
+    const home = Location(
+      latitude: 1.5000014990764123,
+      longitude: 124.86009908986092,
+      place: 'Rumah',
+    );
     final slot = slots.firstWhere((s) => s.name == DeliveryTimeName.morning);
     final distance = Utils.calculateDistance(
       originLatitude: shop.location!.latitude,

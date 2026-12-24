@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
@@ -340,6 +340,73 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(find.text('Hapus permanen'), findsNothing);
     expect(find.textContaining('Data akun sudah dihapus'), findsOneWidget);
+  });
+
+  testWidgets('a courier sees where to go and what to collect', (tester) async {
+    await Jiffy.setLocale('id');
+    final now = DateTime.now();
+    final order = _order('d', OrderStatus.inTransit).copyWith(
+      driverId: 'kiki',
+      totalAmount: 36500,
+      delivery: OrderDelivery(
+        id: 'd',
+        orderId: 'd',
+        weight: 700,
+        price: 5000,
+        distance: 1.2,
+        status: DeliveryStatus.placed,
+        selectedTime: DeliveryTimeConfig.fallback().toDeliveryTimes().first,
+        selectedDate: now,
+        lastUpdate: now,
+        destination: const Location(
+          latitude: 1.302,
+          longitude: 124.9031,
+          place: '1.3020, 124.9031',
+        ),
+      ),
+    );
+    await start(tester, _courier, PartnerMode.kurir);
+    drivers.live.add(
+      Driver(
+        id: 'kiki',
+        name: 'Kiki',
+        phone: '+6281234567890',
+        status: DriverStatus.approved,
+        createdAt: now,
+      ),
+    );
+    await tester.pumpAndSettle();
+    orders.pool.add([]);
+    orders.mine.add([order]);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Antar ke 1.3020, 124.9031'), findsOneWidget);
+    expect(find.textContaining('Tagih tunai Rp. 36.500'), findsOneWidget);
+
+    orders.detail = order;
+    await tester.tap(find.text('Lihat pelanggan & peta'));
+    await tester.pumpAndSettle();
+    // Built only once scrolled near, so twice: into being, then fully on screen.
+    await tester.dragUntilVisible(
+      find.byTooltip('Buka di peta'),
+      find.byType(ListView).last,
+      const Offset(0, -200),
+    );
+    await tester.ensureVisible(find.byTooltip('Buka di peta'));
+    await tester.pumpAndSettle();
+    String? opened;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async {
+        opened = (call.arguments as Map)['url'] as String?;
+        return true;
+      },
+    );
+    await tester.tap(find.byTooltip('Buka di peta'));
+    await tester.pumpAndSettle();
+    expect(
+      opened,
+      'https://www.google.com/maps/search/?api=1&query=1.302%2C124.9031',
+    );
   });
 
   testWidgets('no merchant actions on somebody else\'s order', (tester) async {

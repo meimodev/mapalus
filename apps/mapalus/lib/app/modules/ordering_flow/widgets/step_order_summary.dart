@@ -146,8 +146,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                     onChanged: (m) {
                       if (m == deliveryMode) return;
                       setState(() => _deliveryMode = m);
-                      // Selection must always match the visible tab.
-                      notifier.clearDeliveryTime();
+                      notifier.onDeliveryTab(now: m == 0);
                     },
                   ),
                   SizedBox(height: 12.h),
@@ -280,7 +279,11 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
               child: MButton(
                 full: true,
                 size: MButtonSize.lg,
-                label: 'Pesan sekarang',
+                label: !hasLocation
+                    ? 'Pilih lokasi dulu'
+                    : !hasDeliveryTime
+                    ? 'Pilih waktu dulu'
+                    : 'Pesan sekarang',
                 onPressed: canOrder ? widget.onNext : null,
               ),
             ),
