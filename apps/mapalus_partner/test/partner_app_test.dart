@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+import 'package:mapalus_partner/app/widgets/widgets.dart';
 import 'package:mapalus_partner/shared/app_router.dart';
 
 import 'golden/golden_harness.dart';
@@ -114,11 +115,36 @@ class _Session extends CurrentSession {
   );
 }
 
+class _Users extends Fake implements UserRepo {
+  _Users(this.login);
+  final _Session login;
+  int deletions = 0;
+  Object? refuse;
+  bool loginStays = false;
+
+  @override
+  Future<void> deleteAccount() async {
+    if (loginStays) {
+      // As the real one: signed out by the time it throws.
+      login.set(null);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      throw const AppException('login_not_removed');
+    }
+    if (refuse case final error?) throw error;
+    deletions++;
+    login.set(null);
+  }
+
+  @override
+  Future<void> signOut() async => login.set(null);
+}
+
 void main() {
   useOfflineHttp();
   late _Drivers drivers;
   late _Orders orders;
   late _Session session;
+  late _Users users;
   late ProviderContainer container;
 
   Future<void> start(
@@ -136,6 +162,7 @@ void main() {
     drivers = _Drivers();
     orders = _Orders();
     session = _Session(who);
+    users = _Users(session);
     await tester.pumpWidget(
       ProviderScope(
         retry: retryNetwork,
@@ -143,6 +170,7 @@ void main() {
           currentSessionProvider.overrideWith(() => session),
           driverRepoProvider.overrideWithValue(drivers),
           orderRepoProvider.overrideWithValue(orders),
+          userRepoProvider.overrideWithValue(users),
         ],
         child: ScreenUtilInit(
           designSize: kGoldenSurface,
@@ -253,6 +281,65 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(orders.calls.last, 'cancel b Tidak ada kurir');
     expect(find.text('Status pesanan ini sudah berubah'), findsOneWidget);
+  });
+
+  testWidgets('delete account: asks first, says why not, then signs out', (
+    tester,
+  ) async {
+    Future<void> openSheet() async {
+      await tester.tap(find.byType(SettingsGearButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus akun'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> confirm() async {
+      await tester.tap(find.text('Hapus permanen'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    }
+
+    await start(tester, _merchant, PartnerMode.kurir);
+    await openSheet();
+    expect(find.textContaining('berhenti menerima pesanan'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+    expect(users.deletions, 0);
+
+    users.refuse = const AppException('active_order');
+    await tester.tap(find.text('Hapus akun'));
+    await tester.pumpAndSettle();
+    await confirm();
+    expect(find.textContaining('Masih ada pesanan'), findsOneWidget);
+    expect(find.text('Hapus akun'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+
+    users.refuse = const AppException('login_again');
+    await tester.tap(find.text('Hapus akun'));
+    await tester.pumpAndSettle();
+    await confirm();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(find.textContaining('masuk ulang'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+
+    // Signed in again, now without a shop.
+    users.refuse = null;
+    session.set(_courier.copyWith(id: 'mia'));
+    await tester.pumpAndSettle();
+    await openSheet();
+    expect(find.textContaining('berhenti menerima pesanan'), findsNothing);
+    await confirm();
+    expect(users.deletions, 1);
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(find.text('Hapus permanen'), findsNothing);
+
+    users.loginStays = true;
+    session.set(_courier.copyWith(id: 'mia'));
+    await tester.pumpAndSettle();
+    await openSheet();
+    await confirm();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(find.text('Hapus permanen'), findsNothing);
+    expect(find.textContaining('Data akun sudah dihapus'), findsOneWidget);
   });
 
   testWidgets('no merchant actions on somebody else\'s order', (tester) async {
