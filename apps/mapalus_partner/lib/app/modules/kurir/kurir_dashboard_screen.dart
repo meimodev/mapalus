@@ -300,8 +300,28 @@ class _ActiveCard extends ConsumerWidget {
           ),
           Gap.h4,
           Text(
-            'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
+            [
+              if (order.delivery case final delivery?)
+                'Antar ke ${delivery.destination.place}',
+              if (order.payment.method == PaymentMethod.cash)
+                'Tagih tunai ${order.totalAmount.formatNumberToCurrency()}',
+              'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
+            ].join('\n'),
             style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+          ),
+          Gap.h8,
+          Row(
+            children: [
+              Text(
+                'Lihat pelanggan & peta',
+                style: BaseTypography.small.copyWith(color: BaseColor.brand),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: BaseColor.brand,
+              ),
+            ],
           ),
           Gap.h12,
           if (isClaimed)

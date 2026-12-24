@@ -51,11 +51,24 @@ extension XOrderApp on OrderApp {
     [
       for (final item in products) '${item.product.id} ${item.quantity}',
     ].join(','),
-    delivery?.destination,
+    delivery?.destination.place,
+    delivery?.destination.detail,
+    // The database keeps fewer decimals than a map point has; six is about 10 cm.
+    delivery?.destination.latitude.toStringAsFixed(6),
+    delivery?.destination.longitude.toStringAsFixed(6),
     delivery?.selectedTime.name,
     payment.method,
     voucher?.code,
     note,
     totalAmount.round(),
   );
+
+  /// What to show as the payment's status. Nothing updates the stored one, and cash is paid on delivery.
+  PaymentStatus get paymentStatus => switch (status) {
+    OrderStatus.delivered || OrderStatus.finished
+        when payment.method == PaymentMethod.cash =>
+      PaymentStatus.delivered,
+    OrderStatus.canceled || OrderStatus.rejected => PaymentStatus.canceled,
+    _ => payment.status,
+  };
 }

@@ -349,14 +349,14 @@ class _PaymentSection extends StatelessWidget {
     PaymentMethod.transfer => 'Transfer',
   };
 
-  String get _statusLabel => switch (order.payment.status) {
+  String get _statusLabel => switch (order.paymentStatus) {
     PaymentStatus.placed => 'Menunggu',
     PaymentStatus.delivered => 'Lunas',
     PaymentStatus.expired => 'Expired',
     PaymentStatus.canceled => 'Dibatalkan',
   };
 
-  MBadgeTone get _statusTone => switch (order.payment.status) {
+  MBadgeTone get _statusTone => switch (order.paymentStatus) {
     PaymentStatus.placed => MBadgeTone.warning,
     PaymentStatus.delivered => MBadgeTone.success,
     PaymentStatus.expired => MBadgeTone.danger,
@@ -419,13 +419,6 @@ class _DeliverySection extends StatelessWidget {
   const _DeliverySection({required this.delivery});
   final OrderDelivery delivery;
 
-  String get _statusLabel => switch (delivery.status) {
-    DeliveryStatus.placed => 'Menunggu',
-    DeliveryStatus.picked => 'Dijemput',
-    DeliveryStatus.delivered => 'Terkirim',
-    DeliveryStatus.canceled => 'Dibatalkan',
-  };
-
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat('#,###', 'id');
@@ -460,6 +453,25 @@ class _DeliverySection extends StatelessWidget {
                   ],
                 ),
               ),
+              // Both are 0 once the customer has deleted the account.
+              if (delivery.destination.latitude != 0 ||
+                  delivery.destination.longitude != 0)
+                IconButton(
+                  tooltip: 'Buka di peta',
+                  onPressed: () => launchUrl(
+                    Uri.https('www.google.com', '/maps/search/', {
+                      'api': '1',
+                      'query':
+                          '${delivery.destination.latitude},'
+                          '${delivery.destination.longitude}',
+                    }),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(
+                    Icons.directions_outlined,
+                    color: BaseColor.accent,
+                  ),
+                ),
             ],
           ),
           Gap.h8,
@@ -471,8 +483,6 @@ class _DeliverySection extends StatelessWidget {
               ),
               Gap.w8,
               _infoChip(Icons.schedule_rounded, delivery.deliveryTimeShort),
-              Gap.w8,
-              _infoChip(Icons.local_offer_outlined, _statusLabel),
             ],
           ),
           Gap.h4,

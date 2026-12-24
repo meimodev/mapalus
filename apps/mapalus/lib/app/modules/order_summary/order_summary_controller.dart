@@ -31,6 +31,7 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
       partner: partner,
       modifiers: modifiers,
       deliveryTimes: deliveryTimes,
+      deliveryTime: _nowSlot(deliveryTimes),
       // The only one offered, whatever the account saved as preferred before.
       paymentMethod: PaymentMethod.cash,
     );
@@ -61,16 +62,23 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
     _calculateOutputs();
   }
 
-  /// Drop the chosen slot — used when the delivery-mode tab switches so the
-  /// selection always matches the visible tab.
-  void clearDeliveryTime() {
+  /// Keeps the selection matching the visible tab: "Antar sekarang" has only
+  /// one slot, so it is chosen at once; a scheduled one is the customer's pick.
+  void onDeliveryTab({required bool now}) {
     final current = state.value;
-    if (current == null || current.deliveryTime == null) return;
+    if (current == null) return;
     state = AsyncData(
-      current.copyWith(deliveryTime: null, deliveryTimeText: null),
+      current.copyWith(
+        deliveryTime: now ? _nowSlot(current.deliveryTimes) : null,
+        deliveryTimeText: null,
+      ),
     );
     _calculateOutputs();
   }
+
+  /// Null while it is closed.
+  DeliveryTime? _nowSlot(List<DeliveryTime> times) =>
+      times.where((t) => t.isNow && t.available).firstOrNull;
 
   void _calculateOutputs() {
     final current = state.value;

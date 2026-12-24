@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/step_order_summary.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'golden/golden_harness.dart';
@@ -97,6 +98,9 @@ class _Addresses extends Fake implements AddressRepo {
 }
 
 class _App extends Fake implements AppRepo {
+  _App({this.hour = 12});
+  final int hour;
+
   @override
   Future<DeliveryModifiers?> getDeliveryModifiers() async =>
       DeliveryModifiers.fromJson({
@@ -107,7 +111,9 @@ class _App extends Fake implements AppRepo {
       });
   @override
   Future<List<DeliveryTime>> getDeliveryTimes() async =>
-      DeliveryTimeConfig.fallback().toDeliveryTimes();
+      DeliveryTimeConfig.fallback().toDeliveryTimes(
+        DateTime.now().copyWith(hour: hour),
+      );
 }
 
 void main() {
@@ -191,6 +197,50 @@ void main() {
       expect(find.text('Pesanan berhasil dibuat!'), findsOneWidget);
       expect({for (final order in orders.sent) order.id}, hasLength(1));
       expect(orders.basket, isEmpty);
+    });
+  }
+
+  for (final (hour, atFirst) in [
+    (12, 'Pesan sekarang'),
+    (22, 'Pilih waktu dulu'),
+  ]) {
+    testWidgets('checkout at $hour:00 says what is still missing', (
+      tester,
+    ) async {
+      await setGoldenSurface(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentUserProvider.overrideWithValue(null),
+            partnerRepoProvider.overrideWithValue(_Partners()),
+            appRepoProvider.overrideWithValue(_App(hour: hour)),
+            orderRepoProvider.overrideWithValue(_Orders()),
+          ],
+          child: goldenApp(
+            Scaffold(
+              body: StepOrderSummary(onNext: () {}, onBack: () {}),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih lokasi dulu'), findsOneWidget);
+
+      ProviderScope.containerOf(tester.element(find.byType(StepOrderSummary)))
+          .read(orderSummaryProvider.notifier)
+          .onSelectedDeliveryLocation(
+            const Location(latitude: 1.48, longitude: 124.85, place: 'Rumah'),
+          );
+      await tester.pumpAndSettle();
+      expect(find.text(atFirst), findsOneWidget);
+      if (hour == 22) return;
+
+      await tester.tap(find.text('Antar nanti'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih waktu dulu'), findsOneWidget);
+      await tester.tap(find.text('Antar sekarang'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pesan sekarang'), findsOneWidget);
     });
   }
 
