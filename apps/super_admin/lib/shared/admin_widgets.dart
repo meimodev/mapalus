@@ -287,6 +287,29 @@ class AdminStatusBadge extends StatelessWidget {
   }
 }
 
+/// One label and value of a detail panel; an unknown value reads as a dash.
+class AdminField extends StatelessWidget {
+  const AdminField({super.key, required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AdminSpace.x3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 120, child: Text(label, style: AdminType.label)),
+          Expanded(
+            child: Text(value.isEmpty ? '—' : value, style: AdminType.body),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A column spec for [AdminTable]: a header [label] and a [flex] weight.
 class AdminColumn {
   const AdminColumn(this.label, {this.flex = 1});

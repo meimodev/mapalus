@@ -17,6 +17,7 @@ const kAdminNav = <AdminNavItem>[
   AdminNavItem('/drivers', Icons.verified_user_outlined, 'Verifikasi kurir'),
   AdminNavItem('/slots', Icons.schedule_outlined, 'Slot pengantaran'),
   AdminNavItem('/partners', Icons.storefront_outlined, 'Partner'),
+  AdminNavItem('/orders', Icons.receipt_long_outlined, 'Order'),
 ];
 
 /// Big-screen shell: an always-visible icon rail that flies out to reveal

@@ -7,6 +7,7 @@ import 'package:super_admin/app/modules/dashboard_screen.dart';
 import 'package:super_admin/app/modules/driver_approval_screen.dart'
     show pendingDriversProvider;
 import 'package:super_admin/main.dart';
+import 'package:super_admin/shared/admin_widgets.dart';
 
 const _account = AuthAccount(uid: 'ops', email: 'ops@example.com');
 
@@ -30,10 +31,11 @@ class _Auth extends Fake implements AuthRepo {}
 class _Partners extends Fake implements PartnerRepo {
   final created = <(Partner, String?, String?)>[];
   var opened = 0;
+  List<Partner> shops = const [];
   @override
   Stream<List<Partner>> watchPartners() {
     opened++;
-    return Stream.value(const []);
+    return Stream.value(shops);
   }
 
   Object? refuse;
@@ -48,6 +50,40 @@ class _Partners extends Fake implements PartnerRepo {
     return partner.copyWith(id: 'new');
   }
 }
+
+/// Has only the read: any step on an order would throw.
+class _Orders extends Fake implements OrderRepo {
+  @override
+  Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) =>
+      Stream.value([
+        _order('a', 'Warung Satu', OrderStatus.placed),
+        _order('b', 'Warung Dua', OrderStatus.claimed).copyWith(
+          driverName: 'Kiki',
+          driverPhone: '+6281200000002',
+          fulfillment: FulfillmentType.needsDriver,
+        ),
+      ]);
+}
+
+OrderApp _order(String id, String shop, OrderStatus status) => OrderApp(
+  id: id,
+  products: const [],
+  partnerId: id,
+  partnerName: shop,
+  status: status,
+  lastUpdate: DateTime.now(),
+  createdAt: DateTime.now(),
+  orderBy: const UserApp(id: 'budi', name: 'Budi', phone: '+6281200000009'),
+  payment: Payment(
+    id: 'p',
+    orderId: id,
+    lastUpdate: DateTime.now(),
+    createdAt: DateTime.now(),
+    method: PaymentMethod.cash,
+    amount: 25000,
+    status: PaymentStatus.placed,
+  ),
+);
 
 void main() {
   late _Session session;
@@ -69,6 +105,7 @@ void main() {
           userRepoProvider.overrideWithValue(users),
           authRepoProvider.overrideWithValue(_Auth()),
           partnerRepoProvider.overrideWithValue(partners),
+          orderRepoProvider.overrideWithValue(_Orders()),
           pendingDriversProvider.overrideWith(
             (ref) => Stream.error(const AppException('unknown')),
           ),
@@ -156,5 +193,36 @@ void main() {
     await tester.pumpAndSettle();
     final (shop, phone, email) = partners.created.single;
     expect((shop.name, phone, email), ('Warung', '+6281200000000', null));
+  });
+
+  testWidgets('an order shows who to call, and can only be read', (
+    tester,
+  ) async {
+    await start(tester);
+    partners.shops = const [
+      Partner(id: 'a', name: 'Warung Satu', phone: '+6281200000001'),
+      Partner(id: 'b', name: 'Warung Dua', phone: '+6281200000003'),
+    ];
+    await signedIn(tester, true);
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
+    await tester.pumpAndSettle();
+    expect(find.text('+6281200000001'), findsOneWidget);
+    expect(find.text('Kiki'), findsNothing);
+
+    await tester.tap(find.text('Warung Dua'));
+    await tester.pumpAndSettle();
+    expect(find.text('+6281200000003'), findsOneWidget);
+    expect(find.text('Kiki'), findsOneWidget);
+    expect(find.text('+6281200000002'), findsOneWidget);
+    expect(find.byType(AdminButton), findsNothing);
+
+    await tester.tap(find.text('Menunggu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Warung Dua'), findsNothing);
+    expect(find.text('+6281200000001'), findsOneWidget);
+
+    await tester.tap(find.text('Selesai'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada order'), findsOneWidget);
   });
 }

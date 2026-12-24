@@ -180,9 +180,9 @@ class _DriverDetail extends ConsumerWidget {
         children: [
           Text(driver.name, style: AdminType.h1),
           const SizedBox(height: AdminSpace.x2),
-          _Field(label: 'Telepon', value: driver.phone),
-          _Field(label: 'Kendaraan', value: driver.vehicle),
-          _Field(label: 'Plat', value: driver.plate),
+          AdminField(label: 'Telepon', value: driver.phone),
+          AdminField(label: 'Kendaraan', value: driver.vehicle),
+          AdminField(label: 'Plat', value: driver.plate),
           const SizedBox(height: AdminSpace.x5),
           // TODO(admin): document/ID photos render here once captured at
           // onboarding — the detail pane is sized to hold them.
@@ -199,28 +199,6 @@ class _DriverDetail extends ConsumerWidget {
                 onPressed: () => decide(DriverStatus.approved),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AdminSpace.x3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 120, child: Text(label, style: AdminType.label)),
-          Expanded(
-            child: Text(value.isEmpty ? '—' : value, style: AdminType.body),
           ),
         ],
       ),

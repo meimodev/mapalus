@@ -30,7 +30,7 @@ change that finishes it.
 - [ ] **A4. Run the checks on every pull request.** The repository has no CI. Add one GitHub Actions workflow: code
   generation, analysis, format, Flutter tests, the database tests and the edge function tests. No secrets.
 - [x] **A5. Open an order from the merchant dashboard.** Its order cards do nothing when tapped; the Orders tab does it.
-- [ ] **A6. Build the console's "Order" page.** Today it is a placeholder. Read-only (CONTEXT.md, "Admin is not an order
+- [x] **A6. Build the console's "Order" page.** Today it is a placeholder. Read-only (CONTEXT.md, "Admin is not an order
   actor"): recent orders, a status filter, and one order's details with the shop's and courier's contact.
 - [ ] **A7. Prepare iPhone push.** Add the push entitlement to both apps, and the `remote-notification` background mode to
   the partner app, which lacks it. Receiving a push stays unchecked until B2.
