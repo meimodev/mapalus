@@ -401,15 +401,7 @@ void main() {
 
   test('profile and addresses', () async {
     final me = consumer.users.signedUserOrNull!;
-    final birthday = DateTime(1995, 8, 17);
-    await consumer.users.updateProfile(
-      (me) => me.copyWith(
-        dateOfBirth: birthday,
-        gender: 'female',
-        notifyPromo: false,
-      ),
-    );
-    expect(consumer.users.signedUserOrNull!.dateOfBirth, birthday);
+    await consumer.users.updateProfile((me) => me.copyWith(notifyPromo: false));
     expect(consumer.local.user!.notifyPromo, isFalse);
 
     SavedAddress blank() =>

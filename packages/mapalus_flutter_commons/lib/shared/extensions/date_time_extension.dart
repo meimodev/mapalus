@@ -96,11 +96,6 @@ extension XDateTime on DateTime {
   // }
   //
   /// 10 December 2019
-  String get ddMmmmYyyy {
-    return toStringFormatted('dd MMMM yyyy');
-  }
-
-  /// 10 December 2019
   String get ddMmmm {
     return toStringFormatted('dd MMMM');
   }

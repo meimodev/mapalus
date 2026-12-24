@@ -168,8 +168,6 @@ class UserRepo {
         'phone',
         'email',
         'profile_image',
-        'date_of_birth',
-        'gender',
         'notify_orders',
         'notify_promo',
         'preferred_payment_method',

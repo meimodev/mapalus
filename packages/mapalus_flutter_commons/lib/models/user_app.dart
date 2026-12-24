@@ -18,8 +18,6 @@ abstract class UserApp with _$UserApp {
     @Default('') String profileImage,
     @TimestampToDateTimeConverter() DateTime? createdAt,
     // Nullable/defaulted because `order_by` on orders holds only id, name and phone.
-    @DateOnlyConverter() DateTime? dateOfBirth,
-    String? gender,
     @Default(true) bool notifyOrders,
     @Default(true) bool notifyPromo,
     // Plain string, NOT the PaymentMethod enum (that serializes on orders,
