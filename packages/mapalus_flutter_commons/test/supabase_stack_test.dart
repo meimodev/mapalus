@@ -507,8 +507,17 @@ void main() {
     await merchant.orders.acceptOrder(order.id, FulfillmentType.needsDriver);
     await consumerSees(OrderStatus.accepted);
     await pool.until((o) => o.any((e) => e.id == order.id), 'order in pool');
+    final offered = pool.latest!.singleWhere((e) => e.id == order.id);
+    expect(offered.partnerName, order.partnerName);
+    expect(offered.deliveryFee, order.deliveryFee);
+    Future<OrderApp> courierOpens() =>
+        courier.orders.readOrderDetailStream(order.id).first;
+    await expectLater(courierOpens(), fails('not_found'));
 
     expect(await courier.orders.claimOrder(order.id), isTrue);
+    final claimed = await courierOpens();
+    expect(claimed.orderBy.phone, order.orderBy.phone);
+    expect(claimed.delivery!.destination, order.delivery!.destination);
     expect(await courier2.orders.claimOrder(order.id), isFalse);
     await pool.until((o) => o.every((e) => e.id != order.id), 'left the pool');
     await mine.until((o) => o.any((e) => e.id == order.id), 'courier has it');
@@ -516,6 +525,7 @@ void main() {
     await courier.orders.releaseOrder(order.id);
     await pool.until((o) => o.any((e) => e.id == order.id), 'back in pool');
     await mine.until((o) => o.isEmpty, 'courier no longer has it');
+    await expectLater(courierOpens(), fails('not_found'));
     expect(await courier.orders.claimOrder(order.id), isTrue);
 
     await courier.orders.markInTransit(order.id);

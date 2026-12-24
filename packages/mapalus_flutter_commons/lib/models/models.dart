@@ -9,6 +9,7 @@ export 'order_app.dart';
 export 'order_delivery.dart';
 export 'partner.dart';
 export 'payment.dart';
+export 'pool_order.dart';
 export 'pricing_modifier.dart';
 export 'product.dart';
 export 'product_order.dart';
