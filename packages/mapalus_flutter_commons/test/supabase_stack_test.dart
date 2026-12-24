@@ -556,6 +556,26 @@ void main() {
     }
   });
 
+  test('a customer cancels until the merchant accepts', () async {
+    final accepted = await place(1);
+    await merchant.orders.acceptOrder(accepted.id, FulfillmentType.selfDeliver);
+    await expectLater(
+      consumer.orders.cancelMyOrder(accepted.id),
+      fails('order_not_available'),
+    );
+    await merchant.orders.markDelivered(accepted.id);
+    await consumer.orders.rateOrder(accepted.id, rate: 5);
+
+    final order = await place(1);
+    final shop = Live(merchant.orders.readOrderDetailStream(order.id));
+    await shop.settle();
+    final canceled = await consumer.orders.cancelMyOrder(order.id);
+    expect(canceled.status, OrderStatus.canceled);
+    expect(canceled.cancelReason, 'Dibatalkan oleh pemesan');
+    await shop.until((o) => o.status == OrderStatus.canceled, 'shop sees it');
+    await shop.cancel();
+  });
+
   test('a courier can leave and reopen the pool at once', () async {
     await Live(courier.orders.readDriverPoolStream()).cancel();
     final first = Live(courier.orders.readDriverPoolStream());

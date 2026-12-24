@@ -73,6 +73,12 @@ select tests.login('merchant-a'); select public.reject_order('f2000000-0000-0000
 select is((select body from public.notifications), 'Alasan: Stok habis', 'rejected: the reason');
 select is(tests.told(), 'consumer consumer: Pesanan ditolak', 'rejected: the consumer');
 
+select tests.order('PLACED', p_id => 'f2100000-0000-0000-0000-000000000000');
+select tests.told();
+select tests.login('consumer'); select public.cancel_my_order('f2100000-0000-0000-0000-000000000000'); reset role;
+select is((select cancel_reason from public.orders where id = 'f2100000-0000-0000-0000-000000000000'), 'Dibatalkan oleh pemesan', 'the order says who canceled');
+select is(tests.told(), 'partner merchant-a: Pesanan dibatalkan', 'canceled by the customer: the merchant, not the customer');
+
 -- ── Nobody takes the order ──
 -- Hours are set around the current time, so the result does not depend on when the test runs.
 create function tests.hours(p_open interval, p_close interval) returns void language sql as $$

@@ -81,6 +81,9 @@ class OrderRepo {
 
   // ── Consumer ───────────────────────────────────────────────────────────────
 
+  /// Batalkan: only until the merchant accepts.
+  Future<OrderApp> cancelMyOrder(String id) => _step('cancel_my_order', id);
+
   /// Finishes the order. Leave [driverRate] at 0 when there was no kurir.
   Future<OrderApp> rateOrder(
     String id, {

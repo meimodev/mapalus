@@ -23,16 +23,16 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   (accepted→delivered). There is no partner verb for delivered→finished.
 - **Actor split** — the partner is the sole actor up to and including
   `delivered`; the **consumer** is the actor for delivered→finished, by leaving
-  a Penilaian (confirm-receipt). The consumer never cancels and never advances
-  any earlier transition.
+  a Penilaian (confirm-receipt). Besides **Batalkan** (below), the consumer
+  takes no earlier transition.
 - **Selesai otomatis (auto-finish)** — the platform's backstop: an order still
   `delivered` 24 hours after `deliveredAt` is stamped `finished` by a scheduled
   job, so a consumer who never rates cannot leave an order in flight forever.
 - **Aktif** vs **Riwayat** (see below) are derived views over this status, not
   separate states.
-- **Batalkan (consumer cancel)** — the consumer never cancels directly.
-  The `canceled`/`rejected` transition is the partner's act. The app has no way
-  to *request* a cancellation until **Bantuan** returns with a contact number.
+- **Batalkan (consumer cancel)** — the consumer cancels their own order with
+  "Batalkan pesanan", only while it is `placed` (before the partner accepts).
+  The partner is told. Once accepted, ending the order is the partner's act.
 
 ## Penilaian (Rating)
 

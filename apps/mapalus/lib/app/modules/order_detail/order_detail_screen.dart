@@ -342,6 +342,22 @@ class OrderDetailScreen extends ConsumerWidget {
                       context.pushNamed(Routes.orderRating, extra: order),
                 ),
               ],
+              if (status == OrderStatus.placed) ...[
+                SizedBox(height: 20.h),
+                MButton(
+                  full: true,
+                  variant: MButtonVariant.tertiary,
+                  label: 'Batalkan pesanan',
+                  onPressed: () => showSimpleConfirmationDialogWidget(
+                    context: context,
+                    action: 'membatalkan pesanan ini',
+                    onPressedPositive: () => tryOrTell(
+                      context,
+                      () => ref.read(orderRepoProvider).cancelMyOrder(order.id),
+                    ),
+                  ),
+                ),
+              ],
             ],
           );
         },
