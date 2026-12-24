@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-import 'order_detail_controller.dart';
-
 /// Pesanan — Rating. Maps to `screens-pesanan-profil.jsx` ScrOrderRate.
-/// Persists a [Rating] on the order via [OrderDetailNotifier.onRateOrder],
+/// Sent with [OrderRepo.rateOrder],
 /// the live delivered→finished transition (ADR-0005): rating the order is the
 /// consumer's confirm-receipt, which also stamps the order `finished`.
 class OrderRatingScreen extends ConsumerStatefulWidget {
@@ -21,6 +19,7 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
   int _merchantStars = 4;
   int _driverStars = 5;
   final Set<int> _tags = {0, 2};
+  bool _sending = false;
   final _reviewController = TextEditingController();
 
   static const _quickTags = [
@@ -36,23 +35,31 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  bool get _hasDriver => widget.order?.driverId.isNotEmpty ?? false;
+
+  Future<void> _submit() async {
     final order = widget.order;
-    if (order != null) {
-      ref
-          .read(orderDetailProvider(order).notifier)
-          .onRateOrder(
-            order,
-            merchantRate: _merchantStars.toDouble(),
-            driverRate: _driverStars.toDouble(),
+    if (order == null) return;
+    setState(() => _sending = true);
+    final sent = await tryOrTell(
+      context,
+      () => ref
+          .read(orderRepoProvider)
+          .rateOrder(
+            order.id,
+            rate: _merchantStars.toDouble(),
+            driverRate: _hasDriver ? _driverStars.toDouble() : 0,
             tags: [for (final i in _tags) _quickTags[i]],
             message: _reviewController.text.trim(),
-          );
-    }
+          ),
+    );
+    if (!mounted) return;
+    setState(() => _sending = false);
+    if (!sent) return;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Terima kasih atas ulasanmu')));
-    Navigator.of(context).maybePop();
+    await Navigator.of(context).maybePop();
   }
 
   @override
@@ -125,58 +132,60 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
           SizedBox(height: 12.h),
 
           // ── Driver rating ──────────────────────────────────────
-          MCard(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 36.w,
-                      height: 36.w,
-                      decoration: const BoxDecoration(
-                        color: BaseColor.surfaceHi,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'RT',
-                        style: BaseTypography.bodyStrong.copyWith(
+          if (_hasDriver)
+            MCard(
+              padding: EdgeInsets.all(16.w),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 36.w,
+                        height: 36.w,
+                        decoration: const BoxDecoration(
+                          color: BaseColor.surfaceHi,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.delivery_dining_rounded,
+                          size: 18.sp,
                           color: BaseColor.inkHi,
                         ),
                       ),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Roy Tampilang',
-                            style: BaseTypography.bodyStrong.copyWith(
-                              color: BaseColor.inkHi,
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.order!.driverName.isEmpty
+                                  ? 'Kurir'
+                                  : widget.order!.driverName,
+                              style: BaseTypography.bodyStrong.copyWith(
+                                color: BaseColor.inkHi,
+                              ),
                             ),
-                          ),
-                          Text(
-                            'Driver kamu',
-                            style: BaseTypography.caption.copyWith(
-                              color: BaseColor.inkLo,
+                            Text(
+                              'Kurir kamu',
+                              style: BaseTypography.caption.copyWith(
+                                color: BaseColor.inkLo,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 12.h),
-                _Stars(
-                  value: _driverStars,
-                  size: 32,
-                  onChanged: (v) => setState(() => _driverStars = v),
-                ),
-              ],
+                    ],
+                  ),
+                  SizedBox(height: 12.h),
+                  _Stars(
+                    value: _driverStars,
+                    size: 32,
+                    onChanged: (v) => setState(() => _driverStars = v),
+                  ),
+                ],
+              ),
             ),
-          ),
           SizedBox(height: 16.h),
 
           MField(
@@ -204,7 +213,8 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
                   full: true,
                   size: MButtonSize.lg,
                   label: 'Kirim ulasan',
-                  onPressed: _submit,
+                  loading: _sending,
+                  onPressed: _sending ? null : _submit,
                 ),
               ),
             ],

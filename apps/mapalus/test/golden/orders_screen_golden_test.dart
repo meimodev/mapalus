@@ -33,10 +33,9 @@ OrderApp _order({
     createdAt: createdAt,
     totalAmount: total,
     orderBy: const UserApp(
-      documentId: 'user-001',
+      id: 'user-001',
       name: 'Pengguna',
       phone: '0812-3456-7890',
-      uid: 'uid-001',
     ),
     payment: Payment(
       id: 'pay-$id',
@@ -50,7 +49,7 @@ OrderApp _order({
   );
 }
 
-/// Stand-in for the Firestore-backed per-user stream: a fixed mix of active and
+/// Stand-in for the live per-user stream: a fixed mix of active and
 /// settled orders so both tabs render deterministically.
 class _FakeOrdersNotifier extends OrdersNotifier {
   @override

@@ -25,9 +25,7 @@ abstract class Product with _$Product {
     @Default(0) double weight,
     @Default('') String partnerName,
     @Default(0) int stockCount,
-    @Default(0) int soldCount,
     @TimestampToDateTimeConverter() DateTime? createdAt,
-    @TimestampToDateTimeConverter() DateTime? updatedAt,
   }) = _Product;
 
   factory Product.fromJson(Map<String, Object?> json) =>

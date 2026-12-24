@@ -139,7 +139,7 @@ class _VoucherSayaScreenState extends ConsumerState<VoucherSayaScreen> {
       );
     }
 
-    final vouchersAsync = ref.watch(userVouchersProvider(user.documentId));
+    final vouchersAsync = ref.watch(userVouchersProvider(user.id));
     return vouchersAsync.when(
       loading: () => Padding(
         padding: EdgeInsets.only(top: 40.h),
@@ -152,7 +152,7 @@ class _VoucherSayaScreenState extends ConsumerState<VoucherSayaScreen> {
         child: MEmptyState(
           icon: Icons.error_outline_rounded,
           title: 'Gagal memuat',
-          subtitle: '$e',
+          subtitle: AppException.messageOf(e),
         ),
       ),
       data: (vouchers) {

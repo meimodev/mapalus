@@ -1,0 +1,149 @@
+-- Who can read and write each table directly.
+begin;
+\ir setup.psql
+select no_plan();
+
+-- ── Whole-database rules: these also catch tables and functions added later ──
+select is_empty($$ select relname from pg_class where relnamespace = 'public'::regnamespace
+  and relkind in ('r', 'p') and not relrowsecurity $$, 'every table has row security on');
+select is_empty($$ select relname from pg_class where relnamespace = 'public'::regnamespace
+  and relkind in ('v', 'm') $$, 'no views, which would skip row security');
+select results_eq($$ select (table_name || ' ' || privilege_type)::text collate "default" from information_schema.role_table_grants
+  where table_schema = 'public' and grantee in ('anon', 'PUBLIC') order by 1 $$,
+  $$ values ('app_config SELECT'), ('partners SELECT'), ('products SELECT') $$, 'guests may only read the catalogue');
+select is_empty($$ select p.proname from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+  and has_function_privilege('anon', p.oid, 'execute') $$, 'guests may call no function');
+select results_eq($$ select p.proname::text collate "default" from pg_proc p where p.pronamespace = 'private'::regnamespace
+  and has_function_privilege('authenticated', p.oid, 'execute') order by 1 $$,
+  $$ values ('is_admin'), ('is_approved_driver'), ('my_partner_id'), ('uid') $$, 'users may call only the four policy helpers');
+select is_empty($$ select p.proname from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+  and not coalesce(p.proconfig::text like '%search_path=%', false) $$, 'every function pins its search path');
+select is_empty($$ select table_name || ' ' || privilege_type from information_schema.role_table_grants
+  where table_schema = 'public' and grantee = 'authenticated'
+  and table_name in ('orders', 'admins', 'vouchers', 'partner_invites') and (table_name <> 'orders' or privilege_type <> 'SELECT') $$,
+  'orders are read-only, and admins, vouchers and invites are out of reach');
+
+-- ── Reading: rows each actor sees ──
+insert into public.addresses (user_id, label) values ('consumer', 'Rumah');
+insert into public.device_tokens values ('token', 'consumer', 'consumer');
+insert into public.partner_invites (partner_id, phone) values ('a0000000-0000-0000-0000-000000000000', '+6281100000009');
+delete from public.notifications;
+insert into public.notifications (user_id, app, title, body) values ('consumer', 'consumer', 't', 'b');
+
+create table tests.reads as
+select t as tbl, actor, tests.attempt(actor, format('select 1 from public.%I', t)) as seen
+from tests.actors, unnest(array['partners', 'products', 'profiles', 'drivers', 'addresses', 'device_tokens',
+  'notifications', 'admins', 'vouchers', 'partner_invites']) t;
+
+create function tests.seen(p_table text) returns text language sql as $$
+  select string_agg(actor || '=' || seen, ' ' order by actor collate "C") from tests.reads where tbl = p_table $$;
+select is(tests.seen('partners'), 'admin=3 consumer=2 courier=2 courier-2=2 courier-new=2 guest=2 merchant-a=2 merchant-b=2 stranger=2', 'partners');
+select is(tests.seen('products'), 'admin=4 consumer=3 courier=3 courier-2=3 courier-new=3 guest=3 merchant-a=3 merchant-b=3 stranger=3', 'products');
+select is(tests.seen('profiles'), 'admin=8 consumer=1 courier=1 courier-2=1 courier-new=1 guest=denied merchant-a=1 merchant-b=1 stranger=1', 'profiles');
+select is(tests.seen('drivers'), 'admin=3 consumer=0 courier=1 courier-2=1 courier-new=1 guest=denied merchant-a=0 merchant-b=0 stranger=0', 'drivers');
+select is(tests.seen(t), 'admin=0 consumer=1 courier=0 courier-2=0 courier-new=0 guest=denied merchant-a=0 merchant-b=0 stranger=0', t)
+  from unnest(array['addresses', 'device_tokens', 'notifications']) t;
+select is(tests.seen(t), 'admin=denied consumer=denied courier=denied courier-2=denied courier-new=denied guest=denied merchant-a=denied merchant-b=denied stranger=denied', t)
+  from unnest(array['admins', 'vouchers', 'partner_invites']) t;
+select is(tests.attempt('merchant-c', 'select 1 from public.partners where not is_active'), '1', 'a merchant sees their own switched-off shop');
+select is(tests.attempt('merchant-c', $$ select 1 from public.products where name = 'Tutup' $$), '1', '… and its products');
+
+-- ── Orders: who sees an order in each state ──
+create table tests.order_reads as
+select status, fulfillment, actor, '1' = tests.attempt(actor,
+  format('select 1 from public.orders where id = %L', tests.order(status, fulfillment))) as sees
+from tests.states, tests.actors;
+select results_eq($$ select status, fulfillment, string_agg(actor, ' ' order by actor collate "C") from tests.order_reads
+  where sees group by 1, 2 order by 1, 2 $$,
+  $$ values ('ACCEPTED', 'NEEDS_DRIVER', 'admin consumer courier courier-2 merchant-a'),
+    ('ACCEPTED', 'SELF_DELIVER', 'admin consumer merchant-a'),
+    ('CANCELED', 'SELF_DELIVER', 'admin consumer merchant-a'),
+    ('CLAIMED', 'NEEDS_DRIVER', 'admin consumer courier merchant-a'),
+    ('DELIVERED', 'NEEDS_DRIVER', 'admin consumer courier merchant-a'),
+    ('DELIVERED', 'SELF_DELIVER', 'admin consumer merchant-a'),
+    ('FINISHED', 'NEEDS_DRIVER', 'admin consumer courier merchant-a'),
+    ('FINISHED', 'SELF_DELIVER', 'admin consumer merchant-a'),
+    ('IN_TRANSIT', 'NEEDS_DRIVER', 'admin consumer courier merchant-a'),
+    ('PLACED', 'SELF_DELIVER', 'admin consumer merchant-a'),
+    ('REJECTED', 'SELF_DELIVER', 'admin consumer merchant-a') $$, 'only the parties, admin, and approved couriers for the pool');
+
+-- ── Writing: rows changed, or denied ──
+create table tests.writes (who text, what text, expected text, sql text);
+insert into tests.writes values
+  ('merchant-a', 'edits own shop', '1', $$ update public.partners set name = 'X' where name = 'Shop A' $$),
+  ('merchant-a', 'edits another shop', '0', $$ update public.partners set name = 'X' where name = 'Shop B' $$),
+  ('admin', 'edits any shop', '1', $$ update public.partners set name = 'X' where name = 'Shop B' $$),
+  ('consumer', 'edits a shop', '0', $$ update public.partners set name = 'X' $$),
+  ('guest', 'edits a shop', 'denied', $$ update public.partners set name = 'X' $$),
+  ('merchant-a', 'switches own shop on or off', 'denied', $$ update public.partners set is_active = true $$),
+  ('merchant-a', 'sets own rating', 'denied', $$ update public.partners set rating = 5 $$),
+  ('merchant-a', 'creates a shop', 'denied', $$ insert into public.partners (name) values ('X') $$),
+  ('admin', 'deletes a shop', 'denied', $$ delete from public.partners $$),
+  ('merchant-a', 'adds a product', '1', $$ insert into public.products (partner_id, name) values ('a0000000-0000-0000-0000-000000000000', 'X') $$),
+  ('merchant-a', 'adds a product to another shop', 'denied', $$ insert into public.products (partner_id, name) values ('b0000000-0000-0000-0000-000000000000', 'X') $$),
+  ('consumer', 'adds a product', 'denied', $$ insert into public.products (partner_id, name) values ('a0000000-0000-0000-0000-000000000000', 'X') $$),
+  ('merchant-a', 'edits own products only', '2', $$ update public.products set price = 1 $$),
+  ('merchant-a', 'moves a product to another shop', 'denied', $$ update public.products set partner_id = 'b0000000-0000-0000-0000-000000000000' $$),
+  ('merchant-a', 'deletes own products only', '2', $$ delete from public.products $$),
+  ('admin', 'deletes products', '0', $$ delete from public.products $$),
+  ('consumer', 'edits own profile only', '1', $$ update public.profiles set name = 'X' $$),
+  ('consumer', 'takes over a shop', 'denied', $$ update public.profiles set partner_id = 'a0000000-0000-0000-0000-000000000000' $$),
+  ('consumer', 'changes own id', 'denied', $$ update public.profiles set id = 'admin' $$),
+  ('newcomer', 'creates a profile directly', 'denied', $$ insert into public.profiles (id, name) values ('newcomer', 'X') $$),
+  ('consumer', 'makes self admin', 'denied', $$ insert into public.admins values ('consumer') $$),
+  ('consumer', 'registers as courier', '1', $$ insert into public.drivers (id, name) values ('consumer', 'X') $$),
+  ('consumer', 'registers someone else as courier', 'denied', $$ insert into public.drivers (id, name) values ('stranger', 'X') $$),
+  ('consumer', 'registers already approved', 'denied', $$ insert into public.drivers (id, name, status) values ('consumer', 'X', 'APPROVED') $$),
+  ('courier-new', 'approves self', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
+  ('courier-new', 'sets own rating', 'denied', $$ update public.drivers set rating = 5 $$),
+  ('courier', 'edits the details the admin checked', 'denied', $$ update public.drivers set plate = 'DB 1' $$),
+  ('admin', 'approves without the RPC', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
+  ('consumer', 'places an order directly', 'denied', $$ insert into public.orders (id) values (gen_random_uuid()) $$),
+  ('merchant-a', 'changes an order directly', 'denied', $$ update public.orders set status = 'FINISHED' $$),
+  ('admin', 'changes an order directly', 'denied', $$ update public.orders set status = 'FINISHED' $$),
+  ('consumer', 'deletes an order', 'denied', $$ delete from public.orders $$),
+  ('consumer', 'adds an address', '1', $$ insert into public.addresses (label) values ('Kantor') $$),
+  ('consumer', 'adds an address for someone else', 'denied', $$ insert into public.addresses (user_id, label) values ('stranger', 'X') $$),
+  ('stranger', 'edits another address', '0', $$ update public.addresses set label = 'X' $$),
+  ('stranger', 'deletes another address', '0', $$ delete from public.addresses $$),
+  ('consumer', 'marks own notification read', '1', $$ update public.notifications set is_read = true where title = 't' $$),
+  ('consumer', 'rewrites a notification', 'denied', $$ update public.notifications set title = 'X' $$),
+  ('consumer', 'writes a notification', 'denied', $$ insert into public.notifications (user_id, app, title, body) values ('stranger', 'consumer', 'X', 'X') $$),
+  ('stranger', 'deletes another notification', '0', $$ delete from public.notifications $$),
+  ('consumer', 'removes own device', '1', $$ delete from public.device_tokens $$),
+  ('stranger', 'removes another device', '0', $$ delete from public.device_tokens $$),
+  ('admin', 'edits config', '1', $$ update public.app_config set value = '{}' where key = 'delivery_fee' $$),
+  ('admin', 'adds config', '1', $$ insert into public.app_config values ('new_key', '[]') $$),
+  ('merchant-a', 'edits config', '0', $$ update public.app_config set value = '{}' $$),
+  ('merchant-a', 'adds config', 'denied', $$ insert into public.app_config values ('x', '{}') $$),
+  ('guest', 'edits config', 'denied', $$ update public.app_config set value = '{}' $$);
+select is(tests.attempt(who, sql), expected, who || ' ' || what) from tests.writes;
+
+-- ── A token only counts if Firebase issued it for this project ──
+select tests.login('consumer', '{"iss": "https://securetoken.google.com/other", "aud": "other"}');
+select is_empty('select 1 from public.profiles', 'another Firebase project sees nothing');
+select tests.login('consumer', '{"iss": "https://x.supabase.co/auth/v1", "aud": "authenticated"}');
+select is_empty('select 1 from public.profiles', 'a Supabase account sees nothing');
+select throws_ok($$ select public.claim_profile() $$, '42501', 'not_signed_in', '… and cannot call the RPCs');
+
+-- ── One Utama per user ──
+select tests.login('consumer');
+insert into public.addresses (label, is_primary) values ('Satu', true);
+insert into public.addresses (label, is_primary) values ('Dua', true);
+select results_eq($$ select label from public.addresses where is_primary $$, $$ values ('Dua') $$, 'the newest Utama replaces the old one');
+
+reset role;
+-- ── Images: a partner may only touch its own folder ──
+insert into storage.objects (bucket_id, name) values ('partners', 'b0000000-0000-0000-0000-000000000000/logo.jpg');
+select is(tests.attempt('merchant-a', $$ insert into storage.objects (bucket_id, name) values ('products', 'a0000000-0000-0000-0000-000000000000/x.jpg') $$), '1', 'own folder');
+select is(tests.attempt('merchant-a', $$ insert into storage.objects (bucket_id, name) values ('products', 'b0000000-0000-0000-0000-000000000000/x.jpg') $$), 'denied', 'not another partner''s folder');
+select is(tests.attempt('merchant-a', $$ insert into storage.objects (bucket_id, name) values ('products', 'x.jpg') $$), 'denied', 'not outside a folder');
+select tests.login('merchant-a');
+select is((select count(*)::int from storage.objects), 0, 'another partner''s files are not listed');
+select is(public.is_admin(), false, 'a merchant is not an admin');
+reset role;
+select is(tests.attempt('consumer', $$ insert into storage.objects (bucket_id, name) values ('partners', 'a0000000-0000-0000-0000-000000000000/x.jpg') $$), 'denied', 'a consumer adds no images');
+select tests.login('admin'); select is(public.is_admin(), true, 'an admin is'); reset role;
+
+select * from finish();
+rollback;

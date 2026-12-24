@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Partner mode — single service handled at a time.
@@ -8,28 +7,34 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 /// dashboard); `driver` is the intercity passenger-driver persona (→ driver
 /// dashboard); `kurir` is the delivery courier who fulfills food/laundry orders
 /// (→ kurir dashboard). See CONTEXT.md "PartnerMode".
-enum PartnerMode { foodGroceries, laundry, driver, kurir }
+enum PartnerMode {
+  foodGroceries,
+  laundry,
+  driver,
+  kurir;
 
-const _modeBoxName = 'partner_mode';
-const _modeKey = 'mode';
+  bool get isMerchant => this == foodGroceries || this == laundry;
+}
 
+const partnerModeBox = 'partner_mode';
+
+/// The chosen mode, kept per account on this phone: the next person to sign in chooses their own.
+/// Merchant modes need a shop, so they count as "not chosen" without one.
 class PartnerModeNotifier extends Notifier<PartnerMode?> {
+  Box<String> get _box => Hive.box<String>(partnerModeBox);
+
   @override
   PartnerMode? build() {
-    if (!Hive.isBoxOpen(_modeBoxName)) return null;
-    final raw = Hive.box<String>(_modeBoxName).get(_modeKey);
-    if (raw == 'foodGroceries') return PartnerMode.foodGroceries;
-    if (raw == 'laundry') return PartnerMode.laundry;
-    if (raw == 'driver') return PartnerMode.driver;
-    if (raw == 'kurir') return PartnerMode.kurir;
-    return null;
+    final user = ref.watch(currentUserProvider);
+    if (user == null) return null;
+    final mode = PartnerMode.values.asNameMap()[_box.get(user.id)];
+    return mode != null && mode.isMerchant && user.partnerId == null
+        ? null
+        : mode;
   }
 
   Future<void> select(PartnerMode mode) async {
-    final box = Hive.isBoxOpen(_modeBoxName)
-        ? Hive.box<String>(_modeBoxName)
-        : await Hive.openBox<String>(_modeBoxName);
-    await box.put(_modeKey, mode.name);
+    await _box.put(ref.read(currentUserProvider)!.id, mode.name);
     state = mode;
   }
 
@@ -37,10 +42,7 @@ class PartnerModeNotifier extends Notifier<PartnerMode?> {
   /// to `/mode-gate` once mode is null. Guarded by an active-order check at the
   /// call site (settings "Ganti layanan").
   Future<void> clear() async {
-    final box = Hive.isBoxOpen(_modeBoxName)
-        ? Hive.box<String>(_modeBoxName)
-        : await Hive.openBox<String>(_modeBoxName);
-    await box.delete(_modeKey);
+    await _box.delete(ref.read(currentUserProvider)?.id);
     state = null;
   }
 }
@@ -49,13 +51,19 @@ final partnerModeProvider = NotifierProvider<PartnerModeNotifier, PartnerMode?>(
   PartnerModeNotifier.new,
 );
 
-/// Hard-gate screen — partner must choose Makanan/Minuman OR Laundry before
-/// using the app. Mapalus Revamp `screens-extras.jsx` ScrPartnerMode.
+/// Hard-gate screen — partner must choose a service before using the app. Accounts without a shop
+/// can only drive or deliver. Mapalus Revamp `screens-extras.jsx` ScrPartnerMode.
 class PartnerModeGateScreen extends ConsumerWidget {
   const PartnerModeGateScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final hasShop = ref.watch(currentUserProvider)?.partnerId != null;
+    Future<void> choose(PartnerMode mode) => tryOrTell(
+      context,
+      () => ref.read(partnerModeProvider.notifier).select(mode),
+    );
+
     return Scaffold(
       backgroundColor: BaseColor.canvas,
       body: SafeArea(
@@ -81,52 +89,55 @@ class PartnerModeGateScreen extends ConsumerWidget {
                       ),
                     ),
                     SizedBox(height: 28.h),
-                    _ModeCard(
-                      icon: Icons.restaurant_rounded,
-                      title: 'Makanan & Minuman',
-                      subtitle: 'Terima pesanan makanan dan belanja sembako.',
-                      onTap: () async {
-                        await ref
-                            .read(partnerModeProvider.notifier)
-                            .select(PartnerMode.foodGroceries);
-                        if (context.mounted) context.goNamed('home');
-                      },
-                    ),
-                    SizedBox(height: 12.h),
-                    _ModeCard(
-                      icon: Icons.dry_cleaning_rounded,
-                      title: 'Laundry',
-                      subtitle: 'Terima pesanan cuci, jemput, dan antar.',
-                      onTap: () async {
-                        await ref
-                            .read(partnerModeProvider.notifier)
-                            .select(PartnerMode.laundry);
-                        if (context.mounted) context.goNamed('home');
-                      },
-                    ),
-                    SizedBox(height: 12.h),
+                    if (hasShop) ...[
+                      _ModeCard(
+                        icon: Icons.restaurant_rounded,
+                        title: 'Makanan & Minuman',
+                        subtitle: 'Terima pesanan makanan dan belanja sembako.',
+                        onTap: () => choose(PartnerMode.foodGroceries),
+                      ),
+                      SizedBox(height: 12.h),
+                      _ModeCard(
+                        icon: Icons.dry_cleaning_rounded,
+                        title: 'Laundry',
+                        subtitle: 'Terima pesanan cuci, jemput, dan antar.',
+                        onTap: () => choose(PartnerMode.laundry),
+                      ),
+                      SizedBox(height: 12.h),
+                    ],
                     _ModeCard(
                       icon: Icons.local_taxi_rounded,
                       title: 'Driver Antar Kota',
                       subtitle: 'Ambil trip antar kota di Sulawesi Utara.',
-                      onTap: () async {
-                        await ref
-                            .read(partnerModeProvider.notifier)
-                            .select(PartnerMode.driver);
-                        if (context.mounted) context.goNamed('home');
-                      },
+                      onTap: () => choose(PartnerMode.driver),
                     ),
                     SizedBox(height: 12.h),
                     _ModeCard(
                       icon: Icons.local_shipping_rounded,
                       title: 'Kurir Pengantaran',
                       subtitle: 'Antar pesanan makanan dan laundry.',
-                      onTap: () async {
-                        await ref
-                            .read(partnerModeProvider.notifier)
-                            .select(PartnerMode.kurir);
-                        if (context.mounted) context.goNamed('home');
-                      },
+                      onTap: () => choose(PartnerMode.kurir),
+                    ),
+                    if (!hasShop) ...[
+                      SizedBox(height: 16.h),
+                      Text(
+                        'Punya toko? Hubungi admin Mapalus untuk '
+                        'mendaftarkannya, lalu buka lagi aplikasi ini.',
+                        style: BaseTypography.caption.copyWith(
+                          color: BaseColor.inkLo,
+                        ),
+                      ),
+                    ],
+                    const Spacer(),
+                    SizedBox(height: 16.h),
+                    MButton(
+                      label: 'Keluar',
+                      variant: MButtonVariant.tertiary,
+                      full: true,
+                      onPressed: () => tryOrTell(
+                        context,
+                        ref.read(userRepoProvider).signOut,
+                      ),
                     ),
                   ],
                 ),

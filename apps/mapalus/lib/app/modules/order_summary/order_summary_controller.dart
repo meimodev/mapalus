@@ -13,7 +13,6 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
   Future<OrderSummaryState> build() async {
     final appRepo = ref.read(appRepoProvider);
     final partnerRepo = ref.read(partnerRepoProvider);
-    final userRepo = ref.read(userRepoProvider);
 
     // Products/voucher live on the cart (single source of truth); the summary
     // only needs the basket's partner to size the ongkir.
@@ -24,17 +23,13 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
 
     final partner = partnerId.isEmpty
         ? null
-        : await partnerRepo.getPartners(
-            GetPartnerRequest(partnerId: partnerId),
-          );
+        : await partnerRepo.fetchPartner(partnerId);
     final modifiers = await appRepo.getDeliveryModifiers();
-    final user = await userRepo.getSignedUser();
     final deliveryTimes = await appRepo.getDeliveryTimes();
 
     return OrderSummaryState(
       partner: partner,
       modifiers: modifiers,
-      user: user,
       deliveryTimes: deliveryTimes,
     );
   }

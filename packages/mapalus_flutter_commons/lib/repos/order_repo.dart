@@ -1,117 +1,157 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
+/// Every order step is one database function that checks who may take it and in which state, and
+/// throws `order_not_available` otherwise. Each returns the order as it now is.
 class OrderRepo {
-  final FirestoreService api;
+  OrderRepo({required this.db, required this.localStorageService});
+
+  final SupabaseService db;
   final LocalStorageService localStorageService;
-  final ScopedLogger _log;
 
   final StreamController<List<ProductOrder>?> localProductOrdersStream =
       StreamController<List<ProductOrder>?>.broadcast();
-
-  OrderRepo({
-    required this.api,
-    required this.localStorageService,
-    required ScopedLogger logger,
-  }) : _log = logger;
 
   void dispose() {
     localProductOrdersStream.close();
   }
 
-  Future<OrderApp> createOrder(PostOrderRequest req) async {
-    await api.createOrUpdateOrder(req);
-    _log.info('createOrder', req.order.id);
-    return req.order;
+  /// The database recalculates every price and throws `price_changed` if [OrderApp.totalAmount] is
+  /// out of date. Retry with the same order id: it can never order twice. An id that was already sent
+  /// returns that first order, which may differ from this one: see [XOrderApp.sameContentsAs].
+  Future<OrderApp> createOrder(PostOrderRequest req) {
+    final order = req.order;
+    final delivery = order.delivery;
+    return _step('place_order', order.id, {
+      'p_items': [
+        for (final item in order.products)
+          {'product_id': item.product.id, 'quantity': item.quantity},
+      ],
+      'p_destination': delivery?.destination.toJson(),
+      'p_slot': delivery?.selectedTime.name.name,
+      'p_payment_method': order.payment.toJson()['method'],
+      'p_total': order.totalAmount,
+      'p_voucher_code': order.voucher?.code,
+      'p_note': order.note,
+    });
   }
 
-  Future<List<OrderApp>> readOrders(GetOrdersRequest req) async {
-    final res = await api.getOrders(req);
-    return res.map(OrderApp.fromJson).toList();
-  }
+  Future<List<OrderApp>> readOrders(GetOrdersRequest req) => _orders({
+    'consumer_id': ?req.userApp?.id,
+    'partner_id': ?req.partnerId,
+  }, createdIn: req.dateRange);
 
-  Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) {
-    final orders = api.exposeOrders(req);
-    return orders.map((event) => event.map(OrderApp.fromJson).toList());
-  }
+  Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) => db.watch(
+    'orders',
+    () => readOrders(req),
+    where: switch (req) {
+      GetOrdersRequest(:final partnerId?) => ('partner_id', partnerId),
+      GetOrdersRequest(:final userApp?) => ('consumer_id', userApp.id),
+      _ => null,
+    },
+  );
 
-  Stream<OrderApp> readOrderDetailStream(String orderId) {
-    final order = api.exposeOrderDetails(orderId);
-    return order.map(OrderApp.fromJson);
-  }
+  Stream<OrderApp> readOrderDetailStream(String orderId) =>
+      db.watch('orders', () async {
+        final row = await db.selectById('orders', orderId);
+        if (row == null) throw const AppException('not_found');
+        return OrderApp.fromJson(row);
+      }, where: ('id', orderId));
 
-  Future<bool> updateOrder(UpdateOrderRequest req) async {
-    return await api.createOrUpdateOrder(PostOrderRequest(order: req.orderApp));
-  }
+  // ── Merchant ───────────────────────────────────────────────────────────────
+
+  Future<OrderApp> acceptOrder(String id, FulfillmentType fulfillment) =>
+      _step('accept_order', id, {
+        'p_fulfillment': switch (fulfillment) {
+          FulfillmentType.selfDeliver => 'SELF_DELIVER',
+          FulfillmentType.needsDriver => 'NEEDS_DRIVER',
+        },
+      });
+
+  Future<OrderApp> rejectOrder(String id, String reason) =>
+      _step('reject_order', id, {'p_reason': reason});
+
+  /// Batalkan: only for an accepted order that is still waiting for a kurir.
+  Future<OrderApp> cancelOrder(String id, [String reason = '']) =>
+      _step('cancel_order', id, {'p_reason': reason});
+
+  // ── Consumer ───────────────────────────────────────────────────────────────
+
+  /// Finishes the order. Leave [driverRate] at 0 when there was no kurir.
+  Future<OrderApp> rateOrder(
+    String id, {
+    required double rate,
+    double driverRate = 0,
+    List<String> tags = const [],
+    String message = '',
+  }) => _step('rate_order', id, {
+    'p_rate': rate,
+    'p_driver_rate': driverRate,
+    'p_tags': tags,
+    'p_message': message,
+  });
 
   // ── Driver-fulfilled delivery (CONTEXT.md "Pengantaran lewat kurir") ──────
 
   /// Claimable pool: needs-driver orders still `accepted` with no kurir.
-  Stream<List<OrderApp>> readDriverPoolStream() {
-    return api.exposeDriverPool().map(
-      (event) => event.map(OrderApp.fromJson).toList(),
-    );
-  }
+  Stream<List<OrderApp>> readDriverPoolStream() => db.watchPings(
+    'kurir-pool',
+    () => _orders({
+      'fulfillment': 'NEEDS_DRIVER',
+      'status': 'ACCEPTED',
+      'driver_id': null,
+    }),
+  );
 
   /// Orders currently owned by a kurir (claimed/inTransit/delivered/finished).
-  Stream<List<OrderApp>> readDriverOrdersStream(String driverId) {
-    return api
-        .exposeDriverOrders(driverId)
-        .map((event) => event.map(OrderApp.fromJson).toList());
-  }
+  Stream<List<OrderApp>> readDriverOrdersStream(String driverId) =>
+      db.watchPings('kurir:$driverId', () => _orders({'driver_id': driverId}));
 
-  /// First-come claim. Stamps `driverId` + driver contact and flips
-  /// `accepted → claimed`. Returns false if the race was lost.
-  Future<bool> claimOrder(OrderApp order, Driver driver) {
-    _log.info('claimOrder', '${order.id} by ${driver.id}');
-    return api.claimOrder(order.id, {
-      'driver_id': driver.id,
-      'driver_name': driver.name,
-      'driver_phone': driver.phone,
-    });
-  }
-
-  /// Lepas (release): returns a `claimed` order to the pool. Only valid from
-  /// `claimed` — `inTransit` is a point of no return.
-  Future<bool> releaseOrder(OrderApp order) async {
-    if (order.status != OrderStatus.claimed) {
-      _log.warning('releaseOrder', 'refused: ${order.id} is ${order.status}');
-      return false;
+  /// First-come claim. False if another kurir was faster.
+  Future<bool> claimOrder(String id) async {
+    try {
+      await _step('claim_order', id);
+      return true;
+    } on AppException catch (e) {
+      if (e.code == 'order_not_available') return false;
+      rethrow;
     }
-    final updated = order.copyWith(
-      status: OrderStatus.accepted,
-      driverId: '',
-      driverName: '',
-      driverPhone: '',
-      claimedAt: null,
-      lastUpdate: DateTime.now(),
-    );
-    return updateOrder(UpdateOrderRequest(orderApp: updated));
   }
 
-  /// Kurir collected the goods: `claimed → inTransit`.
-  Future<bool> markInTransit(OrderApp order) async {
-    final updated = order.copyWith(
-      status: OrderStatus.inTransit,
-      pickedUpAt: DateTime.now(),
-      lastUpdate: DateTime.now(),
-    );
-    return updateOrder(UpdateOrderRequest(orderApp: updated));
+  /// Lepas: returns a `claimed` order to the pool. Not possible once `inTransit`.
+  Future<OrderApp> releaseOrder(String id) => _step('release_order', id);
+
+  Future<OrderApp> markInTransit(String id) => _step('mark_in_transit', id);
+
+  /// By the kurir, or by the merchant on a self-delivered order.
+  Future<OrderApp> markDelivered(String id) => _step('mark_delivered', id);
+
+  Future<OrderApp> _step(
+    String step,
+    String id, [
+    Map<String, dynamic> params = const {},
+  ]) async {
+    final row = await db.rpc(step, {'p_id': id, ...params});
+    return OrderApp.fromJson(row as Map<String, dynamic>);
   }
 
-  /// Kurir dropped off: `inTransit → delivered`. The kurir is the actor for
-  /// `delivered` on a driver-fulfilled order.
-  Future<bool> markDelivered(OrderApp order) async {
-    final updated = order.copyWith(
-      status: OrderStatus.delivered,
-      deliveredAt: DateTime.now(),
-      lastUpdate: DateTime.now(),
+  Future<List<OrderApp>> _orders(
+    Map<String, Object?> equals, {
+    DateTimeRange? createdIn,
+  }) async {
+    final rows = await db.select(
+      'orders',
+      equals: equals,
+      createdIn: createdIn,
     );
-    return updateOrder(UpdateOrderRequest(orderApp: updated));
+    return rows.map(OrderApp.fromJson).toList();
   }
+
+  // ── Cart, on the phone only ────────────────────────────────────────────────
 
   Stream<List<ProductOrder>?> exposeLocalProductOrders() {
     return localProductOrdersStream.stream;
@@ -132,19 +172,6 @@ class OrderRepo {
 
   void updateLocalNote(String note) {
     return localStorageService.saveNote(note);
-  }
-
-  double calculateDeliveryFee(
-    double distance,
-    DeliveryModifiers modifiers,
-    double weight,
-  ) {
-    final fee = modifiers.feeFor(distanceKm: distance, weightGram: weight);
-    _log.debug(
-      'calculateDeliveryFee',
-      'distance $distance Km, weight $weight g, modifiers $modifiers => $fee',
-    );
-    return fee;
   }
 
   void clearLocalNote() {

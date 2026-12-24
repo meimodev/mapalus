@@ -17,7 +17,6 @@ export 'grocery/grocery_state.dart';
 // HOME COMPONENT
 export 'home/home/home_screen.dart';
 // MAIN HOME
-export 'home/main_home_controller.dart';
 export 'home/main_home_screen.dart';
 export 'home/order/order_controller.dart';
 export 'home/promo/promo_controller.dart';
@@ -41,5 +40,4 @@ export 'orders/orders_state.dart';
 export 'search/search_controller.dart';
 export 'search/search_screen.dart';
 export 'signing/onboarding_screen.dart';
-export 'signing/signing_controller.dart';
 export 'signing/signing_screen.dart';

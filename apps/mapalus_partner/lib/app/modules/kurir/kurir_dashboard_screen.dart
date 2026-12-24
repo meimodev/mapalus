@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
-import 'package:mapalus_partner/app/widgets/settings_gear_button.dart';
+import 'package:mapalus_partner/app/widgets/widgets.dart';
 
 /// Kurir (delivery driver) dashboard. Distinct from the intercity
 /// `DriverDashboardScreen`. Gated on an approved Driver record; otherwise shows
@@ -13,19 +13,6 @@ class KurirDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Approved kurir subscribe to the pool-broadcast topic; pending/none leave
-    // it. Matches the Cloud Function's KURIR_TOPIC (CONTEXT.md "Notifikasi
-    // kurir").
-    ref.listen(currentDriverProvider, (_, next) {
-      final driver = next.value;
-      final fm = FirebaseMessaging.instance;
-      if (driver != null && driver.status.canClaim) {
-        fm.subscribeToTopic('kurir');
-      } else {
-        fm.unsubscribeFromTopic('kurir');
-      }
-    });
-
     final driverAsync = ref.watch(currentDriverProvider);
 
     return ScreenWrapper(
@@ -44,8 +31,15 @@ class KurirDashboardScreen extends ConsumerWidget {
           ),
           Expanded(
             child: driverAsync.when(
+              skipError: true, // keep what we have while it retries
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('Gagal memuat: $e')),
+              error: (e, _) => Center(
+                child: MEmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'Gagal memuat',
+                  subtitle: AppException.messageOf(e),
+                ),
+              ),
               data: (driver) {
                 if (driver == null) {
                   return _NotRegistered(
@@ -91,6 +85,15 @@ class _AwaitingVerification extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (driver.status == DriverStatus.suspended) {
+      return const Center(
+        child: MEmptyState(
+          icon: Icons.block_rounded,
+          title: 'Akun kurir ditangguhkan',
+          subtitle: 'Hubungi admin Mapalus untuk mengaktifkannya kembali.',
+        ),
+      );
+    }
     return const Center(
       child: MEmptyState(
         icon: Icons.hourglass_top_rounded,
@@ -109,8 +112,10 @@ class _ApprovedDashboard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final myOrders = ref.watch(kurirOrdersProvider).value ?? const [];
-    final pool = ref.watch(kurirPoolProvider).value ?? const [];
+    final ordersAsync = ref.watch(kurirOrdersProvider);
+    final myOrders = ordersAsync.value ?? const [];
+    final poolAsync = ref.watch(kurirPoolProvider);
+    final pool = poolAsync.value ?? const [];
 
     final active = myOrders
         .where(
@@ -143,7 +148,7 @@ class _ApprovedDashboard extends ConsumerWidget {
           Gap.h8,
           if (active.isEmpty)
             Text(
-              'Belum ada trip aktif.',
+              _emptyText(ordersAsync, 'Belum ada trip aktif.'),
               style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
             )
           else
@@ -158,7 +163,7 @@ class _ApprovedDashboard extends ConsumerWidget {
           Gap.h8,
           if (pool.isEmpty)
             Text(
-              'Belum ada pesanan di antrean.',
+              _emptyText(poolAsync, 'Belum ada pesanan di antrean.'),
               style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
             )
           else
@@ -173,6 +178,14 @@ class _ApprovedDashboard extends ConsumerWidget {
       ),
     );
   }
+
+  /// An empty list may also mean "not loaded yet" or "could not load".
+  String _emptyText(AsyncValue<List<OrderApp>> orders, String none) =>
+      switch (orders) {
+        AsyncValue(hasValue: true) => none,
+        AsyncValue(:final error?) => AppException.messageOf(error),
+        _ => 'Memuat…',
+      };
 }
 
 class _EarningsCard extends StatelessWidget {
@@ -236,21 +249,18 @@ class _PoolCard extends ConsumerWidget {
             style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
           ),
           Gap.h12,
-          MButton(
+          AsyncButton(
             label: 'Ambil',
-            full: true,
-            onPressed: () async {
-              final ok = await ref
-                  .read(kurirActionsProvider.notifier)
-                  .claim(order);
-              if (!context.mounted) return;
-              if (!ok) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Pesanan sudah diambil kurir lain.'),
-                  ),
-                );
+            action: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              if (await ref.read(orderRepoProvider).claimOrder(order.id)) {
+                return;
               }
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Pesanan sudah diambil kurir lain.'),
+                ),
+              );
             },
           ),
         ],
@@ -265,12 +275,13 @@ class _ActiveCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(kurirActionsProvider.notifier);
     final isClaimed = order.status == OrderStatus.claimed;
 
     return MCard(
       background: BaseColor.brandSoft,
       borderColor: BaseColor.brand,
+      // Customer, address and items.
+      onTap: () => context.pushNamed('order-detail', extra: order.id),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -297,29 +308,28 @@ class _ActiveCard extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: MButton(
+                  child: AsyncButton(
                     label: 'Lepas',
                     variant: MButtonVariant.secondary,
-                    full: true,
-                    onPressed: () => notifier.release(order),
+                    action: () =>
+                        ref.read(orderRepoProvider).releaseOrder(order.id),
                   ),
                 ),
                 SizedBox(width: 12.w),
                 Expanded(
                   flex: 2,
-                  child: MButton(
+                  child: AsyncButton(
                     label: 'Sudah diambil',
-                    full: true,
-                    onPressed: () => notifier.markInTransit(order),
+                    action: () =>
+                        ref.read(orderRepoProvider).markInTransit(order.id),
                   ),
                 ),
               ],
             )
           else
-            MButton(
+            AsyncButton(
               label: 'Tandai Diantar',
-              full: true,
-              onPressed: () => notifier.markDelivered(order),
+              action: () => ref.read(orderRepoProvider).markDelivered(order.id),
             ),
         ],
       ),

@@ -1,28 +1,20 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Email/password auth for the console. Per ADR-0007: any account that can sign
-/// in is an admin — there is no roles collection or custom claim. Admins are
-/// provisioned by hand in the Firebase Console.
-final firebaseAuthProvider = Provider<FirebaseAuth>(
-  (ref) => FirebaseAuth.instance,
-);
-
-/// The signed-in admin (or null). Drives the router's auth redirect.
-final adminAuthStateProvider = StreamProvider<User?>(
-  (ref) => ref.watch(firebaseAuthProvider).authStateChanges(),
-);
-
-final adminAuthProvider = Provider<AdminAuth>(
-  (ref) => AdminAuth(ref.watch(firebaseAuthProvider)),
-);
-
-class AdminAuth {
-  AdminAuth(this._auth);
-  final FirebaseAuth _auth;
-
-  Future<void> signIn(String email, String password) =>
-      _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
-
-  Future<void> signOut() => _auth.signOut();
-}
+/// Null when nobody is signed in, otherwise whether the account is in the `admins` table. An error
+/// means it could not be asked, not "no". The database checks every admin action by itself; this only
+/// decides what to show.
+final adminAccessProvider = FutureProvider<bool?>((ref) {
+  final (uid, status, error) = ref.watch(
+    currentSessionProvider.select((s) => (s.account?.uid, s.status, s.error)),
+  );
+  return switch (status) {
+    // An admin needs no profile and no verified email, so any signed-in state may ask.
+    SessionStatus.loading => Completer<bool?>().future,
+    SessionStatus.failed => Future.error(error!),
+    SessionStatus.guest => null,
+    _ => uid == null ? null : ref.watch(userRepoProvider).isAdmin(),
+  };
+});

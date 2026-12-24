@@ -70,8 +70,7 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Voucher** — a redeemable code carrying a **discount fraction** of the product
   subtotal (not a flat amount). `diskon voucher = harga produk × fraction`. There
   is one voucher model across the flow; a code is resolved to a Voucher by a single
-  redemption step (Firestore-backed redemption is future scope — today the resolve
-  step is a stub). An unknown code is an error, never a silent discount.
+  redemption step, in the database. An unknown code is an error, never a silent discount.
 
 ## Waktu pengantaran (Delivery time)
 
@@ -114,7 +113,11 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 
 ## Nomor telepon (Phone)
 
-- **Nomor telepon** — a user's phone number, the auth identity. The canonical
+- **Masuk (login)** — the same in all three apps: phone OTP **or** email and
+  password. An account is known by its login id, not by its phone or email, and
+  needs a verified phone or email before it can register a profile. Someone who
+  logs in by email still gives a phone number, because merchants and kurir call it.
+- **Nomor telepon** — a user's phone number. The canonical
   form is **E.164** (`+62…`). At sign-in the user types only the national part
   (the `+62` is a fixed prefix); any shape they enter (leading `0`, leading `62`,
   `+62`, or bare, with or without spaces) normalizes to the same E.164 value used
@@ -127,12 +130,17 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   **Edit profil**; grouped rows route to the Akun and Bantuan sub-screens.
 - **Utama** — the primary/default marker on a saved address or e-wallet.
 
+## Laundry
+
+- **Pilih laundry** — a laundry order goes to one Partner the consumer picks from a
+  list, like food. Weight is entered in kg and priced from that shop's own service.
+
 ## Tamu & gerbang masuk (Guest & login gate)
 
 - **Tamu (Guest)** — a session with no signed **UserApp**. There is no anonymous
   account; a Tamu is simply the unauthenticated state, free to browse Beranda and
   Cari and to assemble/view the **Keranjang**. Becomes a signed user only through
-  the phone-OTP **Signing** flow.
+  the **Signing** flow (see "Masuk").
 - **Gerbang masuk (Login gate)** — the boundary a Tamu cannot cross without
   signing in. Three gates: the **Profil** tab, the **Pesanan** tab, and
   **checkout** (entering the ordering flow from the Keranjang). Building and
@@ -154,8 +162,10 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   `MField`, `MEmptyState`, `MBottomSheet`, `MTabBar`). A token *rename* alone is a
   visual no-op — the legacy aliases are exact (`background == canvas`,
   `foreground == inkHi`, `accent == brand`, `muted == inkLo`).
-- **PartnerMode** — the partner persona, set at the mode-gate and persisted in
-  Hive. Four personas: `foodGroceries` and `laundry` (order-*receiving*
+- **PartnerMode** — the partner persona, set at the mode-gate and remembered on the
+  phone **per account**, so the next person on a shared phone picks their own. The
+  merchant modes need a shop; without one only the driving modes are offered. Four
+  personas: `foodGroceries` and `laundry` (order-*receiving*
   merchants), `driver` (intercity *passenger* trips — pax-based, dummy/unbacked),
   and the delivery-courier persona (below). The intercity `driver` and the
   delivery courier are distinct personas that happen to both drive; they are not
@@ -175,9 +185,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   consumer (**UserApp**) and the partner/**Kurir** personas. Not a mobile role:
   the super admin works from a **big-screen web console** (`apps/super_admin`),
   separate from the two mobile apps but sharing the `mapalus_flutter_commons`
-  package and the same theme tokens. Identity is **email/password** (not the
-  phone-OTP the mobile apps use); any account that can sign in is an admin, and
-  admins are provisioned by hand in the Firebase Console. (Supersedes the legacy
+  package and the same theme tokens. Login is the same as in the
+  mobile apps, but only accounts listed in the `admins` table get in, and the
+  console has no sign-up. Admins are added by hand in the database. (Supersedes the legacy
   in-partner-app admin: the hardcoded `kAdminPhones` allowlist and the
   Settings → "Verifikasi Kurir" entry.)
 - **Powers** — the operator-only acts the rest of the platform defers to:
@@ -203,9 +213,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   spans `foodGroceries` and `laundry` merchant orders, not intercity trips. The
   kurir is the long-missing **Driver entity on an order** that the orphan
   **Driver rating** (see Penilaian) has been waiting for.
-- **Driver (entity)** — a kurir's identity is its own model and Firestore
-  collection, *not* a `Partner` (a Partner is a merchant: menu, open hours,
-  category). `driverId` on an order points at a Driver doc, which is also the
+- **Driver (entity)** — a kurir's identity is its own model and
+  table, *not* a `Partner` (a Partner is a merchant: menu, open hours,
+  category). `driverId` on an order points at a Driver, which is also the
   aggregation target the orphan **Driver rating** has lacked. The two *models*
   stay separate — a Driver carries no menu, a Partner carries no trips — but a
   single account may own **both** a Partner and a Driver doc and switch between
@@ -215,7 +225,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   **currently unguarded** — it has no backing trip entity, so the guard's two
   clauses (merchant order, kurir claim) trivially pass. When `driver` trips become
   backed (a real trip model), a third guard clause must block switching mid-trip.
-- **Pendaftaran kurir (Driver onboarding)** — self-serve: tapping the kurir card
+- **Pendaftaran kurir (Driver onboarding)** — self-serve, and open to anyone: a
+  kurir does **not** need a shop. Tapping the kurir card
   at the mode-gate launches a registration that creates the Driver doc. A new
   Driver starts **`pending`** and cannot see the pool or claim until an admin
   (`super_admin`) approves it; an unapproved kurir's dashboard shows "menunggu
@@ -229,6 +240,11 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   driver yet. A kurir **claims** it (first-come), which stamps `driverId` and
   flips status to `claimed`. There is no platform/merchant assignment and no
   auto-dispatch; the kurir self-selects from the pool.
+- **Belum ada kurir (unclaimed order)** — while nobody claims, approved kurir are
+  asked again every 10 minutes during operating hours, and the merchant is told once.
+  The merchant may **Batalkan** an order that is `accepted` and not yet claimed; it
+  never switches to self-delivery. After **3 hours** (counted from the delivery slot
+  if that is later) it is canceled automatically and both sides are told.
 - **Driver-branch lifecycle** — `placed → accepted → claimed → inTransit →
   delivered → finished`. **claimed** = a kurir owns it and is heading to the
   merchant to collect. **inTransit** = kurir has the order and is moving to the
@@ -257,8 +273,7 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Notifikasi kurir (Driver notifications)** — push (FCM) fires on key events:
   approved kurir are notified when a new needs-driver order enters the pool, the
   merchant when their order is `claimed`/`inTransit`/`delivered`, and the consumer
-  on `claimed`/`inTransit`. Sent from Cloud Functions (partner `functions/`).
-  Pool-entry broadcast targets **all approved kurir** (FCM topic or fan-out) for
+  on `claimed`/`inTransit`. Pool-entry broadcast targets **all approved kurir** for
   now; **geo-scoping** (per-area routing) is acknowledged later scope, not a v1
   mechanic.
 - **Point of no return** — `inTransit` cannot be released. Once the kurir holds
@@ -268,21 +283,15 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 
 ## Mitra (Partner) — admin sense
 
-- **Partner** — a merchant entity (the Partner doc). Distinct from the **phone
-  account** (`UserApp`) that logs into the partner app: a `UserApp` carries a
-  `partnerId` pointing at the Partner it operates. A Partner whose phone account
-  no `UserApp` references exists but **cannot be signed into**.
+- **Partner** — a merchant entity. Distinct from the **account** (`UserApp`) that
+  logs into the partner app: a `UserApp` carries a `partnerId` pointing at the
+  Partner it operates.
 - **Mendaftarkan mitra (admin provision)** — the admin act of bringing a Partner
-  online end-to-end: create the Partner entity *and* link a merchant **phone** so
-  that phone can sign in. The link is the registration: the partner app admits a
-  phone only if a `UserApp` for it already exists (an unknown phone is "bukan
-  mitra terdaftar"), so admin pre-establishing the phone→`partnerId` link *is*
-  registering the merchant. No separate auth account is minted by admin; the
-  merchant's later OTP adopts the waiting record. The Partner gets a fresh
-  auto-id; the phone lives only on the linked `UserApp`. Linking is guarded: a
-  phone already linked to another Partner is rejected; a plain consumer phone is
-  attached; an unknown phone mints a waiting `UserApp` keyed by the phone. The
-  link is fixed at provision time — the phone is read-only afterward.
+  online end-to-end: create the Partner *and* invite a merchant **phone or email**.
+  Admin mints no login account. Whoever signs in with that verified contact gets the
+  shop, without registering first; an account that already exists gets it the next time
+  the app starts. A contact that already runs another shop is refused, and the invited
+  contact is fixed at provision time.
 - **Menonaktifkan (deactivate)** — the only "delete" an admin has over a Partner:
   flip `isActive` off. The Partner is hidden from consumers but its products and
   historical orders (which reference its id) stay intact. There is no hard delete;

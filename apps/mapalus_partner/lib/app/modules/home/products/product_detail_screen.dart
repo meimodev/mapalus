@@ -371,7 +371,7 @@ class ProductDetailScreen extends ConsumerWidget {
           ),
           Gap.h8,
           Text(
-            error.toString(),
+            AppException.messageOf(error),
             style: BaseTypography.small.toMuted,
             textAlign: TextAlign.center,
           ),

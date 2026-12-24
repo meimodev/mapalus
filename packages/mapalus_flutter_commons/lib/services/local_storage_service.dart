@@ -72,17 +72,18 @@ class LocalStorageService {
 
   UserApp? readUser() {
     final String? jsonString = _boxUser.get(HiveKeys.userApp);
-    final user = jsonString == null
-        ? null
-        : UserApp.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
-    return user;
+    if (jsonString == null) return null;
+    try {
+      return UserApp.fromJson(jsonDecode(jsonString) as Map<String, dynamic>);
+    } catch (e, st) {
+      // Saved by an older app version; the next sign-in saves it again.
+      _log.error('readUser', error: e, stackTrace: st);
+      return null;
+    }
   }
 
   void saveUser(UserApp user) async {
-    await _boxUser.put(
-      HiveKeys.userApp,
-      _safeEncode(user.copyWith(lastActiveTimeStamp: null).toJson()),
-    );
+    await _boxUser.put(HiveKeys.userApp, _safeEncode(user.toJson()));
   }
 
   Future<void> deleteUser() async {

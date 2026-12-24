@@ -7,8 +7,9 @@ part 'orders_state.freezed.dart';
 abstract class OrdersState with _$OrdersState {
   const factory OrdersState({
     @Default([]) List<OrderApp> allOrders,
-    @Default([]) List<OrderApp> filteredOrders,
     @Default(true) bool isLoading,
-    OrderStatus? activeFilter,
+
+    /// Set while the queue could not be loaded; it keeps retrying by itself.
+    String? error,
   }) = _OrdersState;
 }

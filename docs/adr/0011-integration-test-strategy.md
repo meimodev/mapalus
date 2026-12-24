@@ -1,5 +1,7 @@
 # Integration tests drive the real app against the Firebase emulator, with a mandatory human gate
 
+> **The emulator part is superseded** (2026-12-24): Supabase refuses the unsigned tokens of the Firebase emulator, so tests run against the hosted project ([ADR-0012](0012-firebase-login-supabase-data.md)). The human gate stays.
+
 The repo had exactly one integration test
 (`apps/mapalus_partner/integration_test/partner_location_picker_test.dart`): a
 semi-automated smoke test that boots a **faked harness** — `pumpWidget` a

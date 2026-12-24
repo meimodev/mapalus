@@ -15,23 +15,4 @@ class AccountSettingsNotifier extends _$AccountSettingsNotifier {
 
     return AccountSettingsState(currentVersion: currentVersion);
   }
-
-  void onPressedSignOut() async {
-    final userRepo = ref.read(userRepoProvider);
-    await userRepo.signOut();
-  }
-
-  void onPressedDeleteAccount(String phone) async {
-    final userRepo = ref.read(userRepoProvider);
-    try {
-      final isDeleted = await userRepo.deleteUser(phone);
-      if (!isDeleted) return;
-      await userRepo.signOut();
-    } catch (e) {
-      final isNeedReSign = e.toString().contains('sign to confirm');
-      if (isNeedReSign) {
-        await userRepo.signOut();
-      }
-    }
-  }
 }

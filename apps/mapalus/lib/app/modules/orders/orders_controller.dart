@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/orders/orders_state.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -12,10 +13,10 @@ class OrdersNotifier extends _$OrdersNotifier {
 
   @override
   OrdersState build() {
-    final user = ref.watch(localStorageServiceProvider).readUser();
-    if (user == null || user.documentId.isEmpty) {
-      return const OrdersState(isLoading: false);
-    }
+    // Only a different person restarts this, not an edited profile.
+    ref.watch(currentUserProvider.select((user) => user?.id));
+    final user = ref.read(currentUserProvider);
+    if (user == null) return const OrdersState();
 
     ref.onDispose(() {
       _sub?.cancel();
@@ -26,11 +27,13 @@ class OrdersNotifier extends _$OrdersNotifier {
         .readOrdersStream(GetOrdersRequest(userApp: user))
         .listen(
           (orders) {
-            orders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-            state = state.copyWith(orders: orders, isLoading: false);
+            state = OrdersState(orders: orders);
           },
           onError: (Object error, StackTrace _) {
-            state = state.copyWith(isLoading: false);
+            state = state.copyWith(
+              isLoading: false,
+              error: AppException.messageOf(error),
+            );
           },
         );
 

@@ -16,7 +16,7 @@ class SlotSettingsScreen extends ConsumerStatefulWidget {
 
 class _SlotSettingsScreenState extends ConsumerState<SlotSettingsScreen> {
   DeliveryTimeConfig? _config;
-  bool _loading = true;
+  String? _error;
   String? _saving; // slot name currently being written
 
   static const _labels = <DeliveryTimeName, String>{
@@ -33,32 +33,42 @@ class _SlotSettingsScreenState extends ConsumerState<SlotSettingsScreen> {
   }
 
   Future<void> _load() async {
-    final config = await ref.read(appRepoProvider).getDeliveryTimeConfig();
-    if (!mounted) return;
-    setState(() {
-      _config = config;
-      _loading = false;
-    });
+    setState(() => _error = null);
+    try {
+      final config = await ref.read(appRepoProvider).getDeliveryTimeConfig();
+      if (mounted) setState(() => _config = config);
+    } catch (e) {
+      if (mounted) setState(() => _error = AppException.messageOf(e));
+    }
   }
 
   Future<void> _toggle(DeliverySlotConfig slot, bool enabled) async {
     setState(() => _saving = slot.name.name);
-    final next = await ref
-        .read(appRepoProvider)
-        .setSlotEnabled(slot.name, enabled);
-    if (!mounted) return;
-    setState(() {
-      _config = next;
-      _saving = null;
+    await tryOrTell(context, () async {
+      _config = await ref
+          .read(appRepoProvider)
+          .setSlotEnabled(slot.name, enabled);
     });
+    if (mounted) setState(() => _saving = null);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+    final config = _config;
+    if (config == null) {
+      return Center(
+        child: _error == null
+            ? const CircularProgressIndicator()
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error!, style: AdminType.body),
+                  const SizedBox(height: AdminSpace.x4),
+                  AdminButton(label: 'Coba lagi', onPressed: _load),
+                ],
+              ),
+      );
     }
-    final config = _config!;
     return Padding(
       padding: const EdgeInsets.all(AdminSpace.x6),
       child: Align(

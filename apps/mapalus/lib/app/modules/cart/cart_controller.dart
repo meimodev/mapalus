@@ -49,7 +49,7 @@ class CartNotifier extends _$CartNotifier {
     for (var element in orders) {
       count++;
       weight += element.quantity * element.product.weight;
-      price += element.quantity * element.product.price;
+      price += lineTotal(element.quantity, element.product.price);
     }
     state = state.copyWith(
       productOrders: orders,
@@ -110,19 +110,29 @@ class CartNotifier extends _$CartNotifier {
 
   /// Resolves [code] to a [Voucher] (fraction model) and stores it on the cart.
   /// Returns `null` on success, or a human-readable error when the code is
-  /// unknown — never applies a silent discount. Firestore-backed redemption is
-  /// future scope; today this goes through the stub [VoucherRepo].
+  /// unknown — never applies a silent discount.
   Future<String?> applyVoucherCode(String code) async {
     final trimmed = code.trim();
     if (trimmed.isEmpty) return 'Masukkan kode voucher';
-    final voucher = await ref.read(voucherRepoProvider).redeem(trimmed);
-    if (voucher == null) return 'Kode voucher tidak valid';
-    state = state.copyWith(voucher: voucher);
-    return null;
+    try {
+      final voucher = await ref.read(voucherRepoProvider).redeem(trimmed);
+      if (voucher == null) return 'Kode voucher tidak valid';
+      state = state.copyWith(voucher: voucher);
+      return null;
+    } on AppException catch (e) {
+      return e.message;
+    }
   }
 
   void removeVoucher() {
     state = state.copyWith(voucher: null);
+  }
+
+  /// For laundry, which has no Keranjang step to review what was there before.
+  void replaceWith(ProductOrder productOrder) {
+    ref.read(orderRepoProvider).updateLocalProductOrders([productOrder]);
+    onChangedNote('');
+    _calculateInfo([productOrder]);
   }
 
   void addOrUpdateProduct(ProductOrder productOrder) {

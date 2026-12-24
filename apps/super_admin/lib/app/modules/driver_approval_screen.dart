@@ -4,20 +4,19 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
-import '../auth/admin_auth.dart';
 
 /// Verifikasi kurir — two views over the same Driver population (see CONTEXT.md
 /// "Antrean vs Riwayat"). **Antrean**: the live `pending` vetting queue, worked
 /// as a master/detail action surface. **Riwayat**: settled decisions
 /// (`approved`/`suspended`), read-only, showing who decided and when.
-final pendingDriversProvider = StreamProvider<List<Driver>>(
+final pendingDriversProvider = StreamProvider.autoDispose<List<Driver>>(
   (ref) =>
       ref.watch(driverRepoProvider).watchDrivers(status: DriverStatus.pending),
 );
 
 /// All drivers — Riwayat filters this to the settled (non-`pending`) ones
 /// client-side (admin-scale data; no composite query/index — see ADR-0008).
-final allDriversProvider = StreamProvider<List<Driver>>(
+final allDriversProvider = StreamProvider.autoDispose<List<Driver>>(
   (ref) => ref.watch(driverRepoProvider).watchDrivers(),
 );
 
@@ -78,11 +77,12 @@ class _AntreanView extends ConsumerWidget {
     final pendingAsync = ref.watch(pendingDriversProvider);
 
     return pendingAsync.when(
+      skipError: true, // keep what we have while it retries
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => AdminEmptyState(
         icon: Icons.error_outline,
         title: 'Gagal memuat antrean',
-        subtitle: '$e',
+        subtitle: AppException.messageOf(e),
       ),
       data: (pending) {
         if (pending.isEmpty) {
@@ -168,10 +168,11 @@ class _DriverDetail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final repo = ref.read(driverRepoProvider);
-    // Provenance stamped on the decision — the signed-in operator (ADR-0008).
-    final decidedBy =
-        ref.watch(adminAuthStateProvider).value?.email ?? '';
+    // The database stamps who decided and when (ADR-0008).
+    void decide(DriverStatus status) => tryOrTell(
+      context,
+      () => ref.read(driverRepoProvider).setStatus(driver.id, status),
+    );
 
     return AdminCard(
       child: Column(
@@ -190,20 +191,12 @@ class _DriverDetail extends ConsumerWidget {
               AdminButton(
                 label: 'Tolak',
                 variant: AdminButtonVariant.danger,
-                onPressed: () => repo.setStatus(
-                  driver,
-                  DriverStatus.suspended,
-                  decidedBy: decidedBy,
-                ),
+                onPressed: () => decide(DriverStatus.suspended),
               ),
               const SizedBox(width: AdminSpace.x3),
               AdminButton(
                 label: 'Setujui',
-                onPressed: () => repo.setStatus(
-                  driver,
-                  DriverStatus.approved,
-                  decidedBy: decidedBy,
-                ),
+                onPressed: () => decide(DriverStatus.approved),
               ),
             ],
           ),
@@ -245,11 +238,12 @@ class _RiwayatView extends ConsumerWidget {
     final allAsync = ref.watch(allDriversProvider);
 
     return allAsync.when(
+      skipError: true,
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => AdminEmptyState(
         icon: Icons.error_outline,
         title: 'Gagal memuat riwayat',
-        subtitle: '$e',
+        subtitle: AppException.messageOf(e),
       ),
       data: (all) {
         // Settled decisions only, newest first. Drivers decided before the

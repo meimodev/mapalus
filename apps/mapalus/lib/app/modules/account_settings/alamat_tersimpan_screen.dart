@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:uuid/uuid.dart';
 
 /// Profil — Alamat tersimpan. Maps to `screens-pesanan-profil.jsx`
-/// ScrSavedAddresses. Backed by [AddressRepo] (`users/{doc}/addresses`).
+/// ScrSavedAddresses. Backed by [AddressRepo].
 class AlamatTersimpanScreen extends ConsumerWidget {
   const AlamatTersimpanScreen({super.key});
 
-  Future<void> _refresh(WidgetRef ref, String userId) async {
-    ref.invalidate(userAddressesProvider(userId));
+  Future<void> _change(
+    BuildContext context,
+    WidgetRef ref,
+    String userId,
+    Future<void> Function(AddressRepo repo) change,
+  ) async {
+    final repo = ref.read(addressRepoProvider);
+    final done = await tryOrTell(context, () => change(repo));
+    if (done && context.mounted) ref.invalidate(userAddressesProvider(userId));
   }
 
   Future<void> _openForm(
@@ -17,25 +25,16 @@ class AlamatTersimpanScreen extends ConsumerWidget {
     String userId, {
     SavedAddress? existing,
   }) async {
-    final result = await showMSheet<SavedAddress>(
+    final repo = ref.read(addressRepoProvider);
+    await showMSheet<void>(
       context: context,
-      builder: (_) => _AddressForm(existing: existing),
+      builder: (_) => _AddressForm(
+        existing: existing,
+        onSave: existing == null ? repo.add : repo.save,
+      ),
     );
-    if (result == null) return;
-    await ref.read(addressRepoProvider).save(userId, result);
-    await _refresh(ref, userId);
-  }
-
-  Future<void> _setPrimary(WidgetRef ref, String userId, SavedAddress a) async {
-    await ref
-        .read(addressRepoProvider)
-        .save(userId, a.copyWith(isPrimary: true));
-    await _refresh(ref, userId);
-  }
-
-  Future<void> _delete(WidgetRef ref, String userId, SavedAddress a) async {
-    await ref.read(addressRepoProvider).delete(userId, a.id);
-    await _refresh(ref, userId);
+    // Also when it failed: the address may have been saved and only the answer lost.
+    if (context.mounted) ref.invalidate(userAddressesProvider(userId));
   }
 
   @override
@@ -54,7 +53,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
       );
     }
 
-    final userId = user.documentId;
+    final userId = user.id;
     final addressesAsync = ref.watch(userAddressesProvider(userId));
 
     return Scaffold(
@@ -69,7 +68,9 @@ class AlamatTersimpanScreen extends ConsumerWidget {
           child: MEmptyState(
             icon: Icons.error_outline_rounded,
             title: 'Gagal memuat',
-            subtitle: '$e',
+            subtitle: AppException.messageOf(e),
+            actionLabel: 'Coba lagi',
+            onAction: () => ref.invalidate(userAddressesProvider(userId)),
           ),
         ),
         data: (addresses) {
@@ -159,9 +160,19 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                           case 'edit':
                             _openForm(context, ref, userId, existing: a);
                           case 'primary':
-                            _setPrimary(ref, userId, a);
+                            _change(
+                              context,
+                              ref,
+                              userId,
+                              (repo) => repo.save(a.copyWith(isPrimary: true)),
+                            );
                           case 'delete':
-                            _delete(ref, userId, a);
+                            _change(
+                              context,
+                              ref,
+                              userId,
+                              (repo) => repo.delete(a.id),
+                            );
                         }
                       },
                       itemBuilder: (_) => [
@@ -201,8 +212,9 @@ class AlamatTersimpanScreen extends ConsumerWidget {
 }
 
 class _AddressForm extends StatefulWidget {
-  const _AddressForm({this.existing});
+  const _AddressForm({this.existing, required this.onSave});
   final SavedAddress? existing;
+  final Future<void> Function(SavedAddress address) onSave;
 
   @override
   State<_AddressForm> createState() => _AddressFormState();
@@ -220,6 +232,11 @@ class _AddressFormState extends State<_AddressForm> {
   );
   late bool _primary = widget.existing?.isPrimary ?? false;
 
+  /// Kept when saving again after a failure, so the address cannot be added twice.
+  late final _id = widget.existing?.id ?? const Uuid().v4();
+  bool _saving = false;
+  String? _error;
+
   @override
   void dispose() {
     _labelCtrl.dispose();
@@ -228,19 +245,30 @@ class _AddressFormState extends State<_AddressForm> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final label = _labelCtrl.text.trim();
     final address = _addressCtrl.text.trim();
     if (label.isEmpty || address.isEmpty) return;
-    Navigator.of(context).pop(
-      (widget.existing ?? const SavedAddress(id: '', label: '', address: ''))
-          .copyWith(
-            label: label,
-            address: address,
-            detail: _detailCtrl.text.trim(),
-            isPrimary: _primary,
-          ),
-    );
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.onSave(
+        (widget.existing ?? SavedAddress(id: _id, label: '', address: ''))
+            .copyWith(
+              label: label,
+              address: address,
+              detail: _detailCtrl.text.trim(),
+              isPrimary: _primary,
+            ),
+      );
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) setState(() => _error = AppException.messageOf(e));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -279,6 +307,7 @@ class _AddressFormState extends State<_AddressForm> {
                   label: 'Detail (opsional)',
                   placeholder: 'Patokan, lantai, catatan',
                   controller: _detailCtrl,
+                  error: _error,
                 ),
                 SizedBox(height: 12.h),
                 SwitchListTile(
@@ -295,8 +324,10 @@ class _AddressFormState extends State<_AddressForm> {
                 MButton(
                   full: true,
                   label: 'Simpan alamat',
+                  loading: _saving,
                   onPressed:
-                      _labelCtrl.text.trim().isEmpty ||
+                      _saving ||
+                          _labelCtrl.text.trim().isEmpty ||
                           _addressCtrl.text.trim().isEmpty
                       ? null
                       : _submit,

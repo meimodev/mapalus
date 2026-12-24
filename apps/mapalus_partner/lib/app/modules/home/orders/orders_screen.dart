@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/order_detail/widgets/order_decision_sheets.dart';
 
 import 'orders_controller.dart';
 
@@ -23,7 +24,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   bool _matchesTab(OrderStatus s, int tab) => switch (tab) {
     0 => s == OrderStatus.placed,
-    1 => s == OrderStatus.accepted,
+    1 => isInProgress(s),
     2 => s == OrderStatus.delivered,
     _ =>
       s == OrderStatus.finished ||
@@ -85,10 +86,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
               ? Center(
                   child: MEmptyState(
                     icon: Icons.receipt_long_outlined,
-                    title: 'Belum ada pesanan',
-                    subtitle: _tab == 0
-                        ? 'Pesanan baru akan muncul di sini.'
-                        : 'Tidak ada pesanan di tab ini.',
+                    title: state.error == null
+                        ? 'Belum ada pesanan'
+                        : 'Gagal memuat pesanan',
+                    subtitle:
+                        state.error ??
+                        (_tab == 0
+                            ? 'Pesanan baru akan muncul di sini.'
+                            : 'Tidak ada pesanan di tab ini.'),
                   ),
                 )
               : ListView.separated(
@@ -229,90 +234,17 @@ class _OrderCard extends ConsumerWidget {
                       label: 'Tolak',
                       size: MButtonSize.sm,
                       variant: MButtonVariant.secondary,
-                      onPressed: () => _showRejectSheet(context, ref),
+                      onPressed: () => showRejectSheet(context, order),
                     ),
                     SizedBox(width: 8.w),
                     MButton(
                       label: 'Terima',
                       size: MButtonSize.sm,
-                      onPressed: () =>
-                          ref.read(ordersProvider.notifier).acceptOrder(order),
+                      onPressed: () => showAcceptSheet(context, order),
                     ),
                   ],
                 ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showRejectSheet(BuildContext context, WidgetRef ref) {
-    showMSheet(
-      context: context,
-      builder: (_) => _RejectSheet(order: order),
-    );
-  }
-}
-
-class _RejectSheet extends ConsumerStatefulWidget {
-  const _RejectSheet({required this.order});
-  final OrderApp order;
-
-  @override
-  ConsumerState<_RejectSheet> createState() => _RejectSheetState();
-}
-
-class _RejectSheetState extends ConsumerState<_RejectSheet> {
-  final _ctrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const MSheetHeader(
-            title: 'Tolak pesanan',
-            subtitle: 'Beri tahu pelanggan alasan penolakan.',
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MField(
-                  placeholder: 'Alasan penolakan…',
-                  controller: _ctrl,
-                  multiline: true,
-                  autofocus: true,
-                  onChanged: (_) => setState(() {}),
-                ),
-                SizedBox(height: 16.h),
-                MButton(
-                  label: 'Tolak pesanan',
-                  variant: MButtonVariant.destructive,
-                  full: true,
-                  onPressed: _ctrl.text.trim().isEmpty
-                      ? null
-                      : () {
-                          ref
-                              .read(ordersProvider.notifier)
-                              .rejectOrder(widget.order, _ctrl.text.trim());
-                          Navigator.of(context).pop();
-                        },
-                ),
-              ],
-            ),
           ),
         ],
       ),

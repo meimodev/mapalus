@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mapalus_flutter_commons/models/converter/converter.dart';
 
 part 'user_notification.freezed.dart';
 part 'user_notification.g.dart';
@@ -19,6 +20,9 @@ abstract class UserNotification with _$UserNotification {
     required String id,
     required String title,
     required String body,
+    // ignore: invalid_annotation_target
+    @JsonKey(name: 'created_at')
+    @TimestampToDateTimeConverter()
     required DateTime timestamp,
     @Default(NotificationType.system) NotificationType type,
     @Default({}) Map<String, dynamic> payload,

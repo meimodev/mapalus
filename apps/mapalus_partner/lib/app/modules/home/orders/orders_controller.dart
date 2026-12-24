@@ -1,116 +1,62 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_state.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'orders_controller.g.dart';
 
+/// The merchant's queue: today's orders, plus older ones that still need work.
 @riverpod
 class OrdersNotifier extends _$OrdersNotifier {
-  StreamSubscription<List<OrderApp>>? _ordersSub;
-
   @override
   OrdersState build() {
-    final cachedPartner = ref.watch(localStorageServiceProvider).readPartner();
-    final partnerId = cachedPartner?.id;
-    if (partnerId == null) {
-      debugPrint('[Orders] partnerId is null — partner not cached');
-      return const OrdersState(isLoading: false);
-    }
-
-    debugPrint(
-      '[Orders] subscribing to Firestore stream for partnerId=$partnerId',
+    final partnerId = ref.watch(
+      currentUserProvider.select((user) => user?.partnerId),
     );
-
-    ref.onDispose(() {
-      debugPrint('[Orders] disposing stream subscription');
-      _ordersSub?.cancel();
-    });
+    if (partnerId == null) return const OrdersState(isLoading: false);
 
     final now = DateTime.now();
-    final todayStart = DateTime(now.year, now.month, now.day);
-    final todayEnd = todayStart.add(const Duration(days: 1));
-
-    _ordersSub = ref
-        .read(orderRepoProvider)
+    final sub = ref
+        .watch(orderRepoProvider)
         .readOrdersStream(
           GetOrdersRequest(
             partnerId: partnerId,
-            dateRange: DateTimeRange(start: todayStart, end: todayEnd),
+            // Open-ended, or an app left open overnight would miss tomorrow's orders.
+            dateRange: DateTimeRange(
+              start: now.subtract(const Duration(days: 30)),
+              end: now.add(const Duration(days: 365)),
+            ),
           ),
         )
         .listen(
-          (orders) {
-            debugPrint('[Orders] stream received ${orders.length} orders');
-
-            orders.sort((a, b) {
-              final aW = _statusWeight(a.status);
-              final bW = _statusWeight(b.status);
-              if (aW != bW) return aW.compareTo(bW);
-              return b.createdAt.compareTo(a.createdAt);
-            });
-
-            final filtered = state.activeFilter == null
-                ? orders
-                : orders.where((o) => o.status == state.activeFilter).toList();
-
-            state = state.copyWith(
-              allOrders: orders,
-              filteredOrders: filtered,
-              isLoading: false,
-            );
-          },
-          onError: (error, stackTrace) {
-            debugPrint('[Orders] stream error: $error');
-          },
+          (orders) => state = OrdersState(
+            allOrders: orders.where(isInQueue).toList(), // newest first
+            isLoading: false,
+          ),
+          onError: (Object e) => state = state.copyWith(
+            isLoading: false,
+            error: AppException.messageOf(e),
+          ),
         );
-
+    ref.onDispose(sub.cancel);
     return const OrdersState();
   }
-
-  int _statusWeight(OrderStatus status) => switch (status) {
-    OrderStatus.placed => 0,
-    OrderStatus.accepted => 1,
-    OrderStatus.claimed => 2,
-    OrderStatus.inTransit => 3,
-    OrderStatus.delivered => 4,
-    OrderStatus.finished => 5,
-    OrderStatus.rejected => 6,
-    OrderStatus.canceled => 7,
-  };
-
-  void setFilter(OrderStatus? filter) {
-    final filtered = filter == null
-        ? state.allOrders
-        : state.allOrders.where((o) => o.status == filter).toList();
-    state = state.copyWith(activeFilter: filter, filteredOrders: filtered);
-  }
-
-  Future<void> acceptOrder(OrderApp order) async {
-    debugPrint('[Orders] acceptOrder: ${order.id}');
-    final updated = order.copyWith(
-      status: OrderStatus.accepted,
-      confirmedAt: DateTime.now(),
-      lastUpdate: DateTime.now(),
-    );
-    await ref
-        .read(orderRepoProvider)
-        .updateOrder(UpdateOrderRequest(orderApp: updated));
-    debugPrint('[Orders] acceptOrder done: ${order.id}');
-  }
-
-  Future<void> rejectOrder(OrderApp order, String reason) async {
-    debugPrint('[Orders] rejectOrder: ${order.id} reason=$reason');
-    final updated = order.copyWith(
-      status: OrderStatus.rejected,
-      cancelReason: reason,
-      lastUpdate: DateTime.now(),
-    );
-    await ref
-        .read(orderRepoProvider)
-        .updateOrder(UpdateOrderRequest(orderApp: updated));
-    debugPrint('[Orders] rejectOrder done: ${order.id}');
-  }
 }
+
+bool isInQueue(OrderApp order) =>
+    isToday(order.createdAt) ||
+    !const {
+      OrderStatus.finished,
+      OrderStatus.rejected,
+      OrderStatus.canceled,
+    }.contains(order.status);
+
+bool isToday(DateTime time) =>
+    DateUtils.isSameDay(time.toLocal(), DateTime.now());
+
+/// "Diproses": accepted, also once a kurir has it.
+bool isInProgress(OrderStatus status) =>
+    status == OrderStatus.accepted ||
+    status == OrderStatus.claimed ||
+    status == OrderStatus.inTransit;

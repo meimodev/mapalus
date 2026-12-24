@@ -93,9 +93,8 @@ class PengaturanScreen extends ConsumerWidget {
               await showSimpleConfirmationDialogWidget(
                 context: context,
                 action: 'keluar dari akun ini',
-                onPressedPositive: () {
-                  ref.read(accountSettingsProvider.notifier).onPressedSignOut();
-                },
+                onPressedPositive: () =>
+                    tryOrTell(context, ref.read(userRepoProvider).signOut),
               );
             },
           ),

@@ -1,36 +1,25 @@
-import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/models/models.dart';
+import 'package:mapalus_flutter_commons/services/services.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 /// Resolves a typed voucher **code** into a [Voucher] carrying a discount
-/// *fraction* of the product subtotal, and lists a user's saved vouchers.
-///
-/// Voucher *issuance* is future scope (see CONTEXT.md "Voucher"); [redeem] is a
-/// stub over a small table of demo codes — an unknown code resolves to `null`
-/// (an error to the caller), never a silent discount.
+/// *fraction* of the product subtotal (see CONTEXT.md "Voucher").
 class VoucherRepo {
-  final FirestoreService _fireStore;
+  const VoucherRepo(this._db);
 
-  const VoucherRepo({required FirestoreService fireStore})
-    : _fireStore = fireStore;
+  final SupabaseService _db;
 
-  // TODO(voucher): replace with a Firestore lookup of `vouchers/{code}`.
-  static const _demo = <String, double>{
-    'HEMAT10': 0.10,
-    'HEMAT20': 0.20,
-    'ONGKIR5': 0.05,
-  };
-
-  /// Returns the resolved [Voucher], or `null` if [code] is unknown/inactive.
+  /// Returns the resolved [Voucher], or `null` if [code] is unknown, expired or switched off.
   Future<Voucher?> redeem(String code) async {
-    final normalized = code.trim().toUpperCase();
-    final fraction = _demo[normalized];
-    if (fraction == null) return null;
-    return Voucher(id: normalized, code: normalized, discount: fraction);
+    try {
+      final row = await _db.rpc('redeem_voucher', {'p_code': code});
+      return Voucher.fromJson(row as Map<String, dynamic>);
+    } on AppException catch (e) {
+      if (e.code == 'voucher_invalid') return null;
+      rethrow;
+    }
   }
 
-  /// A user's saved vouchers (`users/{userId}/vouchers`). Empty in prod until
-  /// issuance ships.
-  Future<List<Voucher>> listForUser(String userId) async {
-    final res = await _fireStore.getUserVouchers(userId);
-    return res.map(Voucher.fromJson).toList();
-  }
+  /// A user's saved vouchers. Always empty until voucher issuance exists.
+  Future<List<Voucher>> listForUser(String userId) async => const [];
 }

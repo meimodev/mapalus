@@ -9,20 +9,21 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 class MetodePembayaranScreen extends ConsumerWidget {
   const MetodePembayaranScreen({super.key});
 
-  Future<void> _setPreferred(WidgetRef ref, UserApp user, String method) async {
-    if (user.preferredPaymentMethod == method) return;
-    await ref
-        .read(userRepoProvider)
-        .updateProfile(user.copyWith(preferredPaymentMethod: method));
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final preferred = user?.preferredPaymentMethod;
 
     void onPick(String method) {
-      if (user != null) _setPreferred(ref, user, method);
+      if (user == null || preferred == method) return;
+      tryOrTell(
+        context,
+        () => ref
+            .read(userRepoProvider)
+            .updateProfile(
+              (user) => user.copyWith(preferredPaymentMethod: method),
+            ),
+      );
     }
 
     return Scaffold(

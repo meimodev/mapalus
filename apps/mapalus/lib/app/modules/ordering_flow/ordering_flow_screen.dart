@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/widgets.dart';
 import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:uuid/uuid.dart';
 
 /// Ordering flow. The step list and the progress indicator are **type-aware**
 /// (see `docs/REVAMP_PLAN.md` Iter 3):
 ///   food    → [Warung, Menu, Keranjang, Ringkasan, Pesan]
 ///   grocery → [Produk, Keranjang, Ringkasan, Pesan]
-///   laundry → [Layanan, Ringkasan, Pesan]
+///   laundry → [Tempat, Layanan, Ringkasan, Pesan]
 class OrderingFlowScreen extends ConsumerStatefulWidget {
   const OrderingFlowScreen({super.key, this.initialType});
 
@@ -23,6 +25,9 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   int _currentStep = 0;
   bool _showStepIndicator = false;
   Partner? _selectedMerchant;
+
+  /// One order per visit: sending the same id again can never order twice.
+  final _orderId = const Uuid().v4();
   late final PageController _pageController = PageController();
 
   bool get _isFood => widget.initialType == 'food';
@@ -32,7 +37,9 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
     if (_isFood) {
       return const ['Warung', 'Menu', 'Keranjang', 'Ringkasan', 'Pesan'];
     }
-    if (_isLaundry) return const ['Layanan', 'Ringkasan', 'Pesan'];
+    if (_isLaundry) {
+      return const ['Tempat', 'Layanan', 'Ringkasan', 'Pesan'];
+    }
     return const ['Produk', 'Keranjang', 'Ringkasan', 'Pesan'];
   }
 
@@ -82,8 +89,15 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
     _goToStep(step);
   }
 
+  void _goHome() => context.goNamed('home');
+
+  /// The order may already be sent there, so only its own buttons lead back.
+  bool get _isSending => _currentStep == _labels.length - 1;
+
   void _onBackPressed() {
-    if (_currentStep > 0) {
+    if (_isSending) {
+      _goHome();
+    } else if (_currentStep > 0) {
       _goToStep(_currentStep - 1);
     } else {
       context.pop();
@@ -95,12 +109,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   List<Widget> _buildSteps() {
     if (_isFood) {
       return [
-        StepMerchantList(
-          onSelect: (m) {
-            setState(() => _selectedMerchant = m);
-            _goToStep(1);
-          },
-        ),
+        _merchantList(ProductType.food, 'Makanan'),
         StepProductSelection(
           initialType: 'food',
           partnerId: _selectedMerchant?.id,
@@ -114,18 +123,23 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
           onNext: () => _goToStep(4),
           onBack: () => _goToStep(2),
         ),
-        StepOrderProcessing(onBackToHome: () => context.goNamed('home')),
+        _processing(3),
       ];
     }
 
     if (_isLaundry) {
       return [
-        StepLaundryService(onNext: () => _goToSummary(1)),
-        StepOrderSummary(
-          onNext: () => _goToStep(2),
-          onBack: () => _goToStep(0),
+        _merchantList(ProductType.laundry, 'Laundry'),
+        StepLaundryService(
+          key: ValueKey(_selectedMerchant?.id),
+          partner: _selectedMerchant,
+          onNext: () => _goToSummary(2),
         ),
-        StepOrderProcessing(onBackToHome: () => context.goNamed('home')),
+        StepOrderSummary(
+          onNext: () => _goToStep(3),
+          onBack: () => _goToStep(1),
+        ),
+        _processing(2),
       ];
     }
 
@@ -137,12 +151,29 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
       ),
       StepCartReview(onNext: () => _goToSummary(2), onBack: () => _goToStep(0)),
       StepOrderSummary(onNext: () => _goToStep(3), onBack: () => _goToStep(1)),
-      StepOrderProcessing(onBackToHome: () => context.goNamed('home')),
+      _processing(2),
     ];
   }
 
+  Widget _merchantList(ProductType type, String title) => StepMerchantList(
+    type: type,
+    title: title,
+    onSelect: (merchant) {
+      setState(() => _selectedMerchant = merchant);
+      _goToStep(1);
+    },
+  );
+
+  Widget _processing(int summaryStep) => StepOrderProcessing(
+    orderId: _orderId,
+    onBackToHome: _goHome,
+    onBackToSummary: () => _goToStep(summaryStep),
+  );
+
   @override
   Widget build(BuildContext context) {
+    // Keeps the basket loaded between steps; the summary reads it once.
+    ref.listen(cartProvider, (_, _) {});
     return PopScope(
       canPop: _currentStep == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -165,7 +196,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
                         labels: _labels,
                         currentStep: _currentStep,
                         onStepTapped: (step) {
-                          if (step < _currentStep) {
+                          if (step < _currentStep && !_isSending) {
                             _goToStep(step);
                           }
                         },

@@ -1,5 +1,7 @@
 # Admin provisions a partner by pre-linking a phone account
 
+> **Superseded in part by [ADR-0012](0012-firebase-login-supabase-data.md)** (2026-12-24): the waiting `UserApp` is now a row in `partner_invites`, for a phone or an email.
+
 The super-admin console grows a Partner CRUD surface. "Create partner" has to
 answer: how does a freshly-created Partner become one a merchant can actually
 sign into? The partner app authenticates by phone-OTP and admits a phone **only

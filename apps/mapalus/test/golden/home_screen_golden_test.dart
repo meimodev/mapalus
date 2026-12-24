@@ -6,14 +6,6 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'golden_harness.dart';
 
-/// Stand-in for the reactive auth source: signed-out (Tamu), so the golden
-/// renders the editorial greeting + service cards + sign-in row deterministically
-/// without constructing repos / hitting Firebase.
-class _SignedOutCurrentUser extends CurrentUser {
-  @override
-  UserApp? build() => null;
-}
-
 void main() {
   useOfflineHttp();
 
@@ -25,7 +17,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            currentUserProvider.overrideWith(_SignedOutCurrentUser.new),
+            // Signed out (Tamu), without constructing repos / hitting Firebase.
+            currentUserProvider.overrideWithValue(null),
             // Stream-provider: no unread badge.
             unreadNotificationCountProvider.overrideWith(
               (ref) => Stream.value(0),

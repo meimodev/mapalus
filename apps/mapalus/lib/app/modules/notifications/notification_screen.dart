@@ -23,8 +23,10 @@ class NotificationScreen extends ConsumerWidget {
         actions: [
           if (hasUnread)
             TextButton(
-              onPressed: () =>
-                  ref.read(notificationsProvider.notifier).markAllAsRead(),
+              onPressed: () => tryOrTell(
+                context,
+                ref.read(notificationsProvider.notifier).markAllAsRead,
+              ),
               child: Text(
                 'Tandai semua',
                 style: BaseTypography.caption.copyWith(
@@ -35,9 +37,19 @@ class NotificationScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: asyncState.isLoading
+      body: asyncState.isLoading && !asyncState.hasValue
           ? const Center(
               child: CircularProgressIndicator(color: BaseColor.brand),
+            )
+          : asyncState.hasError && notifications.isEmpty
+          ? Center(
+              child: MEmptyState(
+                icon: Icons.error_outline_rounded,
+                title: 'Gagal memuat',
+                subtitle: AppException.messageOf(asyncState.error!),
+                actionLabel: 'Coba lagi',
+                onAction: () => ref.invalidate(notificationsProvider),
+              ),
             )
           : notifications.isEmpty
           ? const Center(
@@ -156,18 +168,22 @@ class _NotificationItem extends ConsumerWidget {
           color: BaseColor.danger,
         ),
       ),
-      onDismissed: (_) => ref
-          .read(notificationsProvider.notifier)
-          .deleteNotification(notification.id),
+      onDismissed: (_) {
+        final notifier = ref.read(notificationsProvider.notifier);
+        tryOrTell(context, () => notifier.deleteNotification(notification.id));
+      },
       child: MCard(
         background: notification.isRead
             ? BaseColor.surface
             : BaseColor.surfaceAlt,
         onTap: notification.isRead
             ? null
-            : () => ref
-                  .read(notificationsProvider.notifier)
-                  .markAsRead(notification.id),
+            : () => tryOrTell(
+                context,
+                () => ref
+                    .read(notificationsProvider.notifier)
+                    .markAsRead(notification.id),
+              ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

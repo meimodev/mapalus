@@ -59,6 +59,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           Gap.h16,
           Expanded(
             child: asyncProducts.when(
+              skipError: true, // keep what we have while it retries
               data: _buildProductList,
               error: (error, _) => _buildError(error),
               loading: () => const Center(
@@ -97,17 +98,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
               ),
-              onChanged: (value) {
-                ref.read(productsProvider.notifier).search(value);
-              },
+              onChanged: (_) => setState(() {}),
             ),
           ),
           if (_searchController.text.isNotEmpty)
             GestureDetector(
-              onTap: () {
-                _searchController.clear();
-                ref.read(productsProvider.notifier).search('');
-              },
+              onTap: () => setState(_searchController.clear),
               child: const Icon(
                 Icons.close_rounded,
                 color: BaseColor.muted,
@@ -119,7 +115,11 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
     );
   }
 
-  Widget _buildProductList(List<Product> products) {
+  Widget _buildProductList(List<Product> all) {
+    final search = _searchController.text.toLowerCase();
+    final products = all
+        .where((p) => p.name.toLowerCase().contains(search))
+        .toList();
     if (products.isEmpty) {
       return Center(
         child: Column(
@@ -174,7 +174,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           ),
           Gap.h8,
           Text(
-            error.toString(),
+            AppException.messageOf(error),
             style: BaseTypography.small.toMuted,
             textAlign: TextAlign.center,
           ),

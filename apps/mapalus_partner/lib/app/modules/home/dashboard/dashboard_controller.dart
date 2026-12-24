@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_state.dart';
+import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'dashboard_controller.g.dart';
@@ -13,15 +15,14 @@ class DashboardNotifier extends _$DashboardNotifier {
   StreamSubscription<List<OrderApp>>? _ordersSub;
 
   Partner? _partner;
-  List<OrderApp> _todayOrders = [];
+  List<OrderApp> _orders = [];
 
   @override
   Future<DashboardData> build() async {
-    final cachedPartner = ref.watch(localStorageServiceProvider).readPartner();
-    final partnerId = cachedPartner?.id;
-    if (partnerId == null) {
-      throw Exception('Partner not found');
-    }
+    final partnerId = ref.watch(
+      currentUserProvider.select((user) => user?.partnerId),
+    );
+    if (partnerId == null) throw const AppException('not_found');
 
     final repo = ref.watch(partnerRepoProvider);
 
@@ -42,56 +43,61 @@ class DashboardNotifier extends _$DashboardNotifier {
       }
     }
 
+    // Later errors are left alone: the numbers on screen stay and the streams retry.
+    void onError(Object e, StackTrace st) {
+      if (!completer.isCompleted) completer.completeError(e, st);
+    }
+
     _partnerSub = repo.watchPartner(partnerId).listen((partner) {
       _partner = partner;
       partnerEmitted = true;
       tryEmit();
-    });
+    }, onError: onError);
 
     final now = DateTime.now();
     final todayStart = DateTime(now.year, now.month, now.day);
-    final todayEnd = todayStart.add(const Duration(days: 1));
 
     _ordersSub = ref
         .read(orderRepoProvider)
         .readOrdersStream(
           GetOrdersRequest(
             partnerId: partnerId,
-            dateRange: DateTimeRange(start: todayStart, end: todayEnd),
+            // Open-ended, or an app left open overnight would miss tomorrow's orders.
+            dateRange: DateTimeRange(
+              start: todayStart,
+              end: now.add(const Duration(days: 365)),
+            ),
           ),
         )
         .listen((orders) {
-          _todayOrders = orders;
+          _orders = orders;
           ordersEmitted = true;
           tryEmit();
-        });
+        }, onError: onError);
 
     return completer.future;
   }
 
   DashboardData _buildData() {
-    final totalOrders = _todayOrders
+    final today = _orders.where((o) => isToday(o.createdAt));
+    final totalOrders = today
         .where(
           (o) =>
               o.status != OrderStatus.rejected &&
               o.status != OrderStatus.canceled,
         )
         .length;
-    final completedOrders = _todayOrders
+    final completedOrders = today
         .where(
           (o) =>
               o.status == OrderStatus.finished ||
               o.status == OrderStatus.delivered,
         )
         .length;
-    final pendingOrders = _todayOrders
-        .where(
-          (o) =>
-              o.status == OrderStatus.placed ||
-              o.status == OrderStatus.accepted,
-        )
+    final pendingOrders = today
+        .where((o) => o.status == OrderStatus.placed || isInProgress(o.status))
         .length;
-    final revenue = _todayOrders
+    final revenue = today
         .where(
           (o) =>
               o.status == OrderStatus.finished ||

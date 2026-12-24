@@ -14,8 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 /// paused.
 ///
 /// Use this ONLY when the human step is the subject of the test or genuinely
-/// unautomatable. Routine "be logged in" preconditions use the emulator login
-/// helper instead — do not gate those.
+/// unautomatable. Routine "be logged in" preconditions use a test account
+/// instead — do not gate those.
 ///
 /// Throws [TestFailure] if no tap arrives within [timeout].
 Future<void> humanGate(

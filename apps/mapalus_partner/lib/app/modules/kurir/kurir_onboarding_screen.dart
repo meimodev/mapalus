@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
-import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 
 /// Self-serve kurir registration. Creates a `pending` Driver; an admin approves
 /// before the kurir can claim. See CONTEXT.md "Pendaftaran kurir".
@@ -15,8 +14,9 @@ class KurirOnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
-  final _name = TextEditingController();
-  final _phone = TextEditingController();
+  late final _user = ref.read(currentUserProvider);
+  late final _name = TextEditingController(text: _user?.name);
+  late final _phone = TextEditingController(text: _user?.phone);
   final _vehicle = TextEditingController();
   final _plate = TextEditingController();
   bool _submitting = false;
@@ -31,20 +31,26 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
   }
 
   bool get _valid =>
-      _name.text.trim().isNotEmpty && _phone.text.trim().isNotEmpty;
+      _name.text.trim().isNotEmpty && _phone.text.isValidIdMobileNational;
 
   Future<void> _submit() async {
     setState(() => _submitting = true);
-    await ref
-        .read(kurirActionsProvider.notifier)
-        .register(
-          name: _name.text.trim(),
-          phone: _phone.text.trim(),
-          vehicle: _vehicle.text.trim(),
-          plate: _plate.text.trim(),
-        );
+    // Always starts as `pending`; an admin approves it.
+    final driver = Driver(
+      id: _user!.id,
+      name: _name.text.trim(),
+      phone: _phone.text.phoneCleanUseCountryCode,
+      vehicle: _vehicle.text.trim(),
+      plate: _plate.text.trim(),
+      createdAt: DateTime.now(),
+    );
+    final done = await tryOrTell(
+      context,
+      () => ref.read(driverRepoProvider).register(driver),
+    );
     if (!mounted) return;
-    context.pop();
+    setState(() => _submitting = false);
+    if (done) context.pop();
   }
 
   @override

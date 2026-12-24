@@ -1,0 +1,27 @@
+# Only settings that differ from the defaults. `supabase config push` leaves the rest alone.
+project_id = "mapalus"
+
+# Own ports, so this can run next to other local Supabase projects.
+[api]
+port = 56321
+
+[db]
+port = 56322
+shadow_port = 56320
+major_version = 17
+
+[auth]
+# Login lives in Firebase. Supabase's own accounts would also count as `authenticated`.
+enable_signup = false
+
+[auth.third_party.firebase]
+enabled = true
+project_id = "mapalus-a26af"
+
+[functions.set-role]
+# Called before the token has a role, so the function verifies the Firebase token itself.
+verify_jwt = false
+
+# Called by the database, which sends its own secret.
+[functions.push]
+verify_jwt = false

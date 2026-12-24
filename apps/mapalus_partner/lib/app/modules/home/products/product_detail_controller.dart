@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_state.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:uuid/uuid.dart';
 
 part 'product_detail_controller.g.dart';
 
@@ -10,25 +12,28 @@ part 'product_detail_controller.g.dart';
 class ProductDetail extends _$ProductDetail {
   @override
   Future<ProductDetailState> build(String? productId) async {
-    final partnerId = ref.watch(localStorageServiceProvider).readPartner()?.id;
-    if (partnerId == null) {
-      throw StateError('Partner tidak ditemukan. Silakan login kembali.');
-    }
-
     final repo = ref.watch(productRepoProvider);
     final categories = await repo.getCategories();
 
     if (productId == null) {
+      final laundry = ref.read(partnerModeProvider) == PartnerMode.laundry;
       return ProductDetailState(
+        product: Product(
+          // Made once per form, so saving again cannot add the product twice.
+          id: const Uuid().v4(),
+          status: ProductStatus.available,
+          type: laundry ? ProductType.laundry : ProductType.food,
+          unit: laundry ? ProductUnit.kilogram : ProductUnit.serve,
+          // Laundry is ordered per kg, and ongkir counts the weight in grams.
+          weight: laundry ? 1000 : 0,
+        ),
         mode: ProductDetailMode.add,
         categories: categories,
       );
     }
 
     final product = await repo.readProduct(productId);
-    if (product == null) {
-      throw StateError('Produk tidak ditemukan.');
-    }
+    if (product == null) throw const AppException('not_found');
 
     return ProductDetailState(
       product: product,
@@ -95,52 +100,35 @@ class ProductDetail extends _$ProductDetail {
       return;
     }
 
-    state = AsyncData(current.copyWith(isSaving: true, errorMessage: null));
+    final partnerId = ref.read(currentUserProvider)?.partnerId;
+    if (partnerId == null) return;
+    final repo = ref.read(productRepoProvider);
+
+    // What is saved so far, so that trying again after a failed image goes on from there.
+    var saving = current.copyWith(isSaving: true, errorMessage: null);
+    state = AsyncData(saving);
 
     try {
-      final repo = ref.read(productRepoProvider);
-      final partnerId =
-          ref.read(localStorageServiceProvider).readPartner()?.id ?? '';
+      final saved = current.mode == ProductDetailMode.add
+          ? await repo.createProduct(current.product, partnerId)
+          : await repo.updateProduct(current.product);
+      saving = saving.copyWith(product: saved, mode: ProductDetailMode.edit);
 
-      final imageFile = current.imageFile;
-
-      Product savedProduct;
-      if (current.mode == ProductDetailMode.add) {
-        savedProduct = await repo.createProduct(current.product, partnerId);
-      } else {
-        savedProduct = await repo.updateProduct(current.product);
-      }
-
-      if (imageFile != null) {
-        if (current.mode == ProductDetailMode.edit &&
-            savedProduct.image.isNotEmpty) {
-          try {
-            await repo.deleteProductImage(savedProduct.id);
-          } catch (_) {}
-        }
-
-        final uploadedUrl = await repo.uploadProductImage(
-          imageFile,
-          savedProduct.id,
+      if (current.imageFile case final image?) {
+        final url = await repo.uploadProductImage(
+          image,
+          partnerId: partnerId,
+          productId: saved.id,
         );
-        if (uploadedUrl != null) {
-          final updatedWithImage = savedProduct.copyWith(image: uploadedUrl);
-          savedProduct = await repo.updateProduct(updatedWithImage);
-        }
-      }
-
-      state = AsyncData(
-        current.copyWith(
-          product: savedProduct,
-          mode: ProductDetailMode.view,
-          isSaving: false,
+        saving = saving.copyWith(
+          product: await repo.updateProduct(saved.copyWith(image: url)),
           imageFile: null,
-        ),
-      );
+        );
+      }
+      saving = saving.copyWith(mode: ProductDetailMode.view);
     } catch (e) {
-      state = AsyncData(
-        current.copyWith(isSaving: false, errorMessage: e.toString()),
-      );
+      saving = saving.copyWith(errorMessage: AppException.messageOf(e));
     }
+    if (ref.mounted) state = AsyncData(saving.copyWith(isSaving: false));
   }
 }

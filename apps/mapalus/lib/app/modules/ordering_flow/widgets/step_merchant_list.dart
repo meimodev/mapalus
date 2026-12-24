@@ -3,13 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Food flow — Step 0. Merchant list per `design/screens-food.jsx` ScrFoodList.
-/// Vertical merchant cards (hero, name, kategori, rating, eta). Tapping a card
-/// selects the merchant and advances to its menu. Data is repo-backed via
+/// Food and laundry flows — Step 0. Merchant list per `design/screens-food.jsx`
+/// ScrFoodList, showing the shops that sell something of [type]. Vertical
+/// merchant cards (hero, name, kategori, rating, eta). Tapping a card
+/// selects the merchant and advances to its menu or services. Data is repo-backed via
 /// [foodProvider]; `eta` is a static estimate (unmodeled), `distance` is shown
 /// only when the partner has a [Location] (else hidden).
 class StepMerchantList extends ConsumerStatefulWidget {
-  const StepMerchantList({super.key, required this.onSelect});
+  const StepMerchantList({
+    super.key,
+    required this.type,
+    required this.title,
+    required this.onSelect,
+  });
+
+  final ProductType type;
+  final String title;
 
   final void Function(Partner merchant) onSelect;
 
@@ -29,7 +38,7 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
   }
 
   List<Partner> _filter(List<Partner> partners) {
-    var list = partners.where((p) => p.isActive).toList();
+    var list = partners;
     if (_category != null) {
       list = list
           .where((p) => p.category.toLowerCase() == _category!.toLowerCase())
@@ -56,12 +65,22 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
         child: MEmptyState(
           icon: Icons.error_outline_rounded,
           title: 'Gagal memuat merchant',
-          subtitle: '${foodAsync.error}',
+          subtitle: AppException.messageOf(foodAsync.error!),
+          actionLabel: 'Coba lagi',
+          onAction: () => ref.invalidate(foodProvider),
         ),
       );
     }
 
-    final partners = foodAsync.value?.partners ?? <Partner>[];
+    final food = foodAsync.value;
+    final sellers = {
+      for (final product in food?.products ?? <Product>[])
+        if (product.type == widget.type) product.partnerId,
+    };
+    final partners = [
+      for (final partner in food?.partners ?? <Partner>[])
+        if (sellers.contains(partner.id)) partner,
+    ];
     final categories = partners
         .map((p) => p.category)
         .where((c) => c.isNotEmpty)
@@ -72,7 +91,7 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const MAppBar(title: 'Makanan'),
+        MAppBar(title: widget.title),
         Padding(
           padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 0),
           child: MSearch(

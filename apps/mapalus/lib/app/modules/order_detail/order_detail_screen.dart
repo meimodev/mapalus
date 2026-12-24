@@ -43,14 +43,17 @@ class OrderDetailScreen extends ConsumerWidget {
           child: MEmptyState(
             icon: Icons.error_outline_rounded,
             title: 'Gagal memuat',
-            subtitle: '$e',
+            subtitle: AppException.messageOf(e),
           ),
         ),
         data: (state) {
           final order = state.order;
           final status = order.status;
           final isActive = status.isActive;
-          final canTrack = isActive && order.delivery != null;
+          final canTrack =
+              isActive &&
+              status != OrderStatus.delivered &&
+              order.delivery != null;
 
           return ListView(
             padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 32.h),
@@ -62,7 +65,7 @@ class OrderDetailScreen extends ConsumerWidget {
                     ? MToastTone.success
                     : MToastTone.info,
                 title: _statusTitle(status),
-                message: _statusBlurb(status),
+                message: _statusBlurb(order),
                 icon: _statusIcon(status),
               ),
               if (canTrack) ...[
@@ -82,11 +85,17 @@ class OrderDetailScreen extends ConsumerWidget {
               MCard(
                 child: MStatusTimeline(
                   activeIndex: _statusIndex(status),
-                  steps: const [
-                    MTimelineStep(title: 'Pesanan diterima'),
-                    MTimelineStep(title: 'Sedang diproses penjual'),
-                    MTimelineStep(title: 'Driver dalam perjalanan'),
-                    MTimelineStep(title: 'Pesanan selesai'),
+                  steps: [
+                    const MTimelineStep(title: 'Pesanan diterima'),
+                    const MTimelineStep(title: 'Sedang diproses penjual'),
+                    MTimelineStep(
+                      title:
+                          status == OrderStatus.delivered ||
+                              status == OrderStatus.finished
+                          ? 'Pesanan telah diantar'
+                          : 'Kurir dalam perjalanan',
+                    ),
+                    const MTimelineStep(title: 'Pesanan selesai'),
                   ],
                 ),
               ),
@@ -258,7 +267,7 @@ class OrderDetailScreen extends ConsumerWidget {
                               width: 28.w,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                '${order.products[i].quantity.toInt()}×',
+                                '${order.products[i].quantity.toStringWithoutPointZeroTrail()}×',
                                 style: BaseTypography.bodyStrong.copyWith(
                                   color: BaseColor.brand,
                                 ),
@@ -288,7 +297,7 @@ class OrderDetailScreen extends ConsumerWidget {
                     0,
                     (s, po) => s + po.totalPrice,
                   );
-                  final discount = order.voucher?.discount ?? 0;
+                  final discount = order.voucher?.discountOn(subtotal) ?? 0;
                   return MCard(
                     child: Column(
                       children: [
@@ -415,7 +424,7 @@ class OrderDetailScreen extends ConsumerWidget {
       case OrderStatus.finished:
         return 'Pesanan selesai';
       case OrderStatus.delivered:
-        return 'Driver dalam perjalanan';
+        return 'Pesanan telah diantar';
       case OrderStatus.inTransit:
         return 'Kurir dalam perjalanan';
       case OrderStatus.claimed:
@@ -427,15 +436,17 @@ class OrderDetailScreen extends ConsumerWidget {
     }
   }
 
-  String _statusBlurb(OrderStatus s) {
-    switch (s) {
+  String _statusBlurb(OrderApp order) {
+    switch (order.status) {
       case OrderStatus.canceled:
       case OrderStatus.rejected:
-        return 'Pesanan ini sudah dibatalkan.';
+        return order.cancelReason.isEmpty
+            ? 'Pesanan ini sudah dibatalkan.'
+            : 'Alasan: ${order.cancelReason}';
       case OrderStatus.finished:
         return 'Selamat menikmati! Bantu beri rating pesanan ini.';
       case OrderStatus.delivered:
-        return 'Driver sudah ambil pesananmu, sedang menuju lokasi.';
+        return 'Beri penilaianmu untuk menyelesaikan pesanan ini.';
       case OrderStatus.inTransit:
         return 'Kurir sudah ambil pesananmu, sedang menuju lokasi.';
       case OrderStatus.claimed:

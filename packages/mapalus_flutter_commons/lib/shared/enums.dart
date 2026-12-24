@@ -181,8 +181,6 @@ enum PaymentStatus {
   canceled,
 }
 
-enum StreamDataWrapperOperation { create, read, update, delete }
-
 enum DeliveryTimeName {
   @JsonValue("NOW")
   now,

@@ -1,0 +1,664 @@
+/// Runs the real repos against the local Supabase stack. Start it with `supabase start`, then:
+///   SUPABASE_LOCAL=http://127.0.0.1:56321 fvm flutter test test/supabase_stack_test.dart
+/// Skipped otherwise. Leaves its rows behind; `supabase db reset` removes them.
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mapalus_flutter_commons/models/models.dart';
+import 'package:mapalus_flutter_commons/repos/repos.dart';
+import 'package:mapalus_flutter_commons/services/services.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
+import 'package:uuid/uuid.dart';
+
+import 'support/fake_login.dart';
+
+final _url = Platform.environment['SUPABASE_LOCAL'] ?? '';
+final _run = DateTime.now().microsecondsSinceEpoch % 100000000;
+final _logger = LoggingService(
+  minimumLevel: LogLevel.error,
+).logger(LogCategory.general);
+
+/// One phone: its own login, connection and repos.
+class Phone {
+  Phone(
+    String name,
+    String suffix, {
+    String? email,
+    bool verified = false,
+    this.network,
+  }) : login = FakeFirebaseUser(
+         '$name-$_run',
+         phoneNumber: email == null ? '+62$suffix$_run' : null,
+         email: email,
+         emailVerified: verified,
+       );
+
+  final FakeFirebaseUser login;
+  final Network? network;
+  final firebase = FakeFirebaseAuth();
+  final local = FakeLocalStorage();
+
+  late final client = SupabaseClient(
+    network?.url ?? _url,
+    localToken({'role': 'anon'}),
+    accessToken: () async => firebase.currentUser?.getIdToken(),
+  );
+  late final db = SupabaseService(client, logger: _logger);
+  late final storage = OnlineStorageService(client, db);
+  late final auth = AuthRepo(firebase, db, logger: _logger);
+  late final users = UserRepo(db, auth, local, logger: _logger);
+  late final orders = OrderRepo(db: db, localStorageService: local);
+  late final partners = PartnerRepo(db, storage);
+  late final products = ProductRepo(db, storage);
+  late final drivers = DriverRepo(db);
+  late final addresses = AddressRepo(db);
+  late final notifications = NotificationRepo(db);
+  late final app = AppRepo(db, logger: _logger);
+
+  String get uid => login.uid;
+
+  Future<Session> signIn() async {
+    final settled = users.sessionStream.firstWhere(
+      (s) =>
+          s.status != SessionStatus.loading && s.status != SessionStatus.guest,
+    );
+    firebase.signInAs(login);
+    return settled.timeout(const Duration(seconds: 10));
+  }
+
+  Future<void> signUp(String name) async {
+    expect((await signIn()).status, SessionStatus.register);
+    await users.register(name: name);
+  }
+
+  Future<void> close() async {
+    users.dispose();
+    auth.dispose();
+    await db.closeLiveStreams();
+    await client.dispose();
+  }
+}
+
+/// A connection to the stack that can be cut, like a phone losing signal.
+class Network {
+  late ServerSocket _server;
+  final _open = <Socket>{};
+
+  String get url => 'http://127.0.0.1:${_server.port}';
+
+  Future<void> start([int port = 0]) async {
+    _server = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+    _server.listen((phone) async {
+      final stack = await Socket.connect('127.0.0.1', Uri.parse(_url).port);
+      _open.addAll([phone, stack]);
+      for (final (from, to) in [(phone, stack), (stack, phone)]) {
+        from.listen(to.add, onDone: to.destroy, onError: (_) => to.destroy());
+        unawaited(to.done.catchError((_) {}));
+      }
+    });
+  }
+
+  Future<void> cut() async {
+    await _server.close();
+    for (final socket in _open) {
+      socket.destroy();
+    }
+    _open.clear();
+  }
+
+  Future<void> restore() => start(_server.port);
+}
+
+/// Collects a live list, so a test can wait for a state instead of guessing a delay.
+class Live<T> {
+  Live(Stream<T> stream) {
+    _sub = stream.listen(
+      (value) {
+        latest = value;
+        emitted++;
+        _changed.add(null);
+      },
+      onError: errors.add,
+      onDone: () => done = true,
+    );
+  }
+
+  late final StreamSubscription<T> _sub;
+  final _changed = StreamController<void>.broadcast();
+  final errors = <Object>[];
+  T? latest;
+  var emitted = 0;
+  var done = false;
+
+  Future<void> until(bool Function(T value) ok, String what) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 12));
+    while (latest == null || !ok(latest as T)) {
+      final left = deadline.difference(DateTime.now());
+      if (left.isNegative) fail('never saw: $what (latest: $latest)');
+      await _changed.stream.first.timeout(left, onTimeout: () {});
+    }
+  }
+
+  /// Changes made before the database started sending them are found by the refetch, so wait for
+  /// quiet before testing that a *change* arrives.
+  Future<void> settle() async {
+    var seen = -1;
+    while (seen != emitted) {
+      seen = emitted;
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+    }
+  }
+
+  Future<void> cancel() => _sub.cancel();
+}
+
+Matcher fails(String code) =>
+    throwsA(isA<AppException>().having((e) => e.code, 'code', code));
+
+void main() {
+  if (_url.isEmpty) {
+    test('local Supabase stack', () {}, skip: 'set SUPABASE_LOCAL to run');
+    return;
+  }
+
+  final admin = Phone('admin', '811');
+  final merchant = Phone('merchant', '812');
+  final rival = Phone('rival', '813');
+  final consumer = Phone('consumer', '814');
+  final network = Network();
+  final courier = Phone('courier', '815', network: network);
+  final courier2 = Phone('courier2', '816');
+  final guest = Phone('guest', '817');
+  final everyone = [admin, merchant, rival, consumer, courier, courier2, guest];
+
+  late Partner shop;
+  late Product rice;
+  late List<DeliveryTime> slots;
+  late DeliveryModifiers fees;
+
+  OrderApp cart(double quantity, {double wrongBy = 0, String? id}) {
+    const home = Location(latitude: 1.5, longitude: 124.86, place: 'Rumah');
+    final slot = slots.firstWhere((s) => s.name == DeliveryTimeName.morning);
+    final distance = Utils.calculateDistance(
+      originLatitude: shop.location!.latitude,
+      originLongitude: shop.location!.longitude,
+      destinationLatitude: home.latitude,
+      destinationLongitude: home.longitude,
+    );
+    final fee = fees.chargedFee(
+      distanceKm: distance,
+      weightGram: rice.weight * quantity,
+      slotDiscount: slot.discount,
+    );
+    final total = lineTotal(quantity, rice.price) + fee + wrongBy;
+    final orderId = id ?? const Uuid().v4();
+    final now = DateTime.now();
+    return OrderApp(
+      id: orderId,
+      products: [ProductOrder(product: rice, quantity: quantity)],
+      partnerId: shop.id,
+      status: OrderStatus.placed,
+      lastUpdate: now,
+      createdAt: now,
+      orderBy: consumer.users.signedUserOrNull!,
+      totalAmount: total,
+      payment: Payment(
+        id: '',
+        orderId: orderId,
+        method: PaymentMethod.cash,
+        status: PaymentStatus.placed,
+        lastUpdate: now,
+        createdAt: now,
+        amount: total,
+      ),
+      delivery: OrderDelivery(
+        id: '',
+        orderId: orderId,
+        weight: rice.weight * quantity,
+        price: fee,
+        distance: distance,
+        status: DeliveryStatus.placed,
+        selectedTime: slot,
+        selectedDate: now,
+        lastUpdate: now,
+        destination: home,
+      ),
+    );
+  }
+
+  Future<OrderApp> place(double quantity) =>
+      consumer.orders.createOrder(PostOrderRequest(order: cart(quantity)));
+
+  setUpAll(() async {
+    await network.start();
+    // Admins are added by hand, so the test does it with the local service key.
+    final service = SupabaseClient(
+      _url,
+      localToken({'role': 'service_role'}),
+      accessToken: () async => localToken({'role': 'service_role'}),
+    );
+    await service.from('admins').insert({'user_id': admin.uid});
+    await service.dispose();
+
+    await Future.wait([
+      admin.signIn(),
+      consumer.signUp('Konsumen'),
+      rival.signUp('Pesaing'),
+      courier.signUp('Kurir'),
+      courier2.signUp('Kurir Dua'),
+    ]);
+    shop = await admin.partners.createPartner(
+      Partner(id: '', name: 'Warung $_run', category: 'Makanan'),
+      merchantPhone: merchant.login.phoneNumber,
+    );
+  });
+
+  tearDownAll(() async {
+    await Future.wait(everyone.map((p) => p.close()));
+    await network.cut();
+  });
+
+  test('a guest sees the catalogue and nothing else', () async {
+    expect(await guest.partners.readPartnersForHome(), isNotEmpty);
+    expect(
+      await guest.products.readProducts(const GetProductRequest()),
+      isNotEmpty,
+    );
+    expect(await guest.products.getCategories(), contains('Laundry'));
+    fees = (await guest.app.getDeliveryModifiers())!;
+    slots = await guest.app.getDeliveryTimes();
+    expect(slots, hasLength(4));
+    await expectLater(
+      guest.orders.readOrders(const GetOrdersRequest()),
+      throwsA(isA<AppException>()),
+    );
+    await expectLater(
+      guest.partners.updatePartner(UpdatePartnerRequest(partner: shop)),
+      throwsA(isA<AppException>()),
+    );
+  });
+
+  test('only admins are admins', () async {
+    expect(await admin.users.isAdmin(), isTrue);
+    expect(await consumer.users.isAdmin(), isFalse);
+    await expectLater(
+      consumer.partners.setActive(shop.id, false),
+      fails('not_admin'),
+    );
+  });
+
+  test('the invited merchant gets the shop and edits it', () async {
+    final session = await merchant.signIn();
+    expect(session.status, SessionStatus.signedIn);
+    expect(session.user!.partnerId, shop.id);
+
+    shop = await merchant.partners.updatePartner(
+      UpdatePartnerRequest(
+        partner: shop.copyWith(
+          openHour: '08:00',
+          location: const Location(
+            latitude: 1.4748,
+            longitude: 124.8421,
+            place: 'Manado',
+          ),
+        ),
+      ),
+    );
+    expect(shop.location!.place, 'Manado');
+    // Refused by row security, which the database itself reports as success.
+    await expectLater(
+      rival.partners.updatePartner(UpdatePartnerRequest(partner: shop)),
+      fails('not_found'),
+    );
+  });
+
+  test('products appear, change and disappear live', () async {
+    final live = Live(
+      merchant.products.readProductsStream(
+        GetProductRequest(partnerId: shop.id),
+      ),
+    );
+    await live.settle();
+    final draft = Product(
+      id: const Uuid().v4(),
+      name: 'Nasi',
+      price: 15500,
+      weight: 350,
+      unit: ProductUnit.serve,
+      type: ProductType.food,
+    );
+    await merchant.products.createProduct(draft.copyWith(price: 1), shop.id);
+    // Saving again after a lost answer changes the same product.
+    rice = await merchant.products.createProduct(draft, shop.id);
+    expect(rice.price, 15500);
+    await live.until((p) => p.length == 1, 'new product');
+    rice = await merchant.products.updateProduct(rice.copyWith(price: 15750));
+    await live.until((p) => p.single.price == 15750, 'new price');
+    expect(rice.type, ProductType.food);
+    expect(rice.createdAt!.difference(DateTime.now()).inMinutes.abs(), 0);
+
+    final extra = await merchant.products.createProduct(
+      Product(id: const Uuid().v4(), name: 'Sementara', price: 1),
+      shop.id,
+    );
+    await live.until((p) => p.length == 2, 'second product');
+    await expectLater(
+      rival.products.createProduct(extra, shop.id),
+      throwsA(isA<AppException>()),
+    );
+
+    final all = await guest.products.readProducts(const GetProductRequest());
+    guest.db.pageSize = 2;
+    final paged = await guest.products.readProducts(const GetProductRequest());
+    guest.db.pageSize = 1000;
+    expect(all.length, greaterThan(2));
+    expect(paged.map((p) => p.id), all.map((p) => p.id));
+    await expectLater(
+      rival.products.deleteProduct(extra.id),
+      fails('not_found'),
+    );
+    await merchant.products.deleteProduct(extra.id);
+    await live.until((p) => p.length == 1, 'deleted product gone');
+    await live.cancel();
+  });
+
+  test('images: upload, replace, delete, and never in another shop', () async {
+    final file = File('${Directory.systemTemp.path}/mapalus-$_run.jpg')
+      ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 1]);
+    addTearDown(file.deleteSync);
+    Future<List<int>> download(String url) async {
+      final response = await (await HttpClient().getUrl(
+        Uri.parse(url),
+      )).close();
+      expect(response.statusCode, 200);
+      return response.expand((b) => b).toList();
+    }
+
+    final first = await merchant.partners.uploadImage(file, shop.id);
+    expect(await download(first), [0xFF, 0xD8, 0xFF, 1]);
+    file.writeAsBytesSync([0xFF, 0xD8, 0xFF, 2]);
+    final second = await merchant.partners.uploadImage(file, shop.id);
+    expect(second, isNot(first));
+    expect(await download(second), [0xFF, 0xD8, 0xFF, 2]);
+
+    await expectLater(
+      rival.partners.uploadImage(file, shop.id),
+      throwsA(isA<AppException>()),
+    );
+    expect(await rival.partners.deleteImage(shop.id), isFalse);
+    expect(await merchant.partners.deleteImage(shop.id), isTrue);
+  });
+
+  test('profile and addresses', () async {
+    final me = consumer.users.signedUserOrNull!;
+    final birthday = DateTime(1995, 8, 17);
+    await consumer.users.updateProfile(
+      (me) => me.copyWith(
+        dateOfBirth: birthday,
+        gender: 'female',
+        notifyPromo: false,
+      ),
+    );
+    expect(consumer.users.signedUserOrNull!.dateOfBirth, birthday);
+    expect(consumer.local.user!.notifyPromo, isFalse);
+
+    SavedAddress blank() =>
+        SavedAddress(id: const Uuid().v4(), label: 'Rumah', address: 'Jl. A');
+    final home = await consumer.addresses.add(
+      blank().copyWith(isPrimary: true),
+    );
+    await consumer.addresses.add(home); // sent again after a lost answer
+    final work = await consumer.addresses.add(
+      blank().copyWith(label: 'Kantor', isPrimary: true, lat: 1.5, lng: 124.8),
+    );
+    final all = await consumer.addresses.listForUser(me.id);
+    expect(all, hasLength(2));
+    expect(all.singleWhere((a) => a.isPrimary).id, work.id);
+    expect(all.singleWhere((a) => a.id == home.id).lat, isNull);
+    await consumer.addresses.delete(home.id);
+    expect(await consumer.addresses.listForUser(me.id), hasLength(1));
+  });
+
+  test('couriers wait for the admin', () async {
+    final live = Live(courier.drivers.watchDriver(courier.uid));
+    await live.settle();
+    for (final phone in [courier, courier2]) {
+      final driver = await phone.drivers.register(
+        Driver(id: phone.uid, name: 'Kurir', createdAt: DateTime.now()),
+      );
+      expect(driver.status, DriverStatus.pending);
+    }
+    final pending = await admin.drivers
+        .watchDrivers(status: DriverStatus.pending)
+        .first;
+    expect(pending.map((d) => d.id), containsAll([courier.uid, courier2.uid]));
+    for (final phone in [courier, courier2]) {
+      await admin.drivers.setStatus(phone.uid, DriverStatus.approved);
+    }
+    await live.until((d) => d?.status == DriverStatus.approved, 'approval');
+    await live.cancel();
+  });
+
+  test('prices: Dart and the database agree, or the order is refused', () async {
+    await expectLater(
+      consumer.orders.createOrder(PostOrderRequest(order: cart(2, wrongBy: 1))),
+      fails('price_changed'),
+    );
+    final order = cart(1.35);
+    final placed = await consumer.orders.createOrder(
+      PostOrderRequest(order: order),
+    );
+    expect(placed.totalAmount, order.totalAmount);
+    expect(placed.sameContentsAs(order), isTrue);
+    // A retry after a lost answer returns the same order.
+    final again = await consumer.orders.createOrder(
+      PostOrderRequest(order: order),
+    );
+    expect(again.id, placed.id);
+    expect(again.createdAt, placed.createdAt);
+    // Changed before sending again: the first order stands, and the app can tell.
+    final edited = cart(2, id: order.id);
+    final first = await consumer.orders.createOrder(
+      PostOrderRequest(order: edited),
+    );
+    expect(first.totalAmount, placed.totalAmount);
+    expect(first.sameContentsAs(edited), isFalse);
+    final rejected = await merchant.orders.rejectOrder(placed.id, 'Habis');
+    expect(rejected.status, OrderStatus.rejected);
+    expect(rejected.cancelReason, 'Habis');
+  });
+
+  test('a whole order, live on every phone', () async {
+    final incoming = Live(
+      merchant.orders.readOrdersStream(
+        GetOrdersRequest(
+          partnerId: shop.id,
+          dateRange: DateTimeRange(
+            start: DateTime.now().subtract(const Duration(hours: 1)),
+            end: DateTime.now().add(const Duration(hours: 1)),
+          ),
+        ),
+      ),
+    );
+    final pool = Live(courier.orders.readDriverPoolStream());
+    final mine = Live(courier.orders.readDriverOrdersStream(courier.uid));
+    final unread = Live(consumer.notifications.streamUnreadCount(consumer.uid));
+    await Future.wait([incoming.settle(), pool.settle(), mine.settle()]);
+
+    final order = await place(3);
+    expect(order.confirmedAt, isNull);
+    expect(order.driverId, '');
+    await incoming.until((o) => o.any((e) => e.id == order.id), 'new order');
+
+    final detail = Live(consumer.orders.readOrderDetailStream(order.id));
+    await detail.settle();
+    Future<void> consumerSees(OrderStatus status) =>
+        detail.until((o) => o.status == status, 'consumer sees $status');
+
+    await expectLater(
+      rival.orders.acceptOrder(order.id, FulfillmentType.needsDriver),
+      fails('order_not_available'),
+    );
+    await merchant.orders.acceptOrder(order.id, FulfillmentType.needsDriver);
+    await consumerSees(OrderStatus.accepted);
+    await pool.until((o) => o.any((e) => e.id == order.id), 'order in pool');
+
+    expect(await courier.orders.claimOrder(order.id), isTrue);
+    expect(await courier2.orders.claimOrder(order.id), isFalse);
+    await pool.until((o) => o.every((e) => e.id != order.id), 'left the pool');
+    await mine.until((o) => o.any((e) => e.id == order.id), 'courier has it');
+
+    await courier.orders.releaseOrder(order.id);
+    await pool.until((o) => o.any((e) => e.id == order.id), 'back in pool');
+    await mine.until((o) => o.isEmpty, 'courier no longer has it');
+    expect(await courier.orders.claimOrder(order.id), isTrue);
+
+    await courier.orders.markInTransit(order.id);
+    await consumerSees(OrderStatus.inTransit);
+    await courier.orders.markDelivered(order.id);
+    await consumerSees(OrderStatus.delivered);
+    final rated = await consumer.orders.rateOrder(
+      order.id,
+      rate: 5,
+      driverRate: 4,
+      tags: ['Ramah'],
+    );
+    expect(rated.status, OrderStatus.finished);
+    expect(rated.rating!.driverRate, 4);
+    expect((await consumer.drivers.getDriver(courier.uid))?.rating ?? 4, 4);
+
+    await unread.until((n) => n > 0, 'notifications');
+    await consumer.notifications.markAllAsRead(consumer.uid);
+    await unread.until((n) => n == 0, 'all read');
+    final list = await consumer.notifications
+        .streamNotifications(consumer.uid)
+        .first;
+    await consumer.notifications.deleteNotification(list.first.id);
+
+    for (final live in [incoming, pool, mine, unread, detail]) {
+      expect(live.errors, isEmpty);
+      await live.cancel();
+    }
+  });
+
+  test('a courier can leave and reopen the pool at once', () async {
+    await Live(courier.orders.readDriverPoolStream()).cancel();
+    final first = Live(courier.orders.readDriverPoolStream());
+    await first.settle();
+    await first.cancel();
+    final pool = Live(courier.orders.readDriverPoolStream());
+    await pool.settle();
+    final order = await place(1);
+    await merchant.orders.acceptOrder(order.id, FulfillmentType.needsDriver);
+    await pool.until((o) => o.any((e) => e.id == order.id), 'order in pool');
+    await merchant.orders.cancelOrder(order.id, 'Habis');
+    await pool.until((o) => o.every((e) => e.id != order.id), 'canceled');
+    await pool.cancel();
+  });
+
+  test('a lost connection catches up', () async {
+    final pool = Live(courier.orders.readDriverPoolStream());
+    final mine = Live(
+      consumer.orders.readOrdersStream(
+        GetOrdersRequest(userApp: consumer.users.signedUserOrNull),
+      ),
+    );
+    await Future.wait([pool.settle(), mine.settle()]);
+    // The courier drives out of coverage; the consumer puts the app in the background.
+    await network.cut();
+    await consumer.client.realtime.disconnect();
+    final order = await place(1);
+    await merchant.orders.acceptOrder(order.id, FulfillmentType.needsDriver);
+    await network.restore();
+    // What supabase_flutter does when the app comes back.
+    // ignore: invalid_use_of_internal_member
+    await consumer.client.realtime.connect();
+    for (final channel in consumer.client.realtime.channels) {
+      // ignore: invalid_use_of_internal_member
+      channel.forceRejoin();
+    }
+    await pool.until((o) => o.any((e) => e.id == order.id), 'missed order');
+    await mine.until(
+      (o) => o.any((e) => e.id == order.id && e.confirmedAt != null),
+      'missed acceptance',
+    );
+    await merchant.orders.cancelOrder(order.id);
+    await pool.until((o) => o.every((e) => e.id != order.id), 'live again');
+    await pool.cancel();
+    await mine.cancel();
+  });
+
+  test('signing out ends live data and forgets the user', () async {
+    final live = Live(courier2.orders.readDriverPoolStream());
+    await live.settle();
+    await courier2.users.signOut();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(live.done, isTrue);
+    expect(courier2.users.session.status, SessionStatus.guest);
+    expect(courier2.local.user, isNull);
+    await expectLater(
+      courier2.orders.claimOrder(const Uuid().v4()),
+      throwsA(isA<AppException>()),
+    );
+
+    // Live data works again as a guest, without the old login.
+    final products = Live(
+      courier2.products.readProductsStream(
+        GetProductRequest(partnerId: shop.id),
+      ),
+    );
+    await products.settle();
+    expect(courier2.client.realtime.accessToken, isNull);
+    await merchant.products.updateProduct(rice.copyWith(price: 16000));
+    await products.until((p) => p.single.price == 16000, 'guest sees change');
+    await merchant.products.updateProduct(rice);
+    await products.cancel();
+  });
+
+  test('email: verify first, then register', () async {
+    final phone = Phone('email', '', email: 'uji$_run@example.com');
+    addTearDown(phone.close);
+    expect((await phone.signIn()).status, SessionStatus.verifyEmail);
+    await expectLater(
+      phone.users.register(name: 'Uji'),
+      fails('contact_not_verified'),
+    );
+    expect(await phone.auth.checkEmailVerified(), isFalse);
+    phone.login.opensEmailLink = true;
+    expect(await phone.auth.checkEmailVerified(), isTrue);
+    await phone.users.reload();
+    expect(phone.users.session.status, SessionStatus.register);
+    final user = await phone.users.register(name: 'Uji', phone: '08123456789');
+    expect(user.phone, '+628123456789');
+    expect(phone.users.session.status, SessionStatus.signedIn);
+  });
+
+  test('deleting an account needs a fresh login and no open order', () async {
+    consumer.login.signedInAt = DateTime.now().subtract(
+      const Duration(hours: 1),
+    );
+    await expectLater(consumer.users.deleteAccount(), fails('login_again'));
+    consumer.login.signedInAt = DateTime.now();
+    final open = await place(1);
+    final unanswered = await place(1);
+    await merchant.orders.acceptOrder(open.id, FulfillmentType.needsDriver);
+    await expectLater(consumer.users.deleteAccount(), fails('active_order'));
+    expect(consumer.login.deleted, isFalse);
+    await merchant.orders.cancelOrder(open.id);
+    await consumer.users.deleteAccount();
+    expect(consumer.login.deleted, isTrue);
+    final old = await merchant.orders.readOrders(
+      GetOrdersRequest(partnerId: shop.id),
+    );
+    expect(old.map((o) => o.orderBy.name).toSet(), {''});
+    expect(
+      old.singleWhere((o) => o.id == unanswered.id).status,
+      OrderStatus.canceled,
+    );
+  });
+}

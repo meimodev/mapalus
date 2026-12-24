@@ -10,14 +10,10 @@ import 'shared/admin_theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await HiveService().init(); // the shared login keeps its profile there
+  await initSupabase();
 
-  // Integration tests pass --dart-define=useFirebaseEmulator=true. Inert in
-  // shipped builds (kUseFirebaseEmulator is false). See ADR-0011.
-  if (kUseFirebaseEmulator) {
-    await connectFirebaseEmulators();
-  }
-
-  runApp(const ProviderScope(child: AdminApp()));
+  runApp(const ProviderScope(retry: retryNetwork, child: AdminApp()));
 }
 
 class AdminApp extends ConsumerWidget {

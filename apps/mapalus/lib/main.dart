@@ -1,24 +1,15 @@
-import 'dart:developer' as dev;
+import 'dart:async';
 
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/shared/app_router.dart';
+import 'package:mapalus/shared/routes.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'firebase_options.dart';
-
-// Background handler runs in a separate isolate; uses dev.log directly.
-@pragma('vm:entry-point')
-Future<void> _handleBackgroundMessage(RemoteMessage message) async {
-  dev.log(
-    'Received background message: ${message.messageId}',
-    name: 'MESSAGING',
-  );
-}
 
 Future<void> bootstrap() async {
   final log = LoggingService().logger(LogCategory.general);
@@ -34,12 +25,8 @@ Future<void> bootstrap() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   log.info('Firebase.initializeApp');
 
-  // Integration tests pass --dart-define=useFirebaseEmulator=true. Inert in
-  // shipped builds (kUseFirebaseEmulator is false). See ADR-0011.
-  if (kUseFirebaseEmulator) {
-    await connectFirebaseEmulators();
-    log.info('connectFirebaseEmulators');
-  }
+  await initSupabase();
+  log.info('initSupabase');
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
@@ -48,19 +35,7 @@ Future<void> bootstrap() async {
   );
   log.info('FirebaseAppCheck.activate');
 
-  FirebaseMessaging.onBackgroundMessage(_handleBackgroundMessage);
-  log.info('FirebaseMessaging.onBackgroundMessage registered');
-
   await Jiffy.setLocale('id');
-
-  if (defaultTargetPlatform == TargetPlatform.iOS) {
-    await FirebaseMessaging.instance.getAPNSToken();
-    log.info('getAPNSToken');
-  }
-  await FirebaseMessaging.instance.setAutoInitEnabled(true);
-  log.info('setAutoInitEnabled');
-  await FirebaseMessaging.instance.subscribeToTopic('mapalus');
-  log.info('subscribeToTopic mapalus');
 }
 
 void main() async {
@@ -68,14 +43,43 @@ void main() async {
 
   await bootstrap();
 
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(const ProviderScope(retry: retryNetwork, child: MyApp()));
 }
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    ref.read(pushServiceProvider)
+      ..followLogin('consumer')
+      ..listen(_openNotification);
+  }
+
+  /// Opens the notification's order, or the list of notifications if it cannot be read.
+  Future<void> _openNotification(Map<String, dynamic> data) async {
+    final orderId = data['order_id'];
+    if (orderId is! String || orderId.isEmpty) return;
+    final router = ref.read(appRouterProvider);
+    try {
+      final order = await ref
+          .read(orderRepoProvider)
+          .readOrderDetailStream(orderId)
+          .first;
+      unawaited(router.pushNamed(Routes.orderDetail, extra: order));
+    } catch (_) {
+      unawaited(router.pushNamed(Routes.notifications));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
 
     return ScreenUtilInit(

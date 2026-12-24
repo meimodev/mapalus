@@ -1,6 +1,7 @@
 import 'package:mapalus/app/modules/food/food_state.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/providers.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'food_controller.g.dart';
@@ -14,7 +15,7 @@ class FoodNotifier extends _$FoodNotifier {
     final partnerRepo = ref.read(partnerRepoProvider);
 
     final streamLocalProductOrders = orderRepo.exposeLocalProductOrders();
-    streamLocalProductOrders.listen((data) {
+    final sub = streamLocalProductOrders.listen((data) {
       if (data != null) {
         final current = state.value;
         if (current != null) {
@@ -22,15 +23,22 @@ class FoodNotifier extends _$FoodNotifier {
         }
       }
     });
+    ref.onDispose(sub.cancel);
 
     final initProducts = await orderRepo.readLocalProductOrders();
     final partners = await partnerRepo.readPartnersForHome();
+    final open = {for (final partner in partners) partner.id};
     final products = await productRepo.readProducts(const GetProductRequest());
 
     return FoodState(
       productOrders: initProducts,
       partners: partners,
-      products: products,
+      products: [
+        for (final product in products)
+          if (product.status == ProductStatus.available &&
+              open.contains(product.partnerId))
+            product,
+      ],
       loading: false,
     );
   }

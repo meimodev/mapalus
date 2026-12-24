@@ -17,6 +17,7 @@ class EditProfilScreen extends ConsumerStatefulWidget {
 class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
   DateTime? _dob;
   int _gender = 0;
   bool _initialized = false;
@@ -28,13 +29,20 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
+
+  /// The number they sign in with, which only a new SMS code may change. Without one, the phone is
+  /// just a contact number for merchants and couriers.
+  String get _loginPhone =>
+      ref.read(currentSessionProvider).account?.phone ?? '';
 
   void _initFrom(UserApp? user) {
     if (_initialized || user == null) return;
     _nameController.text = user.name;
     _emailController.text = user.email;
+    _phoneController.text = _loginPhone.isEmpty ? user.phone : _loginPhone;
     _dob = user.dateOfBirth;
     final idx = _genders.indexOf(user.gender ?? '');
     if (idx >= 0) _gender = idx;
@@ -64,34 +72,43 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
   }
 
   Future<void> _save() async {
-    final user = ref.read(currentUserProvider);
-    if (user == null) return;
+    if (ref.read(currentUserProvider) == null) return;
+    final phone = _phoneController.text.trim();
+    final problem = _nameController.text.trim().isEmpty
+        ? 'Nama wajib diisi'
+        : _loginPhone.isEmpty && !phone.isValidIdMobileNational
+        ? 'Nomor telepon tidak valid'
+        : null;
+    if (problem != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(problem)));
+      return;
+    }
+    final navigator = Navigator.of(context);
 
     setState(() => _saving = true);
-    try {
-      await ref
+    final saved = await tryOrTell(
+      context,
+      () => ref
           .read(userRepoProvider)
           .updateProfile(
-            user.copyWith(
+            (user) => user.copyWith(
               name: _nameController.text.trim(),
+              phone: phone.isEmpty ? '' : phone.phoneCleanUseCountryCode,
               email: _emailController.text.trim(),
               dateOfBirth: _dob,
               gender: _genders[_gender],
             ),
-          );
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Profil tersimpan')));
-      await Navigator.of(context).maybePop();
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal menyimpan profil, coba lagi')),
-      );
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+          ),
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (!saved) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Profil tersimpan')));
+    await navigator.maybePop();
   }
 
   @override
@@ -174,9 +191,12 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
           SizedBox(height: 14.h),
           MField(
             label: 'Nomor telepon',
-            initialValue: user?.phone ?? '',
-            enabled: false,
-            trailing: const Icon(Icons.verified_rounded),
+            controller: _phoneController,
+            keyboardType: TextInputType.phone,
+            enabled: _loginPhone.isEmpty,
+            trailing: _loginPhone.isEmpty
+                ? null
+                : const Icon(Icons.verified_rounded),
           ),
           SizedBox(height: 14.h),
           MField(
