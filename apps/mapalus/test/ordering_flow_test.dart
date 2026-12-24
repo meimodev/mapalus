@@ -306,6 +306,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Transfer bank'), findsNothing);
 
+    // Back to the basket before choosing a location, and forward again.
+    await tester.tap(find.byType(MCircleBack));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjutkan'));
+    await tester.pumpAndSettle();
+
     // Without a map point: marked on the map once, then kept.
     await tester.tap(find.text('Pilih lokasi pengantaran'));
     await tester.pumpAndSettle();
@@ -326,6 +332,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rumah'));
     await tester.pumpAndSettle();
+    expect(find.text('Pagar biru'), findsOneWidget); // saved with the address
+    await tester.enterText(find.byType(TextField), 'Pagar biru, lantai 2 ');
     container
         .read(orderSummaryProvider.notifier)
         .onSelectedDeliveryTime(
@@ -346,7 +354,7 @@ void main() {
         latitude: 1.48,
         longitude: 124.85,
         place: 'Jl. Sam Ratulangi 1',
-        detail: 'Pagar biru',
+        detail: 'Pagar biru, lantai 2',
       ),
     );
   });

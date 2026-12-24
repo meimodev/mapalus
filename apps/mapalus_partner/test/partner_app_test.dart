@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+import 'package:mapalus_partner/app/modules/order_detail/widgets/widgets.dart';
 import 'package:mapalus_partner/app/widgets/widgets.dart';
 import 'package:mapalus_partner/shared/app_router.dart';
 
@@ -104,6 +105,19 @@ class _Orders extends Fake implements OrderRepo {
       _call('cancel $id $reason');
 }
 
+class _Shops extends Fake implements PartnerRepo {
+  @override
+  Future<Partner?> fetchPartner(String id) async => Partner(
+    id: id,
+    name: 'Toko Warung',
+    location: const Location(
+      latitude: 1.31,
+      longitude: 124.91,
+      place: 'Jl. Piere Tendean 5',
+    ),
+  );
+}
+
 class _Session extends CurrentSession {
   _Session(this.start);
   final UserApp start;
@@ -171,6 +185,7 @@ void main() {
           driverRepoProvider.overrideWithValue(drivers),
           orderRepoProvider.overrideWithValue(orders),
           userRepoProvider.overrideWithValue(users),
+          partnerRepoProvider.overrideWithValue(_Shops()),
         ],
         child: ScreenUtilInit(
           designSize: kGoldenSurface,
@@ -345,7 +360,7 @@ void main() {
   testWidgets('a courier sees where to go and what to collect', (tester) async {
     await Jiffy.setLocale('id');
     final now = DateTime.now();
-    final order = _order('d', OrderStatus.inTransit).copyWith(
+    final order = _order('d', OrderStatus.claimed).copyWith(
       driverId: 'kiki',
       totalAmount: 36500,
       delivery: OrderDelivery(
@@ -362,6 +377,7 @@ void main() {
           latitude: 1.302,
           longitude: 124.9031,
           place: '1.3020, 124.9031',
+          detail: 'Pagar biru',
         ),
       ),
     );
@@ -379,19 +395,15 @@ void main() {
     orders.pool.add([]);
     orders.mine.add([order]);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Antar ke 1.3020, 124.9031'), findsOneWidget);
+    expect(find.textContaining('Ambil di Jl. Piere Tendean 5'), findsOneWidget);
+    expect(
+      find.textContaining('Antar ke 1.3020, 124.9031 · Pagar biru'),
+      findsOneWidget,
+    );
     expect(find.textContaining('Tagih tunai Rp. 36.500'), findsOneWidget);
 
     orders.detail = order;
-    await tester.tap(find.text('Lihat pelanggan & peta'));
-    await tester.pumpAndSettle();
-    // Built only once scrolled near, so twice: into being, then fully on screen.
-    await tester.dragUntilVisible(
-      find.byTooltip('Buka di peta'),
-      find.byType(ListView).last,
-      const Offset(0, -200),
-    );
-    await tester.ensureVisible(find.byTooltip('Buka di peta'));
+    await tester.tap(find.text('Lihat alamat & peta'));
     await tester.pumpAndSettle();
     String? opened;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -401,12 +413,34 @@ void main() {
         return true;
       },
     );
-    await tester.tap(find.byTooltip('Buka di peta'));
+    Future<void> openMapIn(String section) async {
+      final button = find.descendant(
+        of: find.widgetWithText(OrderSectionCard, section),
+        matching: find.byTooltip('Buka di peta'),
+      );
+      // Built only once scrolled near, so twice: into being, then fully on screen.
+      await tester.dragUntilVisible(
+        button,
+        find.byType(ListView).last,
+        const Offset(0, -200),
+      );
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    const map = 'https://www.google.com/maps/search/?api=1&query=';
+    await openMapIn('AMBIL DI TOKO WARUNG');
+    expect(opened, '${map}1.31%2C124.91');
+    await openMapIn('PENGIRIMAN');
+    expect(opened, '${map}1.302%2C124.9031');
+
+    // The shop itself needs no directions to its own door.
+    session.set(_merchant);
     await tester.pumpAndSettle();
-    expect(
-      opened,
-      'https://www.google.com/maps/search/?api=1&query=1.302%2C124.9031',
-    );
+    await openOrder(tester, order);
+    expect(find.text('AMBIL DI TOKO WARUNG'), findsNothing);
   });
 
   testWidgets('no merchant actions on somebody else\'s order', (tester) async {

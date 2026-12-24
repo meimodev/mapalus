@@ -197,9 +197,17 @@ class OrderDetailScreen extends ConsumerWidget {
                         ),
                         SizedBox(width: 12.w),
                         Expanded(
-                          child: Text(
-                            order.delivery?.destination.place ?? '—',
-                            style: BaseTypography.bodyMedium,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                order.delivery?.destination.place ?? '—',
+                                style: BaseTypography.bodyMedium,
+                              ),
+                              if (order.delivery?.destination.detail
+                                  case final detail? when detail.isNotEmpty)
+                                Text(detail, style: BaseTypography.caption),
+                            ],
                           ),
                         ),
                       ],
