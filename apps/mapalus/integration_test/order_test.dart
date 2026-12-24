@@ -1,0 +1,203 @@
+// The main path through the real screens of both apps, on one device: a customer orders, the
+// merchant accepts, a courier claims and delivers, the customer rates.
+//   supabase start               # then, for an Android device: adb reverse tcp:56321 tcp:56321
+//   melos run it:order
+// Only the Firebase login and push are replaced. Logins are signed with the local stack's public
+// secret, so the hosted project refuses them. Skipped without SUPABASE_LOCAL.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:mapalus/app/modules/order_detail/order_detail_screen.dart';
+import 'package:mapalus/app/modules/order_detail/order_rating_screen.dart';
+import 'package:mapalus/main.dart' as consumer;
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+import 'package:mapalus_partner/main.dart' as partner;
+
+import '../../../packages/mapalus_flutter_commons/test/support/fake_login.dart';
+import '../../../packages/mapalus_flutter_commons/test/support/local_phone.dart';
+
+const _url = String.fromEnvironment('SUPABASE_LOCAL');
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('order, accept, claim, deliver, rate', (tester) async {
+    final run = DateTime.now().microsecondsSinceEpoch % 10000000;
+    FakeFirebaseUser person(String name, String prefix) => FakeFirebaseUser(
+      '$name-$run',
+      phoneNumber: '+62$prefix${'$run'.padLeft(7, '0')}',
+    );
+    final customer = person('customer', '811');
+    final merchant = person('merchant', '812');
+    final courier = person('courier', '813');
+    final shop = 'Warung $run';
+
+    // What an admin does before anyone can order.
+    final db = localDatabase(_url);
+    addTearDown(db.dispose);
+    final shopRow = await db
+        .from('partners')
+        .insert({
+          'name': shop,
+          'category': 'Makanan',
+          'open_hour': '00:00',
+          'close_hour': '23:59',
+          'location': {'latitude': 1.31, 'longitude': 124.91, 'place': 'Uji'},
+        })
+        .select()
+        .single();
+    await db.from('products').insert({
+      'partner_id': shopRow['id'],
+      'name': 'Nasi $run',
+      'category': 'Makanan',
+      'type': 'FOOD',
+      'unit': 'SERVE',
+      'price': 15750,
+      'weight': 350,
+      'stock_count': 20,
+    });
+    await db.from('partner_invites').insert({
+      'partner_id': shopRow['id'],
+      'phone': merchant.phoneNumber,
+    });
+
+    await HiveService().init();
+    await (await Hive.openBox<bool>('onboarding')).clear();
+    await Hive.openBox<String>(partnerModeBox);
+    await Jiffy.setLocale('id');
+
+    Future<void> tap(Finder finder) async {
+      await pumpUntil(tester, finder);
+      await pumpFor(tester, const Duration(milliseconds: 600)); // animations
+      await tester.ensureVisible(finder.first);
+      await tester.pump();
+      await tester.tap(finder.first);
+      await tester.pump();
+    }
+
+    Future<void> tapText(String text) => tap(find.text(text));
+    Future<void> tapButton(String label) =>
+        tap(find.widgetWithText(MButton, label));
+    // These pages build their buttons only once scrolled near.
+    Future<void> scrollToButton(Type page, String label) async {
+      final list = find.descendant(
+        of: find.byType(page),
+        matching: find.byType(Scrollable),
+      );
+      await pumpUntil(tester, list);
+      await pumpFor(tester, const Duration(milliseconds: 600)); // animations
+      await tester.scrollUntilVisible(
+        find.widgetWithText(MButton, label),
+        200,
+        scrollable: list.first,
+      );
+      await tapButton(label);
+    }
+
+    Finder inCard(String text, Finder finder) =>
+        find.descendant(of: find.widgetWithText(MCard, text), matching: finder);
+
+    final star = find.byIcon(Icons.star_outline_rounded);
+
+    Future<void> openApp(FakeFirebaseUser owner, Widget app) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(LocalPhone(url: _url, owner: owner, app: app));
+    }
+
+    // The page below keeps its own fields on screen while this one slides in.
+    final signInField = find.descendant(
+      of: find.byType(SignInScreen),
+      matching: find.byType(EditableText),
+    );
+    Future<void> signIn(FakeFirebaseUser owner) async {
+      await pumpUntil(tester, find.text('Kirim kode OTP'));
+      await tester.enterText(signInField, owner.phoneNumber!.substring(3));
+      await tapButton('Kirim kode OTP');
+      await pumpUntil(tester, find.text('Masukkan kode OTP'));
+      await tester.enterText(signInField, '123456');
+    }
+
+    Future<void> register(String name) async {
+      await pumpUntil(tester, find.text('Hampir selesai'));
+      await tester.enterText(signInField, name);
+      await tapButton('Daftar & masuk');
+    }
+
+    Future<Map<String, dynamic>> order() =>
+        db.from('orders').select().eq('partner_id', shopRow['id']).single();
+
+    // ── The customer fills a basket as a guest, signs in at checkout and orders ──
+    await openApp(customer, const consumer.MyApp());
+    await tapButton('Mulai sekarang');
+    await tapText('Makanan');
+    await pumpUntil(tester, find.text('Cari merchant...'));
+    await tester.enterText(find.byType(EditableText), shop);
+    await tap(find.widgetWithText(MCard, shop));
+    await tap(inCard('Nasi $run', find.byIcon(Icons.add_rounded)));
+    await tap(inCard('Nasi $run', find.byIcon(Icons.add_rounded)));
+    await tapText('Lanjut');
+    await tapButton('Lanjutkan');
+    await tapButton('Masuk');
+    await signIn(customer);
+    await register('Budi');
+    await tapText('Pilih lokasi pengantaran');
+    await tapButton('Konfirmasi lokasi');
+    await tapText('Antar nanti'); // "sekarang" is closed at night
+    await tapText(DeliveryTimeName.morning.translate);
+    await tapButton('Pesan sekarang');
+    await pumpUntil(tester, find.text('Pesanan berhasil dibuat!'));
+    final placed = await order();
+    expect(placed['consumer_id'], customer.uid);
+    expect(placed['payment']['method'], 'CASH'); // the only one, already chosen
+
+    // ── The invited merchant accepts and asks for a courier ──
+    await openApp(merchant, const partner.MyApp());
+    await signIn(merchant);
+    await tapText('Makanan & Minuman');
+    await tapText('Orders');
+    await tapButton('Terima');
+    await tapButton('Pakai kurir');
+    await pumpUntilGone(tester, find.text('Pakai kurir'));
+
+    // ── A new courier signs up, is approved, claims and delivers ──
+    await openApp(courier, const partner.MyApp());
+    await signIn(courier);
+    await register('Kiki');
+    await tapText('Kurir Pengantaran');
+    await tapButton('Daftar kurir');
+    await tapButton('Daftar');
+    await pumpUntil(tester, find.text('Menunggu verifikasi'));
+    await db
+        .from('drivers')
+        .update({'status': 'APPROVED'})
+        .eq('id', courier.uid);
+    await tap(inCard(shop, find.text('Ambil')));
+    await tapButton('Sudah diambil');
+    await tapButton('Tandai Diantar');
+    await pumpUntil(tester, find.text('1 pengantaran selesai'));
+
+    // ── The customer sees it delivered and rates it, which finishes the order ──
+    await openApp(customer, const consumer.MyApp());
+    await tapText('Pesanan');
+    await tapButton('Masuk');
+    await signIn(customer);
+    await tapText('Telah diantar');
+    await scrollToButton(OrderDetailScreen, 'Beri rating pesanan');
+    final shopStars = inCard('Rating untuk merchant', star);
+    final courierStars = inCard('Kiki', star);
+    await pumpUntil(tester, courierStars);
+    await tap(shopStars.at(3));
+    await tap(courierStars.at(4));
+    await scrollToButton(OrderRatingScreen, 'Kirim ulasan');
+    await pumpUntil(tester, find.text('Terima kasih atas ulasanmu'));
+
+    final done = await order();
+    expect(done['status'], 'FINISHED');
+    expect(done['driver_id'], courier.uid);
+    expect(done['rating']['rate'], 4);
+    expect(done['rating']['driver_rate'], 5);
+  }, skip: _url.isEmpty);
+}

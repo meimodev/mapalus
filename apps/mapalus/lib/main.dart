@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,11 +28,6 @@ Future<void> bootstrap() async {
   log.info('initSupabase');
 
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-
-  await FirebaseAppCheck.instance.activate(
-    providerAndroid: const AndroidPlayIntegrityProvider(),
-  );
-  log.info('FirebaseAppCheck.activate');
 
   await Jiffy.setLocale('id');
 }

@@ -29,8 +29,8 @@ third-party login.
 ## Consequences
 
 - Two services to run. If Firebase login is down, nobody can sign in, though guests can still browse.
-- Automated tests need the internet: the Firebase emulator's tokens are unsigned and Supabase refuses them, so
-  ADR-0011's emulator approach ends.
+- The Firebase emulator's tokens are unsigned and Supabase refuses them, so ADR-0011's emulator approach ends.
+  Tests sign their own logins for the local stack; only a test of the Firebase login itself needs the internet.
 - Firebase deletes an account only shortly after sign-in. "Hapus akun" must ask the user to sign in again
   **before** calling `delete_my_account()`, or the data goes and the login stays.
 - Each new environment needs two manual steps, listed in `docs/SUPABASE_MIGRATION_PLAN.md` §10.

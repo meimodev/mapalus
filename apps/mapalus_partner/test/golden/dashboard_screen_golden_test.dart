@@ -8,7 +8,7 @@ import 'package:mapalus_partner/app/modules/home/orders/orders_state.dart';
 
 import 'golden_harness.dart';
 
-/// Stand-in for the Firestore-backed dashboard notifier: fixed stats, no
+/// Stand-in for the Supabase-backed dashboard notifier: fixed stats, no
 /// partner profile — renders header + stat cards + queue tabs deterministically.
 class _FakeDashboardNotifier extends DashboardNotifier {
   @override

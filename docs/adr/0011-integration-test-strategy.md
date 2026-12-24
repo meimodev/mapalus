@@ -1,6 +1,6 @@
 # Integration tests drive the real app against the Firebase emulator, with a mandatory human gate
 
-> **The emulator part is superseded** (2026-12-24): Supabase refuses the unsigned tokens of the Firebase emulator, so tests run against the hosted project ([ADR-0012](0012-firebase-login-supabase-data.md)). The human gate stays.
+> **The emulator part is superseded** (2026-12-24): Supabase refuses the unsigned tokens of the Firebase emulator, so the smoke tests start the apps signed out against the hosted project, and `apps/mapalus/integration_test/order_test.dart` runs a whole order through both apps on the local Supabase stack, with locally signed logins ([ADR-0012](0012-firebase-login-supabase-data.md)). The human gate stays.
 
 The repo had exactly one integration test
 (`apps/mapalus_partner/integration_test/partner_location_picker_test.dart`): a
