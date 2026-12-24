@@ -1,0 +1,7 @@
+{
+  "hosting": {
+    "public": "site",
+    "cleanUrls": true,
+    "predeploy": "! grep -rn /mark site"
+  }
+}

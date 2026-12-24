@@ -202,6 +202,16 @@ class AccountSettingsScreen extends ConsumerWidget {
                 detail: 'Versi $version',
                 onTap: () => context.pushNamed(Routes.accountSettings),
               ),
+              ProfilRow(
+                icon: Icons.description_outlined,
+                label: 'Syarat Layanan',
+                onTap: () => launchUrl(AppRepo.termsUrl),
+              ),
+              ProfilRow(
+                icon: Icons.privacy_tip_outlined,
+                label: 'Kebijakan Privasi',
+                onTap: () => launchUrl(AppRepo.privacyUrl),
+              ),
             ],
           ),
 

@@ -1,9 +1,12 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 import 'package:mapalus_flutter_commons/signing/sign_in_controller.dart';
 import 'package:mapalus_flutter_commons/widgets/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Sign-in for both mobile apps: by phone code or by email and password. It shows whatever step the
 /// person is on, also after a restart, and never leaves by itself: the app does that once
@@ -427,8 +430,25 @@ class _PhoneField extends StatelessWidget {
   );
 }
 
-class _Terms extends StatelessWidget {
+class _Terms extends StatefulWidget {
   const _Terms();
+
+  @override
+  State<_Terms> createState() => _TermsState();
+}
+
+class _TermsState extends State<_Terms> {
+  final _openTerms = TapGestureRecognizer()
+    ..onTap = () => launchUrl(AppRepo.termsUrl);
+  final _openPrivacy = TapGestureRecognizer()
+    ..onTap = () => launchUrl(AppRepo.privacyUrl);
+
+  @override
+  void dispose() {
+    _openTerms.dispose();
+    _openPrivacy.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -442,12 +462,20 @@ class _Terms extends StatelessWidget {
             color: BaseColor.inkLo,
             height: 16 / 11,
           ),
-          children: const [
-            TextSpan(text: 'Dengan melanjutkan, kamu menyetujui '),
-            TextSpan(text: 'Syarat Layanan', style: name),
-            TextSpan(text: ' dan '),
-            TextSpan(text: 'Kebijakan Privasi', style: name),
-            TextSpan(text: ' Mapalus.'),
+          children: [
+            const TextSpan(text: 'Dengan melanjutkan, kamu menyetujui '),
+            TextSpan(
+              text: 'Syarat Layanan',
+              style: name,
+              recognizer: _openTerms,
+            ),
+            const TextSpan(text: ' dan '),
+            TextSpan(
+              text: 'Kebijakan Privasi',
+              style: name,
+              recognizer: _openPrivacy,
+            ),
+            const TextSpan(text: ' Mapalus.'),
           ],
         ),
         textAlign: TextAlign.center,

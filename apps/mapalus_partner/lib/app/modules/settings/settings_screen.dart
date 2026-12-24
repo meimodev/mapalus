@@ -194,6 +194,19 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
           loading: _deleting,
           onPressed: _deleting ? null : _onDeleteAccount,
         ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(
+              onPressed: () => launchUrl(AppRepo.termsUrl),
+              child: const Text('Syarat Layanan'),
+            ),
+            TextButton(
+              onPressed: () => launchUrl(AppRepo.privacyUrl),
+              child: const Text('Kebijakan Privasi'),
+            ),
+          ],
+        ),
       ],
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,6 +110,32 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(container.read(currentUserProvider)?.name, 'Budi');
+    container.read(authRepoProvider).dispose();
+  });
+
+  testWidgets('the terms and the privacy policy open from sign-in', (
+    tester,
+  ) async {
+    signedOut();
+    final opened = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async {
+        opened.add((call.arguments as Map)['url']);
+        return true;
+      },
+    );
+    await open(tester);
+
+    final terms = find.textContaining('kamu menyetujui', findRichText: true);
+    await tester.ensureVisible(terms);
+    await tester.tapOnText(find.textRange.ofSubstring('Syarat Layanan'));
+    await tester.tapOnText(find.textRange.ofSubstring('Kebijakan Privasi'));
+    await settle(tester);
+    expect(opened, [
+      'https://mapalus-a26af.web.app/syarat',
+      'https://mapalus-a26af.web.app/privasi',
+    ]);
     container.read(authRepoProvider).dispose();
   });
 
