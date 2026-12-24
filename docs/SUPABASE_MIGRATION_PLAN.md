@@ -463,7 +463,7 @@ tomorrow is not canceled overnight. A courier who claims and releases does not r
 - **Not covered:** iOS, which needs an APNs key and the push capability in Xcode first. A failed send is not retried.
 
 **Review fixes (2026-12-24):** `…_review_fixes.sql` changes the two timers, account deletion and the courier grants.
-It must be applied to hosted together with the app changes of the same commit.
+Applied to hosted.
 
 Phase 1 can start alongside Phase 0: pgTAP tests set the token claims directly and need no real login.
 Phases 2 and 3 land together, because commons and the apps do not compile apart.
