@@ -413,6 +413,7 @@ tomorrow is not canceled overnight. A courier who claims and releases does not r
   shows the new total and asks again. Saved addresses, notifications and "Hapus akun" use the database.
 - **Partner.** Couriers sign up without a shop. The chosen mode is kept per account. Only the order's own merchant
   sees its buttons, and "Batalkan" is there while no courier has taken the order.
+  "Hapus akun" is in Pengaturan for every mode, and warns merchants about their shop.
 - **Admin.** Only accounts in `admins` get in; before, anyone who could sign in did. A new shop invites a phone or
   an email. Numbers that failed to load show "—", not 0.
 - **Failed reads and writes show an Indonesian message** instead of looking like success.

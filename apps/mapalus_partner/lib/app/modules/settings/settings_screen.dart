@@ -10,7 +10,7 @@ import 'package:mapalus_partner/app/modules/settings/settings_state.dart';
 /// Partner settings — one screen, branched by [PartnerMode]. The merchant
 /// profile section only renders (and only watches [settingsControllerProvider],
 /// which requires a Partner doc) for `foodGroceries`/`laundry`. The mode-escape
-/// footer (Ganti layanan + Keluar) is keyed off [partnerModeProvider] alone and
+/// footer (Ganti layanan + Keluar + Hapus akun) is keyed off [partnerModeProvider] alone and
 /// always renders, so driver/kurir accounts — which may have no Partner doc —
 /// are never stranded behind a failing load. CONTEXT.md "Ganti layanan".
 class SettingsScreen extends ConsumerWidget {
@@ -65,7 +65,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Mode-escape footer — Ganti layanan (switch service) + Keluar (sign out).
+/// Mode-escape footer — Ganti layanan (switch service) + Keluar (sign out) + Hapus akun.
 /// Always rendered regardless of mode or Partner-load state.
 class _ModeFooter extends ConsumerStatefulWidget {
   const _ModeFooter();
@@ -75,6 +75,8 @@ class _ModeFooter extends ConsumerStatefulWidget {
 }
 
 class _ModeFooterState extends ConsumerState<_ModeFooter> {
+  bool _deleting = false;
+
   /// Mode switch — only allowed when no active orders remain (design footer:
   /// "Selesaikan dulu pesanan aktif"). Clearing mode redirects to the gate.
   /// For a dual-identity account the guard spans both roles: an unfinished
@@ -124,6 +126,46 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
     if (mounted) context.goNamed('mode-gate');
   }
 
+  Future<void> _onDeleteAccount() async {
+    final users = ref.read(userRepoProvider);
+    final hasShop = ref.read(currentUserProvider)?.partnerId != null;
+    final confirmed = await showMSheet<bool>(
+      context: context,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MSheetHeader(
+            title: 'Hapus akun?',
+            subtitle:
+                'Akun ini dihapus permanen, juga di aplikasi pelanggan Mapalus.'
+                '${hasShop ? ' Jika tidak ada pengelola lain, toko kamu berhenti menerima pesanan.' : ''}',
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
+            child: MButton(
+              label: 'Hapus permanen',
+              variant: MButtonVariant.destructive,
+              full: true,
+              onPressed: () => Navigator.of(sheet).pop(true),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deleting = true);
+    await tryOrTell(context, () async {
+      try {
+        await users.deleteAccount();
+      } on AppException catch (e) {
+        // Signing out brings up the sign-in screen, where the message says why.
+        if (e.code == 'login_again') await users.signOut();
+        rethrow;
+      }
+    });
+    if (mounted) setState(() => _deleting = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(kurirOrdersProvider, (_, _) {}); // kept loaded for the guard
@@ -143,6 +185,14 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
           textColor: BaseColor.danger,
           onPressed: () =>
               tryOrTell(context, ref.read(userRepoProvider).signOut),
+        ),
+        Gap.h12,
+        MButton(
+          label: 'Hapus akun',
+          variant: MButtonVariant.tertiary,
+          full: true,
+          loading: _deleting,
+          onPressed: _deleting ? null : _onDeleteAccount,
         ),
       ],
     );
