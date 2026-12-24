@@ -276,6 +276,9 @@ class _ActiveCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isClaimed = order.status == OrderStatus.claimed;
+    final shop = isClaimed
+        ? ref.watch(kurirShopProvider(order.partnerId)).value?.location
+        : null;
 
     return MCard(
       background: BaseColor.brandSoft,
@@ -301,8 +304,13 @@ class _ActiveCard extends ConsumerWidget {
           Gap.h4,
           Text(
             [
+              if (shop != null) 'Ambil di ${shop.place}',
               if (order.delivery case final delivery?)
-                'Antar ke ${delivery.destination.place}',
+                [
+                  'Antar ke ${delivery.destination.place}',
+                  if (delivery.destination.detail.isNotEmpty)
+                    delivery.destination.detail,
+                ].join(' · '),
               if (order.payment.method == PaymentMethod.cash)
                 'Tagih tunai ${order.totalAmount.formatNumberToCurrency()}',
               'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
@@ -313,7 +321,7 @@ class _ActiveCard extends ConsumerWidget {
           Row(
             children: [
               Text(
-                'Lihat pelanggan & peta',
+                'Lihat alamat & peta',
                 style: BaseTypography.small.copyWith(color: BaseColor.brand),
               ),
               const Icon(

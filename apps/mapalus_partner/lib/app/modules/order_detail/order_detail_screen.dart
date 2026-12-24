@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_controller.dart';
 import 'package:mapalus_partner/app/modules/order_detail/widgets/widgets.dart';
 
@@ -12,6 +13,7 @@ class OrderDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncOrder = ref.watch(orderDetailProvider(orderId));
+    final userId = ref.watch(currentUserProvider.select((user) => user?.id));
 
     return asyncOrder.when(
       skipError: true, // keep what we have while it retries
@@ -47,6 +49,11 @@ class OrderDetailScreen extends ConsumerWidget {
                   Gap.h12,
                   OrderStatusTimeline(order: order),
                   Gap.h12,
+                  if (order.status == OrderStatus.claimed &&
+                      order.driverId == userId) ...[
+                    _PickupSection(order: order),
+                    Gap.h12,
+                  ],
                   _CustomerSection(order: order),
                   Gap.h12,
                   _ProductListSection(order: order),
@@ -413,6 +420,78 @@ class _PaymentSection extends StatelessWidget {
   }
 }
 
+/// An address with a button that opens it in Google Maps.
+class _AddressRow extends StatelessWidget {
+  const _AddressRow(this.location);
+  final Location location;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(
+          Icons.location_on_outlined,
+          size: 18,
+          color: BaseColor.accent,
+        ),
+        Gap.w4,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(location.place, style: BaseTypography.bodyMedium),
+              if (location.detail.isNotEmpty)
+                Text(location.detail, style: BaseTypography.small.toMuted),
+            ],
+          ),
+        ),
+        // Both are 0 once the customer has deleted the account.
+        if (location.latitude != 0 || location.longitude != 0)
+          IconButton(
+            tooltip: 'Buka di peta',
+            onPressed: () => launchUrl(
+              Uri.https('www.google.com', '/maps/search/', {
+                'api': '1',
+                'query':
+                    '${location.latitude},'
+                    '${location.longitude}',
+              }),
+              mode: LaunchMode.externalApplication,
+            ),
+            icon: const Icon(
+              Icons.directions_outlined,
+              color: BaseColor.accent,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ── Pickup ──────────────────────────────────────────────────────────────────
+
+class _PickupSection extends ConsumerWidget {
+  const _PickupSection({required this.order});
+  final OrderApp order;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shop = ref.watch(kurirShopProvider(order.partnerId));
+    final location = shop.value?.location;
+    return OrderSectionCard(
+      label: 'AMBIL DI ${order.partnerName.toUpperCase()}',
+      icon: Icons.storefront_outlined,
+      child: location != null
+          ? _AddressRow(location)
+          : Text(
+              shop.isLoading ? 'Memuat alamat…' : 'Alamat toko belum tersedia.',
+              style: BaseTypography.body.toMuted,
+            ),
+    );
+  }
+}
+
 // ── Delivery ────────────────────────────────────────────────────────────────
 
 class _DeliverySection extends StatelessWidget {
@@ -428,52 +507,7 @@ class _DeliverySection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                size: 18,
-                color: BaseColor.accent,
-              ),
-              Gap.w4,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      delivery.destination.place,
-                      style: BaseTypography.bodyMedium,
-                    ),
-                    if (delivery.destination.detail.isNotEmpty)
-                      Text(
-                        delivery.destination.detail,
-                        style: BaseTypography.small.toMuted,
-                      ),
-                  ],
-                ),
-              ),
-              // Both are 0 once the customer has deleted the account.
-              if (delivery.destination.latitude != 0 ||
-                  delivery.destination.longitude != 0)
-                IconButton(
-                  tooltip: 'Buka di peta',
-                  onPressed: () => launchUrl(
-                    Uri.https('www.google.com', '/maps/search/', {
-                      'api': '1',
-                      'query':
-                          '${delivery.destination.latitude},'
-                          '${delivery.destination.longitude}',
-                    }),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  icon: const Icon(
-                    Icons.directions_outlined,
-                    color: BaseColor.accent,
-                  ),
-                ),
-            ],
-          ),
+          _AddressRow(delivery.destination),
           Gap.h8,
           Row(
             children: [

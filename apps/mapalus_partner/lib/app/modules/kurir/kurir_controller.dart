@@ -33,3 +33,8 @@ Stream<List<OrderApp>> kurirOrders(Ref ref) {
   if (id == null) return Stream.value(const []);
   return ref.watch(orderRepoProvider).readDriverOrdersStream(id);
 }
+
+/// Where the kurir collects the order. Null once the shop is switched off.
+@riverpod
+Future<Partner?> kurirShop(Ref ref, String partnerId) =>
+    ref.watch(partnerRepoProvider).fetchPartner(partnerId);

@@ -25,6 +25,22 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
   // Null until the summary loads so the default can react to slot availability.
   int? _deliveryMode;
 
+  // Kept when the customer comes back to this step.
+  final _landmark = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _landmark.text =
+        ref.read(orderSummaryProvider).value?.deliveryLocation?.detail ?? '';
+  }
+
+  @override
+  void dispose() {
+    _landmark.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final summaryAsync = ref.watch(orderSummaryProvider);
@@ -135,6 +151,15 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                       ],
                     ),
                   ),
+                  if (hasLocation) ...[
+                    SizedBox(height: 12.h),
+                    MField(
+                      label: 'Patokan (opsional)',
+                      placeholder: 'Misal: pagar biru, sebelah masjid',
+                      controller: _landmark,
+                      onChanged: notifier.onChangedLandmark,
+                    ),
+                  ],
                   SizedBox(height: 20.h),
                   const MSectionHeader(
                     label: 'Waktu pengantaran',
@@ -308,7 +333,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
       address = choice.$1;
     }
     if (address?.location case final saved?) {
-      notifier.onSelectedDeliveryLocation(saved);
+      _setLocation(notifier, saved);
       return;
     }
 
@@ -323,16 +348,21 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     );
     if (point == null || !mounted) return;
     if (address == null) {
-      notifier.onSelectedDeliveryLocation(point);
+      _setLocation(notifier, point);
       return;
     }
 
     final located = address.copyWith(lat: point.latitude, lng: point.longitude);
-    notifier.onSelectedDeliveryLocation(located.location!);
+    _setLocation(notifier, located.location!);
     // Kept with the address, so the map is needed only once.
     final repo = ref.read(addressRepoProvider);
     final saved = await tryOrTell(context, () => repo.save(located));
     if (saved && mounted) ref.invalidate(userAddressesProvider);
+  }
+
+  void _setLocation(OrderSummaryNotifier notifier, Location location) {
+    notifier.onSelectedDeliveryLocation(location);
+    _landmark.text = location.detail;
   }
 
   void _openVoucherSheet() async {
