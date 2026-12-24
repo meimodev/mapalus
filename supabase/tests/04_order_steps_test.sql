@@ -44,8 +44,11 @@ select results_eq($$ select driver_id, driver_name, driver_phone, claimed_at is 
 select tests.login('courier-2');
 select throws_ok($$ select public.claim_order('f1000000-0000-0000-0000-000000000000') $$, 'P0001', 'order_not_available', 'a second courier is too late');
 select tests.login('courier');
-select results_eq($$ select status, driver_id, driver_name, claimed_at from public.release_order('f1000000-0000-0000-0000-000000000000') $$,
+select public.release_order('f1000000-0000-0000-0000-000000000000');
+reset role;
+select results_eq($$ select status, driver_id, driver_name, claimed_at from public.orders where id = 'f1000000-0000-0000-0000-000000000000' $$,
   $$ values ('ACCEPTED', null::text, '', null::timestamptz) $$, 'release clears the courier');
+select tests.login('courier');
 select public.claim_order('f1000000-0000-0000-0000-000000000000');
 reset role;
 update public.drivers set status = 'SUSPENDED' where id = 'courier';

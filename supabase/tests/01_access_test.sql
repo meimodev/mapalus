@@ -55,7 +55,7 @@ select status, fulfillment, actor, '1' = tests.attempt(actor,
 from tests.states, tests.actors;
 select results_eq($$ select status, fulfillment, string_agg(actor, ' ' order by actor collate "C") from tests.order_reads
   where sees group by 1, 2 order by 1, 2 $$,
-  $$ values ('ACCEPTED', 'NEEDS_DRIVER', 'admin consumer courier courier-2 merchant-a'),
+  $$ values ('ACCEPTED', 'NEEDS_DRIVER', 'admin consumer merchant-a'),
     ('ACCEPTED', 'SELF_DELIVER', 'admin consumer merchant-a'),
     ('CANCELED', 'SELF_DELIVER', 'admin consumer merchant-a'),
     ('CLAIMED', 'NEEDS_DRIVER', 'admin consumer courier merchant-a'),
@@ -65,7 +65,25 @@ select results_eq($$ select status, fulfillment, string_agg(actor, ' ' order by 
     ('FINISHED', 'SELF_DELIVER', 'admin consumer merchant-a'),
     ('IN_TRANSIT', 'NEEDS_DRIVER', 'admin consumer courier merchant-a'),
     ('PLACED', 'SELF_DELIVER', 'admin consumer merchant-a'),
-    ('REJECTED', 'SELF_DELIVER', 'admin consumer merchant-a') $$, 'only the parties, admin, and approved couriers for the pool');
+    ('REJECTED', 'SELF_DELIVER', 'admin consumer merchant-a') $$, 'only the parties and admin');
+
+-- ── The courier pool: only what the card shows ──
+delete from public.orders;
+select tests.order(status, fulfillment, case when (status, fulfillment) = ('ACCEPTED', 'NEEDS_DRIVER')
+  then 'f9000000-0000-0000-0000-000000000000'::uuid else gen_random_uuid() end) from tests.states;
+select is((select string_agg(actor || '=' || tests.attempt(actor, 'select 1 from public.courier_pool()'), ' ' order by actor collate "C") from tests.actors),
+  'admin=0 consumer=0 courier=1 courier-2=1 courier-new=0 guest=denied merchant-a=0 merchant-b=0 stranger=0', 'only approved couriers read the pool, and only the unclaimed order is in it');
+select tests.login('courier');
+select results_eq('select to_jsonb(p) from public.courier_pool() p',
+  $$ values ('{"id": "f9000000-0000-0000-0000-000000000000", "partner_name": "Shop A", "delivery_fee": 5000}'::jsonb) $$,
+  'the pool has no name, phone, note or address');
+select is_empty('select 1 from public.orders where id = ''f9000000-0000-0000-0000-000000000000''', 'and the order itself is hidden');
+select public.claim_order('f9000000-0000-0000-0000-000000000000');
+select results_eq($$ select order_by ->> 'phone', delivery #>> '{destination,detail}' from public.orders where id = 'f9000000-0000-0000-0000-000000000000' $$,
+  $$ values ('+6281100000001', 'Pagar biru') $$, 'who claims it sees whom to call and where to go');
+select is(public.release_order('f9000000-0000-0000-0000-000000000000')::text, '', 'releasing it returns nothing');
+select is_empty('select 1 from public.orders where id = ''f9000000-0000-0000-0000-000000000000''', 'and hides it again');
+reset role;
 
 -- ── Writing: rows changed, or denied ──
 create table tests.writes (who text, what text, expected text, sql text);

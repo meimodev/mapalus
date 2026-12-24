@@ -6,7 +6,7 @@ import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 /// Every order step is one database function that checks who may take it and in which state, and
-/// throws `order_not_available` otherwise. Each returns the order as it now is.
+/// throws `order_not_available` otherwise. Each returns the order as it now is, except [releaseOrder].
 class OrderRepo {
   OrderRepo({required this.db, required this.localStorageService});
 
@@ -97,15 +97,13 @@ class OrderRepo {
 
   // ── Driver-fulfilled delivery (CONTEXT.md "Pengantaran lewat kurir") ──────
 
-  /// Claimable pool: needs-driver orders still `accepted` with no kurir.
-  Stream<List<OrderApp>> readDriverPoolStream() => db.watchPings(
-    'kurir-pool',
-    () => _orders({
-      'fulfillment': 'NEEDS_DRIVER',
-      'status': 'ACCEPTED',
-      'driver_id': null,
-    }),
-  );
+  /// Claimable pool: needs-driver orders still `accepted` with no kurir. Only the database function
+  /// can read them, and it leaves out the customer. The full order is readable after [claimOrder].
+  Stream<List<PoolOrder>> readDriverPoolStream() =>
+      db.watchPings('kurir-pool', () async {
+        final rows = await db.rpc('courier_pool') as List;
+        return [for (final row in rows) PoolOrder.fromJson(row)];
+      });
 
   /// Orders currently owned by a kurir (claimed/inTransit/delivered/finished).
   Stream<List<OrderApp>> readDriverOrdersStream(String driverId) =>
@@ -123,7 +121,7 @@ class OrderRepo {
   }
 
   /// Lepas: returns a `claimed` order to the pool. Not possible once `inTransit`.
-  Future<OrderApp> releaseOrder(String id) => _step('release_order', id);
+  Future<void> releaseOrder(String id) => db.rpc('release_order', {'p_id': id});
 
   Future<OrderApp> markInTransit(String id) => _step('mark_in_transit', id);
 

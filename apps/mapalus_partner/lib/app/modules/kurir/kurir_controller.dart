@@ -22,7 +22,7 @@ Stream<Driver?> currentDriver(Ref ref) {
 
 /// The claim pool: needs-driver orders still `accepted` with no kurir.
 @Riverpod(retry: _noRetry)
-Stream<List<OrderApp>> kurirPool(Ref ref) {
+Stream<List<PoolOrder>> kurirPool(Ref ref) {
   return ref.watch(orderRepoProvider).readDriverPoolStream();
 }
 

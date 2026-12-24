@@ -180,7 +180,7 @@ class _ApprovedDashboard extends ConsumerWidget {
   }
 
   /// An empty list may also mean "not loaded yet" or "could not load".
-  String _emptyText(AsyncValue<List<OrderApp>> orders, String none) =>
+  String _emptyText(AsyncValue<List<Object>> orders, String none) =>
       switch (orders) {
         AsyncValue(hasValue: true) => none,
         AsyncValue(:final error?) => AppException.messageOf(error),
@@ -231,7 +231,7 @@ class _EarningsCard extends StatelessWidget {
 
 class _PoolCard extends ConsumerWidget {
   const _PoolCard({required this.order});
-  final OrderApp order;
+  final PoolOrder order;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
