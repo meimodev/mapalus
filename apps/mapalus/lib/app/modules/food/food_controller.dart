@@ -1,7 +1,6 @@
 import 'package:mapalus/app/modules/food/food_state.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/providers.dart';
-import 'package:mapalus_flutter_commons/shared/shared.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'food_controller.g.dart';
@@ -35,9 +34,7 @@ class FoodNotifier extends _$FoodNotifier {
       partners: partners,
       products: [
         for (final product in products)
-          if (product.status == ProductStatus.available &&
-              open.contains(product.partnerId))
-            product,
+          if (product.canBeOrdered && open.contains(product.partnerId)) product,
       ],
       loading: false,
     );

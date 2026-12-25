@@ -32,9 +32,15 @@ class ProductRepo {
     where: req.partnerId.isEmpty ? null : ('partner_id', req.partnerId),
   );
 
-  Future<Product> updateProduct(Product product) async => Product.fromJson(
-    await _db.update('products', product.id, _editable(product)),
-  );
+  /// Orders lower the stock meanwhile, so it is only written when [setStock] says it was changed here.
+  Future<Product> updateProduct(
+    Product product, {
+    bool setStock = false,
+  }) async {
+    final values = _editable(product);
+    if (!setStock) values.remove('stock_count');
+    return Product.fromJson(await _db.update('products', product.id, values));
+  }
 
   /// The caller makes the id once and keeps it when trying again, so a retry cannot add it twice.
   Future<Product> createProduct(Product product, String partnerId) async =>

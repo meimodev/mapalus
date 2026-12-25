@@ -9,7 +9,9 @@ change that finishes it.
 
 ## Where the project stands
 
-- All three apps run on the hosted Supabase project, with all 13 migrations applied. Firebase does only login and push.
+- All three apps run on the hosted Supabase project, with 13 of the 14 migrations applied. Firebase does only login and push.
+- [ ] Still to apply there: `20261225060000_lower_stock_on_order.sql`, with `supabase db push`. Orders then lower the
+  stock, and a product with stock 0 can no longer be ordered (laundry has no stock).
 - The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
 - One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
 - Both iPhone apps start in the simulator. Neither has run on a real iPhone.

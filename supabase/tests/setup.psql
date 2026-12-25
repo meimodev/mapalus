@@ -35,11 +35,11 @@ insert into public.admins values ('admin');
 insert into public.drivers (id, name, phone, status) values
   ('courier', 'Courier', '+6281100000002', 'APPROVED'), ('courier-2', 'Courier 2', '', 'APPROVED'),
   ('courier-new', 'New', '', 'PENDING');
-insert into public.products (id, partner_id, name, price, weight, status) values
-  ('a1000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Nasi', 15000, 500, 'AVAILABLE'),
-  ('a2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Habis', 9000, 500, 'UNAVAILABLE'),
-  ('b1000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000', 'Cuci', 12345, 1000, 'AVAILABLE'),
-  ('c1000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'Tutup', 5000, 100, 'AVAILABLE');
+insert into public.products (id, partner_id, name, price, weight, status, type, stock_count) values
+  ('a1000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Nasi', 15000, 500, 'AVAILABLE', 'FOOD', 100),
+  ('a2000000-0000-0000-0000-000000000000', 'a0000000-0000-0000-0000-000000000000', 'Habis', 9000, 500, 'UNAVAILABLE', 'FOOD', 100),
+  ('b1000000-0000-0000-0000-000000000000', 'b0000000-0000-0000-0000-000000000000', 'Cuci', 12345, 1000, 'AVAILABLE', 'LAUNDRY', 0),
+  ('c1000000-0000-0000-0000-000000000000', 'c0000000-0000-0000-0000-000000000000', 'Tutup', 5000, 100, 'AVAILABLE', 'FOOD', 100);
 insert into public.app_config values
   ('delivery_fee', '{"distance_price": 2000, "distance_unit": 1, "weight_price": 1000, "weight_unit": 1}')
   on conflict (key) do update set value = excluded.value;

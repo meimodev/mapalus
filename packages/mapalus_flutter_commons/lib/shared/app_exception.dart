@@ -1,5 +1,6 @@
 /// A failure the user can be told about. [code] is the name raised by the database, or a Firebase
-/// Auth code; [detail] is extra data, such as the new total for `price_changed`.
+/// Auth code; [detail] is extra data, such as the new total for `price_changed` or the product for
+/// `out_of_stock`.
 class AppException implements Exception {
   const AppException(this.code, {this.detail});
 
@@ -7,8 +8,9 @@ class AppException implements Exception {
   final String? detail;
 
   /// Ready to show to the user.
-  String get message =>
-      _messages[code] ?? 'Terjadi kesalahan, silakan coba lagi';
+  String get message => code == 'out_of_stock' && detail != null
+      ? 'Stok tidak cukup: $detail'
+      : _messages[code] ?? 'Terjadi kesalahan, silakan coba lagi';
 
   /// For any caught [error], including ones that are not an [AppException].
   static String messageOf(Object error) =>
@@ -46,6 +48,7 @@ class AppException implements Exception {
     'cart_invalid': 'Isi keranjang tidak valid',
     'multiple_partners': 'Satu pesanan hanya bisa dari satu mitra',
     'product_unavailable': 'Ada produk yang sudah tidak tersedia',
+    'out_of_stock': 'Stok produk tidak cukup',
     'partner_unavailable': 'Mitra sedang tidak menerima pesanan',
     'destination_invalid': 'Pilih alamat pengantaran di peta',
     'slot_unavailable': 'Waktu pengantaran ini tidak tersedia',

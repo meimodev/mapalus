@@ -345,6 +345,11 @@ void main() {
     rice = await merchant.products.updateProduct(rice.copyWith(price: 15750));
     await live.until((p) => p.single.price == 15750, 'new price');
     expect(rice.type, ProductType.food);
+    rice = await merchant.products.updateProduct(
+      rice.copyWith(stockCount: 100),
+      setStock: true,
+    );
+    expect(rice.stockCount, 100);
     expect(rice.createdAt!.difference(DateTime.now()).inMinutes.abs(), 0);
 
     final extra = await merchant.products.createProduct(
@@ -468,6 +473,29 @@ void main() {
     final rejected = await merchant.orders.rejectOrder(placed.id, 'Habis');
     expect(rejected.status, OrderStatus.rejected);
     expect(rejected.cancelReason, 'Habis');
+  });
+
+  test('stock follows orders, and other edits leave it alone', () async {
+    Future<int> left() async =>
+        (await merchant.products.readProduct(rice.id))!.stockCount;
+    final before = await left();
+    final order = await place(2);
+    expect(await left(), before - 2);
+    // `rice` still says 100, as on a phone that opened the product earlier.
+    await merchant.products.updateProduct(rice);
+    expect(await left(), before - 2);
+    await expectLater(
+      place(before.toDouble()),
+      throwsA(
+        isA<AppException>().having(
+          (e) => e.message,
+          'message',
+          'Stok tidak cukup: Nasi, sisa ${before - 2}',
+        ),
+      ),
+    );
+    await consumer.orders.cancelMyOrder(order.id);
+    expect(await left(), before);
   });
 
   test('a whole order, live on every phone', () async {

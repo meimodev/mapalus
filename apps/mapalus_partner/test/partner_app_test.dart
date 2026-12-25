@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
+import 'package:mapalus_partner/app/modules/home/products/product_detail_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_detail/widgets/widgets.dart';
 import 'package:mapalus_partner/app/widgets/widgets.dart';
@@ -103,6 +104,24 @@ class _Orders extends Fake implements OrderRepo {
   @override
   Future<OrderApp> cancelOrder(String id, [String reason = '']) =>
       _call('cancel $id $reason');
+}
+
+class _Products extends Fake implements ProductRepo {
+  final stockWritten = <bool>[];
+
+  @override
+  Future<List<String>> getCategories() async => [];
+  @override
+  Future<Product?> readProduct(String id) async =>
+      Product(id: id, name: 'Nasi', price: 1, stockCount: 5);
+  @override
+  Future<Product> updateProduct(
+    Product product, {
+    bool setStock = false,
+  }) async {
+    stockWritten.add(setStock);
+    return product;
+  }
 }
 
 class _Shops extends Fake implements PartnerRepo {
@@ -363,6 +382,28 @@ void main() {
     await tester.pumpAndSettle(const Duration(milliseconds: 100));
     expect(orders.calls.last, 'cancel b Tidak ada kurir');
     expect(find.text('Status pesanan ini sudah berubah'), findsOneWidget);
+  });
+
+  test('only a changed stock is saved, as orders lower it meanwhile', () async {
+    final products = _Products();
+    final container = ProviderContainer(
+      overrides: [
+        currentSessionProvider.overrideWith(() => _Session(_merchant)),
+        productRepoProvider.overrideWithValue(products),
+      ],
+    );
+    addTearDown(container.dispose);
+    final provider = productDetailProvider('nasi');
+    container.listen(provider, (_, _) {});
+    await container.read(provider.future);
+    final form = container.read(provider.notifier);
+    form.updateField(price: 2);
+    await form.save();
+    form.updateField(stockCount: 9);
+    await form.save();
+    form.updateField(price: 3);
+    await form.save();
+    expect(products.stockWritten, [false, true, false]);
   });
 
   testWidgets('delete account: asks first, says why not, then signs out', (

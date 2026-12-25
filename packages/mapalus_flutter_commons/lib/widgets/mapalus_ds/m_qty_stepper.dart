@@ -17,7 +17,9 @@ class MQtyStepper extends StatelessWidget {
   });
 
   final int qty;
-  final VoidCallback onAdd;
+
+  /// Null when no more can be added.
+  final VoidCallback? onAdd;
   final VoidCallback onSub;
   final int minQty;
 
@@ -26,8 +28,8 @@ class MQtyStepper extends StatelessWidget {
     if (qty <= minQty) {
       return _circle(
         onTap: onAdd,
-        bg: BaseColor.brand,
-        fg: BaseColor.onBrand,
+        bg: onAdd == null ? BaseColor.surfaceAlt : BaseColor.brand,
+        fg: onAdd == null ? BaseColor.inkLo : BaseColor.onBrand,
         size: 32.w,
         icon: Icons.add_rounded,
         iconSize: 18.sp,
@@ -71,8 +73,8 @@ class MQtyStepper extends StatelessWidget {
           ),
           _circle(
             onTap: onAdd,
-            bg: BaseColor.brand,
-            fg: BaseColor.onBrand,
+            bg: onAdd == null ? BaseColor.surfaceAlt : BaseColor.brand,
+            fg: onAdd == null ? BaseColor.inkLo : BaseColor.onBrand,
             size: 28.w,
             icon: Icons.add_rounded,
             iconSize: 14.sp,
@@ -83,7 +85,7 @@ class MQtyStepper extends StatelessWidget {
   }
 
   Widget _circle({
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
     required Color bg,
     required Color fg,
     required double size,
@@ -92,7 +94,7 @@ class MQtyStepper extends StatelessWidget {
     List<BoxShadow> shadow = const [],
   }) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: onTap ?? () {}, // so the tap does not reach the card behind it
       behavior: HitTestBehavior.opaque,
       child: Container(
         width: size,

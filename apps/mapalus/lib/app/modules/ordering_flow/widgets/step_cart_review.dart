@@ -101,15 +101,17 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                     for (final (index, po) in items.indexed) ...[
                       _CartItem(
                         productOrder: po,
-                        onIncrement: () => notifier.onChangedQuantity(
-                          po.copyWith(
-                            quantity: po.quantity + 1,
-                            totalPrice: lineTotal(
-                              po.quantity + 1,
-                              po.product.price,
-                            ),
-                          ),
-                        ),
+                        onIncrement: !po.product.hasStockFor(po.quantity + 1)
+                            ? null
+                            : () => notifier.onChangedQuantity(
+                                po.copyWith(
+                                  quantity: po.quantity + 1,
+                                  totalPrice: lineTotal(
+                                    po.quantity + 1,
+                                    po.product.price,
+                                  ),
+                                ),
+                              ),
                         onDecrement: () => notifier.onChangedQuantity(
                           po.copyWith(
                             quantity: po.quantity - 1,
@@ -187,7 +189,7 @@ class _CartItem extends StatelessWidget {
   });
 
   final ProductOrder productOrder;
-  final VoidCallback onIncrement;
+  final VoidCallback? onIncrement;
   final VoidCallback onDecrement;
   final VoidCallback onRemove;
 
