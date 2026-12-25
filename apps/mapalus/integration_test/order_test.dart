@@ -133,7 +133,7 @@ void main() {
     await openApp(customer, const consumer.MyApp());
     await tapButton('Mulai sekarang');
     await tapText('Makanan');
-    await pumpUntil(tester, find.text('Cari merchant...'));
+    await pumpUntil(tester, find.text('Cari makanan atau warung...'));
     await tester.enterText(find.byType(EditableText), shop);
     await tap(find.widgetWithText(MCard, shop));
     await tap(inCard('Nasi $run', find.byIcon(Icons.add_rounded)));

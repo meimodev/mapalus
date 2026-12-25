@@ -1,13 +1,17 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/consumer_product_detail_screen.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Food and laundry flows — Step 0. Merchant list per `design/screens-food.jsx`
-/// ScrFoodList, showing the shops that sell something of [type]. Vertical
-/// merchant cards (hero, name, kategori, rating). Tapping a card
-/// selects the merchant and advances to its menu or services. Data is repo-backed via
-/// [foodProvider].
+/// ScrFoodList, showing the shops that sell something of [type], best rated first.
+/// Food opens with a row of recommended dishes above the shops; its chips are the
+/// kinds of food on sale, and a search or a chip turns the row into a grid of matches.
+/// Tapping a shop selects it and advances to its menu or services; tapping a dish does
+/// the same and opens the dish on top. Data is repo-backed via [foodProvider].
 class StepMerchantList extends ConsumerStatefulWidget {
   const StepMerchantList({
     super.key,
@@ -36,19 +40,21 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
     super.dispose();
   }
 
-  List<Partner> _filter(List<Partner> partners) {
-    var list = partners;
-    if (_category != null) {
-      list = list
-          .where((p) => p.category.toLowerCase() == _category!.toLowerCase())
-          .toList();
-    }
-    if (_query.isNotEmpty) {
-      list = list
-          .where((p) => p.name.toLowerCase().contains(_query.toLowerCase()))
-          .toList();
-    }
-    return list;
+  bool get _isFood => widget.type == ProductType.food;
+
+  bool _matches(String name) =>
+      name.toLowerCase().contains(_query.trim().toLowerCase());
+
+  bool _inCategory(Iterable<String> categories) =>
+      _category == null || categories.contains(_category);
+
+  void _openFood(Product food, Partner shop) {
+    widget.onSelect(shop);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ConsumerProductDetailScreen(product: food),
+      ),
+    );
   }
 
   @override
@@ -71,21 +77,35 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
       );
     }
 
-    final food = foodAsync.value;
-    final sellers = {
-      for (final product in food?.products ?? <Product>[])
-        if (product.type == widget.type) product.partnerId,
-    };
-    final partners = [
-      for (final partner in food?.partners ?? <Partner>[])
-        if (sellers.contains(partner.id)) partner,
-    ];
-    final categories = partners
-        .map((p) => p.category)
-        .where((c) => c.isNotEmpty)
-        .toSet()
+    final data = foodAsync.value ?? const FoodState();
+    final shops = data.shopsFor(widget.type);
+    final shopOf = {for (final shop in shops) shop.id: shop};
+    final foods = _isFood ? data.foods : const <Product>[];
+
+    // Food is searched by what is on the menu, laundry by the kind of shop.
+    Set<String> categoriesOf(Partner shop) => _isFood
+        ? {
+            for (final food in foods)
+              if (food.partnerId == shop.id) food.category,
+          }
+        : {shop.category};
+    final categories = {
+      for (final shop in shops) ...categoriesOf(shop),
+    }.where((c) => c.isNotEmpty).toList()..sort();
+
+    final filtering = _query.trim().isNotEmpty || _category != null;
+    final foundFoods = foods
+        .where((f) => _matches(f.name) && _inCategory([f.category]))
         .toList();
-    final displayed = _filter(partners);
+    final foundShops = shops
+        .where((s) => _matches(s.name) && _inCategory(categoriesOf(s)))
+        .toList();
+
+    Widget foodCard(Product food) => _FoodCard(
+      food: food,
+      shopName: shopOf[food.partnerId]!.name,
+      onTap: () => _openFood(food, shopOf[food.partnerId]!),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +115,9 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
           padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 0),
           child: MSearch(
             controller: _searchController,
-            placeholder: 'Cari merchant...',
+            placeholder: _isFood
+                ? 'Cari makanan atau warung...'
+                : 'Cari merchant...',
             onChanged: (v) => setState(() => _query = v),
           ),
         ),
@@ -128,24 +150,163 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
           SizedBox(height: 12.h),
         ],
         Expanded(
-          child: displayed.isEmpty
-              ? const MEmptyState(
-                  icon: Icons.storefront_outlined,
-                  title: 'Belum ada merchant',
-                  subtitle: 'Coba kategori atau kata kunci lain.',
-                )
-              : ListView.separated(
-                  physics: const BouncingScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
-                  itemCount: displayed.length,
-                  separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                  itemBuilder: (_, i) => _MerchantCard(
-                    merchant: displayed[i],
-                    onTap: () => widget.onSelect(displayed[i]),
+          child: foundFoods.isEmpty && foundShops.isEmpty
+              ? Align(
+                  alignment: Alignment.topCenter,
+                  child: MEmptyState(
+                    icon: Icons.storefront_outlined,
+                    title: _isFood
+                        ? 'Belum ada makanan atau warung'
+                        : 'Belum ada merchant',
+                    subtitle: filtering
+                        ? 'Coba kategori atau kata kunci lain.'
+                        : 'Cek lagi nanti, ya.',
                   ),
+                )
+              : CustomScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  slivers: [
+                    if (foundFoods.isNotEmpty) ...[
+                      _SectionTitle(
+                        filtering ? 'Makanan' : 'Rekomendasi makanan',
+                      ),
+                      if (filtering)
+                        SliverPadding(
+                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          sliver: SliverGrid.builder(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisSpacing: 12.h,
+                                  crossAxisSpacing: 12.w,
+                                  mainAxisExtent: _FoodCard.height,
+                                ),
+                            itemCount: foundFoods.length,
+                            itemBuilder: (_, i) => foodCard(foundFoods[i]),
+                          ),
+                        )
+                      else
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: _FoodCard.height,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              padding: EdgeInsets.symmetric(horizontal: 20.w),
+                              itemCount: min(foundFoods.length, 10),
+                              separatorBuilder: (_, _) => SizedBox(width: 12.w),
+                              // Narrow enough to leave the edge of a third card showing.
+                              itemBuilder: (_, i) => SizedBox(
+                                width: 144.w,
+                                child: foodCard(foundFoods[i]),
+                              ),
+                            ),
+                          ),
+                        ),
+                      SliverToBoxAdapter(child: SizedBox(height: 24.h)),
+                    ],
+                    if (foundShops.isNotEmpty) ...[
+                      if (_isFood)
+                        _SectionTitle(
+                          filtering ? 'Warung' : 'Rekomendasi warung',
+                        ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
+                        sliver: SliverList.separated(
+                          itemCount: foundShops.length,
+                          separatorBuilder: (_, _) => SizedBox(height: 12.h),
+                          itemBuilder: (_, i) => _MerchantCard(
+                            merchant: foundShops[i],
+                            onTap: () => widget.onSelect(foundShops[i]),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+    padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 12.h),
+    sliver: SliverToBoxAdapter(
+      child: Text(
+        label,
+        style: BaseTypography.h3.copyWith(color: BaseColor.inkHi),
+      ),
+    ),
+  );
+}
+
+class _FoodCard extends StatelessWidget {
+  const _FoodCard({
+    required this.food,
+    required this.shopName,
+    required this.onTap,
+  });
+
+  static double get height => 208.h;
+
+  final Product food;
+  final String shopName;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return MCard(
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
+              child: _Photo(food.image, Icons.restaurant_rounded),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(12.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  food.name,
+                  style: BaseTypography.bodyStrong.copyWith(
+                    color: BaseColor.inkHi,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  shopName,
+                  style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  food.price.formatNumberToCurrency(),
+                  style: BaseTypography.bodyStrong.copyWith(
+                    color: BaseColor.brand,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -168,17 +329,7 @@ class _MerchantCard extends StatelessWidget {
             borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
             child: AspectRatio(
               aspectRatio: 2.4,
-              child: Container(
-                color: BaseColor.surfaceAlt,
-                child: merchant.image.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: merchant.image,
-                        fit: BoxFit.cover,
-                        placeholder: (_, _) => const _ImgFallback(),
-                        errorWidget: (_, _, _) => const _ImgFallback(),
-                      )
-                    : const _ImgFallback(),
-              ),
+              child: _Photo(merchant.image, Icons.storefront_outlined),
             ),
           ),
           Padding(
@@ -232,11 +383,29 @@ class _MerchantCard extends StatelessWidget {
   }
 }
 
-class _ImgFallback extends StatelessWidget {
-  const _ImgFallback();
+class _Photo extends StatelessWidget {
+  const _Photo(this.url, this.icon);
+
+  final String url;
+
+  /// Shown while there is no photo.
+  final IconData icon;
 
   @override
-  Widget build(BuildContext context) => const Center(
-    child: Icon(Icons.storefront_outlined, size: 28, color: BaseColor.inkLo),
-  );
+  Widget build(BuildContext context) {
+    final fallback = Center(
+      child: Icon(icon, size: 28, color: BaseColor.inkLo),
+    );
+    return ColoredBox(
+      color: BaseColor.surfaceAlt,
+      child: url.isEmpty
+          ? fallback
+          : CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => fallback,
+              errorWidget: (_, _, _) => fallback,
+            ),
+    );
+  }
 }
