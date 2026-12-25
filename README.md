@@ -81,6 +81,7 @@ The scripts are in the root `pubspec.yaml`. Without a global `melos`, write `fvm
 
 | Command | Description |
 |---------|-------------|
+| `./check.sh` | Check and test the apps your changes touch. Run it before merging: GitHub does not |
 | `melos run analyze` | Run static analysis on all packages |
 | `melos run gen` | Run build_runner code generation |
 | `melos run pub_upgrade` | Upgrade all dependencies |

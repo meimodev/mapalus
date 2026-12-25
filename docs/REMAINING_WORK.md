@@ -9,7 +9,7 @@ change that finishes it.
 
 ## Where the project stands
 
-- All three apps run on the hosted Supabase project, with the first 14 migrations applied. Firebase does only login and push.
+- All three apps run on the hosted Supabase project, with all 15 migrations applied. Firebase does only login and push.
 - Orders lower the stock, and a product with stock 0 cannot be ordered (laundry has no stock).
 - The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
 - One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
@@ -17,8 +17,8 @@ change that finishes it.
 - On the customer home only Makanan opens the ordering steps. Belanja, Laundry and Antar Kota each open a "segera hadir" screen
   (since 2026-12-25). The ordering steps for Belanja and Laundry still work in the code; the home cards no longer open them.
 - Makanan opens with recommended dishes and shops, category chips and a search. "Recommended" means the best rated shops first,
-  because sales are not counted yet. The new food categories (`20261225080000_food_categories.sql`) are **not yet applied to the
-  hosted database**; until then shops can only file food under "Makanan".
+  because sales are not counted yet. Shops can file food under seven new categories, such as Khas Manado and Kopi.
+- A basket holds one shop's products. Adding from another shop asks first, then replaces the basket.
 - Intercity rides (Antar Kota) have no backend. The partner app hides them, and the old dummy screens stay in the code.
 - Payment is cash only. Transfer is hidden until the app can show an account to pay to.
 
@@ -28,8 +28,9 @@ change that finishes it.
 - [x] **A2. Format.** Six Dart files in `super_admin` and commons were unformatted.
 - [x] **A3. Image tests.** They now allow a 0.3% difference, because machines draw letter edges slightly differently. A
   layout moved by 2 pixels still fails, by more than 4%.
-- [x] **A4. Checks on every pull request.** `.github/workflows/checks.yml` runs code generation, analysis, format, the
-  Flutter tests, the database tests and the edge function tests. It uses no secrets.
+- [x] **A4. Checks.** `./check.sh` runs code generation, analysis, format and the Flutter tests on your own Mac, for the
+  apps a change touches; **run it before merging, because GitHub does not**. GitHub runs the database tests and the edge
+  function tests, each only when a pull request changes them. The "Apps" workflow on GitHub runs the app checks by hand.
 - [x] **A5. Merchant dashboard.** A tap on an order card opens the order.
 - [x] **A6. The console's "Order" page.** The last 30 days, a status filter, and one order with the shop's and courier's
   phone. Read-only (CONTEXT.md, "Admin is not an order actor").

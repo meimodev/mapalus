@@ -150,6 +150,24 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(OrderingFlowScreen)),
+      );
+      container
+          .read(cartProvider.notifier)
+          .addOrUpdateProduct(
+            ProductOrder(
+              product: _Products()._product(
+                'warung',
+                ProductType.food,
+                'Mie',
+                1,
+              ),
+              quantity: 1,
+              totalPrice: 1,
+            ),
+          );
+
       expect(find.text('Toko warung'), findsNothing);
       await tester.tap(find.text('Toko kilat'));
       await tester.pumpAndSettle();
@@ -158,11 +176,11 @@ void main() {
       await tester.enterText(find.byType(TextField), '2,5');
       await tester.tap(find.text('Lanjut ke penjemputan'));
       await tester.pumpAndSettle();
+      expect(find.textContaining('pesanan dari Toko warung'), findsOneWidget);
+      await tester.tap(find.text('Ganti keranjang'));
+      await tester.pumpAndSettle();
 
       // The map and the slot sheet need a device, so choose behind them.
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(OrderingFlowScreen)),
-      );
       final summary = container.read(orderSummaryProvider.notifier);
       final slots = container.read(orderSummaryProvider).value!.deliveryTimes;
       summary.onSelectedDeliveryLocation(
@@ -301,6 +319,18 @@ void main() {
     await tester.tap(find.text('Toko warung').last);
     await tester.pumpAndSettle();
     expect(find.text('Sudah habis'), findsNothing);
+
+    // The menu's own + asks before it empties the basket, and "Batal" keeps it.
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(cartProvider).productOrders.single.product.name,
+      'Nasi',
+    );
+    expect(container.read(cartProvider).note, 'untuk toko lain');
+
     await tester.tap(find.text('Tinutuan'));
     await tester.pumpAndSettle();
     // Two left, so the third tap does nothing.
@@ -313,7 +343,12 @@ void main() {
     await tester.enterText(find.byType(TextField).last, 'tanpa sambal');
     await tester.tap(find.textContaining('Tambah ·'));
     await tester.pumpAndSettle();
-    expect(container.read(cartProvider).productOrders, hasLength(1));
+    await tester.tap(find.text('Ganti keranjang'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(cartProvider).productOrders.single.product.name,
+      'Tinutuan',
+    );
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(find.text('tanpa sambal'), findsOneWidget);

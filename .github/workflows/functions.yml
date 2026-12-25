@@ -1,0 +1,27 @@
+name: Functions
+
+on:
+  pull_request:
+    paths:
+      - supabase/functions/**
+      - .github/workflows/functions.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: functions-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: denoland/setup-deno@v2
+      - run: deno test
+        working-directory: supabase/functions/push
+      - run: deno test
+        if: ${{ !cancelled() }}
+        working-directory: supabase/functions/set-role

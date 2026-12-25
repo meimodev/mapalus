@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Laundry flow — Step 1. Service picker per `design/screens-flows.jsx`
@@ -32,7 +33,7 @@ class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
     super.dispose();
   }
 
-  void _continue(Product service) {
+  Future<void> _continue(Product service) async {
     final weight =
         double.tryParse(_weightController.text.trim().replaceAll(',', '.')) ??
         0;
@@ -43,6 +44,7 @@ class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
       return;
     }
     FocusScope.of(context).unfocus();
+    if (!await confirmNewBasket(context, ref, service) || !mounted) return;
     ref
         .read(cartProvider.notifier)
         .replaceWith(

@@ -129,6 +129,7 @@ class CartNotifier extends _$CartNotifier {
   }
 
   /// Starts a new basket. Laundry always does: it has no Keranjang step to review the last one.
+  /// Screens ask first, with `confirmNewBasket`.
   void replaceWith(ProductOrder productOrder) {
     ref.read(orderRepoProvider).updateLocalProductOrders([productOrder]);
     onChangedNote('');

@@ -1,0 +1,27 @@
+name: Database
+
+on:
+  pull_request:
+    paths:
+      - supabase/**
+      - "!supabase/functions/**"
+      - .github/workflows/database.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.122.0
+      - run: supabase db start
+      - run: supabase test db
