@@ -526,8 +526,9 @@ The original list:
    `updatePartnerMetaData`, which nothing calls.
 4. **(Fixed) "Hapus akun" leaves the profile behind.** It deletes `users/<phone>`, but self-registered users
    are stored under a random uuid.
-5. **(Fixed in the repository; delete the old function in Firebase) Anyone can send push notifications.**
-   `sendPushNotification` has no auth check, and its URL ships inside the app. It can target any topic, including all consumers. Worth disabling now if deployed.
+5. **(Fixed) Anyone can send push notifications.**
+   `sendPushNotification` has no auth check, and its URL ships inside the app. It can target any topic, including all consumers. The deployed copy was
+   deleted on 2026-12-25.
 6. **(Fixed) Ratings are never added up.** CONTEXT.md says they feed the partner and driver scores; no code
    does it. `rate_order` can, in one statement each.
 7. **(Fixed) The consumer app checks the partner app's version** (`checkIfLatestVersion(false)`).

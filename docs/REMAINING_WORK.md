@@ -33,8 +33,8 @@ change that finishes it.
 
 ## B. Only the owner can do
 
-- [ ] **B0. First: delete the old Firebase functions**, if they are still deployed. The old push function does not check who
-  calls it, and this repository is public.
+- [x] **B0. Delete the old Firebase functions.** Done 2026-12-25: `sendPushNotification`, which let anyone send a push, was
+  still deployed. The project now has no functions.
 - [ ] **B1. Android signing.** Create the release key and `key.properties`, then add the release and Google Play
   fingerprints to Firebase and to the Maps key. Without them, maps and phone login can fail in the published apps.
 - [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for both app IDs.
@@ -61,8 +61,8 @@ change that finishes it.
   was not tested.
 - [ ] **C5. First voucher codes.** None were known to exist when the plans were written.
 - [ ] **C6. Public repository.** Anyone can read the code and these plans on GitHub. Confirm that is intended.
-- [ ] **C7. Pin the package versions.** Git ignores `pubspec.lock`, so every machine and every check installs the newest
-  allowed versions, and a new release can break a build without a change here. Recommended: commit that file.
+- [x] **C7. Pin the package versions.** `pubspec.lock` is in git, so every machine and every check uses the same versions.
+  Update them on purpose with `fvm flutter pub upgrade`.
 
 ## D. Never tested
 
