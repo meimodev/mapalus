@@ -61,8 +61,8 @@ change that finishes it.
   was not tested.
 - [ ] **C5. First voucher codes.** None were known to exist when the plans were written.
 - [ ] **C6. Public repository.** Anyone can read the code and these plans on GitHub. Confirm that is intended.
-- [ ] **C7. Pin the package versions.** Git ignores `pubspec.lock`, so every machine and every check installs the newest
-  allowed versions, and a new release can break a build without a change here. Recommended: commit that file.
+- [x] **C7. Pin the package versions.** `pubspec.lock` is in git, so every machine and every check uses the same versions.
+  Update them on purpose with `fvm flutter pub upgrade`.
 
 ## D. Never tested
 
