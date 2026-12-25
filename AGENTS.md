@@ -1,9 +1,7 @@
-## graphify
+## CodeGraph
 
-This project has a graphify knowledge graph at graphify-out/.
+Use CodeGraph before grep or reading files to find or understand code. Its index is in `.codegraph/`.
 
-Rules:
-- Before answering architecture or codebase questions, read graphify-out/GRAPH_REPORT.md for god nodes and community structure
-- If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
-- For cross-module "how does X relate to Y" questions, prefer `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"` over grep — these traverse the graph's EXTRACTED + INFERRED edges instead of scanning files
-- After modifying code files in this session, run `graphify update .` to keep the graph current (AST-only, no API cost)
+- Ask with the `codegraph_explore` tool, or in a shell with `codegraph explore "<symbol names or question>"`. The answer has the source and the calls between the symbols.
+- The index stays on each machine. In a new checkout or worktree, build it once with `codegraph init`.
+- If answers look out of date, run `codegraph sync`.
