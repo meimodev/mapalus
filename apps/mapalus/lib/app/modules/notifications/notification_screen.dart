@@ -206,6 +206,7 @@ class _NotificationItem extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Text(
@@ -217,7 +218,7 @@ class _NotificationItem extends ConsumerWidget {
                               : BaseTypography.bodyStrong.copyWith(
                                   color: BaseColor.inkHi,
                                 ),
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),

@@ -49,13 +49,18 @@ class _VoucherSayaScreenState extends ConsumerState<VoucherSayaScreen> {
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       alignment: Alignment.center,
-                      child: Text(
-                        _tabs[i],
-                        style: BaseTypography.caption.copyWith(
-                          color: _tab == i ? BaseColor.inkHi : BaseColor.inkLo,
-                          fontWeight: _tab == i
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _tabs[i],
+                          style: BaseTypography.caption.copyWith(
+                            color: _tab == i
+                                ? BaseColor.inkHi
+                                : BaseColor.inkLo,
+                            fontWeight: _tab == i
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
@@ -180,7 +185,10 @@ class _VoucherCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 6.h),
-                Row(
+                Wrap(
+                  spacing: 8.w,
+                  runSpacing: 4.h,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Container(
                       padding: EdgeInsets.symmetric(
@@ -200,7 +208,6 @@ class _VoucherCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    SizedBox(width: 8.w),
                     Text(
                       exp,
                       style: BaseTypography.caption.copyWith(
