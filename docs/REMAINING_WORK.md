@@ -22,7 +22,7 @@ change that finishes it.
 - [x] **A2. Format.** Six Dart files in `super_admin` and commons were unformatted.
 - [x] **A3. Image tests.** They now allow a 0.3% difference, because machines draw letter edges slightly differently. A
   layout moved by 2 pixels still fails, by more than 4%.
-- [ ] **A4. Checks on every pull request.** `.github/workflows/checks.yml` runs code generation, analysis, format, the
+- [x] **A4. Checks on every pull request.** `.github/workflows/checks.yml` runs code generation, analysis, format, the
   Flutter tests, the database tests and the edge function tests. It uses no secrets.
 - [x] **A5. Merchant dashboard.** A tap on an order card opens the order.
 - [x] **A6. The console's "Order" page.** The last 30 days, a status filter, and one order with the shop's and courier's
