@@ -87,11 +87,12 @@ GoRouter appRouter(Ref ref) {
         name: 'notifications',
         builder: (_, _) => const NotificationScreen(),
       ),
-      GoRoute(
-        path: '/intercity',
-        name: Routes.intercity,
-        builder: (_, _) => const IntercityScreen(),
-      ),
+      for (final service in ComingSoonService.values)
+        GoRoute(
+          path: '/${service.name}',
+          name: service.name,
+          builder: (_, _) => ComingSoonScreen(service: service),
+        ),
       GoRoute(
         path: '/intercity/no-driver',
         name: Routes.intercityNoDriver,

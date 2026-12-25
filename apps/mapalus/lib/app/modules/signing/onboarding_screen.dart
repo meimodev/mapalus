@@ -85,8 +85,8 @@ class OnboardingScreen extends ConsumerWidget {
               Text('Halo, Manado.', style: BaseTypography.displayLg),
               SizedBox(height: 14.h),
               Text(
-                'Pesan makanan, belanja kebutuhan, dan atur laundry — '
-                'semua dalam satu aplikasi.',
+                'Pesan makanan dari warung di sekitar kamu. Belanja, laundry, '
+                'dan antar kota segera hadir.',
                 style: BaseTypography.bodyLg.copyWith(color: BaseColor.ink),
               ),
               const Spacer(),

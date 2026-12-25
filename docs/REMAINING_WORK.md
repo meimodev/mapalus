@@ -14,7 +14,9 @@ change that finishes it.
 - The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
 - One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
 - Both iPhone apps start in the simulator. Neither has run on a real iPhone.
-- Intercity rides (Antar Kota) have no backend. They are hidden in both apps, and their screens stay in the code.
+- On the customer home only Makanan opens the ordering steps. Belanja, Laundry and Antar Kota each open a "segera hadir" screen
+  (since 2026-12-25). The ordering steps for Belanja and Laundry still work in the code; the home cards no longer open them.
+- Intercity rides (Antar Kota) have no backend. The partner app hides them, and the old dummy screens stay in the code.
 - Payment is cash only. Transfer is hidden until the app can show an account to pay to.
 
 ## A. Code work, done 2026-12-25

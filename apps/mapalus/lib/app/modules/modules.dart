@@ -8,6 +8,7 @@ export 'account_settings/pengaturan_screen.dart';
 export 'account_settings/voucher_saya_screen.dart';
 export 'cart/cart_controller.dart';
 export 'cart/cart_state.dart';
+export 'coming_soon/coming_soon_screen.dart';
 export 'food/food_controller.dart';
 export 'food/food_screen.dart';
 export 'food/food_state.dart';
