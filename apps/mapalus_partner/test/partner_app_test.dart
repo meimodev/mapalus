@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_controller.dart';
+import 'package:mapalus_partner/app/modules/home/products/product_detail_screen.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_detail/widgets/widgets.dart';
 import 'package:mapalus_partner/app/widgets/widgets.dart';
@@ -113,7 +114,7 @@ class _Products extends Fake implements ProductRepo {
   Future<List<String>> getCategories() async => [];
   @override
   Future<Product?> readProduct(String id) async =>
-      Product(id: id, name: 'Nasi', price: 1, stockCount: 5);
+      Product(id: id, name: 'Nasi', price: 1228000, stockCount: 5);
   @override
   Future<Product> updateProduct(
     Product product, {
@@ -404,6 +405,31 @@ void main() {
     form.updateField(price: 3);
     await form.save();
     expect(products.stockWritten, [false, true, false]);
+  });
+
+  testWidgets('prices show dots, and one typed with dots is read right', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentSessionProvider.overrideWith(() => _Session(_merchant)),
+          productRepoProvider.overrideWithValue(_Products()),
+        ],
+        child: goldenApp(const ProductDetailScreen(productId: 'nasi')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1.228.000'), findsOneWidget);
+
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, '1228000'), '25.000');
+    final form = ProviderScope.containerOf(
+      tester.element(find.byType(ProductDetailScreen)),
+    ).read(productDetailProvider('nasi'));
+    expect(form.value?.product.price, 25000);
   });
 
   testWidgets('delete account: asks first, says why not, then signs out', (

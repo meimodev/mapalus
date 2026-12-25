@@ -79,31 +79,38 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
             },
           ),
           Gap.h16,
-          Row(
-            children: [
-              Expanded(
-                child: _StatCard(
-                  label: 'Pesanan hari ini',
-                  value: data.totalOrders.toString(),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  flex: 10,
+                  child: _StatCard(
+                    label: 'Pesanan\nhari ini',
+                    value: data.totalOrders.toString(),
+                  ),
                 ),
-              ),
-              Gap.w8,
-              Expanded(
-                child: _StatCard(
-                  label: 'Pendapatan',
-                  value: data.revenue.formatNumberToCurrency(),
+                Gap.w8,
+                Expanded(
+                  // The longest value.
+                  flex: 13,
+                  child: _StatCard(
+                    label: 'Pendapatan',
+                    value: data.revenue.formatNumberToCurrency(),
+                  ),
                 ),
-              ),
-              Gap.w8,
-              Expanded(
-                child: _StatCard(
-                  label: 'Rating',
-                  value: (partner?.rating ?? 0) > 0
-                      ? partner!.rating.toStringAsFixed(1)
-                      : '-',
+                Gap.w8,
+                Expanded(
+                  flex: 8,
+                  child: _StatCard(
+                    label: 'Rating',
+                    value: (partner?.rating ?? 0) > 0
+                        ? partner!.rating.toStringAsFixed(1)
+                        : '-',
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           Gap.h16,
           Row(
@@ -211,10 +218,12 @@ class _Header extends StatelessWidget {
                     ),
                   ),
                   Gap.w8,
-                  Text(
-                    open ? 'Buka · menerima pesanan' : 'Tutup',
-                    style: BaseTypography.bodyStrong.copyWith(
-                      color: BaseColor.inkHi,
+                  Expanded(
+                    child: Text(
+                      open ? 'Buka · menerima pesanan' : 'Tutup',
+                      style: BaseTypography.bodyStrong.copyWith(
+                        color: BaseColor.inkHi,
+                      ),
                     ),
                   ),
                 ],
@@ -257,21 +266,26 @@ class _StatCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label.toUpperCase(),
-            style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          // Smaller rather than cut off: these are the shop's numbers.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label.toUpperCase(),
+              softWrap: false,
+              style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
+            ),
           ),
           Gap.h4,
-          Text(
-            value,
-            style: BaseTypography.bodyStrong.copyWith(
-              color: BaseColor.inkHi,
-              fontSize: 16.sp,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              softWrap: false,
+              style: BaseTypography.bodyStrong.copyWith(
+                color: BaseColor.inkHi,
+                fontSize: 16.sp,
+              ),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -307,11 +321,14 @@ class _Tab extends StatelessWidget {
             ),
           ),
           child: Center(
-            child: Text(
-              '$label · $count',
-              style: BaseTypography.tab.copyWith(
-                color: active ? BaseColor.onBrand : BaseColor.inkHi,
-                fontWeight: FontWeight.w700,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$label · $count',
+                style: BaseTypography.tab.copyWith(
+                  color: active ? BaseColor.onBrand : BaseColor.inkHi,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),

@@ -33,7 +33,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           Row(
             children: [
               Expanded(
-                child: Text('Products', style: BaseTypography.display.toAccent),
+                child: Text('Produk', style: BaseTypography.display.toAccent),
               ),
               GestureDetector(
                 onTap: () {
@@ -208,7 +208,7 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isAvailable = product.canBeOrdered;
-    final formattedPrice = 'Rp ${product.price.toInt()}';
+    final formattedPrice = 'Rp ${product.price.toFormatThousand}';
     final hasImage = product.image.contains('http');
 
     return GestureDetector(
@@ -253,13 +253,14 @@ class _ProductCard extends StatelessWidget {
                   Gap.h4,
                   Text(product.category, style: BaseTypography.small.toMuted),
                   Gap.h4,
-                  Row(
+                  Wrap(
+                    spacing: BaseSize.w8,
+                    runSpacing: 4,
                     children: [
                       Text(
                         formattedPrice,
                         style: BaseTypography.small.toAccent,
                       ),
-                      Gap.w8,
                       Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: BaseSize.w6,

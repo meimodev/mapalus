@@ -1,0 +1,340 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/home/home.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+import 'package:mapalus_partner/app/modules/order_detail/order_detail_screen.dart';
+import 'package:mapalus_partner/app/modules/settings/settings_screen.dart';
+
+import 'golden/golden_harness.dart';
+
+final _now = DateTime.now();
+const _customer = UserApp(
+  id: 'maria',
+  name: 'Maria Magdalena Wowiling',
+  phone: '+6281212341234',
+);
+const _merchant = UserApp(
+  id: 'mia',
+  name: 'Mia Christina Rumengan',
+  phone: '+6281200000000',
+  partnerId: 'warung',
+);
+const _courier = UserApp(
+  id: 'kurir',
+  name: 'Stevanus Lumentut',
+  phone: '+6281234567890',
+);
+
+OrderApp _order(
+  OrderStatus status, {
+  FulfillmentType fulfillment = FulfillmentType.needsDriver,
+}) => OrderApp(
+  id: status.name.padRight(12, '0'),
+  partnerId: 'warung',
+  partnerName: 'Rumah Makan Tinutuan Wakeke',
+  products: [
+    for (final (name, price) in [
+      ('Nasi Kuning Cakalang Suwir', 28000.0),
+      ('Klappertaart Panggang Kenari', 122000.0),
+    ])
+      ProductOrder(
+        product: Product(id: name, name: name, price: price),
+        quantity: 2,
+        totalPrice: price * 2,
+      ),
+  ],
+  status: status,
+  fulfillment: fulfillment,
+  lastUpdate: _now,
+  createdAt: _now,
+  totalAmount: 312500,
+  deliveryFee: 12500,
+  note: 'Tolong jangan pedas, dan bungkus terpisah',
+  driverId: status == OrderStatus.placed ? '' : _courier.id,
+  driverName: status == OrderStatus.placed ? '' : _courier.name,
+  driverPhone: status == OrderStatus.placed ? '' : _courier.phone,
+  orderBy: _customer,
+  payment: Payment(
+    id: 'bayar',
+    orderId: status.name,
+    method: PaymentMethod.cash,
+    status: PaymentStatus.placed,
+    lastUpdate: _now,
+    amount: 312500,
+    createdAt: _now,
+  ),
+  delivery: OrderDelivery(
+    id: 'antar',
+    orderId: status.name,
+    weight: 1,
+    price: 12500,
+    distance: 1,
+    status: DeliveryStatus.values.first,
+    selectedTime: DeliveryTime(
+      id: 'pagi',
+      available: true,
+      discount: 0,
+      name: DeliveryTimeName.morning,
+      start: _now,
+      end: _now,
+    ),
+    selectedDate: _now,
+    lastUpdate: _now,
+    destination: const Location(
+      latitude: 1.48,
+      longitude: 124.85,
+      place: 'Jalan Sam Ratulangi, Wenang Utara',
+      detail: 'Pagar biru di sebelah gereja',
+    ),
+  ),
+);
+
+class _Orders extends Fake implements OrderRepo {
+  @override
+  Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) =>
+      Stream.value([
+        _order(OrderStatus.placed),
+        _order(OrderStatus.accepted),
+        _order(OrderStatus.delivered),
+      ]);
+  @override
+  Stream<OrderApp> readOrderDetailStream(String id) => Stream.value(
+    _order(
+      OrderStatus.values.firstWhere((s) => id.startsWith(s.name)),
+      fulfillment: id.endsWith('self')
+          ? FulfillmentType.selfDeliver
+          : FulfillmentType.needsDriver,
+    ),
+  );
+  @override
+  Stream<List<PoolOrder>> readDriverPoolStream() => Stream.value(const [
+    PoolOrder(
+      id: 'antrean',
+      partnerName: 'Rumah Makan Tinutuan Wakeke',
+      deliveryFee: 12500,
+    ),
+  ]);
+  @override
+  Stream<List<OrderApp>> readDriverOrdersStream(String id) => Stream.value([
+    _order(OrderStatus.claimed),
+    _order(OrderStatus.inTransit),
+  ]);
+}
+
+class _Products extends Fake implements ProductRepo {
+  static const _dish = Product(
+    id: 'nasi',
+    partnerId: 'warung',
+    name: 'Nasi Kuning Cakalang Suwir',
+    description: 'Nasi kuning dengan cakalang suwir dan sambal',
+    category: 'Khas Manado',
+    price: 1228000,
+    stockCount: 125,
+    type: ProductType.food,
+    status: ProductStatus.available,
+  );
+  @override
+  Stream<List<Product>> readProductsStream(GetProductRequest req) =>
+      Stream.value([
+        _dish,
+        _dish.copyWith(
+          id: 'habis',
+          stockCount: 0,
+          status: ProductStatus.unavailable,
+        ),
+      ]);
+  @override
+  Future<List<String>> getCategories() async => [
+    'Khas Manado',
+    'Kue & jajanan',
+  ];
+  @override
+  Future<Product?> readProduct(String id) async => _dish;
+}
+
+class _Shops extends Fake implements PartnerRepo {
+  @override
+  Stream<Partner?> watchPartner(String id) => fetchPartner(id).asStream();
+  @override
+  Future<Partner?> fetchPartner(String id) async => Partner(
+    id: id,
+    name: 'Rumah Makan Tinutuan Wakeke',
+    phone: '+6281200000000',
+    openHour: '07:00',
+    closeHour: '22:00',
+    category: 'Makanan',
+    location: const Location(
+      latitude: 1.31,
+      longitude: 124.91,
+      place: 'Jalan Piere Tendean 5, Wenang Selatan',
+    ),
+  );
+}
+
+class _Drivers extends Fake implements DriverRepo {
+  _Drivers(this.status);
+  final DriverStatus? status;
+  @override
+  Stream<Driver?> watchDriver(String id) => Stream.value(
+    status == null
+        ? null
+        : Driver(
+            id: id,
+            name: _courier.name,
+            vehicle: 'Honda Beat',
+            plate: 'DB 1234 XY',
+            status: status!,
+            createdAt: _now,
+          ),
+  );
+}
+
+class _Session extends CurrentSession {
+  _Session(this.user);
+  final UserApp? user;
+  @override
+  Session build() => Session(
+    user == null ? SessionStatus.guest : SessionStatus.signedIn,
+    user: user,
+  );
+}
+
+class _Auth extends Fake implements AuthRepo {}
+
+class _Users extends Fake implements UserRepo {
+  @override
+  Session get session => const Session(SessionStatus.guest);
+  @override
+  Stream<Session> get sessionStream => const Stream.empty();
+}
+
+typedef _Case = ({
+  UserApp? user,
+  Widget screen,
+  DriverStatus? driver,
+  String? tap,
+});
+
+_Case _as(
+  UserApp? user,
+  Widget screen, {
+  DriverStatus? driver = DriverStatus.approved,
+  String? tap,
+}) => (user: user, screen: screen, driver: driver, tap: tap);
+
+/// Each screen with the largest text that `main.dart` allows. Intercity driving is left out,
+/// because nobody can open it yet.
+void main() {
+  useOfflineHttp();
+  setUpAll(() => Jiffy.setLocale('id'));
+
+  const placed = OrderDetailScreen(orderId: 'placed');
+  const kurir = KurirDashboardScreen();
+  final cases = <String, _Case>{
+    'signing': _as(
+      null,
+      const SignInScreen(
+        title: 'Mapalus Partner',
+        icon: Icons.storefront_rounded,
+      ),
+    ),
+    'mode gate, merchant': _as(_merchant, const PartnerModeGateScreen()),
+    'mode gate, courier': _as(_courier, const PartnerModeGateScreen()),
+    'home': _as(_merchant, const HomeScreen()),
+    'orders': _as(_merchant, const OrdersScreen()),
+    'products': _as(_merchant, const ProductsScreen()),
+    'product': _as(_merchant, const ProductDetailScreen(productId: 'nasi')),
+    'new product': _as(_merchant, const ProductDetailScreen()),
+    'settings, merchant': _as(_merchant, const SettingsScreen()),
+    'settings, courier': _as(_courier, const SettingsScreen()),
+    'order, placed': _as(_merchant, placed),
+    'order, accept': _as(_merchant, placed, tap: 'Terima Pesanan'),
+    'order, reject': _as(_merchant, placed, tap: 'Tolak'),
+    'order, accepted': _as(
+      _merchant,
+      const OrderDetailScreen(orderId: 'accepted'),
+    ),
+    'order, own delivery': _as(
+      _merchant,
+      const OrderDetailScreen(orderId: 'accepted self'),
+    ),
+    'order, courier': _as(
+      _courier,
+      const OrderDetailScreen(orderId: 'claimed'),
+    ),
+    'courier, not registered': _as(_courier, kurir, driver: null),
+    'courier, waiting': _as(_courier, kurir, driver: DriverStatus.pending),
+    'courier, suspended': _as(_courier, kurir, driver: DriverStatus.suspended),
+    'courier': _as(_courier, kurir),
+    'courier sign-up': _as(_courier, const KurirOnboardingScreen()),
+  };
+
+  for (final MapEntry(key: name, value: c) in cases.entries) {
+    for (final size in const [Size(360, 800), Size(320, 568)]) {
+      testWidgets('$name fits large text, ${size.width.toInt()} wide', (
+        tester,
+      ) async {
+        await setGoldenSurface(tester, surfaceSize: size);
+        tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final box = await Hive.openBox<String>(
+          partnerModeBox,
+          bytes: Uint8List(0), // in memory
+        );
+        addTearDown(box.close);
+        if (c.user case final user?) {
+          final mode = user == _courier
+              ? PartnerMode.kurir
+              : PartnerMode.foodGroceries;
+          await box.put(user.id, mode.name);
+        }
+        // Not pumpAndSettle: a loading shimmer never stops.
+        Future<void> settle() async {
+          for (var i = 0; i < 8; i++) {
+            await tester.pump(const Duration(milliseconds: 100));
+          }
+        }
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              currentSessionProvider.overrideWith(() => _Session(c.user)),
+              authRepoProvider.overrideWithValue(_Auth()),
+              userRepoProvider.overrideWithValue(_Users()),
+              orderRepoProvider.overrideWithValue(_Orders()),
+              productRepoProvider.overrideWithValue(_Products()),
+              partnerRepoProvider.overrideWithValue(_Shops()),
+              driverRepoProvider.overrideWithValue(_Drivers(c.driver)),
+            ],
+            child: goldenApp(Material(child: c.screen)),
+          ),
+        );
+        await settle();
+        if (c.tap case final label?) {
+          await tester.tap(find.text(label));
+          await settle();
+        }
+        expect(tester.takeException(), isNull);
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+
+        // Lists build what is below only once it is scrolled to.
+        final list = find.byWidgetPredicate(
+          (widget) => widget is Scrollable && widget.axis == Axis.vertical,
+        );
+        if (list.evaluate().isNotEmpty) {
+          await tester.drag(
+            list.first,
+            const Offset(0, -3000),
+            warnIfMissed: false, // under a sheet
+          );
+          await settle();
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
+}

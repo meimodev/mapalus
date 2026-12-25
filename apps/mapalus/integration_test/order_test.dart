@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mapalus/app/modules/order_detail/order_detail_screen.dart';
 import 'package:mapalus/app/modules/order_detail/order_rating_screen.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/merchant_list_cards.dart';
 import 'package:mapalus/main.dart' as consumer;
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_flutter_commons/testing.dart';
@@ -135,10 +136,14 @@ void main() {
     await tapText('Makanan');
     await pumpUntil(tester, find.text('Cari makanan atau warung...'));
     await tester.enterText(find.byType(EditableText), shop);
-    await tap(find.widgetWithText(MCard, shop));
-    await tap(inCard('Nasi $run', find.byIcon(Icons.add_rounded)));
-    await tap(inCard('Nasi $run', find.byIcon(Icons.add_rounded)));
-    await tapText('Lanjut');
+    await tap(find.widgetWithText(OutletRow, shop));
+    final addRice = find.descendant(
+      of: find.widgetWithText(MenuRow, 'Nasi $run'),
+      matching: find.byIcon(Icons.add_rounded),
+    );
+    await tap(addRice);
+    await tap(addRice);
+    await tap(find.byType(MFloatingCartBar));
     await tapButton('Lanjutkan');
     await tapButton('Masuk');
     await signIn(customer);
@@ -157,7 +162,7 @@ void main() {
     await openApp(merchant, const partner.MyApp());
     await signIn(merchant);
     await tapText('Makanan & Minuman');
-    await tapText('Orders');
+    await tapText('Pesanan');
     await tapButton('Terima');
     await tapButton('Pakai kurir');
     await pumpUntilGone(tester, find.text('Pakai kurir'));
