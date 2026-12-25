@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/merchant_list_cards.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/step_frame.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Cart review — Mapalus Revamp `screens-flows.jsx` ScrCart + voucher chip
@@ -45,8 +47,10 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
         SnackBar(
           content: Text(
             '${po.product.name} dihapus',
-            style: BaseTypography.small.copyWith(color: BaseColor.surface),
+            style: BaseTypography.small.copyWith(color: BaseColor.inkHi),
           ),
+          // With an action it would stay for good, on top of "Lanjutkan".
+          persist: false,
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
             label: 'Urungkan',
@@ -61,6 +65,15 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
       );
   }
 
+  void _changeQuantity(ProductOrder po, double quantity) => ref
+      .read(cartProvider.notifier)
+      .onChangedQuantity(
+        po.copyWith(
+          quantity: quantity,
+          totalPrice: lineTotal(quantity, po.product.price),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final cartState = ref.watch(cartProvider);
@@ -71,22 +84,22 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
     // Voucher is a Summary-step concern; the cart shows a plain subtotal.
     final subtotal = cartState.productPrice;
     final totalWeight = cartState.productWeight;
+    final count = items.fold(0, (sum, po) => sum + po.quantity.toInt());
+    final shop = ref
+        .watch(foodProvider)
+        .value
+        ?.partners
+        .where((shop) => cartState.isFor(shop.id))
+        .firstOrNull;
 
     return Column(
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(8.w, 4.h, 16.w, 0),
-          child: Row(
-            children: [
-              MCircleBack(onTap: widget.onBack),
-              SizedBox(width: 12.w),
-              Text('Keranjang', style: BaseTypography.h2),
-              const Spacer(),
-              Text('${items.length} produk', style: BaseTypography.caption),
-            ],
-          ),
+        StepHeader(
+          title: 'Keranjang',
+          shopName: shop?.name,
+          onBack: widget.onBack,
         ),
-        SizedBox(height: 12.h),
+        SizedBox(height: 16.h),
         Expanded(
           child: isEmpty
               ? const MEmptyState(
@@ -99,31 +112,21 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                   padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
                   children: [
                     for (final (index, po) in items.indexed) ...[
-                      _CartItem(
-                        productOrder: po,
-                        onIncrement: !po.product.hasStockFor(po.quantity + 1)
-                            ? null
-                            : () => notifier.onChangedQuantity(
-                                po.copyWith(
-                                  quantity: po.quantity + 1,
-                                  totalPrice: lineTotal(
-                                    po.quantity + 1,
-                                    po.product.price,
-                                  ),
-                                ),
-                              ),
-                        onDecrement: () => notifier.onChangedQuantity(
-                          po.copyWith(
-                            quantity: po.quantity - 1,
-                            totalPrice: lineTotal(
-                              po.quantity - 1,
-                              po.product.price,
-                            ),
-                          ),
-                        ),
+                      BasketRow(
+                        order: po,
                         onRemove: () => _removeItem(po, index),
+                        stepper: MQtyStepper(
+                          qty: po.quantity.toInt(),
+                          onAdd: po.product.hasStockFor(po.quantity + 1)
+                              ? () => _changeQuantity(po, po.quantity + 1)
+                              : null,
+                          // The last one goes the way of the bin, with its undo.
+                          onSub: () => po.quantity > 1
+                              ? _changeQuantity(po, po.quantity - 1)
+                              : _removeItem(po, index),
+                        ),
                       ),
-                      SizedBox(height: 8.h),
+                      SizedBox(height: 14.h),
                     ],
                     SizedBox(height: 4.h),
                     MField(
@@ -137,163 +140,16 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
                 ),
         ),
         if (!isEmpty)
-          Container(
-            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 12.h),
-            decoration: const BoxDecoration(
-              color: BaseColor.surface,
-              border: Border(top: BorderSide(color: BaseColor.border)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${items.length} produk · ${totalWeight > 0 ? totalWeight.toKilogram() : '-'}',
-                          style: BaseTypography.caption,
-                        ),
-                      ),
-                      Text(
-                        subtotal.formatNumberToCurrency(),
-                        style: BaseTypography.h3.copyWith(
-                          color: BaseColor.brand,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
-                  MButton(
-                    full: true,
-                    size: MButtonSize.lg,
-                    label: 'Lanjutkan',
-                    onPressed: widget.onNext,
-                  ),
-                ],
-              ),
-            ),
+          StepFooter(
+            label: [
+              '$count item',
+              if (totalWeight > 0) totalWeight.toKilogram(),
+            ].join(' · '),
+            amount: subtotal.formatNumberToCurrency(),
+            button: 'Lanjutkan',
+            onNext: widget.onNext,
           ),
       ],
-    );
-  }
-}
-
-class _CartItem extends StatelessWidget {
-  const _CartItem({
-    required this.productOrder,
-    required this.onIncrement,
-    required this.onDecrement,
-    required this.onRemove,
-  });
-
-  final ProductOrder productOrder;
-  final VoidCallback? onIncrement;
-  final VoidCallback onDecrement;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final subtotal = lineTotal(
-      productOrder.quantity,
-      productOrder.product.price,
-    );
-
-    return MCard(
-      padding: EdgeInsets.all(10.w),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10.r),
-            child: SizedBox(
-              width: 56.w,
-              height: 56.w,
-              child: productOrder.product.image.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: productOrder.product.image,
-                      fit: BoxFit.cover,
-                      placeholder: (_, _) =>
-                          Container(color: BaseColor.surfaceAlt),
-                      errorWidget: (_, _, _) => Container(
-                        color: BaseColor.surfaceAlt,
-                        child: const Icon(
-                          Icons.image_outlined,
-                          size: 16,
-                          color: BaseColor.inkLo,
-                        ),
-                      ),
-                    )
-                  : Container(
-                      color: BaseColor.surfaceAlt,
-                      child: const Icon(
-                        Icons.image_outlined,
-                        size: 16,
-                        color: BaseColor.inkLo,
-                      ),
-                    ),
-            ),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        productOrder.product.name,
-                        style: BaseTypography.bodyMedium.copyWith(
-                          fontSize: 13.sp,
-                        ),
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: onRemove,
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: EdgeInsets.only(left: 8.w, bottom: 4.h),
-                        child: Icon(
-                          Icons.delete_outline_rounded,
-                          size: 18.sp,
-                          color: BaseColor.inkLo,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  '${productOrder.product.price.formatNumberToCurrency()} / '
-                  '${productOrder.product.unit?.translate ?? 'item'}',
-                  style: BaseTypography.caption,
-                ),
-                SizedBox(height: 8.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    MQtyStepper(
-                      qty: productOrder.quantity.toInt(),
-                      minQty: 1,
-                      onAdd: onIncrement,
-                      onSub: onDecrement,
-                    ),
-                    Text(
-                      subtotal.formatNumberToCurrency(),
-                      style: BaseTypography.bodyStrong.copyWith(
-                        color: BaseColor.inkHi,
-                        fontSize: 14.sp,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

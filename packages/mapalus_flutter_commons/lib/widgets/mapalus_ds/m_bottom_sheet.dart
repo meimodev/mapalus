@@ -20,7 +20,8 @@ Future<T?> showMSheet<T>({
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
     ),
-    builder: builder,
+    // The sheet itself only keeps clear of the top of the screen.
+    builder: (context) => SafeArea(top: false, child: builder(context)),
   );
 }
 

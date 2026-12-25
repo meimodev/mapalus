@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/basket_bar.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/consumer_product_detail_screen.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/merchant_list_cards.dart';
 import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
@@ -16,7 +18,7 @@ class StepProductSelection extends ConsumerStatefulWidget {
   final String? initialType;
   final VoidCallback onNext;
 
-  /// When set, the grid is scoped to a single merchant's menu (food flow,
+  /// When set, the list is scoped to a single merchant's menu (food flow,
   /// step "Menu") and the food/grocery type chips are hidden.
   final String? partnerId;
 
@@ -92,17 +94,19 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
 
     final allProducts = foodAsync.value?.products ?? <Product>[];
     final displayed = _filterProducts(allProducts);
-
-    final cartCount = cartState.productOrders.length;
-    final cartPrice = cartState.productOrders.fold<double>(
-      0,
-      (total, po) => total + lineTotal(po.quantity, po.product.price),
-    );
+    final shop = foodAsync.value?.partners
+        .where((shop) => shop.id == widget.partnerId)
+        .firstOrNull;
 
     return LoadingWrapper(
       loading: foodAsync.isLoading,
       child: Column(
         children: [
+          if (shop != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 0),
+              child: ShopHeader(shop),
+            ),
           Padding(
             padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 0),
             child: MSearch(
@@ -150,37 +154,24 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
                     title: 'Tidak ada produk',
                     subtitle: 'Coba kategori atau kata kunci lain.',
                   )
-                : GridView.builder(
+                : ListView.separated(
                     physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 12.h,
-                      crossAxisSpacing: 12.w,
-                      childAspectRatio: 0.74,
-                    ),
+                    padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 12.h),
+                    separatorBuilder: (_, _) => SizedBox(height: 14.h),
                     itemCount: displayed.length,
-                    itemBuilder: (_, i) => _ProductCard(
-                      product: displayed[i],
-                      cartState: cartState,
-                    ),
+                    itemBuilder: (_, i) =>
+                        _Product(product: displayed[i], cartState: cartState),
                   ),
           ),
-          if (cartCount > 0)
-            MFloatingCartBar(
-              itemCount: cartCount,
-              totalLabel: cartPrice.formatNumberToCurrency(),
-              onTap: widget.onNext,
-              actionLabel: 'Lanjut',
-            ),
+          BasketBar(onTap: widget.onNext),
         ],
       ),
     );
   }
 }
 
-class _ProductCard extends ConsumerWidget {
-  const _ProductCard({required this.product, required this.cartState});
+class _Product extends ConsumerWidget {
+  const _Product({required this.product, required this.cartState});
 
   final Product product;
   final CartState cartState;
@@ -193,89 +184,19 @@ class _ProductCard extends ConsumerWidget {
     );
     final qty = (existing?.quantity ?? 0).toInt();
 
-    return MCard(
-      padding: EdgeInsets.zero,
+    return MenuRow(
+      product: product,
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ConsumerProductDetailScreen(product: product),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
-              child: Container(
-                width: double.infinity,
-                color: BaseColor.surfaceAlt,
-                child: product.image.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: product.image,
-                        fit: BoxFit.cover,
-                        placeholder: (_, _) => const Center(
-                          child: Icon(
-                            Icons.image_outlined,
-                            size: 24,
-                            color: BaseColor.inkLo,
-                          ),
-                        ),
-                        errorWidget: (_, _, _) => const Center(
-                          child: Icon(
-                            Icons.image_not_supported_outlined,
-                            size: 24,
-                            color: BaseColor.inkLo,
-                          ),
-                        ),
-                      )
-                    : const Center(
-                        child: Icon(
-                          Icons.image_outlined,
-                          size: 24,
-                          color: BaseColor.inkLo,
-                        ),
-                      ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.all(12.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  style: BaseTypography.bodyMedium.copyWith(fontSize: 13.sp),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 8.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        product.price.formatNumberToCurrency(),
-                        style: BaseTypography.bodyStrong.copyWith(
-                          color: BaseColor.inkHi,
-                          fontSize: 14.sp,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    MQtyStepper(
-                      qty: qty,
-                      onAdd: product.hasStockFor(qty + 1)
-                          ? () => _addToCart(context, ref, qty + 1)
-                          : null,
-                      onSub: () => _addToCart(context, ref, qty - 1),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+      stepper: MQtyStepper(
+        qty: qty,
+        onAdd: product.hasStockFor(qty + 1)
+            ? () => _addToCart(context, ref, qty + 1)
+            : null,
+        onSub: () => _addToCart(context, ref, qty - 1),
       ),
     );
   }

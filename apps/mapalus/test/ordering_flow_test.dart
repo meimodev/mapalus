@@ -124,6 +124,12 @@ class _App extends Fake implements AppRepo {
       );
 }
 
+class _Vouchers extends Fake implements VoucherRepo {
+  @override
+  Future<Voucher?> redeem(String code) async =>
+      code == 'HEMAT5' ? Voucher(id: 'v', code: code, discount: 0.1) : null;
+}
+
 void main() {
   useOfflineHttp();
 
@@ -215,12 +221,24 @@ void main() {
         expect(find.text('Pesanan berhasil dibuat!'), findsNothing);
         expect(find.text('Pesanan sudah terkirim sebelumnya'), findsOneWidget);
         expect(find.textContaining('Rp. 50.000'), findsOneWidget);
+
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpAndSettle();
+        expect(find.text('Lihat pesanan saya').hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
         return;
       }
       orders.answers.add(orders.sent.last);
       await tester.tap(find.text('Coba lagi'));
       await tester.pumpAndSettle();
       expect(find.text('Pesanan berhasil dibuat!'), findsOneWidget);
+      expect(find.text('Menunggu konfirmasi dari Toko kilat.'), findsOneWidget);
+      expect(
+        find.text('#${orders.sent.last.id.substring(0, 8)}'),
+        findsOneWidget,
+      );
+      expect(find.text('Express'), findsOneWidget);
       expect({for (final order in orders.sent) order.id}, hasLength(1));
       expect(orders.basket, isEmpty);
     });
@@ -269,6 +287,78 @@ void main() {
       expect(find.text('Pesan sekarang'), findsOneWidget);
     });
   }
+
+  testWidgets('checkout fits large text, and says when a voucher is wrong', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester, surfaceSize: const Size(360, 1600));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          partnerRepoProvider.overrideWithValue(_Partners()),
+          appRepoProvider.overrideWithValue(_App()),
+          orderRepoProvider.overrideWithValue(_Orders()),
+          voucherRepoProvider.overrideWithValue(_Vouchers()),
+        ],
+        child: goldenApp(
+          Scaffold(
+            body: StepOrderSummary(onNext: () {}, onBack: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(StepOrderSummary)),
+    );
+    container
+        .read(cartProvider.notifier)
+        .addOrUpdateProduct(
+          ProductOrder(
+            product: _Products()._product(
+              'warung',
+              ProductType.food,
+              'Tinutuan',
+              18000,
+              5,
+            ),
+            quantity: 2,
+            totalPrice: 36000,
+          ),
+        );
+
+    await tester.tap(find.text('Antar nanti'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Siang'));
+    await tester.tap(find.text('Siang'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(orderSummaryProvider).value!.deliveryTime!.name,
+      DeliveryTimeName.noon,
+    );
+
+    await tester.ensureVisible(find.text('Pilih voucher'));
+    await tester.tap(find.text('Pilih voucher'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'SALAH');
+    await tester.tap(find.text('Pasang voucher'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kode voucher tidak valid').hitTestable(), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'HEMAT5');
+    await tester.tap(find.text('Pasang voucher'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pasang voucher'), findsNothing);
+    expect(find.text('HEMAT5'), findsOneWidget);
+    expect(find.text('-Rp. 3.600'), findsNWidgets(2)); // its row, and the bill
+
+    await tester.tap(find.text('Lepas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pilih voucher'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('food: the product note and a saved address go with the order', (
     tester,
@@ -360,7 +450,7 @@ void main() {
       container.read(cartProvider).productOrders.single.product.name,
       'Tinutuan',
     );
-    await tester.tap(find.text('Lanjut'));
+    await tester.tap(find.byType(MFloatingCartBar));
     await tester.pumpAndSettle();
     expect(find.text('tanpa sambal'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.add_rounded));

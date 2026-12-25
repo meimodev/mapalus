@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/step_frame.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Order summary — Mapalus Revamp `screens-flows.jsx` ScrPayment +
-/// `screens-extras.jsx` delivery toggle + 4-slot schedule grid.
+/// Where to, when, how to pay, and what it comes to.
 class StepOrderSummary extends ConsumerStatefulWidget {
   const StepOrderSummary({
     super.key,
@@ -92,67 +92,32 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
       loading: summaryAsync.isLoading,
       child: Column(
         children: [
+          StepHeader(
+            title: 'Pengiriman & Bayar',
+            shopName: state?.partner?.name,
+            onBack: widget.onBack,
+          ),
+          SizedBox(height: 8.h),
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+              padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 24.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      MCircleBack(onTap: widget.onBack),
-                      SizedBox(width: 12.w),
-                      Text('Pengiriman & Bayar', style: BaseTypography.h2),
-                    ],
-                  ),
-                  SizedBox(height: 20.h),
-                  const MSectionHeader(
-                    label: 'Lokasi pengantaran',
-                    padding: EdgeInsets.zero,
-                  ),
-                  SizedBox(height: 8.h),
-                  MCard(
+                  const StepHeading('Lokasi pengantaran'),
+                  SizedBox(height: 4.h),
+                  _ChoiceRow(
+                    icon: Icons.location_on_outlined,
+                    label: hasLocation
+                        ? state!.deliveryLocation!.place
+                        : 'Pilih lokasi pengantaran',
+                    muted: !hasLocation,
+                    trailing: const _Chevron(),
                     onTap: () => _chooseLocation(notifier, addresses),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40.w,
-                          height: 40.w,
-                          decoration: BoxDecoration(
-                            color: BaseColor.brandSoft,
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.location_on_outlined,
-                            size: 20,
-                            color: BaseColor.brand,
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Text(
-                            hasLocation
-                                ? state!.deliveryLocation!.place
-                                : 'Pilih lokasi pengantaran',
-                            style: BaseTypography.bodyMedium.copyWith(
-                              color: hasLocation
-                                  ? BaseColor.inkHi
-                                  : BaseColor.inkLo,
-                            ),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: BaseColor.inkLo,
-                        ),
-                      ],
-                    ),
                   ),
                   if (hasLocation) ...[
-                    SizedBox(height: 12.h),
+                    SizedBox(height: 8.h),
                     MField(
                       label: 'Patokan (opsional)',
                       placeholder: 'Misal: pagar biru, sebelah masjid',
@@ -160,12 +125,9 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                       onChanged: notifier.onChangedLandmark,
                     ),
                   ],
-                  SizedBox(height: 20.h),
-                  const MSectionHeader(
-                    label: 'Waktu pengantaran',
-                    padding: EdgeInsets.zero,
-                  ),
-                  SizedBox(height: 8.h),
+                  SizedBox(height: 24.h),
+                  const StepHeading('Waktu pengantaran'),
+                  SizedBox(height: 10.h),
                   _DeliveryToggle(
                     mode: deliveryMode,
                     onChanged: (m) {
@@ -174,90 +136,43 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                       notifier.onDeliveryTab(now: m == 0);
                     },
                   ),
-                  SizedBox(height: 12.h),
+                  SizedBox(height: 4.h),
                   _DeliveryTimeBlock(
                     mode: deliveryMode,
                     times: state?.deliveryTimes ?? const [],
                     selected: state?.deliveryTime,
-                    partner: state?.partner,
                     onSelected: notifier.onSelectedDeliveryTime,
                   ),
-                  SizedBox(height: 20.h),
-                  const MSectionHeader(
-                    label: 'Metode pembayaran',
-                    padding: EdgeInsets.zero,
+                  SizedBox(height: 24.h),
+                  const StepHeading('Pembayaran'),
+                  SizedBox(height: 4.h),
+                  _ChoiceRow(
+                    icon: Icons.payments_outlined,
+                    label: 'Tunai (bayar di tempat)',
+                    selected: state?.paymentMethod == PaymentMethod.cash,
+                    onTap: () =>
+                        notifier.onSelectedPayment(PaymentMethod.cash, 'Cash'),
                   ),
-                  SizedBox(height: 8.h),
-                  _PaymentMethodSelector(
-                    selected: state?.paymentMethod,
-                    onSelected: notifier.onSelectedPayment,
-                  ),
-                  SizedBox(height: 20.h),
-                  const MSectionHeader(
-                    label: 'Voucher',
-                    padding: EdgeInsets.zero,
-                  ),
-                  SizedBox(height: 8.h),
-                  MCard(
+                  _ChoiceRow(
+                    icon: Icons.local_offer_outlined,
+                    label: cart.voucher?.code ?? 'Pilih voucher',
+                    detail: cart.voucher == null
+                        ? null
+                        : '-${discountedValue.formatNumberToCurrency()}',
+                    muted: cart.voucher == null,
+                    trailing: cart.voucher == null
+                        ? const _Chevron()
+                        : TextButton(
+                            onPressed: ref
+                                .read(cartProvider.notifier)
+                                .removeVoucher,
+                            child: const Text('Lepas'),
+                          ),
                     onTap: _openVoucherSheet,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 40.w,
-                          height: 40.w,
-                          decoration: BoxDecoration(
-                            color: BaseColor.brandSoft,
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(
-                            Icons.local_offer_outlined,
-                            size: 20,
-                            color: BaseColor.brand,
-                          ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Text(
-                            cart.voucher != null
-                                ? '${cart.voucher!.code} '
-                                      '(-${cart.voucherDiscount.formatNumberToCurrency()})'
-                                : 'Pilih voucher',
-                            style: BaseTypography.bodyMedium.copyWith(
-                              color: cart.voucher != null
-                                  ? BaseColor.brand
-                                  : BaseColor.inkLo,
-                            ),
-                          ),
-                        ),
-                        if (cart.voucher != null)
-                          GestureDetector(
-                            onTap: () =>
-                                ref.read(cartProvider.notifier).removeVoucher(),
-                            behavior: HitTestBehavior.opaque,
-                            child: Text(
-                              'Lepas',
-                              style: BaseTypography.bodyStrong.copyWith(
-                                color: BaseColor.brand,
-                                fontSize: 13.sp,
-                              ),
-                            ),
-                          )
-                        else
-                          const Icon(
-                            Icons.chevron_right_rounded,
-                            size: 18,
-                            color: BaseColor.inkLo,
-                          ),
-                      ],
-                    ),
                   ),
                   SizedBox(height: 24.h),
-                  const MSectionHeader(
-                    label: 'Ringkasan biaya',
-                    padding: EdgeInsets.zero,
-                  ),
-                  SizedBox(height: 12.h),
+                  const StepHeading('Ringkasan biaya'),
+                  SizedBox(height: 10.h),
                   _PriceRow(
                     label: 'Harga produk',
                     value: productPrice.formatNumberToCurrency(),
@@ -281,37 +196,19 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                       value: '-${discountedValue.formatNumberToCurrency()}',
                       brandTone: true,
                     ),
-                  SizedBox(height: 8.h),
-                  Container(height: 1, color: BaseColor.border),
-                  SizedBox(height: 8.h),
-                  _PriceRow(
-                    label: 'Total',
-                    value: hasLocation ? total.formatNumberToCurrency() : '-',
-                    isTotal: true,
-                  ),
                 ],
               ),
             ),
           ),
-          Container(
-            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 12.h),
-            decoration: const BoxDecoration(
-              color: BaseColor.canvas,
-              border: Border(top: BorderSide(color: BaseColor.border)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: MButton(
-                full: true,
-                size: MButtonSize.lg,
-                label: !hasLocation
-                    ? 'Pilih lokasi dulu'
-                    : !hasDeliveryTime
-                    ? 'Pilih waktu dulu'
-                    : 'Pesan sekarang',
-                onPressed: canOrder ? widget.onNext : null,
-              ),
-            ),
+          StepFooter(
+            label: 'Total',
+            amount: hasLocation ? total.formatNumberToCurrency() : '-',
+            button: !hasLocation
+                ? 'Pilih lokasi dulu'
+                : !hasDeliveryTime
+                ? 'Pilih waktu dulu'
+                : 'Pesan sekarang',
+            onNext: canOrder ? widget.onNext : null,
           ),
         ],
       ),
@@ -367,52 +264,50 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
 
   void _openVoucherSheet() async {
     final ctrl = TextEditingController();
+    String? error;
     await showMSheet<void>(
       context: context,
-      builder: (sheetCtx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20.w,
-          0,
-          20.w,
-          MediaQuery.of(sheetCtx).viewInsets.bottom + 24.h,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const MSheetHeader(title: 'Pakai voucher'),
-            MField(
-              label: 'Kode voucher',
-              placeholder: 'Misal: HEMAT10',
-              controller: ctrl,
-              autofocus: true,
-            ),
-            SizedBox(height: 16.h),
-            MButton(
-              full: true,
-              size: MButtonSize.lg,
-              label: 'Pasang voucher',
-              onPressed: () async {
-                final code = ctrl.text.trim();
-                if (code.isEmpty) return;
-                final error = await ref
-                    .read(cartProvider.notifier)
-                    .applyVoucherCode(code);
-                if (!sheetCtx.mounted) return;
-                if (error != null) {
-                  ScaffoldMessenger.of(sheetCtx).showSnackBar(
-                    SnackBar(
-                      content: Text(error, style: BaseTypography.small),
-                      backgroundColor: BaseColor.danger,
-                      behavior: SnackBarBehavior.floating,
-                    ),
-                  );
-                  return;
-                }
-                Navigator.of(sheetCtx).pop();
-              },
-            ),
-          ],
+      builder: (_) => StatefulBuilder(
+        builder: (sheetCtx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20.w,
+            0,
+            20.w,
+            MediaQuery.of(sheetCtx).viewInsets.bottom + 24.h,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const MSheetHeader(title: 'Pakai voucher'),
+              MField(
+                label: 'Kode voucher',
+                placeholder: 'Misal: HEMAT10',
+                controller: ctrl,
+                autofocus: true,
+                error: error,
+              ),
+              SizedBox(height: 16.h),
+              MButton(
+                full: true,
+                size: MButtonSize.lg,
+                label: 'Pasang voucher',
+                onPressed: () async {
+                  final code = ctrl.text.trim();
+                  if (code.isEmpty) return;
+                  final problem = await ref
+                      .read(cartProvider.notifier)
+                      .applyVoucherCode(code);
+                  if (!sheetCtx.mounted) return;
+                  if (problem != null) {
+                    setSheet(() => error = problem);
+                    return;
+                  }
+                  Navigator.of(sheetCtx).pop();
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -473,7 +368,7 @@ class _DeliveryToggle extends StatelessWidget {
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
         color: BaseColor.surfaceAlt,
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(999.r),
         border: Border.all(color: BaseColor.border),
       ),
       child: Row(
@@ -499,25 +394,30 @@ class _DeliveryToggle extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 40.h,
-          decoration: BoxDecoration(
-            color: active ? BaseColor.canvas : BaseColor.transparent,
-            borderRadius: BorderRadius.circular(10.r),
-            border: Border.all(
-              color: active ? BaseColor.borderStrong : BaseColor.transparent,
+      child: Semantics(
+        button: true,
+        selected: active,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            height: 36.h,
+            padding: EdgeInsets.symmetric(horizontal: 12.w),
+            decoration: BoxDecoration(
+              color: active ? BaseColor.brand : BaseColor.transparent,
+              borderRadius: BorderRadius.circular(999.r),
             ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: BaseTypography.bodyStrong.copyWith(
-              color: active ? BaseColor.inkHi : BaseColor.inkLo,
-              fontSize: 13.sp,
+            alignment: Alignment.center,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                style: BaseTypography.bodyStrong.copyWith(
+                  color: active ? BaseColor.onBrand : BaseColor.ink,
+                  fontSize: 13.sp,
+                ),
+              ),
             ),
           ),
         ),
@@ -531,14 +431,12 @@ class _DeliveryTimeBlock extends StatelessWidget {
     required this.mode,
     required this.times,
     required this.selected,
-    required this.partner,
     required this.onSelected,
   });
 
   final int mode;
   final List<DeliveryTime> times;
   final DeliveryTime? selected;
-  final Partner? partner;
   final void Function(DeliveryTime time, String label) onSelected;
 
   @override
@@ -550,50 +448,16 @@ class _DeliveryTimeBlock extends StatelessWidget {
           .cast<DeliveryTime?>()
           .firstWhere((_) => true, orElse: () => null);
       final available = nowSlot?.available ?? false;
-      return MCard(
+      return _ChoiceRow(
+        icon: Icons.bolt_rounded,
+        label: available
+            ? 'Driver akan dikirim segera'
+            : 'Belum tersedia saat ini',
+        muted: !available,
+        selected: available && selected?.id == nowSlot?.id,
         onTap: nowSlot == null || !available
             ? null
             : () => onSelected(nowSlot, 'Sekarang'),
-        child: Row(
-          children: [
-            Container(
-              width: 40.w,
-              height: 40.w,
-              decoration: BoxDecoration(
-                color: BaseColor.successSoft,
-                borderRadius: BorderRadius.circular(10.r),
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.bolt_rounded,
-                color: BaseColor.success,
-                size: 20,
-              ),
-            ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Antar sekarang', style: BaseTypography.bodyStrong),
-                  SizedBox(height: 2.h),
-                  Text(
-                    available
-                        ? 'Driver akan dikirim segera'
-                        : 'Belum tersedia saat ini',
-                    style: BaseTypography.caption,
-                  ),
-                ],
-              ),
-            ),
-            if (available && selected?.id == nowSlot?.id)
-              const Icon(
-                Icons.check_circle_rounded,
-                color: BaseColor.brand,
-                size: 22,
-              ),
-          ],
-        ),
       );
     }
 
@@ -602,159 +466,125 @@ class _DeliveryTimeBlock extends StatelessWidget {
           ..sort((a, b) => a.start.hour.compareTo(b.start.hour));
 
     if (scheduled.isEmpty) {
-      return MCard(
-        child: Text('Tidak ada jadwal tersedia', style: BaseTypography.caption),
+      return const _ChoiceRow(
+        icon: Icons.schedule_rounded,
+        label: 'Tidak ada jadwal tersedia',
+        muted: true,
       );
     }
 
-    return GridView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 8.h,
-        crossAxisSpacing: 8.w,
-        mainAxisExtent: 92.h,
-      ),
-      children: [for (final slot in scheduled) _scheduleTile(now, slot)],
-    );
-  }
-
-  Widget _scheduleTile(DateTime now, DeliveryTime slot) {
-    // Passed slots are no longer closed — they roll to their next occurrence
-    // (tomorrow). Only a full/unavailable slot is closed.
-    final closed = !slot.available;
-    final tomorrow = slot.fallsTomorrow(now);
-    final active = selected?.id == slot.id;
-    final fg = closed
-        ? BaseColor.inkDim
-        : active
-        ? BaseColor.brand
-        : BaseColor.inkHi;
-    final bg = active ? BaseColor.brandSoft : BaseColor.surfaceAlt;
-    final border = active ? BaseColor.brand : BaseColor.border;
-
-    return GestureDetector(
-      onTap: closed ? null : () => onSelected(slot, slot.name.translate),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: EdgeInsets.all(12.w),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: border, width: active ? 1.5 : 1),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              slot.name.translate,
-              style: BaseTypography.bodyStrong.copyWith(color: fg),
-            ),
-            SizedBox(height: 2.h),
-            Text(
-              slot.window,
-              style: BaseTypography.caption.copyWith(
-                color: closed ? BaseColor.inkDim : BaseColor.inkLo,
-              ),
-            ),
-            SizedBox(height: 4.h),
-            Text(
-              closed
-                  ? 'Penuh'
-                  : '${tomorrow ? 'Besok' : 'Hari ini'} · Tersedia',
-              style: BaseTypography.caption.copyWith(
-                color: closed ? BaseColor.inkDim : BaseColor.success,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return Column(
+      children: [
+        for (final slot in scheduled)
+          _ChoiceRow(
+            icon: Icons.schedule_rounded,
+            label: slot.name.translate,
+            // A window that has passed today rolls over to tomorrow.
+            detail:
+                '${!slot.available
+                    ? 'Penuh'
+                    : slot.fallsTomorrow(now)
+                    ? 'Besok'
+                    : 'Hari ini'} · ${slot.window}',
+            muted: !slot.available,
+            selected: selected?.id == slot.id,
+            onTap: slot.available
+                ? () => onSelected(slot, slot.name.translate)
+                : null,
+          ),
+      ],
     );
   }
 }
 
-class _PaymentMethodSelector extends StatelessWidget {
-  const _PaymentMethodSelector({
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final PaymentMethod? selected;
-  final void Function(PaymentMethod method, String label) onSelected;
+class _Chevron extends StatelessWidget {
+  const _Chevron();
 
   @override
-  Widget build(BuildContext context) {
-    return MCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          _PaymentOption(
-            icon: Icons.payments_outlined,
-            label: 'Tunai (bayar di tempat)',
-            active: selected == PaymentMethod.cash,
-            onTap: () => onSelected(PaymentMethod.cash, 'Cash'),
-            showBorder: false,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Icon(Icons.chevron_right_rounded, size: 20.sp, color: BaseColor.inkLo);
 }
 
-class _PaymentOption extends StatelessWidget {
-  const _PaymentOption({
+/// Something to choose: an icon, what it is, and whether it is chosen.
+class _ChoiceRow extends StatelessWidget {
+  const _ChoiceRow({
     required this.icon,
     required this.label,
-    required this.active,
-    required this.onTap,
-    required this.showBorder,
+    this.detail,
+    this.muted = false,
+    this.selected,
+    this.trailing,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
-  final bool active;
-  final VoidCallback onTap;
-  final bool showBorder;
+  final String? detail;
+
+  /// Nothing chosen yet, or not to be chosen.
+  final bool muted;
+
+  /// Null where the row opens something instead of being chosen itself.
+  final bool? selected;
+  final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
-        decoration: BoxDecoration(
-          border: showBorder
-              ? const Border(bottom: BorderSide(color: BaseColor.border))
-              : null,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 18.sp,
-              color: active ? BaseColor.brand : BaseColor.inkLo,
-            ),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: Text(
-                label,
-                style: BaseTypography.bodyMedium.copyWith(
-                  color: active ? BaseColor.brand : BaseColor.inkHi,
+    final chosen = selected ?? false;
+    return Semantics(
+      button: onTap != null,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 6.h),
+          child: Row(
+            children: [
+              Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  color: chosen ? BaseColor.brandSoft : BaseColor.surface,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  icon,
+                  size: 20.sp,
+                  color: muted ? BaseColor.inkLo : BaseColor.brand,
                 ),
               ),
-            ),
-            Icon(
-              active
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_off_rounded,
-              size: 20.sp,
-              color: active ? BaseColor.brand : BaseColor.inkLo,
-            ),
-          ],
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: BaseTypography.bodyMedium.copyWith(
+                        color: muted ? BaseColor.inkLo : BaseColor.inkHi,
+                      ),
+                    ),
+                    if (detail case final text?)
+                      Text(text, style: BaseTypography.small),
+                  ],
+                ),
+              ),
+              SizedBox(width: 8.w),
+              if (trailing case final widget?)
+                widget
+              else if (onTap != null)
+                Icon(
+                  chosen
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_off_rounded,
+                  size: 22.sp,
+                  color: chosen ? BaseColor.brand : BaseColor.inkLo,
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -767,43 +597,38 @@ class _PriceRow extends StatelessWidget {
     required this.value,
     this.muted = false,
     this.brandTone = false,
-    this.isTotal = false,
   });
 
   final String label;
   final String value;
   final bool muted;
   final bool brandTone;
-  final bool isTotal;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 8.h),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: 8.h),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
             label,
-            style: isTotal
-                ? BaseTypography.bodyStrong
-                : BaseTypography.body.copyWith(
-                    color: muted ? BaseColor.inkLo : BaseColor.ink,
-                  ),
+            style: BaseTypography.body.copyWith(
+              color: muted ? BaseColor.inkLo : BaseColor.ink,
+            ),
           ),
-          Text(
-            value,
-            style: (isTotal ? BaseTypography.h3 : BaseTypography.bodyStrong)
-                .copyWith(
-                  color: brandTone
-                      ? BaseColor.brand
-                      : muted
-                      ? BaseColor.inkLo
-                      : BaseColor.inkHi,
-                ),
+        ),
+        SizedBox(width: 8.w),
+        Text(
+          value,
+          style: BaseTypography.bodyStrong.copyWith(
+            color: brandTone
+                ? BaseColor.brand
+                : muted
+                ? BaseColor.inkLo
+                : BaseColor.inkHi,
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
