@@ -27,7 +27,7 @@ class OrderSectionCard extends StatelessWidget {
                 Icon(icon, size: 14, color: BaseColor.inkLo),
                 Gap.w4,
               ],
-              Text(label, style: BaseTypography.overline),
+              Expanded(child: Text(label, style: BaseTypography.overline)),
             ],
           ),
           Gap.h8,

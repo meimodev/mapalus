@@ -67,10 +67,9 @@ class _MyAppState extends ConsumerState<MyApp> {
         theme: appThemeData,
         debugShowCheckedModeBanner: false,
         routerConfig: router,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: const TextScaler.linear(1.0)),
+        // Larger than this, the layouts no longer fit.
+        builder: (_, child) => MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
           child: child!,
         ),
       ),

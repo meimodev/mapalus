@@ -111,210 +111,275 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
   Widget build(BuildContext context) {
     // Keeps what was chosen for when the user goes back to change it.
     ref.listen(orderSummaryProvider, (_, _) {});
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 32.w),
-      child: FutureBuilder<OrderApp>(
-        future: _placement,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const _Processing();
-          }
-          if (snapshot.data case final placed?) {
-            // False when an earlier try did arrive and something was changed before sending again.
-            final same = placed.sameContentsAs(_order!);
-            return _Success(
-              title: same
-                  ? 'Pesanan berhasil dibuat!'
-                  : 'Pesanan sudah terkirim sebelumnya',
-              message: same
-                  ? null
-                  : 'Perubahan terakhir Anda tidak ikut. Total pesanan yang '
-                        'terkirim: ${placed.totalAmount.formatNumberToCurrency()}.',
-              orderId: placed.id,
-              onSeeOrders: widget.onSeeOrders,
-            );
-          }
-          final error = snapshot.error!;
-          final newTotal =
-              error is AppException && error.code == 'price_changed'
-              ? double.tryParse(error.detail ?? '')
-              : null;
-          final order = _order!;
-          return _Failure(
-            message: newTotal == null
-                ? AppException.messageOf(error)
-                : 'Harga berubah. Total baru '
-                      '${newTotal.formatNumberToCurrency()}, sebelumnya '
-                      '${order.totalAmount.formatNumberToCurrency()}.',
-            retryLabel: newTotal == null
-                ? 'Coba lagi'
-                : 'Pesan dengan harga baru',
-            onRetry: () => _submit(
-              newTotal == null ? order : order.copyWith(totalAmount: newTotal),
-            ),
-            onBack: widget.onBackToSummary,
+    return FutureBuilder<OrderApp>(
+      future: _placement,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const _Outcome(
+            mark: _Plate(Icons.receipt_long_rounded, busy: true),
+            title: 'Memproses pesanan Anda...',
+            message: 'Mohon tunggu sebentar',
           );
-        },
-      ),
+        }
+        if (snapshot.data case final placed?) {
+          // False when an earlier try did arrive and something was changed before sending again.
+          final same = placed.sameContentsAs(_order!);
+          final shop = placed.partnerName.isEmpty
+              ? 'penjual'
+              : placed.partnerName;
+          return _Outcome(
+            mark: const _Plate(Icons.check_rounded, color: _leaf),
+            title: same
+                ? 'Pesanan berhasil dibuat!'
+                : 'Pesanan sudah terkirim sebelumnya',
+            message: same
+                ? 'Menunggu konfirmasi dari $shop.'
+                : 'Perubahan terakhir Anda tidak ikut. Ini pesanan yang terkirim:',
+            slip: _Slip(placed),
+            actions: [
+              MButton(
+                full: true,
+                size: MButtonSize.lg,
+                label: 'Lihat pesanan saya',
+                onPressed: widget.onSeeOrders,
+              ),
+            ],
+          );
+        }
+        final error = snapshot.error!;
+        final newTotal = error is AppException && error.code == 'price_changed'
+            ? double.tryParse(error.detail ?? '')
+            : null;
+        final order = _order!;
+        return _Outcome(
+          mark: const _Plate(Icons.priority_high_rounded, color: _chili),
+          title: 'Gagal membuat pesanan',
+          message: newTotal == null
+              ? AppException.messageOf(error)
+              : 'Harga berubah. Total baru '
+                    '${newTotal.formatNumberToCurrency()}, sebelumnya '
+                    '${order.totalAmount.formatNumberToCurrency()}.',
+          actions: [
+            MButton(
+              full: true,
+              size: MButtonSize.lg,
+              label: newTotal == null ? 'Coba lagi' : 'Pesan dengan harga baru',
+              onPressed: () => _submit(
+                newTotal == null
+                    ? order
+                    : order.copyWith(totalAmount: newTotal),
+              ),
+            ),
+            SizedBox(height: 8.h),
+            MButton(
+              full: true,
+              size: MButtonSize.lg,
+              variant: MButtonVariant.tertiary,
+              label: 'Kembali',
+              onPressed: widget.onBackToSummary,
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
-class _Processing extends StatelessWidget {
-  const _Processing();
+// Dark enough to read on the cream of the plate and the slip.
+const _leaf = Color(0xFF35523F);
+const _chili = Color(0xFF7A2E22);
+
+/// How the order is doing, with what can be done about it at the foot of the screen.
+class _Outcome extends StatelessWidget {
+  const _Outcome({
+    required this.mark,
+    required this.title,
+    required this.message,
+    this.slip,
+    this.actions = const [],
+  });
+
+  final Widget mark;
+  final String title;
+  final String message;
+  final Widget? slip;
+  final List<Widget> actions;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(
-            width: 56,
-            height: 56,
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 24.h),
+            child: Column(
+              children: [
+                mark,
+                SizedBox(height: 20.h),
+                // Read out when it changes, because nobody tapped anything.
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    title,
+                    style: BaseTypography.displayMd.copyWith(
+                      fontSize: 24.sp,
+                      height: 1.25,
+                      letterSpacing: -0.4,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  message,
+                  style: BaseTypography.body,
+                  textAlign: TextAlign.center,
+                ),
+                if (slip case final slip?) ...[SizedBox(height: 24.h), slip],
+              ],
+            ),
+          ),
+        ),
+      ),
+      if (actions.isNotEmpty)
+        Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 12.h),
+          child: Column(children: actions),
+        ),
+    ],
+  );
+}
+
+/// The plate of the dish cards, with a sign on it instead of an initial.
+class _Plate extends StatelessWidget {
+  const _Plate(this.icon, {this.color = BaseColor.brandLo, this.busy = false});
+
+  final IconData icon;
+  final Color color;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 112.w,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        if (busy)
+          const Positioned.fill(
             child: CircularProgressIndicator(
               color: BaseColor.brand,
               strokeWidth: 3,
             ),
           ),
-          SizedBox(height: 24.h),
-          Text(
-            'Memproses pesanan Anda...',
-            style: BaseTypography.h3,
-            textAlign: TextAlign.center,
+        Container(
+          width: 96.w,
+          height: 96.w,
+          padding: EdgeInsets.all(12.w),
+          decoration: const BoxDecoration(
+            color: BaseColor.inkHi,
+            shape: BoxShape.circle,
           ),
-          SizedBox(height: 8.h),
-          Text(
-            'Mohon tunggu sebentar',
-            style: BaseTypography.caption,
-            textAlign: TextAlign.center,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: color.withValues(alpha: 0.35)),
+            ),
+            child: Icon(icon, size: 36.w, color: color),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
-class _Success extends StatelessWidget {
-  const _Success({
-    required this.title,
-    this.message,
-    required this.orderId,
-    required this.onSeeOrders,
-  });
+/// The order as a paper slip.
+class _Slip extends StatelessWidget {
+  const _Slip(this.order);
 
-  final String title;
-  final String? message;
-  final String orderId;
-  final VoidCallback onSeeOrders;
+  final OrderApp order;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(
-              color: BaseColor.successSoft,
-              shape: BoxShape.circle,
+    final id = order.id;
+    return ClipPath(
+      clipper: const _TornEdge(),
+      child: Container(
+        width: double.infinity,
+        color: BaseColor.inkHi,
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+        child: Column(
+          children: [
+            // As the shop sees it, so both can name the same order.
+            _line('Kode', '#${id.length > 8 ? id.substring(0, 8) : id}'),
+            _line(
+              'Pesanan',
+              order.products.map((item) => item.product.name).join(', '),
             ),
-            child: const Icon(
-              Icons.check_rounded,
-              color: BaseColor.success,
-              size: 36,
+            if (order.delivery case final delivery?)
+              _line('Diantar', delivery.deliveryTimeLabel),
+            Divider(
+              height: 17.h,
+              color: BaseColor.canvas.withValues(alpha: 0.2),
             ),
-          ),
-          SizedBox(height: 16.h),
-          Text(title, style: BaseTypography.h3, textAlign: TextAlign.center),
-          SizedBox(height: 8.h),
-          if (message case final message?) ...[
-            Text(
-              message,
-              style: BaseTypography.caption,
-              textAlign: TextAlign.center,
+            _line(
+              'Total',
+              order.totalAmount.formatNumberToCurrency(),
+              strong: true,
             ),
-            SizedBox(height: 8.h),
           ],
-          Text(orderId, style: BaseTypography.caption),
-          SizedBox(height: 24.h),
-          MButton(
-            full: true,
-            size: MButtonSize.lg,
-            label: 'Lihat pesanan saya',
-            onPressed: onSeeOrders,
-          ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _line(String label, String value, {bool strong = false}) => Padding(
+    padding: EdgeInsets.symmetric(vertical: 4.h),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: BaseTypography.body.copyWith(color: BaseColor.surfaceHi),
+        ),
+        SizedBox(width: 16.w),
+        Expanded(
+          child: Text(
+            value,
+            style: (strong ? BaseTypography.h3 : BaseTypography.bodyStrong)
+                .copyWith(color: BaseColor.canvas),
+            textAlign: TextAlign.end,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
-class _Failure extends StatelessWidget {
-  const _Failure({
-    required this.message,
-    required this.retryLabel,
-    required this.onRetry,
-    required this.onBack,
-  });
-
-  final String message;
-  final String retryLabel;
-  final VoidCallback onRetry;
-  final VoidCallback onBack;
+/// Scallops along the bottom, like the awning over a shop.
+class _TornEdge extends CustomClipper<Path> {
+  const _TornEdge();
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: const BoxDecoration(
-              color: BaseColor.dangerSoft,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.error_outline_rounded,
-              color: BaseColor.danger,
-              size: 36,
-            ),
-          ),
-          SizedBox(height: 16.h),
-          Text(
-            'Gagal membuat pesanan',
-            style: BaseTypography.h3,
-            textAlign: TextAlign.center,
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            message,
-            style: BaseTypography.caption,
-            textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          SizedBox(height: 24.h),
-          MButton(
-            full: true,
-            size: MButtonSize.lg,
-            label: retryLabel,
-            onPressed: onRetry,
-          ),
-          SizedBox(height: 8.h),
-          MButton(
-            full: true,
-            size: MButtonSize.lg,
-            variant: MButtonVariant.tertiary,
-            label: 'Kembali',
-            onPressed: onBack,
-          ),
-        ],
-      ),
-    );
+  Path getClip(Size size) {
+    const count = 20;
+    final width = size.width / count;
+    final path = Path()
+      ..addRRect(
+        RRect.fromLTRBAndCorners(
+          0,
+          0,
+          size.width,
+          size.height - width / 2,
+          topLeft: const Radius.circular(12),
+          topRight: const Radius.circular(12),
+        ),
+      );
+    for (var i = 0; i < count; i++) {
+      path.addOval(Rect.fromLTWH(i * width, size.height - width, width, width));
+    }
+    return path;
   }
+
+  @override
+  bool shouldReclip(_TornEdge old) => false;
 }

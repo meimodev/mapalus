@@ -271,8 +271,8 @@ class OrderDetailScreen extends ConsumerWidget {
                         child: Row(
                           children: [
                             Container(
-                              width: 28.w,
-                              alignment: Alignment.centerLeft,
+                              constraints: BoxConstraints(minWidth: 28.w),
+                              padding: EdgeInsets.only(right: 6.w),
                               child: Text(
                                 '${order.products[i].quantity.toStringWithoutPointZeroTrail()}×',
                                 style: BaseTypography.bodyStrong.copyWith(

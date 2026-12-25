@@ -64,6 +64,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             children: List.generate(_tabs.length, (i) {
               final count = all.where((o) => _matchesTab(o.status, i)).length;
               return Expanded(
+                flex: i == 1 ? 4 : 3, // "Diproses" is the longest
                 child: Padding(
                   padding: EdgeInsets.only(
                     right: i == _tabs.length - 1 ? 0 : 6.w,
@@ -138,31 +139,29 @@ class _Segment extends StatelessWidget {
           borderRadius: BorderRadius.circular(12.r),
         ),
         alignment: Alignment.center,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            children: [
+              Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: BaseTypography.caption.copyWith(
                   color: active ? BaseColor.inkHi : BaseColor.inkLo,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                 ),
               ),
-            ),
-            if (count != null && count! > 0) ...[
-              SizedBox(width: 3.w),
-              Text(
-                '·$count',
-                style: BaseTypography.caption.copyWith(
-                  color: BaseColor.brand,
-                  fontWeight: FontWeight.w700,
+              if (count != null && count! > 0) ...[
+                SizedBox(width: 3.w),
+                Text(
+                  '·$count',
+                  style: BaseTypography.caption.copyWith(
+                    color: BaseColor.brand,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

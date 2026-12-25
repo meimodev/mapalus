@@ -46,6 +46,7 @@ class MSearch extends StatelessWidget {
               style: BaseTypography.body.copyWith(color: BaseColor.inkHi),
               decoration: InputDecoration(
                 isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -55,15 +56,16 @@ class MSearch extends StatelessWidget {
               ),
             ),
           ),
-          GestureDetector(
-            onTap: onFilterTap,
-            behavior: HitTestBehavior.opaque,
-            child: Icon(
-              Icons.tune_rounded,
-              size: 18.sp,
-              color: BaseColor.inkLo,
+          if (onFilterTap != null)
+            GestureDetector(
+              onTap: onFilterTap,
+              behavior: HitTestBehavior.opaque,
+              child: Icon(
+                Icons.tune_rounded,
+                size: 18.sp,
+                color: BaseColor.inkLo,
+              ),
             ),
-          ),
         ],
       ),
     );

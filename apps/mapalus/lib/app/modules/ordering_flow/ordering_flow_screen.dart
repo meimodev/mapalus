@@ -50,6 +50,8 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   }
 
   void _goToStep(int step) {
+    // Otherwise the keyboard of a search stays open over the next step.
+    FocusManager.instance.primaryFocus?.unfocus();
     if (step == 0) {
       setState(() {
         _currentStep = 0;
@@ -89,6 +91,20 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
     _goToStep(step);
   }
 
+  /// Opens the food basket. Behind it comes the menu of the shop it is from, which may not
+  /// be the one last looked at.
+  void _openBasket() {
+    final id = ref.read(cartProvider).productOrders.first.product.partnerId;
+    final shops = ref.read(foodProvider).value?.partners ?? const <Partner>[];
+    setState(
+      () => _selectedMerchant = shops.firstWhere(
+        (shop) => shop.id == id,
+        orElse: () => Partner(id: id, name: ''),
+      ),
+    );
+    _goToStep(2);
+  }
+
   void _goHome() => context.goNamed('home');
 
   void _seeOrders() {
@@ -118,7 +134,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
         StepProductSelection(
           initialType: 'food',
           partnerId: _selectedMerchant?.id,
-          onNext: () => _goToStep(2),
+          onNext: _openBasket,
         ),
         StepCartReview(
           onNext: () => _goToSummary(3),
@@ -163,6 +179,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   Widget _merchantList(ProductType type, String title) => StepMerchantList(
     type: type,
     title: title,
+    onOpenBasket: _isFood ? _openBasket : null,
     onSelect: (merchant) {
       setState(() => _selectedMerchant = merchant);
       _goToStep(1);
@@ -189,6 +206,8 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
       child: Scaffold(
         backgroundColor: BaseColor.background,
         body: SafeArea(
+          // The shop list scrolls on to the edge of the screen.
+          bottom: _currentStep > 0 || !(_isFood || _isLaundry),
           child: Column(
             children: [
               // ── Step Indicator Header (hidden on step 0) ────────────────
@@ -251,6 +270,7 @@ class _StepIndicator extends StatelessWidget {
         border: Border(bottom: BorderSide(color: BaseColor.border, width: 1)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: List.generate(count, (index) {
           final completed = index < currentStep;
           final active = index == currentStep;
@@ -320,11 +340,19 @@ class _StepIndicator extends StatelessWidget {
                     ],
                   ),
                   Gap.h4,
-                  Text(
-                    labels[index],
-                    style: BaseTypography.tab.copyWith(
-                      color: active ? BaseColor.accent : BaseColor.muted,
-                      fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 3.w),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        labels[index],
+                        style: BaseTypography.tab.copyWith(
+                          color: active ? BaseColor.accent : BaseColor.muted,
+                          fontWeight: active
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
                     ),
                   ),
                 ],

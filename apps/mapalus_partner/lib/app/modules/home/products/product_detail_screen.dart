@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
@@ -79,7 +80,7 @@ class ProductDetailScreen extends ConsumerWidget {
                   _Field(
                     label: 'Harga (Rp)',
                     value: state.product.price > 0
-                        ? state.product.price.toInt().toString()
+                        ? _price(state.product.price, isViewMode)
                         : '',
                     isReadOnly: isViewMode,
                     keyboardType: TextInputType.number,
@@ -94,7 +95,7 @@ class ProductDetailScreen extends ConsumerWidget {
                     _Field(
                       label: 'Harga Minimum (Rp)',
                       value: state.product.minimumPrice > 0
-                          ? state.product.minimumPrice.toInt().toString()
+                          ? _price(state.product.minimumPrice, isViewMode)
                           : '',
                       isReadOnly: isViewMode,
                       keyboardType: TextInputType.number,
@@ -406,6 +407,9 @@ class ProductDetailScreen extends ConsumerWidget {
     );
   }
 
+  String _price(double price, bool isViewMode) =>
+      isViewMode ? price.toFormatThousand : price.toInt().toString();
+
   Widget _buildSectionTitle(String title) {
     return Text(title, style: BaseTypography.bodyMedium.bold.toAccent);
   }
@@ -456,6 +460,10 @@ class _FieldState extends State<_Field> {
       label: widget.label,
       controller: _ctrl,
       keyboardType: widget.keyboardType,
+      // "25.000" would be read as 25.
+      inputFormatters: widget.keyboardType == TextInputType.number
+          ? [FilteringTextInputFormatter.digitsOnly]
+          : null,
       multiline: widget.maxLines > 1,
       maxLines: widget.maxLines > 1 ? widget.maxLines : null,
       onChanged: widget.onChanged,

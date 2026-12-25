@@ -290,18 +290,13 @@ class _ActiveCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
-                style: BaseTypography.h3,
-              ),
-              Text(
-                order.status.translate,
-                style: BaseTypography.small.copyWith(color: BaseColor.brand),
-              ),
-            ],
+          Text(
+            order.status.translate,
+            style: BaseTypography.small.copyWith(color: BaseColor.brand),
+          ),
+          Text(
+            order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
+            style: BaseTypography.h3,
           ),
           Gap.h4,
           Text(

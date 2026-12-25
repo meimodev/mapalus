@@ -113,10 +113,12 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                a.label,
-                                style: BaseTypography.bodyStrong.copyWith(
-                                  color: BaseColor.inkHi,
+                              Flexible(
+                                child: Text(
+                                  a.label,
+                                  style: BaseTypography.bodyStrong.copyWith(
+                                    color: BaseColor.inkHi,
+                                  ),
                                 ),
                               ),
                               if (a.isPrimary) ...[

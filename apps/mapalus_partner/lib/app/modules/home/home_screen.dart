@@ -71,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.receipt_rounded,
                     color: BaseColor.accent,
                   ),
-                  label: 'Orders',
+                  label: 'Pesanan',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.inventory_2_rounded, color: BaseColor.muted),
@@ -79,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Icons.inventory_2_rounded,
                     color: BaseColor.accent,
                   ),
-                  label: 'Products',
+                  label: 'Produk',
                 ),
               ],
             ),

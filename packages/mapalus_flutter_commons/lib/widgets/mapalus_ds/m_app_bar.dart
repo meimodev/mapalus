@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -33,7 +35,9 @@ class MAppBar extends StatelessWidget implements PreferredSizeWidget {
   final Color? background;
 
   @override
-  Size get preferredSize => Size.fromHeight(large ? 100.h : 56.h);
+  Size get preferredSize =>
+      // On a small phone 56.h is lower than the buttons in it.
+      Size.fromHeight(large ? 100.h : math.max(56.h, 48));
 
   @override
   Widget build(BuildContext context) {
