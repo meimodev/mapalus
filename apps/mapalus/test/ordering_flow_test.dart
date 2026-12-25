@@ -297,7 +297,8 @@ void main() {
       )
       ..onChangedNote('untuk toko lain');
 
-    await tester.tap(find.text('Toko warung'));
+    // On the recommended dish first, then on the shop itself.
+    await tester.tap(find.text('Toko warung').last);
     await tester.pumpAndSettle();
     expect(find.text('Sudah habis'), findsNothing);
     await tester.tap(find.text('Tinutuan'));
