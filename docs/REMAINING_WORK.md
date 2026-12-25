@@ -28,8 +28,9 @@ change that finishes it.
 - [x] **A2. Format.** Six Dart files in `super_admin` and commons were unformatted.
 - [x] **A3. Image tests.** They now allow a 0.3% difference, because machines draw letter edges slightly differently. A
   layout moved by 2 pixels still fails, by more than 4%.
-- [x] **A4. Checks on every pull request.** `.github/workflows/checks.yml` runs code generation, analysis, format, the
-  Flutter tests, the database tests and the edge function tests. It uses no secrets.
+- [x] **A4. Checks.** `./check.sh` runs code generation, analysis, format and the Flutter tests on your own Mac, for the
+  apps a change touches; **run it before merging, because GitHub does not**. GitHub runs the database tests and the edge
+  function tests, each only when a pull request changes them. The "Apps" workflow on GitHub runs the app checks by hand.
 - [x] **A5. Merchant dashboard.** A tap on an order card opens the order.
 - [x] **A6. The console's "Order" page.** The last 30 days, a status filter, and one order with the shop's and courier's
   phone. Read-only (CONTEXT.md, "Admin is not an order actor").

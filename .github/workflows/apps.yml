@@ -1,0 +1,26 @@
+name: Apps
+
+# Run by hand only: these are the slowest checks, and `./check.sh` runs them on your own Mac.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  apps:
+    # The reference images were made on a Mac. Elsewhere text is drawn too differently.
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - id: fvm
+        run: echo "flutter=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      # No cache: saving 2 GB takes as long as the download, and other branches cannot use it.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.flutter }}
+      - run: flutter pub get
+      - run: dart run melos run gen
+      - run: dart run melos run analyze
+      - run: dart run melos run format
+      - run: dart run melos run test
