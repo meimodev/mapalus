@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -339,6 +340,16 @@ void main() {
       await tester.pump();
     }
     expect(find.textContaining('36.000'), findsOneWidget);
+    // The whole price is readable on the button.
+    final label = find.textContaining('Tambah ·');
+    expect(
+      tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+      isFalse,
+    );
+    final button = tester.getRect(
+      find.ancestor(of: label, matching: find.byType(MButton)),
+    );
+    expect(button.expandToInclude(tester.getRect(label)), button);
     expect(find.text('untuk toko lain'), findsNothing);
     await tester.enterText(find.byType(TextField).last, 'tanpa sambal');
     await tester.tap(find.textContaining('Tambah ·'));

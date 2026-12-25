@@ -182,14 +182,16 @@ class _MButtonState extends State<MButton> {
               if ((widget.loading || widget.leading != null))
                 SizedBox(width: s.gap),
               Flexible(
-                child: Text(
-                  widget.label,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: BaseTypography.button.copyWith(
-                    fontSize: s.fontSize,
-                    height: s.lineHeight,
-                    color: disabled ? BaseColor.inkDim : p.fg,
+                // A long label shrinks: cutting it off could hide a price.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    widget.label,
+                    style: BaseTypography.button.copyWith(
+                      fontSize: s.fontSize,
+                      height: s.lineHeight,
+                      color: disabled ? BaseColor.inkDim : p.fg,
+                    ),
                   ),
                 ),
               ),
