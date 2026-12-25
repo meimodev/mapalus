@@ -80,8 +80,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                             ? 'Belum ada pesanan aktif'
                             : 'Belum ada riwayat',
                         subtitle:
-                            'Yuk mulai pesan makanan, belanja, atau '
-                            'jadwalkan layanan kamu di Manado.',
+                            'Yuk mulai pesan makanan dari warung di '
+                            'sekitar kamu.',
                       ),
                     )
                   : ListView.separated(

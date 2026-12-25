@@ -11,7 +11,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 /// Layout:
 /// - Header: notification bell.
 /// - Editorial greeting (Fraunces 300, brand-coloured first name).
-/// - Three service cards: Makanan, Belanja, Laundry. Antar Kota is hidden until it is real.
+/// - Four service cards: Makanan opens the ordering flow, the others a [ComingSoonScreen].
 /// - The last order, once there is one.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -40,7 +40,7 @@ class HomeScreen extends ConsumerWidget {
                 child: _NotificationBell(),
               ),
             ),
-            SizedBox(height: 32.h),
+            SizedBox(height: 8.h),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 20.w),
               child: RichText(
@@ -82,26 +82,15 @@ class HomeScreen extends ConsumerWidget {
                       queryParameters: {'type': 'food'},
                     ),
                   ),
-                  SizedBox(height: 10.h),
-                  MServiceCard(
-                    icon: Icons.shopping_basket_rounded,
-                    label: 'Belanja',
-                    subtitle: 'Sembako & kebutuhan',
-                    onTap: () => context.pushNamed(
-                      'ordering-flow',
-                      queryParameters: {'type': 'grocery'},
+                  for (final service in ComingSoonService.values) ...[
+                    SizedBox(height: 10.h),
+                    MServiceCard(
+                      icon: service.icon,
+                      label: service.label,
+                      subtitle: service.subtitle,
+                      onTap: () => context.pushNamed(service.name),
                     ),
-                  ),
-                  SizedBox(height: 10.h),
-                  MServiceCard(
-                    icon: Icons.dry_cleaning_rounded,
-                    label: 'Laundry',
-                    subtitle: 'Cuci, jemput, antar',
-                    onTap: () => context.pushNamed(
-                      'ordering-flow',
-                      queryParameters: {'type': 'laundry'},
-                    ),
-                  ),
+                  ],
                 ],
               ),
             ),

@@ -18,7 +18,7 @@ This file lists the work and the order it shipped in. Each iteration is sized to
 | 1 | Profil hub (consumer, UI-only) | ✅ |
 | 2 | Orders list + secondary order screens | ✅ |
 | 3 | Food (merchant list+menu) / Grocery / Laundry — adaptive flow, repo-backed | ✅ |
-| 3.5 | Intercity (Antar Kota) consumer flow — dummy | ✅ · hidden until it is real |
+| 3.5 | Intercity (Antar Kota) consumer flow — dummy | ✅ · the home card opens a coming-soon screen |
 | 4 | Partner merchant dashboard (ScrMerchantDash) | ✅ · product editor left richer-than-mock |
 | 5 | Partner driver persona + mode switch | ✅ · intercity driver hidden until it is real |
 | 6 | Voucher persistence + first-run onboarding | ✅ · icon and splash exist, artwork to confirm |
@@ -162,7 +162,9 @@ When restyling, prefer these names (others are legacy aliases):
 ## Iteration 3.5 — Intercity (Antar Kota) + Driver counterpart  ✅ DONE
 
 > **Hidden since:** the home tile (2026-12-24) and the "Driver Antar Kota" card (2026-12-25), because there is no backend.
-> The screens and routes stay. A phone that had saved the `driver` mode returns to the mode gate.
+> The screens stay. A phone that had saved the `driver` mode returns to the mode gate.
+>
+> **Since 2026-12-25** the home card is back and `/intercity` opens `ComingSoonScreen`, as do `/grocery` and `/laundry`.
 
 **Shipped (2026-06-07)** — consumer side, dummy (no `Trip`/`Vehicle` backend):
 - **`intercity/intercity_screen.dart`** (new) — ScrIntercityRoute: route card (Dari/Ke dot+square markers), Tanggal & jam / Penumpang info cards, vehicle tier list (Standar/Premium/Hemat, selectable), "Booking untuk …" CTA. The date card opens an in-file `_DatePickerSheet` (ScrDatePicker: Mei-2026 calendar grid + departure-time `MChip`s + confirm) returning `(date, time)`.

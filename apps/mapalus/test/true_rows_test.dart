@@ -115,7 +115,43 @@ void main() {
         any ? findsOneWidget : findsNothing,
       );
       expect(find.text('Toko lama'), findsNothing);
-      expect(find.text('Antar Kota'), findsNothing);
+    }
+  });
+
+  testWidgets('every service but food says it is coming soon', (tester) async {
+    await setGoldenSurface(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          unreadNotificationCountProvider.overrideWith(
+            (ref) => Stream.value(0),
+          ),
+        ],
+        child: Consumer(builder: (_, ref, _) => _app(ref)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final label in ['Belanja', 'Laundry', 'Antar Kota']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text('$label,\nsegera hadir.'), findsOneWidget);
+      await tester.tap(find.text('Kembali ke Beranda'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+    }
+  });
+
+  testWidgets('the coming-soon text fits a small phone with large text', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester, surfaceSize: const Size(320, 568));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final service in ComingSoonService.values) {
+      await tester.pumpWidget(goldenApp(ComingSoonScreen(service: service)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     }
   });
 
