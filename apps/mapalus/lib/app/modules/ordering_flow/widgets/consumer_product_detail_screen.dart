@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
+import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Consumer product detail screen — Mapalus Revamp `screens-extras.jsx`.
@@ -155,7 +156,11 @@ class _ConsumerProductDetailScreenState
                         full: true,
                         size: MButtonSize.lg,
                         label: 'Tambah · ${total.formatNumberToCurrency()}',
-                        onPressed: () {
+                        onPressed: () async {
+                          if (!await confirmNewBasket(context, ref, p) ||
+                              !context.mounted) {
+                            return;
+                          }
                           ref.read(cartProvider.notifier)
                             ..addOrUpdateProduct(
                               ProductOrder(

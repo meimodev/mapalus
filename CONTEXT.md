@@ -61,7 +61,7 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   and voucher are **derived** from the Keranjang, never re-snapshotted.
 - **Single-partner invariant** — a Keranjang holds products from exactly one
   Partner. The order's `partnerId` is that partner. A mixed-partner basket is not a
-  supported state.
+  supported state: adding from another Partner replaces the basket, after the buyer agrees.
 
 ## Stok (Stock)
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/consumer_product_detail_screen.dart';
+import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 class StepProductSelection extends ConsumerStatefulWidget {
@@ -265,9 +266,9 @@ class _ProductCard extends ConsumerWidget {
                     MQtyStepper(
                       qty: qty,
                       onAdd: product.hasStockFor(qty + 1)
-                          ? () => _addToCart(ref, qty + 1)
+                          ? () => _addToCart(context, ref, qty + 1)
                           : null,
-                      onSub: () => _addToCart(ref, qty - 1),
+                      onSub: () => _addToCart(context, ref, qty - 1),
                     ),
                   ],
                 ),
@@ -279,7 +280,14 @@ class _ProductCard extends ConsumerWidget {
     );
   }
 
-  void _addToCart(WidgetRef ref, int newQty) {
+  Future<void> _addToCart(
+    BuildContext context,
+    WidgetRef ref,
+    int newQty,
+  ) async {
+    if (!await confirmNewBasket(context, ref, product) || !context.mounted) {
+      return;
+    }
     ref
         .read(cartProvider.notifier)
         .addOrUpdateProduct(

@@ -9,7 +9,7 @@ change that finishes it.
 
 ## Where the project stands
 
-- All three apps run on the hosted Supabase project, with the first 14 migrations applied. Firebase does only login and push.
+- All three apps run on the hosted Supabase project, with all 15 migrations applied. Firebase does only login and push.
 - Orders lower the stock, and a product with stock 0 cannot be ordered (laundry has no stock).
 - The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
 - One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
@@ -17,8 +17,8 @@ change that finishes it.
 - On the customer home only Makanan opens the ordering steps. Belanja, Laundry and Antar Kota each open a "segera hadir" screen
   (since 2026-12-25). The ordering steps for Belanja and Laundry still work in the code; the home cards no longer open them.
 - Makanan opens with recommended dishes and shops, category chips and a search. "Recommended" means the best rated shops first,
-  because sales are not counted yet. The new food categories (`20261225080000_food_categories.sql`) are **not yet applied to the
-  hosted database**; until then shops can only file food under "Makanan".
+  because sales are not counted yet. Shops can file food under seven new categories, such as Khas Manado and Kopi.
+- A basket holds one shop's products. Adding from another shop asks first, then replaces the basket.
 - Intercity rides (Antar Kota) have no backend. The partner app hides them, and the old dummy screens stay in the code.
 - Payment is cash only. Transfer is hidden until the app can show an account to pay to.
 
