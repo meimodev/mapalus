@@ -13,8 +13,7 @@ mapalus/
 ├── packages/
 │   └── mapalus_flutter_commons/  # Shared models, services, repos, theme, widgets
 ├── supabase/                 # Database, access rules, edge functions
-├── pubspec.yaml              # Workspace configuration
-├── melos.yaml                # Multi-package orchestration
+├── pubspec.yaml              # Workspace configuration and melos scripts
 └── analysis_options.yaml     # Shared lint rules
 ```
 
@@ -25,6 +24,10 @@ mapalus/
 - CocoaPods (iOS)
 - Firebase project (with google-services.json / GoogleService-Info.plist)
 
+## What is left to do
+
+[docs/REMAINING_WORK.md](docs/REMAINING_WORK.md) lists all open work.
+
 ## Getting Started
 
 ```bash
@@ -33,10 +36,10 @@ fvm install
 fvm flutter pub get
 
 # Run code generation
-melos gen
+fvm dart run melos run gen
 
 # Run analysis
-melos analyze
+fvm dart run melos run analyze
 
 # Run a specific app
 cd apps/mapalus && fvm flutter run
@@ -74,13 +77,15 @@ which is the account deletion link for Google Play.
 
 ## Workspace Scripts
 
+The scripts are in the root `pubspec.yaml`. Without a global `melos`, write `fvm dart run melos run <name>`.
+
 | Command | Description |
 |---------|-------------|
-| `melos analyze` | Run static analysis on all packages |
-| `melos gen` | Run build_runner code generation |
-| `melos pub_upgrade` | Upgrade all dependencies |
-| `melos format` | Format all Dart files |
-| `melos test` | Run tests |
+| `melos run analyze` | Run static analysis on all packages |
+| `melos run gen` | Run build_runner code generation |
+| `melos run pub_upgrade` | Upgrade all dependencies |
+| `melos run format` | Format all Dart files |
+| `melos run test` | Run tests |
 | `melos run it:order` | Run a whole order through both apps on a device, using the local database (`supabase start` first) |
 
 ## Build with

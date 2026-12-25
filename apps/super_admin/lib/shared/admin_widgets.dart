@@ -287,6 +287,29 @@ class AdminStatusBadge extends StatelessWidget {
   }
 }
 
+/// One label and value of a detail panel; an unknown value reads as a dash.
+class AdminField extends StatelessWidget {
+  const AdminField({super.key, required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AdminSpace.x3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 120, child: Text(label, style: AdminType.label)),
+          Expanded(
+            child: Text(value.isEmpty ? '—' : value, style: AdminType.body),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A column spec for [AdminTable]: a header [label] and a [flex] weight.
 class AdminColumn {
   const AdminColumn(this.label, {this.flex = 1});
@@ -298,11 +321,7 @@ class AdminColumn {
 /// zebra-free rows with a hover highlight. Scrolls vertically; intended for the
 /// admin-scale datasets the console deals in (tens of rows), not virtualized.
 class AdminTable extends StatelessWidget {
-  const AdminTable({
-    super.key,
-    required this.columns,
-    required this.rows,
-  });
+  const AdminTable({super.key, required this.columns, required this.rows});
 
   final List<AdminColumn> columns;
 
@@ -338,7 +357,8 @@ class AdminTable extends StatelessWidget {
               itemCount: rows.length,
               separatorBuilder: (_, _) =>
                   const Divider(height: 1, color: BaseColor.border),
-              itemBuilder: (_, r) => _TableRow(cells: rows[r], columns: columns),
+              itemBuilder: (_, r) =>
+                  _TableRow(cells: rows[r], columns: columns),
             ),
           ),
         ],
@@ -374,10 +394,7 @@ class _TableRowState extends State<_TableRow> {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             for (var i = 0; i < widget.cells.length; i++)
-              Expanded(
-                flex: widget.columns[i].flex,
-                child: widget.cells[i],
-              ),
+              Expanded(flex: widget.columns[i].flex, child: widget.cells[i]),
           ],
         ),
       ),

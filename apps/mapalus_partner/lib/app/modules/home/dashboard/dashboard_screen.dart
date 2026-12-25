@@ -153,17 +153,20 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
               final isFirstNew = _tab == 0 && e.key == 0;
               return Padding(
                 padding: EdgeInsets.only(bottom: BaseSize.h12),
-                child: isFirstNew
-                    ? _NewOrderAlert(
-                        order: e.value,
-                        onAccept: () => showAcceptSheet(context, e.value),
-                        onReject: () => showRejectSheet(context, e.value),
-                      )
-                    : _OrderRow(
-                        order: e.value,
-                        showAccept: _tab == 0,
-                        onAccept: () => showAcceptSheet(context, e.value),
-                      ),
+                child: GestureDetector(
+                  onTap: () => context.push('/order-detail', extra: e.value.id),
+                  child: isFirstNew
+                      ? _NewOrderAlert(
+                          order: e.value,
+                          onAccept: () => showAcceptSheet(context, e.value),
+                          onReject: () => showRejectSheet(context, e.value),
+                        )
+                      : _OrderRow(
+                          order: e.value,
+                          showAccept: _tab == 0,
+                          onAccept: () => showAcceptSheet(context, e.value),
+                        ),
+                ),
               );
             }),
           Gap.h24,

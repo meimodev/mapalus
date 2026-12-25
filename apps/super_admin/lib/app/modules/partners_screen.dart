@@ -44,7 +44,9 @@ class _PartnersScreenState extends ConsumerState<PartnersScreen> {
         ),
         data: (partners) {
           final sorted = [...partners]
-            ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+            ..sort(
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            );
           final filtered = _query.isEmpty
               ? sorted
               : sorted

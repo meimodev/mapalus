@@ -40,16 +40,4 @@ class OrderDetailNotifier extends _$OrderDetailNotifier {
     // ignore: deprecated_member_use
     launch(url);
   }
-
-  void onPressedSeeTransferStatus(OrderApp order) {
-    final adminPhone = AppRepo.adminPhone.phoneCleanUseCountryCode;
-    final message =
-        '*VERIFY TRANSFER*\n'
-        '${order.id}\n\n'
-        '${order.orderBy.name} - ${order.orderBy.phone.phoneCleanUseZero}\n'
-        '${order.payment.amount.formatNumberToCurrency()}\n\n'
-        '_${DateTime.now().EEEEddMMMyyyy} ${DateTime.now().HHmm}_\n';
-    final waUri = Uri.parse('whatsapp://send?phone=$adminPhone&text=$message');
-    launchUrl(waUri);
-  }
 }

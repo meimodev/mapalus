@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 // GoogleFonts is re-exported by the commons barrel.
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
 
 /// Shared harness for hub-screen golden tests.
 ///
@@ -57,12 +58,13 @@ Future<void> loadGoldenFonts(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Installs the offline HTTP layer for the whole test file.
+/// Installs the offline HTTP layer for the whole test file, and forgives tiny drawing differences.
 void useOfflineHttp() {
   setUpAll(() {
     // Never hit the network for fonts — fall back deterministically instead.
     GoogleFonts.config.allowRuntimeFetching = false;
     HttpOverrides.global = _OfflineHttpOverrides();
+    allowSmallGoldenDifference();
   });
   tearDownAll(() => HttpOverrides.global = null);
 }

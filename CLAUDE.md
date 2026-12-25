@@ -19,16 +19,18 @@ The three apps consume `mapalus_flutter_commons` via path/workspace dependency. 
 
 Use FVM (`.fvmrc` is checked in). All `flutter`/`dart` commands below assume `fvm flutter` / `fvm dart` if FVM is installed.
 
+The melos scripts are in the root `pubspec.yaml`. Without a global `melos`, write `fvm dart run melos run <name>`.
+
 Bootstrap & codegen:
 - `melos bootstrap` — resolve all packages
-- `melos gen` — run `build_runner build --delete-conflicting-outputs` across packages (Freezed, json_serializable, riverpod_generator)
+- `melos run gen` — run `build_runner build` in every package, commons first (Freezed, json_serializable, riverpod_generator)
 - `melos run build_runner:watch` — same in watch mode
 - `melos run build_runner_clean` — clean generated files
 
 Quality:
-- `melos analyze` — `dart analyze --fatal-infos .` across all packages
-- `melos format` — `dart format --set-exit-if-changed .`
-- `melos test` — `flutter test` per package
+- `melos run analyze` — `dart analyze --fatal-infos .` across all packages
+- `melos run format` — `dart format --set-exit-if-changed .`
+- `melos run test` — `flutter test` per package
 - Run a single test: `cd apps/mapalus && fvm flutter test test/path/to_test.dart --plain-name "test name"`
 
 Run an app:
@@ -36,7 +38,7 @@ Run an app:
 - `./run_app.sh mapalus android` — non-interactive, picks first available device
 - Direct: `cd apps/mapalus && fvm flutter run`
 
-After editing any file with `part '*.g.dart'` or `part '*.freezed.dart'` (controllers, states, models, providers), re-run `melos gen` before analyzing or running.
+After editing any file with `part '*.g.dart'` or `part '*.freezed.dart'` (controllers, states, models, providers), re-run `melos run gen` before analyzing or running.
 
 ## Architecture
 
@@ -71,20 +73,18 @@ Barrel export is `mapalus_flutter_commons.dart`. Import that in apps rather than
 
 ### Lints
 
-`analysis_options.yaml` at repo root is shared by all packages via `flutter_lints`. `melos analyze` uses `--fatal-infos`, so info-level lints break CI.
+`analysis_options.yaml` at repo root is shared by all packages via `flutter_lints`. `melos run analyze` uses `--fatal-infos`, so info-level lints break CI.
 
 ## Conventions
 
 - New shared models, repos, services, or widgets go in `mapalus_flutter_commons` — not duplicated per app.
 - Follow the design tokens in `docs/Mapalus_UI_UX_Architecture.md` (color palette, 8pt spacing grid, 12/16px radii, typography scale) when building UI.
-- Generated files (`*.g.dart`, `*.freezed.dart`) are ignored by git; generate them via `melos gen` after changes — do not hand-edit.
+- Generated files (`*.g.dart`, `*.freezed.dart`) are ignored by git; generate them via `melos run gen` after changes — do not hand-edit.
 
-## graphify
+## CodeGraph
 
-This project has a graphify knowledge graph at graphify-out/.
+Use CodeGraph before grep or reading files to find or understand code. Its index is in `.codegraph/`.
 
-Rules:
-- Before answering architecture or codebase questions, read graphify-out/GRAPH_REPORT.md for god nodes and community structure
-- If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
-- For cross-module "how does X relate to Y" questions, prefer `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"` over grep — these traverse the graph's EXTRACTED + INFERRED edges instead of scanning files
-- After modifying code files in this session, run `graphify update .` to keep the graph current (AST-only, no API cost)
+- Ask with the `codegraph_explore` tool, or in a shell with `codegraph explore "<symbol names or question>"`. The answer has the source and the calls between the symbols.
+- The index stays on each machine. In a new checkout or worktree, build it once with `codegraph init`.
+- If answers look out of date, run `codegraph sync`.

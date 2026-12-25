@@ -55,11 +55,9 @@ void main() {
     });
 
     test('disabled (non-aktif) scheduled slot is never available', () {
-      final noon = DeliveryTimeConfig.fromJson(
-        sampleJson,
-      ).toDeliveryTimes(DateTime(2026, 6, 9, 12)).firstWhere(
-            (t) => t.name == DeliveryTimeName.noon,
-          );
+      final noon = DeliveryTimeConfig.fromJson(sampleJson)
+          .toDeliveryTimes(DateTime(2026, 6, 9, 12))
+          .firstWhere((t) => t.name == DeliveryTimeName.noon);
       expect(noon.available, isFalse);
     });
 
@@ -78,9 +76,7 @@ void main() {
     test('discount and window parse correctly', () {
       final morning = DeliveryTimeConfig.fromJson(
         sampleJson,
-      ).toDeliveryTimes().firstWhere(
-            (t) => t.name == DeliveryTimeName.morning,
-          );
+      ).toDeliveryTimes().firstWhere((t) => t.name == DeliveryTimeName.morning);
       expect(morning.discount, 0.10);
       expect(morning.window, '08:00–11:00');
     });
@@ -93,10 +89,7 @@ void main() {
       );
       expect(times.length, 4);
       expect(times.firstWhere((t) => t.isNow).available, isTrue);
-      expect(
-        times.where((t) => !t.isNow).every((t) => t.available),
-        isTrue,
-      );
+      expect(times.where((t) => !t.isNow).every((t) => t.available), isTrue);
     });
 
     test('unknown slot keys are ignored', () {

@@ -1,0 +1,78 @@
+# Remaining work
+
+Checked 2026-12-25 against the code, the hosted Supabase project and activid.id. Firebase, Google and Apple
+settings could not be checked, so those items come from the earlier plans.
+
+This is the only list of open work. [REVAMP_PLAN.md](REVAMP_PLAN.md) and
+[SUPABASE_MIGRATION_PLAN.md](SUPABASE_MIGRATION_PLAN.md) say how things were built and why. Tick an item in the same
+change that finishes it.
+
+## Where the project stands
+
+- All three apps run on the hosted Supabase project, with all 13 migrations applied. Firebase does only login and push.
+- The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
+- One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
+- Both iPhone apps start in the simulator. Neither has run on a real iPhone.
+- Intercity rides (Antar Kota) have no backend. They are hidden in both apps, and their screens stay in the code.
+- Payment is cash only. Transfer is hidden until the app can show an account to pay to.
+
+## A. Code work, done 2026-12-25
+
+- [x] **A1. `melos` commands.** Melos 7 reads scripts from the root `pubspec.yaml`, so they moved there from `melos.yaml`.
+- [x] **A2. Format.** Six Dart files in `super_admin` and commons were unformatted.
+- [x] **A3. Image tests.** They now allow a 0.3% difference, because machines draw letter edges slightly differently. A
+  layout moved by 2 pixels still fails, by more than 4%.
+- [x] **A4. Checks on every pull request.** `.github/workflows/checks.yml` runs code generation, analysis, format, the
+  Flutter tests, the database tests and the edge function tests. It uses no secrets.
+- [x] **A5. Merchant dashboard.** A tap on an order card opens the order.
+- [x] **A6. The console's "Order" page.** The last 30 days, a status filter, and one order with the shop's and courier's
+  phone. Read-only (CONTEXT.md, "Admin is not an order actor").
+- [x] **A7. iPhone push settings.** Both apps have the push entitlement and the `remote-notification` background mode.
+  Receiving a push stays unchecked until B2.
+- [x] **A8. Unused code.** `onPressedSeeTransferStatus` is gone from the customer app.
+
+## B. Only the owner can do
+
+- [ ] **B0. First: delete the old Firebase functions**, if they are still deployed. The old push function does not check who
+  calls it, and this repository is public.
+- [ ] **B1. Android signing.** Create the release key and `key.properties`, then add the release and Google Play
+  fingerprints to Firebase and to the Maps key. Without them, maps and phone login can fail in the published apps.
+- [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for both app IDs.
+- [ ] **B3. iPhone Maps key.** Add `com.meimodev.mapalusPartner`. Until then the partner app's map is blank.
+- [ ] **B4. Legal pages.** Fill in the start date (both pages) and the NIB (terms) in `site/`, get a legal review, and
+  confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
+  activid.id/terms and /privacy, which mention Mapalus only in their menus, and add Mapalus to /account-deletion.
+- [ ] **B5. Clean the Firebase project.** Delete the Firestore data, Storage files, test accounts and test phone
+  numbers. Test logins are still needed for section D, so delete those last.
+- [ ] **B6. Accounts and billing.** Firebase Blaze plan (needed for real SMS), SMS limited to Indonesia, a budget alert,
+  and Supabase Pro.
+- [ ] **B7. Console domain.** Choose where it is hosted and add that domain to Firebase's authorized domains.
+
+## C. Decisions first
+
+- [ ] **C1. Courier ID photos.** The approval page has room for them, but nothing collects them. They are sensitive: this
+  needs a private bucket, a retention rule and a change to the privacy policy. Alternative: check IDs in person.
+- [ ] **C2. Crash reporting.** There is none, so crashes after launch stay invisible. It adds a service and a line in the
+  privacy policy. Recommended before launch. If not, remove the unused Crashlytics line in
+  `apps/mapalus/android/settings.gradle`.
+- [ ] **C3. App icon and splash.** Both apps have them. Confirm the artwork is final: the customer icon is the full word
+  "mapalus", which is hard to read at phone size, and neither app has an Android adaptive icon.
+- [ ] **C4. Newer Flutter.** 3.41.9 cannot build for the iPhone simulator with Xcode 27.3. Whether a newer version can
+  was not tested.
+- [ ] **C5. First voucher codes.** None were known to exist when the plans were written.
+- [ ] **C6. Public repository.** Anyone can read the code and these plans on GitHub. Confirm that is intended.
+- [ ] **C7. Pin the package versions.** Git ignores `pubspec.lock`, so every machine and every check installs the newest
+  allowed versions, and a new release can break a build without a change here. Recommended: commit that file.
+
+## D. Never tested
+
+- [ ] Real SMS; verification and password reset emails; linking a second login
+- [ ] Anything on a real iPhone, including push (after B2)
+- [ ] Login and a whole order in a signed release build (after B1)
+- [ ] A real admin working in the console
+- [ ] The WhatsApp and Google Maps buttons on a real phone
+
+## Not planned
+
+Intercity backend, courier payouts, live tracking, automatic vouchers, server-side product search, merging two
+accounts, offline mode. Known limits: a failed push is not retried, and deleting an account resets its voucher use.

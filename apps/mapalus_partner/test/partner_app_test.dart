@@ -107,6 +107,9 @@ class _Orders extends Fake implements OrderRepo {
 
 class _Shops extends Fake implements PartnerRepo {
   @override
+  Stream<Partner?> watchPartner(String id) => fetchPartner(id).asStream();
+
+  @override
   Future<Partner?> fetchPartner(String id) async => Partner(
     id: id,
     name: 'Toko Warung',
@@ -292,6 +295,14 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
   });
 
+  testWidgets('intercity driving is hidden, also for who chose it before', (
+    tester,
+  ) async {
+    await start(tester, _courier, PartnerMode.driver);
+    expect(find.text('Kurir Pengantaran'), findsOneWidget);
+    expect(find.text('Driver Antar Kota'), findsNothing);
+  });
+
   Future<void> openOrder(WidgetTester tester, OrderApp order) async {
     orders.detail = order;
     unawaited(
@@ -299,6 +310,31 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a tap on a dashboard order opens it', (tester) async {
+    await Jiffy.setLocale('id');
+    await start(tester, _merchant, PartnerMode.foodGroceries);
+    // The first is drawn as an alert, the second as a plain row.
+    final queue = [
+      _order('a', OrderStatus.placed),
+      _order('b', OrderStatus.placed),
+    ];
+    // Once for the numbers, once for the queue, which only then starts to listen.
+    orders.queue.add(queue);
+    await tester.pump();
+    await tester.pump();
+    orders.queue.add(queue);
+    await tester.pumpAndSettle();
+    for (final (i, order) in queue.indexed) {
+      orders.detail = order;
+      await tester.tap(find.textContaining('0 item').at(i));
+      await tester.pumpAndSettle();
+      expect(find.byType(OrderActionBar), findsOneWidget);
+      container.read(appRouterProvider).pop();
+      await tester.pumpAndSettle();
+    }
+    expect(orders.calls, isEmpty);
+  });
 
   testWidgets('merchant accepts, and cancels what no courier has taken', (
     tester,

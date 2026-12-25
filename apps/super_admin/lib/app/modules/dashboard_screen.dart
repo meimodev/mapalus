@@ -221,10 +221,7 @@ class _KurirQueueCard extends StatelessWidget {
           if (loading)
             Text('Memuat…', style: AdminType.small)
           else if (pending.isEmpty)
-            Text(
-              'Tidak ada kurir menunggu verifikasi.',
-              style: AdminType.small,
-            )
+            Text('Tidak ada kurir menunggu verifikasi.', style: AdminType.small)
           else
             for (final d in pending.take(5))
               Padding(
@@ -277,10 +274,7 @@ class _StuckOrdersCard extends StatelessWidget {
               const SizedBox(width: AdminSpace.x2),
               Text('Order tersendat', style: AdminType.bodyStrong),
               const SizedBox(width: AdminSpace.x2),
-              Text(
-                '(belum dikonfirmasi >30 mnt)',
-                style: AdminType.small,
-              ),
+              Text('(belum dikonfirmasi >30 mnt)', style: AdminType.small),
             ],
           ),
           const SizedBox(height: AdminSpace.x3),
