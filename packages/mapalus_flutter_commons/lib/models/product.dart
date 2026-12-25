@@ -31,3 +31,13 @@ abstract class Product with _$Product {
   factory Product.fromJson(Map<String, Object?> json) =>
       _$ProductFromJson(json);
 }
+
+extension XProduct on Product {
+  /// How many can be ordered, or null for no limit: laundry is a service and has no stock.
+  int? get stock => type == ProductType.laundry ? null : stockCount;
+
+  bool hasStockFor(double quantity) => stock == null || quantity <= stock!;
+
+  bool get canBeOrdered =>
+      status == ProductStatus.available && (stock == null || stock! > 0);
+}

@@ -264,7 +264,9 @@ class _ProductCard extends ConsumerWidget {
                     ),
                     MQtyStepper(
                       qty: qty,
-                      onAdd: () => _addToCart(ref, qty + 1),
+                      onAdd: product.hasStockFor(qty + 1)
+                          ? () => _addToCart(ref, qty + 1)
+                          : null,
                       onSub: () => _addToCart(ref, qty - 1),
                     ),
                   ],

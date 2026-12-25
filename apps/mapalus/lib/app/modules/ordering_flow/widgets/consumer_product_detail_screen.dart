@@ -30,7 +30,9 @@ class _ConsumerProductDetailScreenState
       (po) => po?.product.id == widget.product.id,
       orElse: () => null,
     );
-    if (existing != null) _qty = existing.quantity.toInt().clamp(1, 99);
+    if (existing != null) {
+      _qty = existing.quantity.toInt().clamp(1, widget.product.stock ?? 99);
+    }
     // The order has one note, so this edits the same one as the Keranjang.
     if (cart.isFor(widget.product.partnerId)) _notesCtrl.text = cart.note;
   }
@@ -141,7 +143,9 @@ class _ConsumerProductDetailScreenState
                   children: [
                     _StepperPill(
                       qty: _qty,
-                      onAdd: () => setState(() => _qty++),
+                      onAdd: p.hasStockFor(_qty + 1)
+                          ? () => setState(() => _qty++)
+                          : null,
                       onSub: () =>
                           setState(() => _qty = (_qty - 1).clamp(1, 99)),
                     ),
@@ -183,7 +187,7 @@ class _StepperPill extends StatelessWidget {
     required this.onSub,
   });
   final int qty;
-  final VoidCallback onAdd;
+  final VoidCallback? onAdd;
   final VoidCallback onSub;
 
   @override

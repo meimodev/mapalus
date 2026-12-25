@@ -10,6 +10,8 @@ part 'product_detail_controller.g.dart';
 
 @riverpod
 class ProductDetail extends _$ProductDetail {
+  var _stockEdited = false;
+
   @override
   Future<ProductDetailState> build(String? productId) async {
     final repo = ref.watch(productRepoProvider);
@@ -69,6 +71,7 @@ class ProductDetail extends _$ProductDetail {
   }) {
     final current = state.value;
     if (current == null) return;
+    if (stockCount != null) _stockEdited = true;
     state = AsyncData(
       current.copyWith(
         product: current.product.copyWith(
@@ -111,7 +114,8 @@ class ProductDetail extends _$ProductDetail {
     try {
       final saved = current.mode == ProductDetailMode.add
           ? await repo.createProduct(current.product, partnerId)
-          : await repo.updateProduct(current.product);
+          : await repo.updateProduct(current.product, setStock: _stockEdited);
+      _stockEdited = false;
       saving = saving.copyWith(product: saved, mode: ProductDetailMode.edit);
 
       if (current.imageFile case final image?) {

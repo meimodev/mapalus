@@ -37,20 +37,27 @@ class _Orders extends Fake implements OrderRepo {
 }
 
 class _Products extends Fake implements ProductRepo {
-  Product _product(String shop, ProductType type, String name, double price) =>
-      Product(
-        id: '$shop-$name',
-        partnerId: shop,
-        type: type,
-        name: name,
-        price: price,
-        weight: 1000,
-        status: ProductStatus.available,
-      );
+  Product _product(
+    String shop,
+    ProductType type,
+    String name,
+    double price, [
+    int stock = 0,
+  ]) => Product(
+    id: '$shop-$name',
+    partnerId: shop,
+    type: type,
+    name: name,
+    price: price,
+    weight: 1000,
+    stockCount: stock,
+    status: ProductStatus.available,
+  );
 
   @override
   Future<List<Product>> readProducts(GetProductRequest req) async => [
-    _product('warung', ProductType.food, 'Tinutuan', 18000),
+    _product('warung', ProductType.food, 'Tinutuan', 18000, 2),
+    _product('warung', ProductType.food, 'Sudah habis', 9000),
     _product('kilat', ProductType.laundry, 'Setrika saja', 6000),
     _product('kilat', ProductType.laundry, 'Express', 20000),
     _product('bersih', ProductType.laundry, 'Cuci kering', 8000),
@@ -292,8 +299,15 @@ void main() {
 
     await tester.tap(find.text('Toko warung'));
     await tester.pumpAndSettle();
+    expect(find.text('Sudah habis'), findsNothing);
     await tester.tap(find.text('Tinutuan'));
     await tester.pumpAndSettle();
+    // Two left, so the third tap does nothing.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pump();
+    }
+    expect(find.textContaining('36.000'), findsOneWidget);
     expect(find.text('untuk toko lain'), findsNothing);
     await tester.enterText(find.byType(TextField).last, 'tanpa sambal');
     await tester.tap(find.textContaining('Tambah ·'));
@@ -302,6 +316,9 @@ void main() {
     await tester.tap(find.text('Lanjut'));
     await tester.pumpAndSettle();
     expect(find.text('tanpa sambal'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pumpAndSettle();
+    expect(container.read(cartProvider).productOrders.single.quantity, 2);
     await tester.tap(find.text('Lanjutkan'));
     await tester.pumpAndSettle();
     expect(find.text('Transfer bank'), findsNothing);

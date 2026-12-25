@@ -63,6 +63,15 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   Partner. The order's `partnerId` is that partner. A mixed-partner basket is not a
   supported state.
 
+## Stok (Stock)
+
+- **Stok** — how many of a product can still be ordered. Placing an order lowers it; a
+  rejected or cancelled order gives it back. The database does both, so it holds for every
+  way an order can end. At 0 the product is **Habis**: buyers no longer see it.
+- Laundry is a service and has **no stok**. Stok is a whole number: 1.5 kg takes 2.
+- An app writes the stok only when the merchant changed that field, so another edit never
+  undoes a sale.
+
 ## Voucher
 
 - **Voucher** — a redeemable code carrying a **discount fraction** of the product

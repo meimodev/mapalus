@@ -207,7 +207,7 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAvailable = product.status?.isAvailable ?? false;
+    final isAvailable = product.canBeOrdered;
     final formattedPrice = 'Rp ${product.price.toInt()}';
     final hasImage = product.image.contains('http');
 
@@ -272,7 +272,11 @@ class _ProductCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          isAvailable ? 'Stok: ${product.stockCount}' : 'Habis',
+                          !isAvailable
+                              ? 'Habis'
+                              : product.stock == null
+                              ? 'Tersedia'
+                              : 'Stok: ${product.stock}',
                           style: BaseTypography.tab.copyWith(
                             color: isAvailable
                                 ? BaseColor.success
