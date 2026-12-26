@@ -1,0 +1,704 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../shared/admin_theme.dart';
+import '../../shared/admin_widgets.dart';
+import 'driver_approval_screen.dart' show allDriversProvider;
+import 'partners_screen.dart' show partnersProvider;
+
+/// Saldo — what Mapalus holds for couriers and shops (ADR-0014). Orders move balances by themselves;
+/// an admin records what went through the bank, and corrections.
+final balancesProvider = StreamProvider.autoDispose<Map<String, double>>(
+  (ref) => ref.watch(balanceRepoProvider).watchAll(),
+);
+
+final _ownerBalanceProvider = StreamProvider.autoDispose
+    .family<BalanceView, BalanceOwner>(
+      (ref, owner) => ref.watch(balanceRepoProvider).watch(owner),
+    );
+
+/// A shop is paid out from here; less rolls over to the next Monday.
+const _minimumPayout = 50000;
+
+typedef _Account = ({
+  BalanceOwner owner,
+  String name,
+  String phone,
+  double amount,
+});
+
+class BalancesScreen extends ConsumerStatefulWidget {
+  const BalancesScreen({super.key});
+
+  @override
+  ConsumerState<BalancesScreen> createState() => _BalancesScreenState();
+}
+
+class _BalancesScreenState extends ConsumerState<BalancesScreen> {
+  int _tab = 0; // 0 = Kurir, 1 = Toko, 2 = Pengaturan
+  BalanceOwner? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final sums = ref.watch(balancesProvider);
+    final drivers = ref.watch(allDriversProvider);
+    final partners = ref.watch(partnersProvider);
+    final error = sums.error ?? drivers.error ?? partners.error;
+
+    final Widget body;
+    if (_tab == 2) {
+      body = const _Settings();
+    } else if ((sums.value, drivers.value, partners.value) case (
+      final sums?,
+      final drivers?,
+      final partners?,
+    )) {
+      body = _accounts(sums, drivers, partners);
+    } else if (error != null) {
+      body = AdminEmptyState(
+        icon: Icons.error_outline,
+        title: 'Gagal memuat saldo',
+        subtitle: AppException.messageOf(error),
+      );
+    } else {
+      body = const Center(child: CircularProgressIndicator());
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(AdminSpace.x6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AdminSegmented(
+            selected: _tab,
+            onChanged: (i) => setState(() {
+              _tab = i;
+              _selected = null;
+            }),
+            segments: const [
+              AdminSegment('Kurir'),
+              AdminSegment('Toko'),
+              AdminSegment('Pengaturan'),
+            ],
+          ),
+          const SizedBox(height: AdminSpace.x5),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+
+  Widget _accounts(
+    Map<String, double> sums,
+    List<Driver> drivers,
+    List<Partner> partners,
+  ) {
+    final accounts = <_Account>[
+      if (_tab == 0)
+        for (final d in drivers)
+          if (d.status != DriverStatus.pending || sums.containsKey(d.id))
+            (
+              owner: (driverId: d.id, partnerId: null),
+              name: d.name,
+              phone: d.phone,
+              amount: sums[d.id] ?? 0,
+            ),
+      if (_tab == 1)
+        for (final p in partners)
+          (
+            owner: (driverId: null, partnerId: p.id),
+            name: p.name,
+            phone: p.phone,
+            amount: sums[p.id] ?? 0,
+          ),
+    ]..sort((a, b) => b.amount.compareTo(a.amount));
+    // A debt does not lower what the others are owed.
+    final owed = sums.values
+        .where((a) => a > 0)
+        .fold<double>(0, (a, b) => a + b);
+    final selected =
+        accounts.where((a) => a.owner == _selected).firstOrNull ??
+        accounts.firstOrNull;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Milik kurir dan toko: ${owed.formatBalance()}. Rekening harus berisi '
+          'sedikitnya sebanyak ini.',
+          style: AdminType.body,
+        ),
+        const SizedBox(height: AdminSpace.x4),
+        Expanded(
+          child: selected == null
+              ? const AdminEmptyState(
+                  icon: Icons.account_balance_wallet_outlined,
+                  title: 'Belum ada data',
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 360,
+                      child: _AccountList(
+                        accounts: accounts,
+                        selected: selected.owner,
+                        onSelect: (a) => setState(() => _selected = a.owner),
+                      ),
+                    ),
+                    const SizedBox(width: AdminSpace.x5),
+                    Expanded(child: _AccountDetail(account: selected)),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AccountList extends StatelessWidget {
+  const _AccountList({
+    required this.accounts,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final List<_Account> accounts;
+  final BalanceOwner selected;
+  final ValueChanged<_Account> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    return AdminCard(
+      padding: const EdgeInsets.all(AdminSpace.x2),
+      child: ListView.builder(
+        shrinkWrap: true,
+        itemCount: accounts.length,
+        itemBuilder: (_, i) {
+          final a = accounts[i];
+          return Material(
+            color: a.owner == selected
+                ? BaseColor.brandSoft
+                : BaseColor.transparent,
+            borderRadius: BorderRadius.circular(AdminRadius.md),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AdminRadius.md),
+              onTap: () => onSelect(a),
+              child: Padding(
+                padding: const EdgeInsets.all(AdminSpace.x3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(a.name, style: AdminType.bodyStrong),
+                          if (a.owner.partnerId != null &&
+                              a.amount >= _minimumPayout)
+                            Text('Siap ditransfer', style: AdminType.small),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AdminSpace.x2),
+                    _Amount(a.amount),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Amount extends StatelessWidget {
+  const _Amount(this.amount, {this.plus = false});
+  final double amount;
+  final bool plus;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    amount.formatBalance(plus: plus),
+    style: AdminType.bodyStrong.copyWith(
+      color: amount < 0 ? BaseColor.danger : BaseColor.inkHi,
+    ),
+  );
+}
+
+class _AccountDetail extends ConsumerWidget {
+  const _AccountDetail({required this.account});
+  final _Account account;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(_ownerBalanceProvider(account.owner));
+    void record(BalanceKind kind) => showDialog<void>(
+      context: context,
+      builder: (_) => _RecordDialog(account: account, kind: kind),
+    );
+
+    return AdminCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(account.name, style: AdminType.h1),
+          const SizedBox(height: AdminSpace.x4),
+          AdminField(label: 'Telepon', value: account.phone),
+          AdminField(label: 'Saldo', value: account.amount.formatBalance()),
+          Wrap(
+            spacing: AdminSpace.x3,
+            runSpacing: AdminSpace.x3,
+            children: [
+              if (account.owner.driverId != null)
+                AdminButton(
+                  label: 'Catat isi saldo',
+                  icon: Icons.add,
+                  onPressed: () => record(BalanceKind.topUp),
+                ),
+              AdminButton(
+                label: 'Catat transfer keluar',
+                variant: AdminButtonVariant.secondary,
+                onPressed: account.amount > 0
+                    ? () => record(BalanceKind.payout)
+                    : null,
+              ),
+              AdminButton(
+                label: 'Koreksi',
+                variant: AdminButtonVariant.secondary,
+                onPressed: () => record(BalanceKind.correction),
+              ),
+            ],
+          ),
+          const Divider(height: AdminSpace.x6, color: BaseColor.border),
+          Text('100 catatan terakhir', style: AdminType.label),
+          const SizedBox(height: AdminSpace.x2),
+          Expanded(
+            child: balance.when(
+              skipError: true, // keep what we have while it retries
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Text(AppException.messageOf(e)),
+              data: (view) => view.entries.isEmpty
+                  ? Text('Belum ada catatan.', style: AdminType.small)
+                  : ListView.separated(
+                      itemCount: view.entries.length,
+                      separatorBuilder: (_, _) =>
+                          const Divider(height: 1, color: BaseColor.border),
+                      itemBuilder: (_, i) => _EntryRow(view.entries[i]),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EntryRow extends StatelessWidget {
+  const _EntryRow(this.entry);
+  final BalanceEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AdminSpace.x3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(entry.kind.label, style: AdminType.bodyStrong),
+                SelectableText(
+                  [
+                    entry.createdAt.toStringFormatted('dd/MM/yyyy HH:mm'),
+                    if (entry.orderId case final id?) 'Order $id',
+                    if (entry.reference.isNotEmpty) 'Ref ${entry.reference}',
+                    if (entry.note.isNotEmpty) entry.note,
+                    if (entry.orderId == null)
+                      'oleh ${entry.recordedBy ?? '-'}',
+                  ].join(' · '),
+                  style: AdminType.small,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AdminSpace.x3),
+          _Amount(entry.amount, plus: true),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecordDialog extends ConsumerStatefulWidget {
+  const _RecordDialog({required this.account, required this.kind});
+  final _Account account;
+  final BalanceKind kind;
+
+  @override
+  ConsumerState<_RecordDialog> createState() => _RecordDialogState();
+}
+
+class _RecordDialogState extends ConsumerState<_RecordDialog> {
+  // Kept while this is open, so trying again after a lost answer records it once.
+  final _id = const Uuid().v4();
+  late final _amount = TextEditingController(
+    text: widget.kind == BalanceKind.payout
+        ? widget.account.amount.toInt().toString()
+        : '',
+  )..addListener(() => setState(() {}));
+  final _reference = TextEditingController();
+  final _note = TextEditingController();
+  bool _subtract = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _reference.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final correction = widget.kind == BalanceKind.correction;
+    final typed = parseRupiah(_amount.text);
+    final amount = typed == null || !_subtract ? typed : -typed;
+
+    return _FormDialog(
+      title: '${widget.kind.label} · ${widget.account.name}',
+      // The amount on the button is the last look before it counts.
+      confirm: amount == null || amount == 0
+          ? null
+          : 'Catat ${amount.formatBalance(plus: correction)}',
+      onConfirm: () => ref
+          .read(balanceRepoProvider)
+          .record(
+            _id,
+            owner: widget.account.owner,
+            kind: widget.kind,
+            amount: amount!,
+            reference: _reference.text,
+            note: _note.text,
+          ),
+      children: [
+        Text(switch (widget.kind) {
+          BalanceKind.topUp =>
+            'Catat hanya setelah uangnya terlihat di rekening Mapalus.',
+          BalanceKind.payout =>
+            'Transfer dulu dari rekening Mapalus, lalu catat di sini.',
+          _ =>
+            'Untuk refund dari toko, kembalikan juga komisi atas bagian yang '
+                'direfund. Tulis nomor ordernya.',
+        }, style: AdminType.small),
+        if (correction)
+          AdminSegmented(
+            selected: _subtract ? 1 : 0,
+            onChanged: (i) => setState(() => _subtract = i == 1),
+            segments: const [AdminSegment('Tambah'), AdminSegment('Kurangi')],
+          ),
+        AdminTextField(
+          controller: _amount,
+          label: 'Jumlah (Rp)',
+          keyboardType: TextInputType.number,
+        ),
+        if (!correction)
+          AdminTextField(controller: _reference, label: 'Nomor referensi bank'),
+        AdminTextField(
+          controller: _note,
+          label: correction ? 'Alasan' : 'Catatan (boleh kosong)',
+        ),
+      ],
+    );
+  }
+}
+
+/// Whole rupiah, with or without dots between the thousands. Null if it could mean anything else.
+double? parseRupiah(String text) {
+  final trimmed = text.trim();
+  return RegExp(r'^(\d+|\d{1,3}(\.\d{3})+)$').hasMatch(trimmed)
+      ? double.parse(trimmed.replaceAll('.', ''))
+      : null;
+}
+
+/// The customer did not pay: Mapalus bears it, so the courier gets the cut and the ongkir back.
+class CloseUnpaidDialog extends ConsumerStatefulWidget {
+  const CloseUnpaidDialog({super.key, required this.order});
+  final OrderApp order;
+
+  @override
+  ConsumerState<CloseUnpaidDialog> createState() => _CloseUnpaidDialogState();
+}
+
+class _CloseUnpaidDialogState extends ConsumerState<CloseUnpaidDialog> {
+  final _reason = TextEditingController(text: 'Pemesan tidak membayar');
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = widget.order;
+    final cut = order.courierCut;
+    return _FormDialog(
+      title: 'Pelanggan tidak membayar',
+      confirm: 'Tutup order',
+      onConfirm: () =>
+          ref.read(orderRepoProvider).closeUnpaid(order.id, _reason.text),
+      children: [
+        Text(
+          'Tanyakan dulu ke pelanggan. Order dibatalkan dan tidak bisa dibuka '
+          'lagi. ${cut == null ? 'Saldo tidak berubah, karena order ini tidak memotong saldo kurir.' : 'Kurir ${order.driverName} menerima '
+                    '${(cut + order.deliveryFee).formatBalance()}, toko tetap '
+                    'menerima uangnya, dan Mapalus menanggungnya.'}',
+          style: AdminType.small,
+        ),
+        AdminTextField(
+          controller: _reason,
+          label: 'Alasan (terlihat oleh pelanggan)',
+        ),
+      ],
+    );
+  }
+}
+
+/// Stays open and says why when it fails.
+class _FormDialog extends StatefulWidget {
+  const _FormDialog({
+    required this.title,
+    required this.children,
+    required this.confirm,
+    required this.onConfirm,
+  });
+
+  final String title;
+  final List<Widget> children;
+
+  /// The button's label, or null while the form is not complete.
+  final String? confirm;
+  final Future<void> Function() onConfirm;
+
+  @override
+  State<_FormDialog> createState() => _FormDialogState();
+}
+
+class _FormDialogState extends State<_FormDialog> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _run() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onConfirm();
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = AppException.messageOf(e);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: BaseColor.transparent,
+      child: SizedBox(
+        width: 460,
+        child: AdminCard(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AdminSpace.x4,
+              children: [
+                Text(widget.title, style: AdminType.h2),
+                ...widget.children,
+                if (_error case final error?)
+                  Text(
+                    error,
+                    style: AdminType.body.copyWith(color: BaseColor.danger),
+                  ),
+                AdminButton(
+                  label: _busy ? 'Menyimpan…' : widget.confirm ?? 'Isi jumlah',
+                  onPressed: _busy || widget.confirm == null ? null : _run,
+                ),
+                AdminButton(
+                  label: 'Batal',
+                  variant: AdminButtonVariant.secondary,
+                  onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Settings extends ConsumerStatefulWidget {
+  const _Settings();
+
+  @override
+  ConsumerState<_Settings> createState() => _SettingsState();
+}
+
+class _SettingsState extends ConsumerState<_Settings> {
+  final _fee = TextEditingController();
+  final _percent = TextEditingController();
+  bool _active = false;
+  bool _loaded = false;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _fee.dispose();
+    _percent.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final now = await ref.read(appRepoProvider).getBalanceSettings();
+      if (!mounted) return;
+      setState(() {
+        _active = now.active;
+        _fee.text = now.serviceFee.toInt().toString();
+        _percent.text = now.commissionPercent;
+        _loaded = true;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = AppException.messageOf(e));
+    }
+  }
+
+  Future<void> _save() async {
+    final fee = parseRupiah(_fee.text);
+    final percent = double.tryParse(_percent.text.trim().replaceAll(',', '.'));
+    if (fee == null || percent == null || !(percent >= 0 && percent <= 100)) {
+      setState(() => _error = 'Isi biaya layanan dan komisi dengan angka');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final saved = await tryOrTell(
+      context,
+      () => ref
+          .read(appRepoProvider)
+          .setBalanceSettings(
+            BalanceSettings(
+              active: _active,
+              serviceFee: fee,
+              commissionRate: percent / 100,
+            ),
+          ),
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (saved) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Pengaturan tersimpan')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded) {
+      return Center(
+        child: _error == null
+            ? const CircularProgressIndicator()
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error!, style: AdminType.body),
+                  const SizedBox(height: AdminSpace.x4),
+                  AdminButton(label: 'Coba lagi', onPressed: _load),
+                ],
+              ),
+      );
+    }
+    return Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: AdminCard(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AdminSpace.x4,
+              children: [
+                Text('Saldo dan biaya', style: AdminType.h2),
+                Text(
+                  'Berlaku untuk order baru. Order yang sudah dibuat memakai nilai '
+                  'saat dibuat. Sebelum menyalakan: semua pelanggan harus sudah '
+                  'memakai versi aplikasi yang mengenal biaya layanan, dan kurir '
+                  'harus sudah isi saldo. Tanpa saldo, kurir tidak bisa mengambil '
+                  'order.',
+                  style: AdminType.small,
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Pakai saldo, biaya layanan dan komisi',
+                        style: AdminType.body,
+                      ),
+                    ),
+                    Switch(
+                      value: _active,
+                      activeThumbColor: BaseColor.brand,
+                      onChanged: (v) => setState(() => _active = v),
+                    ),
+                  ],
+                ),
+                AdminTextField(
+                  controller: _fee,
+                  label: 'Biaya layanan per order, dibayar pelanggan (Rp)',
+                  keyboardType: TextInputType.number,
+                ),
+                AdminTextField(
+                  controller: _percent,
+                  label: 'Komisi dari harga produk, dibayar toko (%)',
+                  keyboardType: TextInputType.number,
+                ),
+                if (_error case final error?)
+                  Text(
+                    error,
+                    style: AdminType.body.copyWith(color: BaseColor.danger),
+                  ),
+                AdminButton(
+                  label: _saving ? 'Menyimpan…' : 'Simpan',
+                  onPressed: _saving ? null : _save,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

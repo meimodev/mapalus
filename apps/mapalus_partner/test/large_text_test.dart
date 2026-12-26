@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/balance/balance.dart';
 import 'package:mapalus_partner/app/modules/home/home.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
@@ -29,10 +30,7 @@ const _courier = UserApp(
   phone: '+6281234567890',
 );
 
-OrderApp _order(
-  OrderStatus status, {
-  FulfillmentType fulfillment = FulfillmentType.needsDriver,
-}) => OrderApp(
+OrderApp _order(OrderStatus status) => OrderApp(
   id: status.name.padRight(12, '0'),
   partnerId: 'warung',
   partnerName: 'Rumah Makan Tinutuan Wakeke',
@@ -48,11 +46,13 @@ OrderApp _order(
       ),
   ],
   status: status,
-  fulfillment: fulfillment,
   lastUpdate: _now,
   createdAt: _now,
   totalAmount: 312500,
   deliveryFee: 12500,
+  serviceFee: 3000,
+  commissionRate: 0.15,
+  courierCut: 300000,
   note: 'Tolong jangan pedas, dan bungkus terpisah',
   driverId: status == OrderStatus.placed ? '' : _courier.id,
   driverName: status == OrderStatus.placed ? '' : _courier.name,
@@ -103,12 +103,7 @@ class _Orders extends Fake implements OrderRepo {
       ]);
   @override
   Stream<OrderApp> readOrderDetailStream(String id) => Stream.value(
-    _order(
-      OrderStatus.values.firstWhere((s) => id.startsWith(s.name)),
-      fulfillment: id.endsWith('self')
-          ? FulfillmentType.selfDeliver
-          : FulfillmentType.needsDriver,
-    ),
+    _order(OrderStatus.values.firstWhere((s) => id.startsWith(s.name))),
   );
   @override
   Stream<List<PoolOrder>> readDriverPoolStream() => Stream.value(const [
@@ -116,6 +111,13 @@ class _Orders extends Fake implements OrderRepo {
       id: 'antrean',
       partnerName: 'Rumah Makan Tinutuan Wakeke',
       deliveryFee: 12500,
+      amount: 300000,
+    ),
+    PoolOrder(
+      id: 'mahal',
+      partnerName: 'Rumah Makan Tinutuan Wakeke',
+      deliveryFee: 12500,
+      amount: 1300000,
     ),
   ]);
   @override
@@ -154,6 +156,30 @@ class _Products extends Fake implements ProductRepo {
   ];
   @override
   Future<Product?> readProduct(String id) async => _dish;
+}
+
+class _App extends Fake implements AppRepo {
+  @override
+  Future<BalanceSettings> getBalanceSettings() async =>
+      const BalanceSettings(active: true);
+}
+
+class _Balances extends Fake implements BalanceRepo {
+  @override
+  Stream<BalanceView> watch(BalanceOwner owner) => Stream.value((
+    amount: 912500,
+    entries: [
+      for (final kind in BalanceKind.values)
+        BalanceEntry(
+          id: kind.name,
+          kind: kind,
+          amount: kind == BalanceKind.payout ? -1000000 : 1000000,
+          orderId: 'e1000000-0000-0000-0000-000000000000',
+          note: 'Refund pesanan yang tidak sesuai',
+          createdAt: _now,
+        ),
+    ],
+  ));
 }
 
 class _Shops extends Fake implements PartnerRepo {
@@ -258,10 +284,6 @@ void main() {
       _merchant,
       const OrderDetailScreen(orderId: 'accepted'),
     ),
-    'order, own delivery': _as(
-      _merchant,
-      const OrderDetailScreen(orderId: 'accepted self'),
-    ),
     'order, courier': _as(
       _courier,
       const OrderDetailScreen(orderId: 'claimed'),
@@ -270,6 +292,8 @@ void main() {
     'courier, waiting': _as(_courier, kurir, driver: DriverStatus.pending),
     'courier, suspended': _as(_courier, kurir, driver: DriverStatus.suspended),
     'courier': _as(_courier, kurir),
+    'balance, courier': _as(_courier, const BalanceScreen()),
+    'balance, shop': _as(_merchant, const BalanceScreen()),
     'courier sign-up': _as(_courier, const KurirOnboardingScreen()),
   };
 
@@ -306,6 +330,8 @@ void main() {
               authRepoProvider.overrideWithValue(_Auth()),
               userRepoProvider.overrideWithValue(_Users()),
               orderRepoProvider.overrideWithValue(_Orders()),
+              balanceRepoProvider.overrideWithValue(_Balances()),
+              appRepoProvider.overrideWithValue(_App()),
               productRepoProvider.overrideWithValue(_Products()),
               partnerRepoProvider.overrideWithValue(_Shops()),
               driverRepoProvider.overrideWithValue(_Drivers(c.driver)),

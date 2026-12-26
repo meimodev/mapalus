@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_controller.dart';
 import 'package:mapalus_partner/app/modules/order_detail/widgets/widgets.dart';
 
@@ -275,44 +276,51 @@ class _ProductListSection extends StatelessWidget {
 
 // ── Order summary ───────────────────────────────────────────────────────────
 
-class _OrderSummarySection extends StatelessWidget {
+/// A shop sees what it earns; a kurir what to collect from the customer.
+class _OrderSummarySection extends ConsumerWidget {
   const _OrderSummarySection({required this.order});
   final OrderApp order;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kurir = ref.watch(partnerModeProvider) == PartnerMode.kurir;
     final fmt = NumberFormat('#,###', 'id');
-    final subtotal = order.products.fold<double>(
-      0,
-      (acc, po) => acc + po.totalPrice,
-    );
-    final voucherDiscount = order.voucher?.discount ?? 0;
-    final total = order.totalAmount;
+    String rp(double amount) => 'Rp ${fmt.format(amount.toInt())}';
 
     return OrderSectionCard(
       label: 'RINGKASAN',
       icon: Icons.receipt_outlined,
       child: Column(
         children: [
-          _summaryRow('Subtotal', 'Rp ${fmt.format(subtotal.toInt())}'),
-          if (order.deliveryFee > 0)
+          _summaryRow('Subtotal', rp(order.foodPrice)),
+          if (kurir) ...[
+            if (order.deliveryFee > 0)
+              _summaryRow('Ongkos Kirim', rp(order.deliveryFee)),
+            if (order.serviceFee > 0)
+              _summaryRow('Biaya layanan', rp(order.serviceFee)),
+            if (order.discount > 0)
+              _summaryRow(
+                'Diskon Voucher',
+                '- ${rp(order.discount)}',
+                valueColor: BaseColor.success,
+              ),
+          ] else if (order.commission > 0)
             _summaryRow(
-              'Ongkos Kirim',
-              'Rp ${fmt.format(order.deliveryFee.toInt())}',
-            ),
-          if (voucherDiscount > 0)
-            _summaryRow(
-              'Diskon Voucher',
-              '- Rp ${fmt.format(voucherDiscount.toInt())}',
-              valueColor: BaseColor.success,
+              'Komisi Mapalus (${formatPercent(order.commissionRate)}%)',
+              '- ${rp(order.commission)}',
             ),
           Divider(color: BaseColor.border, height: BaseSize.h16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Total', style: BaseTypography.bodyMedium.bold),
+              Flexible(
+                child: Text(
+                  kurir ? 'Total' : 'Pendapatan toko',
+                  style: BaseTypography.bodyMedium.bold,
+                ),
+              ),
               Text(
-                'Rp ${fmt.format(total.toInt())}',
+                rp(kurir ? order.totalAmount : order.shopIncome),
                 style: BaseTypography.heading.toAccent,
               ),
             ],
@@ -328,7 +336,7 @@ class _OrderSummarySection extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: BaseTypography.body.toMuted),
+          Flexible(child: Text(label, style: BaseTypography.body.toMuted)),
           Text(
             value,
             style: BaseTypography.body.copyWith(
@@ -348,7 +356,7 @@ class _PaymentSection extends StatelessWidget {
   final OrderApp order;
 
   String get _methodLabel => switch (order.payment.method) {
-    PaymentMethod.cash => 'Tunai',
+    PaymentMethod.cash => 'Tunai atau transfer',
     PaymentMethod.transfer => 'Transfer',
   };
 
@@ -377,18 +385,24 @@ class _PaymentSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('Metode', style: BaseTypography.body.toMuted),
-              Row(
-                children: [
-                  Icon(
-                    order.payment.method == PaymentMethod.cash
-                        ? Icons.money_rounded
-                        : Icons.account_balance_rounded,
-                    size: 16,
-                    color: BaseColor.foreground,
-                  ),
-                  Gap.w4,
-                  Text(_methodLabel, style: BaseTypography.body),
-                ],
+              Gap.w12,
+              Flexible(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      order.payment.method == PaymentMethod.cash
+                          ? Icons.money_rounded
+                          : Icons.account_balance_rounded,
+                      size: 16,
+                      color: BaseColor.foreground,
+                    ),
+                    Gap.w4,
+                    Flexible(
+                      child: Text(_methodLabel, style: BaseTypography.body),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

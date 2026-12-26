@@ -69,6 +69,8 @@ Barrel export is `mapalus_flutter_commons.dart`. Import that in apps rather than
 ### Backend
 
 - **Supabase**: database, storage, realtime, scheduled jobs and order logic. Order status changes only through database functions. See ADR-0012 and `docs/SUPABASE_MIGRATION_PLAN.md`.
+- **Delivery and payment**: only couriers (kurir) deliver; a shop never does. The customer pays the courier, in cash or by transfer. See ADR-0013.
+- **Balances**: a courier pays for an order from a topped-up balance at the claim, and the shop is credited at pickup. Only database functions write `balance_entries`. Off until an admin switches it on. See ADR-0014.
 - **Firebase**: login (`firebase_auth`, imported only by `AuthRepo`) and push delivery (`firebase_messaging`). Each mobile app needs its own `google-services.json` (`apps/<app>/android/app/`) and `GoogleService-Info.plist` (`apps/<app>/ios/Runner/`).
 - **Google Maps**: API keys live in platform-native config (Android manifest, iOS `AppDelegate`); see README "API Keys" section.
 

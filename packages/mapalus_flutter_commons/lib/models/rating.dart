@@ -18,8 +18,7 @@ abstract class Rating with _$Rating {
     @Default(<String>[]) List<String> tags,
     @TimestampToDateTimeConverter() required DateTime createdAt,
     @Default('') String partnerId,
-    // The kurir this driver rating aggregates onto. Empty on self-deliver
-    // orders (no kurir). See CONTEXT.md "Driver rating".
+    // The kurir this driver rating aggregates onto. See CONTEXT.md "Driver rating".
     @Default('') String driverId,
   }) = _Rating;
 

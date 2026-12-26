@@ -53,14 +53,16 @@
   <tr><td>Nama, foto, alamat, titik lokasi, nomor telepon, jam buka, dan deskripsi toko</td><td>Menampilkan toko kepada pelanggan dan memandu kurir</td></tr>
   <tr><td>Produk, harga, dan foto produk</td><td>Menampilkan barang yang dijual</td></tr>
   <tr><td>Nomor telepon atau email yang didaftarkan admin untuk pengelola toko</td><td>Memastikan hanya orang yang berhak mengelola toko</td></tr>
+  <tr><td>Riwayat saldo, serta nama bank, nomor rekening, dan nama pemiliknya</td><td>Mencatat penjualan dan mentransfer saldo toko</td></tr>
 </table>
 <h3>Kurir</h3>
 <table>
   <tr><th scope="col">Data</th><th scope="col">Untuk apa</th></tr>
   <tr><td>Nama, nomor telepon, jenis kendaraan, dan pelat nomor</td><td>Memeriksa pendaftaran dan mengenali kurir</td></tr>
   <tr><td>Status pendaftaran, riwayat pengantaran, dan penilaian</td><td>Mengatur akses kurir dan menampilkan pendapatan</td></tr>
+  <tr><td>Riwayat saldo, bukti transfer, serta nama bank, nomor rekening, dan nama pemiliknya</td><td>Mencatat isi saldo dan mentransfer kembali saldo yang tidak dipakai</td></tr>
 </table>
-<p>Saat ini kami menerima pembayaran tunai saja. Kami tidak mengumpulkan data kartu atau rekening bank.</p>
+<p>Saat ini pelanggan membayar langsung kepada kurir, secara tunai atau transfer. Aplikasi tidak memproses pembayaran itu. Kami tidak mengumpulkan data kartu, dan tidak mengumpulkan rekening bank pelanggan.</p>
 <h2 id="bagian-3">3. Izin di ponselmu</h2>
 <ul>
   <li><strong>Lokasi:</strong> dibaca saat kamu melihat daftar toko, untuk menunjukkan jaraknya, dan saat kamu membuka peta untuk memilih titik, agar peta mulai dari posisimu. Jarak dihitung di ponselmu. Yang kami simpan hanya titik yang kamu pilih. Jika kamu menolak izin ini, jarak tidak tampil, tetapi kamu tetap bisa memesan dan memilih titik di peta.</li>
@@ -78,11 +80,11 @@
 <h2 id="bagian-5">5. Siapa yang dapat melihat datamu</h2>
 <ul>
   <li><strong>Toko</strong> tempat kamu memesan melihat nama, nomor telepon, alamat, titik lokasi, patokan, catatan, dan isi pesananmu.</li>
-  <li><strong>Kurir</strong> baru melihat data tersebut setelah mengambil pesananmu. Sebelum itu, kurir hanya melihat nama toko dan ongkirnya. Jika kurir melepas pesanan sebelum menjemputnya, aksesnya berakhir. Pesanan yang sudah diantar tetap ada di riwayat kurir.</li>
+  <li><strong>Kurir</strong> baru melihat data tersebut setelah mengambil pesananmu. Sebelum itu, kurir hanya melihat nama toko, ongkir, dan jumlah yang dipotong dari saldonya. Jika kurir melepas pesanan sebelum menjemputnya, aksesnya berakhir. Pesanan yang sudah diantar tetap ada di riwayat kurir.</li>
   <li><strong>Penilaian dan ulasanmu</strong> pada suatu pesanan dapat dibaca oleh toko dan kurir pesanan itu.</li>
   <li><strong>Pelanggan</strong> melihat nama dan nomor telepon kurir yang mengantar pesanannya.</li>
   <li><strong>Semua orang</strong>, termasuk yang belum masuk, dapat melihat data toko yang aktif, termasuk nomor telepon, alamat, dan foto toko.</li>
-  <li><strong>Admin Mapalus</strong> dapat melihat data profil, kurir, toko, dan pesanan untuk menjalankan layanan dan menangani keluhan.</li>
+  <li><strong>Admin Mapalus</strong> dapat melihat data profil, kurir, toko, pesanan, dan saldo untuk menjalankan layanan dan menangani keluhan.</li>
   <li><strong>Pihak berwenang</strong>, jika diwajibkan oleh hukum.</li>
 </ul>
 <h3>Penyedia teknologi</h3>
@@ -101,6 +103,7 @@
 <ul>
   <li><strong>Data akun, alamat, dan notifikasi:</strong> selama akunmu ada, atau sampai kamu menghapusnya.</li>
   <li><strong>Riwayat pesanan:</strong> 10 tahun sejak pesanan dibuat, untuk catatan transaksi toko dan kewajiban hukum. Jika akunmu dihapus sebelum itu, pesanan tetap disimpan tanpa identitasmu seperti dijelaskan di <a href="#bagian-8">bagian 8</a>.</li>
+  <li><strong>Riwayat saldo:</strong> 10 tahun sejak dicatat, sebagai catatan keuangan.</li>
   <li><strong>Data toko:</strong> selama toko terdaftar di Mapalus dan 5 tahun setelahnya.</li>
   <li><strong>Data di penyedia teknologi:</strong> salinan cadangan dan catatan teknis dapat tersimpan sementara sesuai kebijakan masing-masing penyedia.</li>
 </ul>
@@ -108,11 +111,12 @@
 <h2 id="bagian-8">8. Menghapus akun</h2>
 <p><strong>Dari aplikasi:</strong> buka halaman profil di Mapalus atau halaman pengaturan di Mapalus Partner, lalu pilih <strong>Hapus akun</strong>. Kamu mungkin diminta masuk ulang. Satu akun dipakai di kedua aplikasi, jadi penghapusan berlaku di keduanya.</p>
 <p><strong>Tanpa aplikasi:</strong> kirim permintaan ke <a href="mailto:hello@activid.id">hello@activid.id</a> dari email atau nomor telepon yang terdaftar. Kami akan memastikan bahwa akun itu milikmu, lalu memprosesnya paling lambat 3 x 24 jam setelah kepemilikannya dipastikan.</p>
-<p>Pesanan yang belum dijawab toko dibatalkan otomatis saat kamu menghapus akun. Pesanan yang sudah berjalan harus selesai lebih dulu.</p>
+<p>Pesanan yang belum dijawab toko dibatalkan otomatis saat kamu menghapus akun. Pesanan yang sudah berjalan harus selesai lebih dulu, dan saldo kurir atau toko harus nol.</p>
 <p><strong>Yang dihapus:</strong> akun masuk, profil, alamat tersimpan, notifikasi, token perangkat, dan data pendaftaran kurir.</p>
 <p><strong>Yang tetap disimpan:</strong></p>
 <ul>
   <li>Catatan pesanan, tanpa nama, nomor telepon, alamat, titik lokasi, patokan, dan catatanmu. Isi pesanan, total, waktu, serta penilaian dan ulasanmu tetap ada. Jika ulasanmu memuat data pribadi, hubungi kami agar dihapus.</li>
+  <li>Riwayat saldo kurir dan toko, tanpa nama dan nomor telepon akunmu.</li>
   <li>Data dan foto toko. Jika tidak ada pengelola lain, toko dinonaktifkan dan tidak lagi tampil kepada pelanggan. Hubungi kami jika kamu juga ingin data toko, foto, atau kontak pengelola yang didaftarkan admin dihapus.</li>
 </ul>
 <h2 id="bagian-9">9. Hakmu</h2>

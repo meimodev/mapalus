@@ -87,10 +87,10 @@ begin
 end $$;
 select results_eq($$ select status, fulfillment, string_agg(a, ' ' order by a) from tests.states, unnest(array['consumer', 'courier', 'merchant-a']) a
   where tests.can_delete(a, status, fulfillment) group by 1, 2 order by 1, 2 $$,
-  $$ values ('ACCEPTED', 'NEEDS_DRIVER', 'courier'), ('ACCEPTED', 'SELF_DELIVER', 'courier'),
-    ('CANCELED', 'SELF_DELIVER', 'consumer courier merchant-a'), ('DELIVERED', 'SELF_DELIVER', 'courier'),
+  $$ values ('ACCEPTED', 'NEEDS_DRIVER', 'courier'),
+    ('CANCELED', 'NEEDS_DRIVER', 'consumer courier merchant-a'), ('DELIVERED', 'SELF_DELIVER', 'courier'),
     ('FINISHED', 'NEEDS_DRIVER', 'consumer courier merchant-a'), ('FINISHED', 'SELF_DELIVER', 'consumer courier merchant-a'),
-    ('PLACED', 'SELF_DELIVER', 'consumer courier'), ('REJECTED', 'SELF_DELIVER', 'consumer courier merchant-a') $$,
+    ('PLACED', 'NEEDS_DRIVER', 'consumer courier'), ('REJECTED', 'NEEDS_DRIVER', 'consumer courier merchant-a') $$,
   'nobody involved in an active order can delete their account, except a consumer nobody has answered');
 
 select tests.order('PLACED', p_id => 'd2000000-0000-0000-0000-000000000000');

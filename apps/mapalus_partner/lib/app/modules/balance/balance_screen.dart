@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/balance/balance_controller.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+
+/// The balance on a dashboard; a tap opens [BalanceScreen]. Hidden until Mapalus uses balances.
+class BalanceCard extends ConsumerWidget {
+  const BalanceCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final active = ref.watch(balanceSettingsProvider).value?.active ?? false;
+    final balance = ref.watch(myBalanceProvider).value;
+    if (balance == null || (!active && balance.entries.isEmpty)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: BaseSize.h16),
+      child: MCard(
+        onTap: () => context.pushNamed('balance'),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'SALDO',
+                    style: BaseTypography.overline.copyWith(
+                      color: BaseColor.inkLo,
+                    ),
+                  ),
+                  Gap.h4,
+                  Text(
+                    balance.amount.formatBalance(),
+                    style: BaseTypography.h2.copyWith(
+                      color: balance.amount < 0 ? BaseColor.danger : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: BaseColor.inkLo),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The balance, how money gets in or out, and what changed it.
+class BalanceScreen extends ConsumerWidget {
+  const BalanceScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kurir = ref.watch(partnerModeProvider) == PartnerMode.kurir;
+    return Scaffold(
+      backgroundColor: BaseColor.canvas,
+      appBar: const MAppBar(title: 'Saldo', center: true),
+      body: ref
+          .watch(myBalanceProvider)
+          .when(
+            skipError: true, // keep what we have while it retries
+            loading: () => const Center(child: MLoading()),
+            error: (e, _) => Center(
+              child: MEmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: 'Gagal memuat saldo',
+                subtitle: AppException.messageOf(e),
+              ),
+            ),
+            data: (balance) => ListView(
+              padding: EdgeInsets.symmetric(
+                horizontal: BaseSize.w24,
+                vertical: BaseSize.h16,
+              ),
+              children: [
+                Text(
+                  balance.amount.formatBalance(),
+                  style: BaseTypography.displayMd.copyWith(
+                    color: balance.amount < 0 ? BaseColor.danger : null,
+                  ),
+                ),
+                Gap.h8,
+                Text(
+                  kurir
+                      ? 'Saat kamu mengambil pesanan, saldo dipotong sebesar '
+                            'tagihan pelanggan dikurangi ongkir. Pelanggan lalu '
+                            'membayar kamu saat pesanan tiba.\n\n'
+                            'Untuk isi saldo, transfer Rp 50.000 sampai '
+                            'Rp 1.000.000 lalu kirim buktinya lewat WhatsApp. '
+                            'Admin juga bisa mentransfer kembali saldo yang tidak '
+                            'dipakai.'
+                      : 'Harga produk masuk ke saldo saat kurir mengambil '
+                            'pesanan, dikurangi komisi Mapalus. Saldo ditransfer '
+                            'ke rekening toko setiap Senin, mulai Rp 50.000. '
+                            'Di bawah itu, ikut minggu berikutnya.',
+                  style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                ),
+                Gap.h16,
+                MButton(
+                  label: kurir ? 'Isi saldo lewat WhatsApp' : 'Hubungi admin',
+                  variant: kurir
+                      ? MButtonVariant.primary
+                      : MButtonVariant.secondary,
+                  full: true,
+                  onPressed: contactAdmin,
+                ),
+                Gap.h24,
+                Text('Riwayat', style: BaseTypography.bodyStrong),
+                Gap.h8,
+                if (balance.entries.isEmpty)
+                  Text(
+                    'Belum ada riwayat.',
+                    style: BaseTypography.small.copyWith(
+                      color: BaseColor.inkLo,
+                    ),
+                  ),
+                for (final entry in balance.entries) _EntryRow(entry: entry),
+              ],
+            ),
+          ),
+    );
+  }
+}
+
+class _EntryRow extends StatelessWidget {
+  const _EntryRow({required this.entry});
+  final BalanceEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: BaseColor.border)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(entry.kind.label, style: BaseTypography.bodyMedium),
+                Text(
+                  [
+                    entry.createdAt.EddMMMHHmm,
+                    if (entry.orderId case final id?) '#${id.substring(0, 8)}',
+                    if (entry.note.isNotEmpty) entry.note,
+                  ].join(' · '),
+                  style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                ),
+              ],
+            ),
+          ),
+          Gap.w12,
+          Text(
+            entry.amount.formatBalance(plus: true),
+            style: BaseTypography.bodyStrong.copyWith(
+              color: entry.amount > 0 ? BaseColor.success : BaseColor.inkHi,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

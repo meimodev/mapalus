@@ -14,15 +14,16 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 ## Status pesanan (Order lifecycle)
 
 - The single status vocabulary shared by both apps: `placed` → `accepted` →
-  `delivered` → `finished`, with `rejected` and `canceled` as terminal
+  `claimed` → `inTransit` → `delivered` → `finished`, with `rejected` and `canceled` as terminal
   off-ramps. Each forward transition stamps its own moment: **dikonfirmasi**
   (`confirmedAt`, set on `accepted`), **diantar** (`deliveredAt`), **selesai**
   (`finishedAt`).
 - **Partner-facing verbs**: *Terima* (placed→accepted), *Tolak*
-  (placed→rejected, carries an alasan/`cancelReason`), *Tandai Diantar*
-  (accepted→delivered). There is no partner verb for delivered→finished.
-- **Actor split** — the partner is the sole actor up to and including
-  `delivered`; the **consumer** is the actor for delivered→finished, by leaving
+  (placed→rejected, carries an alasan/`cancelReason`). From there the **kurir**
+  acts: claim, pick up, *Tandai Diantar* (inTransit→delivered). Neither has a
+  verb for delivered→finished.
+- **Actor split** — the partner accepts, the kurir takes the order up to and
+  including `delivered` (ADR-0013); the **consumer** is the actor for delivered→finished, by leaving
   a Penilaian (confirm-receipt). Besides **Batalkan** (below), the consumer
   takes no earlier transition.
 - **Selesai otomatis (auto-finish)** — the platform's backstop: an order still
@@ -52,8 +53,7 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   (captured and stored but with no Driver entity to aggregate against). With the
   **Kurir** persona and the **Driver** entity, a driver-fulfilled order carries a
   real `driverId`, so the driver rating now aggregates onto that Driver's score
-  (mirroring how product ratings aggregate onto a Partner). On a self-deliver
-  order there is no kurir, so no driver rating is solicited.
+  (mirroring how product ratings aggregate onto a Partner).
 
 ## Keranjang (Cart)
 
@@ -249,26 +249,23 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   (`super_admin`) approves it; an unapproved kurir's dashboard shows "menunggu
   verifikasi." Approval is a vetting gate because a kurir physically holds
   customers' goods.
-- **Fulfillment type** — per-order choice the merchant makes when accepting:
-  *self-deliver* (the legacy path, merchant carries it) or *needs-driver* (enters
-  the kurir pool). The two paths **branch the order lifecycle**; the new
-  `claimed`/`inTransit` statuses appear only on the needs-driver branch.
-- **Pool & claim** — a needs-driver order sits claimable while `accepted` with no
+- **Only kurir deliver** — a merchant never delivers an order (ADR-0013).
+  Accepting an order puts it in the kurir pool; there is no other path.
+- **Bayar ke kurir** — the consumer pays the kurir on arrival, in cash or by
+  transfer. The app takes no payment itself.
+- **Pool & claim** — an accepted order sits claimable while `accepted` with no
   driver yet. A kurir **claims** it (first-come), which stamps `driverId` and
   flips status to `claimed`. There is no platform/merchant assignment and no
   auto-dispatch; the kurir self-selects from the pool.
 - **Belum ada kurir (unclaimed order)** — while nobody claims, approved kurir are
   asked again every 10 minutes during operating hours, and the merchant is told once.
-  The merchant may **Batalkan** an order that is `accepted` and not yet claimed; it
-  never switches to self-delivery. After **3 hours** (counted from the delivery slot
+  The merchant may **Batalkan** an order that is `accepted` and not yet claimed. After **3 hours** (counted from the delivery slot
   if that is later) it is canceled automatically and both sides are told.
-- **Driver-branch lifecycle** — `placed → accepted → claimed → inTransit →
+- **Order lifecycle** — `placed → accepted → claimed → inTransit →
   delivered → finished`. **claimed** = a kurir owns it and is heading to the
   merchant to collect. **inTransit** = kurir has the order and is moving to the
   consumer (the single pickup/en-route event; there is no separate "picked up"
-  status). The **kurir stamps `delivered`** at drop-off — on a driver-fulfilled
-  order the merchant is no longer the actor for `delivered`. Self-deliver orders
-  keep the legacy `accepted → delivered` hop and never carry `claimed`/`inTransit`.
+  status). The **kurir stamps `delivered`** at drop-off; the merchant never does.
 - **Aktif** coverage — `claimed` and `inTransit` are in-flight, so both fall in
   the **Aktif** view alongside `placed`/`accepted`/`delivered`. **Selesai
   otomatis** still fires only from `delivered`; the new statuses do not change the
@@ -280,12 +277,12 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   **Selesai otomatis**).
 - **Pendapatan kurir (Driver earnings)** — display-only for now. The kurir
   dashboard sums the `deliveryFee` (full ongkir, no platform cut yet) of that
-  kurir's `delivered`/`finished` orders. There is **no payout/settlement engine**;
-  reconciliation is offline. A commission split is later scope.
+  kurir's `delivered`/`finished` orders. There is **no payout/settlement engine** yet;
+  reconciliation is offline. The plan is `docs/COURIER_BALANCE_PLAN.md`. A commission split is later scope.
 - **Tampilan konsumen (Consumer-side)** — because `claimed`/`inTransit` are
   shared statuses, the consumer order view renders them ("kurir ditugaskan" /
   "kurir dalam perjalanan") and shows a **driver card** (kurir name + phone, tel:
-  contact) on driver-fulfilled orders. The driver rating wires to the order's
+  contact) once a kurir has claimed the order. The driver rating wires to the order's
   `driverId`. Live map / location tracking is out of scope for now.
 - **Notifikasi kurir (Driver notifications)** — push (FCM) fires on key events:
   approved kurir are notified when a new needs-driver order enters the pool, the
@@ -313,9 +310,30 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   flip `isActive` off. The Partner is hidden from consumers but its products and
   historical orders (which reference its id) stay intact. There is no hard delete;
   deactivation is reversible.
-- **Admin is not an order actor** — the console never advances an order. The
-  partner remains the sole actor up to `delivered` (see "Actor split"); admin
-  surfaces over orders are read-only.
+- **Admin is not an order actor** — the console never advances an order (see
+  "Actor split"). One exception: an admin may close an order the customer did not
+  pay for (see "Pesanan tidak dibayar").
+
+## Saldo (Balance)
+
+- **Saldo** — what Mapalus holds for a kurir or a shop: the sum of its lines, which
+  are only ever added. One account that is both has two. See ADR-0014.
+- **Isi saldo (top-up)** — a kurir transfers money to Mapalus's bank account and an
+  admin records it.
+- **Potongan (cut)** — what a claim takes from the kurir's saldo: the order total
+  minus the ongkir. A Lepas gives it back.
+- **Biaya layanan (service fee)** — what the customer pays Mapalus per order. It is
+  part of the total, never lowered by a Voucher.
+- **Komisi (commission)** — Mapalus's share of the food price, before any Voucher and
+  never of the ongkir. Taken from the shop's saldo at pickup, as its own line.
+- **Pendapatan toko (shop income)** — food price minus Komisi. What a shop's screens
+  show, never the total the customer pays.
+- **Transfer keluar (payout)** — saldo sent to a bank account: a shop's every Monday,
+  a kurir's on request.
+- **Koreksi (correction)** — an admin's line with a reason, such as a refund. It may
+  take a saldo below zero.
+- **Pesanan tidak dibayar (unpaid order)** — closed by an admin as `canceled`. The
+  kurir gets the cut and the ongkir back, the shop keeps its money, Mapalus bears it.
 
 ## Perlu tindakan (admin action queue)
 

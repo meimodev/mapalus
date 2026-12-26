@@ -21,7 +21,10 @@ change that finishes it.
   because sales are not counted yet. Shops can file food under seven new categories, such as Khas Manado and Kopi.
 - A basket holds one shop's products. Adding from another shop asks first, then replaces the basket.
 - Intercity rides (Antar Kota) have no backend. The partner app hides them, and the old dummy screens stay in the code.
-- Payment is cash only. Transfer is hidden until the app can show an account to pay to.
+- The customer pays the courier on arrival, in cash or by transfer (stored as `CASH`). Balances, the
+  15% from shops and the Rp 3,000 service fee are built but **switched off** (ADR-0014).
+- Only couriers deliver (ADR-0013, 2026-12-26). The migrations `20261226120000_only_couriers_deliver.sql` and
+  `20261226130000_balances.sql` are not applied to the hosted database yet.
 
 ## A. Code work, done 2026-12-25
 
@@ -34,7 +37,7 @@ change that finishes it.
   function tests, each only when a pull request changes them. The "Apps" workflow on GitHub runs the app checks by hand.
 - [x] **A5. Merchant dashboard.** A tap on an order card opens the order.
 - [x] **A6. The console's "Order" page.** The last 30 days, a status filter, and one order with the shop's and courier's
-  phone. Read-only (CONTEXT.md, "Admin is not an order actor").
+  phone. Since 2026-12-26 it can also close an order the customer did not pay for.
 - [x] **A7. iPhone push settings.** Both apps have the push entitlement and the `remote-notification` background mode.
   Receiving a push stays unchecked until B2.
 - [x] **A8. Unused code.** `onPressedSeeTransferStatus` is gone from the customer app.
@@ -70,6 +73,8 @@ change that finishes it.
 - [ ] **C5. First voucher codes.** None were known to exist when the plans were written. Every code that works is
   offered to every customer, so a code for a few people needs a rule in the database first.
 - [ ] **C6. Public repository.** Anyone can read the code and these plans on GitHub. Confirm that is intended.
+- [ ] **C8. Turn on the courier balance.** Built and switched off. The lawyer agreed (2026-12-26). Still needed: an accountant's
+  answer, a separate bank account, who may record money, and the steps in [COURIER_BALANCE_PLAN.md](COURIER_BALANCE_PLAN.md), "Turning it on".
 - [x] **C7. Pin the package versions.** `pubspec.lock` is in git, so every machine and every check uses the same versions.
   Update them on purpose with `fvm flutter pub upgrade`.
 
@@ -86,5 +91,5 @@ change that finishes it.
 The partner app on iPhone, for now. To bring it back: add `com.meimodev.mapalusPartner` to the iPhone Maps key (its map is
 blank without it), turn on push for its app ID, and test it on a real iPhone.
 
-Intercity backend, courier payouts, live tracking, automatic vouchers, server-side product search, merging two
+Intercity backend, live tracking, automatic vouchers, server-side product search, merging two
 accounts, offline mode. Known limits: a failed push is not retried, and deleting an account resets its voucher use.

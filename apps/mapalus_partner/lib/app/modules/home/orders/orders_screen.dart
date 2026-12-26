@@ -219,7 +219,7 @@ class _OrderCard extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Rp ${numFmt.format(order.totalAmount.toInt())}',
+                'Rp ${numFmt.format(order.shopIncome.toInt())}',
                 style: BaseTypography.bodyStrong.copyWith(
                   color: BaseColor.brand,
                 ),

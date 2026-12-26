@@ -4,10 +4,11 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
+import 'balances_screen.dart' show CloseUnpaidDialog;
 import 'partners_screen.dart' show partnersProvider;
 
-/// Pemantauan order — read-only: the console never advances an order (CONTEXT.md "Admin is not an
-/// order actor"). An operator reads who to call, and the shop or courier acts in their own app.
+/// Pemantauan order — an operator reads who to call, and the shop or courier acts in their own app
+/// (CONTEXT.md "Admin is not an order actor"). The one step here closes an order nobody paid for.
 final monthOrdersProvider = StreamProvider.autoDispose<List<OrderApp>>((ref) {
   final now = DateTime.now();
   return ref
@@ -204,8 +205,6 @@ class _OrderDetail extends ConsumerWidget {
                     ? order.driverName
                     : order.confirmedAt == null
                     ? ''
-                    : order.fulfillment == FulfillmentType.selfDeliver
-                    ? 'Diantar mitra sendiri'
                     : 'Belum ada kurir',
               ),
               AdminField(label: 'Telp kurir', value: order.driverPhone),
@@ -243,12 +242,27 @@ class _OrderDetail extends ConsumerWidget {
                   canBeFree: true,
                 ),
               ),
+              if (order.serviceFee > 0)
+                AdminField(
+                  label: 'Biaya layanan',
+                  value: order.serviceFee.formatNumberToCurrency(),
+                ),
+              if (order.discount > 0)
+                AdminField(
+                  label: 'Diskon voucher',
+                  value: (-order.discount).formatBalance(),
+                ),
+              if (order.commission > 0)
+                AdminField(
+                  label: 'Komisi toko',
+                  value: order.commission.formatNumberToCurrency(),
+                ),
               AdminField(
                 label: 'Total',
                 value:
                     '${order.totalAmount.formatNumberToCurrency()} · '
                     '${switch (order.payment.method) {
-                      PaymentMethod.cash => 'Tunai',
+                      PaymentMethod.cash => 'Tunai atau transfer',
                       PaymentMethod.transfer => 'Transfer',
                     }}',
               ),
@@ -265,6 +279,17 @@ class _OrderDetail extends ConsumerWidget {
               if (order.cancelReason.isNotEmpty)
                 AdminField(label: 'Alasan batal', value: order.cancelReason),
               AdminField(label: 'ID order', value: order.id),
+              if (order.driverId.isNotEmpty &&
+                  (order.status == OrderStatus.inTransit ||
+                      order.status == OrderStatus.delivered))
+                AdminButton(
+                  label: 'Pelanggan tidak membayar',
+                  variant: AdminButtonVariant.danger,
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => CloseUnpaidDialog(order: order),
+                  ),
+                ),
             ],
           ),
         ),

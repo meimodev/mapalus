@@ -1,5 +1,6 @@
 // The main path through the real screens of both apps, on one device: a customer orders, the
-// merchant accepts, a courier claims and delivers, the customer rates.
+// merchant accepts, a courier tops up, claims and delivers, the shop is credited, the customer rates.
+// Balances are switched on in the local database while it runs, then put back.
 //   supabase start               # then, for an Android device: adb reverse tcp:56321 tcp:56321
 //   melos run it:order
 // Only the Firebase login and push are replaced. Logins are signed with the local stack's public
@@ -40,6 +41,19 @@ void main() {
     // What an admin does before anyone can order.
     final db = localDatabase(_url);
     addTearDown(db.dispose);
+    final setting = await db
+        .from('app_config')
+        .select('value')
+        .eq('key', 'balance')
+        .single();
+    Future<void> setBalance(Object? value) =>
+        db.from('app_config').update({'value': value}).eq('key', 'balance');
+    addTearDown(() => setBalance(setting['value']));
+    await setBalance({
+      'active': true,
+      'service_fee': 3000,
+      'commission_rate': 0.15,
+    });
     final shopRow = await db
         .from('partners')
         .insert({
@@ -155,11 +169,15 @@ void main() {
     await tapButton('Konfirmasi lokasi');
     await tapText('Antar nanti'); // "sekarang" is closed at night
     await tapText(DeliveryTimeName.morning.translate);
+    await pumpUntil(tester, find.text('Biaya layanan'));
     await tapButton('Pesan sekarang');
     await pumpUntil(tester, find.text('Pesanan berhasil dibuat!'));
     final placed = await order();
     expect(placed['consumer_id'], customer.uid);
     expect(placed['payment']['method'], 'CASH'); // the only one, already chosen
+    expect(placed['service_fee'], 3000);
+    // Two plates of 15.750 and the service fee; the ongkir is the courier's.
+    expect(placed['total_amount'] - placed['delivery_fee'], 34500);
 
     // ── The invited merchant accepts and asks for a courier ──
     await openApp(merchant, const partner.MyApp());
@@ -167,8 +185,8 @@ void main() {
     await tapText('Makanan & Minuman');
     await tapText('Pesanan');
     await tapButton('Terima');
-    await tapButton('Pakai kurir');
-    await pumpUntilGone(tester, find.text('Pakai kurir'));
+    await tapButton('Terima & panggil kurir');
+    await pumpUntilGone(tester, find.text('Terima & panggil kurir'));
 
     // ── A new courier signs up, is approved, claims and delivers ──
     await openApp(courier, const partner.MyApp());
@@ -182,10 +200,30 @@ void main() {
         .from('drivers')
         .update({'status': 'APPROVED'})
         .eq('id', courier.uid);
+    await pumpUntil(tester, inCard(shop, find.text('Saldo kurang Rp. 34.500')));
+    expect(inCard(shop, find.text('Ambil')), findsNothing);
+    // An admin records it in the console.
+    await db.from('balance_entries').insert({
+      'driver_id': courier.uid,
+      'kind': 'TOP_UP',
+      'amount': 50000,
+      'reference': 'UJI-$run',
+      'recorded_by': 'uji',
+    });
+    await pumpUntil(tester, find.text('Rp. 50.000'));
     await tap(inCard(shop, find.text('Ambil')));
+    await pumpUntil(tester, find.text('Rp. 15.500'));
     await tapButton('Sudah diambil');
     await tapButton('Tandai Diantar');
     await pumpUntil(tester, find.text('1 pengantaran selesai'));
+
+    // ── The shop has its money: 31.500 less 15% ──
+    await openApp(merchant, const partner.MyApp());
+    await signIn(merchant);
+    await pumpUntil(tester, find.text('Rp. 26.775'));
+    await tapText('SALDO');
+    await pumpUntil(tester, find.text('-Rp. 4.725'));
+    expect(find.text('+Rp. 31.500'), findsOneWidget);
 
     // ── The customer sees it delivered and rates it, which finishes the order ──
     await openApp(customer, const consumer.MyApp());

@@ -133,6 +133,10 @@ DriverRepo driverRepo(Ref ref) =>
     DriverRepo(ref.watch(supabaseServiceProvider));
 
 @riverpod
+BalanceRepo balanceRepo(Ref ref) =>
+    BalanceRepo(ref.watch(supabaseServiceProvider));
+
+@riverpod
 VoucherRepo voucherRepo(Ref ref) =>
     VoucherRepo(ref.watch(supabaseServiceProvider));
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Terima: the merchant picks who delivers. See CONTEXT.md "Fulfillment type".
+/// Terima: from here on the order is for a kurir. A shop never delivers (ADR-0013).
 void showAcceptSheet(BuildContext context, OrderApp order) => showMSheet(
   context: context,
   builder: (_) => _AcceptSheet(order: order),
@@ -92,25 +92,20 @@ class _AcceptSheet extends ConsumerStatefulWidget {
 }
 
 class _AcceptSheetState extends ConsumerState<_AcceptSheet> with _Deciding {
-  void _accept(FulfillmentType fulfillment) =>
-      decide((repo) => repo.acceptOrder(widget.order.id, fulfillment));
-
   @override
-  Widget build(BuildContext context) =>
-      layout('Terima pesanan', 'Pilih cara pengantaran.', [
-        MButton(
-          label: 'Antar sendiri',
-          full: true,
-          onPressed: busy ? null : () => _accept(FulfillmentType.selfDeliver),
-        ),
-        SizedBox(height: 12.h),
-        MButton(
-          label: 'Pakai kurir',
-          variant: MButtonVariant.secondary,
-          full: true,
-          onPressed: busy ? null : () => _accept(FulfillmentType.needsDriver),
-        ),
-      ]);
+  Widget build(BuildContext context) => layout(
+    'Terima pesanan',
+    'Kurir akan mengambil dan mengantar pesanan ini.',
+    [
+      MButton(
+        label: 'Terima & panggil kurir',
+        full: true,
+        onPressed: busy
+            ? null
+            : () => decide((repo) => repo.acceptOrder(widget.order.id)),
+      ),
+    ],
+  );
 }
 
 class _ReasonSheet extends ConsumerStatefulWidget {
