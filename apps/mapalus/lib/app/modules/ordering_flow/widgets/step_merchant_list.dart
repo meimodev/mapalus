@@ -12,7 +12,8 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 /// Food and laundry flows — Step 0. The shops that sell something of [type], best rated
 /// first.
 /// Food opens with a row of recommended dishes above the shops; its chips are the
-/// kinds of food on sale, and a search or a chip turns the row into a grid of matches.
+/// kinds of food on sale, and a chip turns the row into a grid of matches. A search lists the
+/// dishes it finds under the shop that sells them, and the shops it finds as cards.
 /// Tapping a shop selects it and advances to its menu or services. Tapping a dish opens it
 /// and comes back here, where a bar sums up the basket. Data is repo-backed via
 /// [foodProvider].
@@ -37,10 +38,15 @@ class StepMerchantList extends ConsumerStatefulWidget {
   ConsumerState<StepMerchantList> createState() => _StepMerchantListState();
 }
 
-class _StepMerchantListState extends ConsumerState<StepMerchantList> {
+class _StepMerchantListState extends ConsumerState<StepMerchantList>
+    with AutomaticKeepAliveClientMixin {
   final _searchController = TextEditingController();
   String _query = '';
   String? _category;
+
+  /// Back from a shop, the search is still there.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void dispose() {
@@ -64,6 +70,7 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final foodAsync = ref.watch(foodProvider);
 
     if (foodAsync.isLoading) {
@@ -102,6 +109,11 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
     final foundFoods = foods
         .where((f) => _matches(f.name) && _inCategory([f.category]))
         .toList();
+    final searching = _isFood && _query.trim().isNotEmpty;
+    final foundMenus = <String, List<Product>>{};
+    for (final food in foundFoods) {
+      (foundMenus[food.partnerId] ??= []).add(food);
+    }
     final foundShops = shops
         .where((s) => _matches(s.name) && _inCategory(categoriesOf(s)))
         .toList();
@@ -175,8 +187,33 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
                   ),
                 ),
               if (foundFoods.isNotEmpty) ...[
-                _SectionTitle(filtering ? 'Makanan' : 'Rekomendasi makanan'),
-                if (filtering)
+                _SectionTitle(
+                  searching
+                      ? 'Menu'
+                      : filtering
+                      ? 'Makanan'
+                      : 'Rekomendasi makanan',
+                ),
+                if (searching)
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: 20.w),
+                    sliver: SliverList.separated(
+                      itemCount: foundMenus.length,
+                      separatorBuilder: (_, _) => SizedBox(height: 10.h),
+                      itemBuilder: (_, i) {
+                        final MapEntry(key: id, value: products) = foundMenus
+                            .entries
+                            .elementAt(i);
+                        return FoundMenu(
+                          shop: shopOf[id]!,
+                          products: products,
+                          onShop: () => widget.onSelect(shopOf[id]!),
+                          onProduct: _openFood,
+                        );
+                      },
+                    ),
+                  )
+                else if (filtering)
                   SliverPadding(
                     padding: EdgeInsets.symmetric(horizontal: 20.w),
                     sliver: SliverGrid.builder(
@@ -218,12 +255,16 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList> {
                   padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 24.h),
                   sliver: SliverList.separated(
                     itemCount: foundShops.length,
-                    separatorBuilder: (_, _) => SizedBox(height: 14.h),
-                    itemBuilder: (_, i) => OutletRow(
-                      shop: foundShops[i],
-                      menu: menuOf[foundShops[i].id] ?? const [],
-                      onTap: () => widget.onSelect(foundShops[i]),
-                    ),
+                    separatorBuilder: (_, _) =>
+                        SizedBox(height: searching ? 10.h : 14.h),
+                    itemBuilder: (_, i) {
+                      final shop = foundShops[i];
+                      final menu = menuOf[shop.id] ?? const <String>[];
+                      void open() => widget.onSelect(shop);
+                      return searching
+                          ? FoundShop(shop: shop, menu: menu, onTap: open)
+                          : OutletRow(shop: shop, menu: menu, onTap: open);
+                    },
                   ),
                 ),
               ],

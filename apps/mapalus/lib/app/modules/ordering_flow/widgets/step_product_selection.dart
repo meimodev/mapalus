@@ -105,7 +105,17 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
           if (shop != null)
             Padding(
               padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 0),
-              child: ShopHeader(shop),
+              child: Row(
+                children: [
+                  Semantics(
+                    button: true,
+                    label: 'Kembali',
+                    child: const MCircleBack(),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(child: ShopHeader(shop)),
+                ],
+              ),
             ),
           Padding(
             padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 0),

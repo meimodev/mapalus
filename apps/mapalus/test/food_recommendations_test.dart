@@ -8,8 +8,8 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'golden/golden_harness.dart';
 
-Partner _shop(String id, [double rating = 0]) =>
-    Partner(id: id, name: 'Warung $id', rating: rating);
+Partner _shop(String id, [double rating = 0, Location? location]) =>
+    Partner(id: id, name: 'Warung $id', rating: rating, location: location);
 
 Product _food(
   String shop,
@@ -58,8 +58,16 @@ class _Products extends Fake implements ProductRepo {
 class _Partners extends Fake implements PartnerRepo {
   @override
   Future<List<Partner>> readPartnersForHome() async => [
-    _shop('Ani'),
-    _shop('Budi', 4.8),
+    _shop(
+      'Ani',
+      0,
+      const Location(latitude: 1.4795, longitude: 124.84, place: ''),
+    ),
+    _shop(
+      'Budi',
+      4.8,
+      const Location(latitude: 1.5, longitude: 124.84, place: ''),
+    ),
   ];
 }
 
@@ -123,13 +131,27 @@ void main() {
     expect(find.text('Belum ada makanan atau warung'), findsOneWidget);
     await tester.tap(find.widgetWithText(MChip, 'Semua'));
     await tester.pumpAndSettle();
-    expect(find.text('Kopi Susu'), findsOneWidget);
+    // A dish is listed under its shop, and the shop's name opens the shop.
+    expect(find.widgetWithText(FoundMenu, 'Kopi Susu'), findsOneWidget);
+    expect(find.widgetWithText(FoundMenu, 'Warung Budi'), findsOneWidget);
+    expect(find.byType(FoundShop), findsNothing);
+    expect(find.byType(DishCard), findsNothing);
 
-    // A shop's name finds the shop alone, so no dish names it too.
+    // Two dishes of one shop share its name.
+    await tester.enterText(find.byType(EditableText), 'a');
+    await tester.pumpAndSettle();
+    final ani = find.widgetWithText(FoundMenu, 'Warung Ani');
+    expect(ani, findsOneWidget);
+    expect(
+      find.descendant(of: ani, matching: find.byType(MenuRow)),
+      findsNWidgets(2),
+    );
+
+    // A shop's name finds the shop alone, as a card of its own.
     await tester.enterText(find.byType(EditableText), 'warung ani');
     await tester.pumpAndSettle();
-    expect(find.text('Warung Ani'), findsOneWidget);
-    expect(find.text('Bakso Urat'), findsNothing);
+    expect(find.widgetWithText(FoundShop, 'Warung Ani'), findsOneWidget);
+    expect(find.byType(FoundMenu), findsNothing);
 
     // Adding a dish comes back to the same search, now with the basket below it.
     expect(find.byType(MFloatingCartBar), findsNothing);
@@ -158,6 +180,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.testTextInput.isVisible, isFalse);
     expect(find.byType(StepCartReview), findsOneWidget);
+    // Finding a shop and its menu count as one step, so the basket is the second.
+    expect(find.text('Warung'), findsNothing);
+    expect(find.text('Ringkasan'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
     expect(find.text('2 item'), findsOneWidget);
     expect(find.text('Warung Ani'), findsOneWidget);
 
@@ -180,9 +206,16 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
     expect(find.text('Urungkan'), findsNothing);
+    // The way back only slides sideways, the progress with it.
     await tester.tap(find.byType(MCircleBack));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+    final header = find.widgetWithText(ShopHeader, 'Warung Ani');
+    final onTheWay = tester.getTopLeft(header);
+    expect(tester.getCenter(find.text('Pesan')).dx, greaterThan(400));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ShopHeader, 'Warung Ani'), findsOneWidget);
+    expect(tester.getTopLeft(header).dy, onTheWay.dy);
+    expect(tester.getTopLeft(header).dx, greaterThan(onTheWay.dx));
     expect(find.text('Es Kelapa'), findsOneWidget);
     expect(find.text('Kopi Susu'), findsNothing);
   });
@@ -205,10 +238,10 @@ void main() {
     expect(find.byType(DishCard), findsWidgets);
     await tester.enterText(find.byType(EditableText), 'a');
     await tester.pumpAndSettle();
-    expect(find.byType(DishCard), findsWidgets);
+    expect(find.byType(FoundMenu), findsWidgets);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(OutletRow).first);
+    await tester.tap(find.byType(FoundShop).first);
     await tester.pumpAndSettle();
     expect(find.byType(ShopHeader), findsOneWidget);
     await tester.tap(find.byIcon(Icons.add_rounded).first);
@@ -224,7 +257,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getCenter(find.text('3')).dy,
-      tester.getCenter(find.text('5')).dy,
+      tester.getCenter(find.text('4')).dy,
     );
     expect(tester.takeException(), isNull);
   });
@@ -248,4 +281,42 @@ void main() {
     expect(find.byType(MenuRow), findsOneWidget);
     expect(find.byType(ShopHeader), findsNothing);
   });
+
+  testWidgets(
+    'a shop tells how far it is, and its page leads back to the search',
+    (tester) async {
+      await setGoldenSurface(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            orderRepoProvider.overrideWithValue(_Orders()),
+            productRepoProvider.overrideWithValue(_Products()),
+            partnerRepoProvider.overrideWithValue(_Partners()),
+            myLocationProvider.overrideWith(
+              (_) async =>
+                  const Location(latitude: 1.475, longitude: 124.84, place: ''),
+            ),
+          ],
+          child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(OutletRow, '500 m'), findsOneWidget);
+      expect(find.widgetWithText(OutletRow, '2.8 km'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), 'urat');
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FoundMenu, '500 m'), findsOneWidget);
+      await tester.tap(find.text('Warung Ani'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ShopHeader, '500 m'), findsOneWidget);
+      // The progress starts at the basket.
+      expect(find.text('Ringkasan'), findsNothing);
+
+      await tester.tap(find.byType(MCircleBack));
+      await tester.pumpAndSettle();
+      expect(find.text('urat'), findsOneWidget);
+      expect(find.widgetWithText(FoundMenu, 'Bakso Urat'), findsOneWidget);
+    },
+  );
 }

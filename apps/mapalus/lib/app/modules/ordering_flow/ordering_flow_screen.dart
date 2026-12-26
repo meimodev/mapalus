@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +11,8 @@ import 'package:uuid/uuid.dart';
 
 /// Ordering flow. The step list and the progress indicator are **type-aware**
 /// (see `docs/REVAMP_PLAN.md` Iter 3):
-///   food    → [Warung, Menu, Keranjang, Ringkasan, Pesan]
+///   food    → [Menu, Keranjang, Ringkasan, Pesan], where Menu is two pages: the shops, then
+///             one shop's menu
 ///   grocery → [Produk, Keranjang, Ringkasan, Pesan]
 ///   laundry → [Tempat, Layanan, Ringkasan, Pesan]
 class OrderingFlowScreen extends ConsumerStatefulWidget {
@@ -23,19 +26,25 @@ class OrderingFlowScreen extends ConsumerStatefulWidget {
 
 class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   int _currentStep = 0;
-  bool _showStepIndicator = false;
   Partner? _selectedMerchant;
 
   /// One order per visit: sending the same id again can never order twice.
   final _orderId = const Uuid().v4();
-  late final PageController _pageController = PageController();
+  final _pageController = PageController();
+
+  /// The steps after the first. They share one page of [_pageController], below the progress
+  /// indicator, so the indicator slides in and out with them.
+  final _laterController = PageController(keepPage: false);
 
   bool get _isFood => widget.initialType == 'food';
   bool get _isLaundry => widget.initialType == 'laundry';
 
+  /// The last page of the first step. The progress indicator starts after it.
+  int get _firstStepEnd => _isFood ? 1 : 0;
+
   List<String> get _labels {
     if (_isFood) {
-      return const ['Warung', 'Menu', 'Keranjang', 'Ringkasan', 'Pesan'];
+      return const ['Menu', 'Keranjang', 'Ringkasan', 'Pesan'];
     }
     if (_isLaundry) {
       return const ['Tempat', 'Layanan', 'Ringkasan', 'Pesan'];
@@ -46,34 +55,24 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   @override
   void dispose() {
     _pageController.dispose();
+    _laterController.dispose();
     super.dispose();
   }
 
   void _goToStep(int step) {
     // Otherwise the keyboard of a search stays open over the next step.
     FocusManager.instance.primaryFocus?.unfocus();
-    if (step == 0) {
-      setState(() {
-        _currentStep = 0;
-        _showStepIndicator = false;
-      });
-    } else {
-      setState(() => _currentStep = step);
-    }
+    setState(() => _currentStep = step);
 
-    _pageController.animateToPage(
-      step,
+    void slide(PageController pages, int page) => pages.animateToPage(
+      page,
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
     );
-
-    if (step > 0) {
-      final targetStep = step;
-      Future.delayed(const Duration(milliseconds: 350), () {
-        if (mounted && targetStep == _currentStep) {
-          setState(() => _showStepIndicator = true);
-        }
-      });
+    slide(_pageController, min(step, _firstStepEnd + 1));
+    // Not built yet when coming from the first step; it then opens on its first page.
+    if (step > _firstStepEnd && _laterController.hasClients) {
+      slide(_laterController, step - _firstStepEnd - 1);
     }
   }
 
@@ -113,7 +112,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   }
 
   /// The order may already be sent there, so only its own buttons lead back.
-  bool get _isSending => _currentStep == _labels.length - 1;
+  bool get _isSending => _currentStep == _firstStepEnd + _labels.length - 1;
 
   void _onBackPressed() {
     if (_isSending) {
@@ -196,6 +195,9 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   Widget build(BuildContext context) {
     // Keeps the basket loaded between steps; the summary reads it once.
     ref.listen(cartProvider, (_, _) {});
+    final steps = _buildSteps();
+    // Asks where the customer is once a visit, not at every step.
+    if (_isFood || _isLaundry) ref.listen(myLocationProvider, (_, _) {});
     return PopScope(
       canPop: _currentStep == 0,
       onPopInvokedWithResult: (didPop, _) {
@@ -208,33 +210,32 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
         body: SafeArea(
           // The shop list scrolls on to the edge of the screen.
           bottom: _currentStep > 0 || !(_isFood || _isLaundry),
-          child: Column(
+          child: PageView(
+            physics: const NeverScrollableScrollPhysics(),
+            controller: _pageController,
             children: [
-              // ── Step Indicator Header (hidden on step 0) ────────────────
-              AnimatedSize(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeInOut,
-                alignment: Alignment.topCenter,
-                child: _showStepIndicator
-                    ? _StepIndicator(
-                        labels: _labels,
-                        currentStep: _currentStep,
-                        onStepTapped: (step) {
-                          if (step < _currentStep && !_isSending) {
-                            _goToStep(step);
-                          }
-                        },
-                      )
-                    : const SizedBox.shrink(),
-              ),
-
-              // ── PageView ────────────────────────────────────────────────
-              Expanded(
-                child: PageView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  controller: _pageController,
-                  children: _buildSteps(),
-                ),
+              ...steps.take(_firstStepEnd + 1),
+              Column(
+                children: [
+                  _StepIndicator(
+                    labels: _labels,
+                    // Unchanged while it slides away to the first step.
+                    currentStep: max(1, _currentStep - _firstStepEnd),
+                    onStepTapped: (index) {
+                      final step = index + _firstStepEnd;
+                      if (step < _currentStep && !_isSending) {
+                        _goToStep(step);
+                      }
+                    },
+                  ),
+                  Expanded(
+                    child: PageView(
+                      physics: const NeverScrollableScrollPhysics(),
+                      controller: _laterController,
+                      children: steps.skip(_firstStepEnd + 1).toList(),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -284,15 +285,17 @@ class _StepIndicator extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      if (index > 0)
-                        Expanded(
-                          child: Container(
-                            height: 2,
-                            color: index <= currentStep
-                                ? BaseColor.accent
-                                : BaseColor.border,
-                          ),
+                      // Clear at both ends, so each circle stays above its name.
+                      Expanded(
+                        child: Container(
+                          height: 2,
+                          color: index == 0
+                              ? BaseColor.transparent
+                              : index <= currentStep
+                              ? BaseColor.accent
+                              : BaseColor.border,
                         ),
+                      ),
                       Container(
                         width: 22,
                         height: 22,
@@ -328,15 +331,16 @@ class _StepIndicator extends StatelessWidget {
                                 ),
                         ),
                       ),
-                      if (index < count - 1)
-                        Expanded(
-                          child: Container(
-                            height: 2,
-                            color: index < currentStep
-                                ? BaseColor.accent
-                                : BaseColor.border,
-                          ),
+                      Expanded(
+                        child: Container(
+                          height: 2,
+                          color: index == count - 1
+                              ? BaseColor.transparent
+                              : index < currentStep
+                              ? BaseColor.accent
+                              : BaseColor.border,
                         ),
+                      ),
                     ],
                   ),
                   Gap.h4,

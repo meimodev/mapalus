@@ -26,6 +26,12 @@ class Utils {
     return earthRadius * c;
   }
 
+  /// "850 m" under a kilometre, "1.2 km" from there.
+  static String formatDistance(double km) {
+    final meters = (km * 100).round() * 10;
+    return meters < 1000 ? '$meters m' : '${km.toStringAsFixed(1)} km';
+  }
+
   static double roundDouble(double value, int places) {
     final num mod = pow(10.0, places);
     return ((value * mod).round().toDouble() / mod);
