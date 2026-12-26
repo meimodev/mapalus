@@ -82,9 +82,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ),
         Expanded(
           child: state.isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: BaseColor.brand),
-                )
+              ? const Center(child: MLoading())
               : shown.isEmpty
               ? Center(
                   child: MEmptyState(

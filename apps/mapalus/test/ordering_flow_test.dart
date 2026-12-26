@@ -201,9 +201,11 @@ void main() {
       // The map and the slot sheet need a device, so choose behind them.
       final summary = container.read(orderSummaryProvider.notifier);
       final slots = container.read(orderSummaryProvider).value!.deliveryTimes;
-      summary.onSelectedDeliveryLocation(
-        const Location(latitude: 1.48, longitude: 124.85, place: 'Rumah'),
-      );
+      container
+          .read(deliveryLocationProvider.notifier)
+          .pick(
+            const Location(latitude: 1.48, longitude: 124.85, place: 'Rumah'),
+          );
       summary.onSelectedDeliveryTime(slots.last, 'nanti');
       summary.onSelectedPayment(PaymentMethod.cash, 'Tunai');
       await tester.pump();
@@ -282,8 +284,8 @@ void main() {
       expect(find.text('Pilih lokasi dulu'), findsOneWidget);
 
       ProviderScope.containerOf(tester.element(find.byType(StepOrderSummary)))
-          .read(orderSummaryProvider.notifier)
-          .onSelectedDeliveryLocation(
+          .read(deliveryLocationProvider.notifier)
+          .pick(
             const Location(latitude: 1.48, longitude: 124.85, place: 'Rumah'),
           );
       await tester.pumpAndSettle();
@@ -421,6 +423,7 @@ void main() {
           orderRepoProvider.overrideWithValue(orders),
           productRepoProvider.overrideWithValue(_Products()),
           partnerRepoProvider.overrideWithValue(_Partners()),
+          myLocationProvider.overrideWith((_) async => null),
           appRepoProvider.overrideWithValue(_App()),
           addressRepoProvider.overrideWithValue(addresses),
           voucherRepoProvider.overrideWithValue(_Vouchers()),
@@ -594,5 +597,43 @@ void main() {
         detail: 'Pagar biru, lantai 2',
       ),
     );
+  });
+
+  testWidgets('a basket from a shop no longer listed still leads back out', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          orderRepoProvider.overrideWithValue(_Orders()),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWithValue(_Partners()),
+          myLocationProvider.overrideWith((_) async => null),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    ProviderScope.containerOf(tester.element(find.byType(OrderingFlowScreen)))
+        .read(cartProvider.notifier)
+        .addOrUpdateProduct(
+          ProductOrder(
+            product: _Products()._product('tutup', ProductType.food, 'Nasi', 1),
+            quantity: 1,
+            totalPrice: 1,
+          ),
+        );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(MFloatingCartBar));
+    await tester.pumpAndSettle();
+    expect(find.byType(StepCartReview), findsOneWidget);
+    await tester.tap(find.byType(MCircleBack));
+    await tester.pumpAndSettle();
+    expect(find.byType(StepProductSelection), findsOneWidget);
+    await tester.tap(find.byType(MCircleBack));
+    await tester.pumpAndSettle();
+    expect(find.byType(StepMerchantList), findsOneWidget);
   });
 }

@@ -32,7 +32,7 @@ class KurirDashboardScreen extends ConsumerWidget {
           Expanded(
             child: driverAsync.when(
               skipError: true, // keep what we have while it retries
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(child: MLoading()),
               error: (e, _) => Center(
                 child: MEmptyState(
                   icon: Icons.cloud_off_rounded,

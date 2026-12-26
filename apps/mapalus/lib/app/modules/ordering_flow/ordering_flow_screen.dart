@@ -195,9 +195,16 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
   Widget build(BuildContext context) {
     // Keeps the basket loaded between steps; the summary reads it once.
     ref.listen(cartProvider, (_, _) {});
+    ref.listen(deliveryLocationProvider, (_, _) {});
     final steps = _buildSteps();
     // Asks where the customer is once a visit, not at every step.
-    if (_isFood || _isLaundry) ref.listen(myLocationProvider, (_, _) {});
+    if (_isFood || _isLaundry) {
+      ref.listen(myLocationProvider, (_, me) {
+        if (me.value case final device? when _isFood) {
+          ref.read(deliveryLocationProvider.notifier).startAt(device);
+        }
+      });
+    }
     return PopScope(
       canPop: _currentStep == 0,
       onPopInvokedWithResult: (didPop, _) {

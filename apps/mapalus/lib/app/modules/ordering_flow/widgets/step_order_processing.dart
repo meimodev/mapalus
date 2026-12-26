@@ -116,7 +116,7 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const _Outcome(
-            mark: _Plate(Icons.receipt_long_rounded, busy: true),
+            mark: _Plate(null),
             title: 'Memproses pesanan Anda...',
             message: 'Mohon tunggu sebentar',
           );
@@ -250,13 +250,13 @@ class _Outcome extends StatelessWidget {
   );
 }
 
-/// The plate of the dish cards, with a sign on it instead of an initial.
+/// The plate of the dish cards, with a sign on it instead of an initial. Without one it is
+/// still being served.
 class _Plate extends StatelessWidget {
-  const _Plate(this.icon, {this.color = BaseColor.brandLo, this.busy = false});
+  const _Plate(this.icon, {this.color = BaseColor.brandLo});
 
-  final IconData icon;
+  final IconData? icon;
   final Color color;
-  final bool busy;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
@@ -264,13 +264,6 @@ class _Plate extends StatelessWidget {
     child: Stack(
       alignment: Alignment.center,
       children: [
-        if (busy)
-          const Positioned.fill(
-            child: CircularProgressIndicator(
-              color: BaseColor.brand,
-              strokeWidth: 3,
-            ),
-          ),
         Container(
           width: 96.w,
           height: 96.w,
@@ -284,7 +277,11 @@ class _Plate extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: color.withValues(alpha: 0.35)),
             ),
-            child: Icon(icon, size: 36.w, color: color),
+            child: Center(
+              child: icon == null
+                  ? MLoading(color: color)
+                  : Icon(icon, size: 36.w, color: color),
+            ),
           ),
         ),
       ],

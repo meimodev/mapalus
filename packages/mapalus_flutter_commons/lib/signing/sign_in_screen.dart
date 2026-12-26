@@ -113,9 +113,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       SignInStep.register => _registerStep(state),
                       SignInStep.failed => _failedStep(state),
                       SignInStep.done => const [
-                        Expanded(
-                          child: Center(child: CircularProgressIndicator()),
-                        ),
+                        Expanded(child: Center(child: MLoading())),
                       ],
                     },
                   ),

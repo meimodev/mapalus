@@ -322,9 +322,7 @@ class _MerchantProfileSectionState
         );
       },
       error: (error, _) => _buildError(context, error),
-      loading: () => const Center(
-        child: CircularProgressIndicator(color: BaseColor.accent),
-      ),
+      loading: () => const Center(child: MLoading()),
     );
   }
 

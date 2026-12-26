@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:mapalus_flutter_commons/shared/theme/theme.dart';
+import 'package:mapalus_flutter_commons/widgets/mapalus_ds/m_loading.dart';
 
 class CustomImage extends StatelessWidget {
   const CustomImage({
@@ -25,35 +26,26 @@ class CustomImage extends StatelessWidget {
       return Image.asset(assetPath!, fit: fit ?? BoxFit.cover);
     }
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const Center(
-          child: CircularProgressIndicator(
-            color: BaseColor.accent,
-            strokeWidth: 1,
-          ),
-        ),
-        CachedNetworkImage(
-          imageUrl: imageUrl,
-          fadeInDuration: const Duration(milliseconds: 400),
-          fit: fit ?? BoxFit.cover,
-          placeholder: (context, _) => Container(color: Colors.transparent),
-          errorWidget: (context, _, _) => Container(
-            color: BaseColor.surface,
-            child: Center(
-              child: SvgPicture.asset(
-                'assets/images/mapalus.svg',
-                colorFilter: const ColorFilter.mode(
-                  BaseColor.accent,
-                  BlendMode.srcIn,
-                ),
-                width: BaseSize.w64,
+    return SizedBox.expand(
+      child: CachedNetworkImage(
+        imageUrl: imageUrl,
+        fadeInDuration: const Duration(milliseconds: 400),
+        fit: fit ?? BoxFit.cover,
+        placeholder: (_, _) => const Center(child: MLoading(size: 32)),
+        errorWidget: (context, _, _) => Container(
+          color: BaseColor.surface,
+          child: Center(
+            child: SvgPicture.asset(
+              'assets/images/mapalus.svg',
+              colorFilter: const ColorFilter.mode(
+                BaseColor.accent,
+                BlendMode.srcIn,
               ),
+              width: BaseSize.w64,
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 

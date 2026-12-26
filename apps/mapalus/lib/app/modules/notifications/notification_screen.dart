@@ -38,9 +38,7 @@ class NotificationScreen extends ConsumerWidget {
         ],
       ),
       body: asyncState.isLoading && !asyncState.hasValue
-          ? const Center(
-              child: CircularProgressIndicator(color: BaseColor.brand),
-            )
+          ? const Center(child: MLoading())
           : asyncState.hasError && notifications.isEmpty
           ? Center(
               child: MEmptyState(

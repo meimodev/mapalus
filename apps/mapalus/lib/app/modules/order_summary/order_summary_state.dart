@@ -1,13 +1,15 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mapalus/app/modules/cart/cart_state.dart';
+import 'package:mapalus/app/modules/order_summary/delivery_location_controller.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 part 'order_summary_state.freezed.dart';
 
 /// Checkout aggregator state. Owns **only** the choices that originate here —
-/// delivery location, waktu pengantaran, payment — plus the reference data
-/// loaded once (partner, modifiers, slots). Products, weight and voucher
+/// waktu pengantaran, payment — plus the reference data loaded once (partner,
+/// modifiers, slots). The delivery location is a copy of the one shared by the
+/// whole flow, [DeliveryLocationNotifier]. Products, weight and voucher
 /// are NOT stored: they are derived live from the [CartState] (single source of
 /// truth). See docs/adr/0002-cart-single-source-of-truth.md.
 @freezed

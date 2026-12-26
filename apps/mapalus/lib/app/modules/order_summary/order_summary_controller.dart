@@ -1,4 +1,5 @@
 import 'package:mapalus/app/modules/cart/cart_controller.dart';
+import 'package:mapalus/app/modules/order_summary/delivery_location_controller.dart';
 import 'package:mapalus/app/modules/order_summary/order_summary_state.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/providers.dart';
@@ -13,6 +14,14 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
   Future<OrderSummaryState> build() async {
     final appRepo = ref.read(appRepoProvider);
     final partnerRepo = ref.read(partnerRepoProvider);
+
+    // Not watched: building again would lose the time and payment chosen here.
+    ref.listen(deliveryLocationProvider, (_, location) {
+      final current = state.value;
+      if (current == null) return;
+      state = AsyncData(current.copyWith(deliveryLocation: location));
+      _calculateOutputs();
+    });
 
     // Products/voucher live on the cart (single source of truth); the summary
     // only needs the basket's partner to size the ongkir.
@@ -29,19 +38,13 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
 
     return OrderSummaryState(
       partner: partner,
+      deliveryLocation: ref.read(deliveryLocationProvider),
       modifiers: modifiers,
       deliveryTimes: deliveryTimes,
       deliveryTime: _nowSlot(deliveryTimes),
       // The only one offered, whatever the account saved as preferred before.
       paymentMethod: PaymentMethod.cash,
     );
-  }
-
-  void onSelectedDeliveryLocation(Location location) {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncData(current.copyWith(deliveryLocation: location));
-    _calculateOutputs();
   }
 
   void onSelectedPayment(PaymentMethod value, String title) {

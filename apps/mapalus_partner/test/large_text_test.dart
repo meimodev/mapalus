@@ -319,7 +319,7 @@ void main() {
           await settle();
         }
         expect(tester.takeException(), isNull);
-        expect(find.byType(CircularProgressIndicator), findsNothing);
+        expect(find.byType(MLoading), findsNothing);
 
         // Lists build what is below only once it is scrolled to.
         final list = find.byWidgetPredicate(

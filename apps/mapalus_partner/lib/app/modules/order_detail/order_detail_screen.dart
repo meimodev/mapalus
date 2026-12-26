@@ -17,12 +17,8 @@ class OrderDetailScreen extends ConsumerWidget {
 
     return asyncOrder.when(
       skipError: true, // keep what we have while it retries
-      loading: () => _buildShell(
-        context,
-        body: const Center(
-          child: CircularProgressIndicator(color: BaseColor.accent),
-        ),
-      ),
+      loading: () =>
+          _buildShell(context, body: const Center(child: MLoading())),
       error: (e, _) => _buildShell(
         context,
         body: Center(

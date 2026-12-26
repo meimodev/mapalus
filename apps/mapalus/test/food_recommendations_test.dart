@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/merchant_list_cards.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/merchant_list_loading.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/widgets.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
@@ -71,6 +74,20 @@ class _Partners extends Fake implements PartnerRepo {
   ];
 }
 
+/// Answers when the test says so.
+class _SlowPartners extends Fake implements PartnerRepo {
+  final answer = Completer<List<Partner>>();
+  @override
+  Future<List<Partner>> readPartnersForHome() => answer.future;
+}
+
+class _App extends Fake implements AppRepo {
+  @override
+  Future<DeliveryModifiers?> getDeliveryModifiers() async => null;
+  @override
+  Future<List<DeliveryTime>> getDeliveryTimes() async => const [];
+}
+
 void main() {
   useOfflineHttp();
 
@@ -103,9 +120,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          currentUserProvider.overrideWithValue(null),
           orderRepoProvider.overrideWithValue(_Orders()),
           productRepoProvider.overrideWithValue(_Products()),
           partnerRepoProvider.overrideWithValue(_Partners()),
+          myLocationProvider.overrideWith((_) async => null),
         ],
         child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
       ),
@@ -117,19 +136,41 @@ void main() {
     expect(find.widgetWithText(DishCard, 'Kopi Susu'), findsOneWidget);
     expect(find.widgetWithText(OutletRow, 'Warung Budi'), findsOneWidget);
     expect(find.text('Beras'), findsNothing);
-    expect(find.widgetWithText(MChip, 'Sembako'), findsNothing);
+    expect(find.text('Sembako'), findsNothing);
 
-    await tester.tap(find.widgetWithText(MChip, 'Bakso'));
+    await tester.tap(find.text('Bakso'));
     await tester.pumpAndSettle();
     expect(find.text('Rekomendasi makanan'), findsNothing);
     expect(find.text('Bakso Urat'), findsOneWidget);
     expect(find.text('Kopi Susu'), findsNothing);
     expect(find.text('Warung Budi'), findsNothing);
 
+    // A search slides the tabs away and looks through every kind, not just Bakso.
+    final tabs = find.byType(AnimatedAlign, skipOffstage: false);
+    final height = tester.getSize(tabs).height;
     await tester.enterText(find.byType(EditableText), 'kopi');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 125));
+    expect(
+      tester.getSize(tabs).height,
+      allOf(greaterThan(0), lessThan(height)),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Belum ada makanan atau warung'), findsOneWidget);
-    await tester.tap(find.widgetWithText(MChip, 'Semua'));
+    expect(tester.getSize(tabs).height, 0);
+    expect(find.text('Semua'), findsNothing);
+    expect(find.text('Kopi Susu'), findsOneWidget);
+
+    // Clearing it brings them back, with Bakso still picked.
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.pumpAndSettle();
+    expect(tester.getSize(tabs).height, height);
+    expect(find.text('Bakso Urat'), findsOneWidget);
+    expect(find.text('Kopi Susu'), findsNothing);
+
+    await tester.enterText(find.byType(EditableText), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ditemukan'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'kopi');
     await tester.pumpAndSettle();
     // A dish is listed under its shop, and the shop's name opens the shop.
     expect(find.widgetWithText(FoundMenu, 'Kopi Susu'), findsOneWidget);
@@ -220,6 +261,117 @@ void main() {
     expect(find.text('Kopi Susu'), findsNothing);
   });
 
+  testWidgets('each section of Makanan loads by itself, under a top that '
+      'already works', (tester) async {
+    await setGoldenSurface(tester);
+    final partners = _SlowPartners();
+    final phone = Completer<Location?>();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          orderRepoProvider.overrideWithValue(_Orders()),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWithValue(partners),
+          myLocationProvider.overrideWith((_) => phone.future),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(MCircleBack), findsOneWidget);
+    expect(find.text('Rekomendasi makanan'), findsOneWidget);
+    expect(find.text('Rekomendasi warung'), findsOneWidget);
+    expect(find.byType(LoadingTabs), findsOneWidget);
+    expect(find.byType(LoadingDishes), findsOneWidget);
+    expect(find.byType(LoadingShops), findsOneWidget);
+    expect(find.byType(EmptyPlate), findsNothing);
+
+    // The phone tells nothing, long before the shops are here.
+    expect(find.text('Mencari lokasimu...'), findsOneWidget);
+    phone.complete(null);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Mencari lokasimu...'), findsNothing);
+    expect(find.text('Pilih lokasi pengantaran'), findsOneWidget);
+
+    // What is typed meanwhile is searched as soon as they are.
+    await tester.enterText(find.byType(EditableText), 'kopi');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(LoadingDishes), findsNothing);
+    expect(find.text('Tidak ditemukan'), findsNothing);
+    partners.answer.complete(await _Partners().readPartnersForHome());
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadingShops), findsNothing);
+    expect(find.widgetWithText(FoundMenu, 'Kopi Susu'), findsOneWidget);
+  });
+
+  testWidgets('a failed load keeps the way back, and tries again; the loading '
+      'holds still without animations', (tester) async {
+    await setGoldenSurface(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    var partners = _SlowPartners();
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          orderRepoProvider.overrideWithValue(_Orders()),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWith((_) => partners),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
+      ),
+    );
+    // It would never settle with one of them still moving.
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadingShops), findsOneWidget);
+
+    partners.answer.completeError(Exception('offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gagal memuat merchant'), findsOneWidget);
+    expect(find.byType(MCircleBack), findsOneWidget);
+
+    partners = _SlowPartners();
+    ProviderScope.containerOf(
+      tester.element(find.byType(StepMerchantList)),
+    ).invalidate(partnerRepoProvider);
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoadingShops), findsOneWidget);
+    partners.answer.complete(await _Partners().readPartnersForHome());
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(OutletRow, 'Warung Budi'), findsOneWidget);
+  });
+
+  testWidgets('Laundry loads its shops, with no dishes above them', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          orderRepoProvider.overrideWithValue(_Orders()),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWithValue(_SlowPartners()),
+          myLocationProvider.overrideWith((_) async => null),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'laundry')),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Laundry'), findsOneWidget);
+    expect(find.byType(LoadingShops), findsOneWidget);
+    expect(find.byType(LoadingDishes), findsNothing);
+    expect(find.text('Rekomendasi warung'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the cards still fit with large text', (tester) async {
     await setGoldenSurface(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -227,9 +379,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          currentUserProvider.overrideWithValue(null),
           orderRepoProvider.overrideWithValue(_Orders()),
           productRepoProvider.overrideWithValue(_Products()),
           partnerRepoProvider.overrideWithValue(_Partners()),
+          myLocationProvider.overrideWith((_) async => null),
         ],
         child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
       ),
@@ -269,6 +423,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          currentUserProvider.overrideWithValue(null),
           orderRepoProvider.overrideWithValue(_Orders()),
           productRepoProvider.overrideWithValue(_Products()),
           partnerRepoProvider.overrideWithValue(_Partners()),
@@ -289,6 +444,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            currentUserProvider.overrideWithValue(null),
             orderRepoProvider.overrideWithValue(_Orders()),
             productRepoProvider.overrideWithValue(_Products()),
             partnerRepoProvider.overrideWithValue(_Partners()),
@@ -319,4 +475,62 @@ void main() {
       expect(find.widgetWithText(FoundMenu, 'Bakso Urat'), findsOneWidget);
     },
   );
+
+  testWidgets('Makanan delivers to where the phone is, until another place is '
+      'picked', (tester) async {
+    await setGoldenSurface(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          orderRepoProvider.overrideWithValue(_Orders()),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWithValue(_Partners()),
+          appRepoProvider.overrideWithValue(_App()),
+          myLocationProvider.overrideWith(
+            (_) async =>
+                const Location(latitude: 1.475, longitude: 124.84, place: ''),
+          ),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.byType(DeliveryLocationRow);
+    // The phone's maps service is not there in a test, so the address is the point.
+    expect(
+      find.descendant(of: row, matching: find.text('1.4750, 124.8400')),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(OutletRow, '500 m'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(tester.element(row));
+    final location = container.read(deliveryLocationProvider.notifier)
+      ..pick(const Location(latitude: 1.5, longitude: 124.84, place: 'Kantor'));
+    // The phone answers late: the picked place stays.
+    await location.startAt(
+      const Location(latitude: 1.475, longitude: 124.84, place: ''),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: row, matching: find.text('Kantor')),
+      findsOneWidget,
+    );
+    // The distances are from there too.
+    expect(find.widgetWithText(OutletRow, '500 m'), findsNothing);
+
+    // Ringkasan opens with the same place, and a pick there comes back here.
+    final summary = container.listen(orderSummaryProvider, (_, _) {});
+    await tester.pumpAndSettle();
+    expect(summary.read().value!.deliveryLocation!.place, 'Kantor');
+    location.pick(
+      const Location(latitude: 1.48, longitude: 124.84, place: 'Rumah'),
+    );
+    await tester.pumpAndSettle();
+    expect(summary.read().value!.deliveryLocation!.place, 'Rumah');
+    expect(
+      find.descendant(of: row, matching: find.text('Rumah')),
+      findsOneWidget,
+    );
+  });
 }
