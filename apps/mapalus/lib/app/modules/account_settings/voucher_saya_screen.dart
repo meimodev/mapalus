@@ -38,9 +38,7 @@ class VoucherSayaScreen extends ConsumerWidget {
     return vouchersAsync.when(
       loading: () => Padding(
         padding: EdgeInsets.only(top: 40.h),
-        child: const Center(
-          child: CircularProgressIndicator(color: BaseColor.brand),
-        ),
+        child: const Center(child: MLoading()),
       ),
       error: (e, _) => Padding(
         padding: EdgeInsets.only(top: 40.h),

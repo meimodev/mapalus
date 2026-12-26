@@ -15,6 +15,7 @@ export 'm_chip.dart';
 export 'm_empty_state.dart';
 export 'm_field.dart';
 export 'm_floating_cart_bar.dart';
+export 'm_loading.dart' show MLoading;
 export 'm_qty_stepper.dart';
 export 'm_rating.dart';
 export 'm_search.dart';

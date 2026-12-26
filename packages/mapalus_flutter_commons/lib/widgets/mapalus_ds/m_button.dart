@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../shared/shared.dart';
+import 'm_loading.dart';
 
 enum MButtonVariant { primary, secondary, tertiary, destructive }
 
@@ -161,16 +162,8 @@ class _MButtonState extends State<MButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (widget.loading)
-                SizedBox(
-                  width: 16.w,
-                  height: 16.w,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      disabled ? BaseColor.inkDim : p.fg,
-                    ),
-                  ),
-                )
+                // Not dimmed like the label: it is what tells that the tap worked.
+                MLoading(size: 24.w)
               else if (widget.leading != null)
                 IconTheme(
                   data: IconThemeData(

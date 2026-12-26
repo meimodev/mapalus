@@ -19,9 +19,7 @@ class ProductDetailScreen extends ConsumerWidget {
       child: asyncState.when(
         data: (state) => _buildContent(context, ref, state),
         error: (error, _) => _buildError(context, ref, error),
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: BaseColor.accent),
-        ),
+        loading: () => const Center(child: MLoading()),
       ),
     );
   }

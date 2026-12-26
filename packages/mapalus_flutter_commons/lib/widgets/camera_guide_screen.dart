@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:mapalus_flutter_commons/shared/theme/theme.dart';
+import 'package:mapalus_flutter_commons/widgets/mapalus_ds/m_loading.dart';
 
 /// A full-screen camera view with a rectangular framing guide overlay.
 ///
@@ -136,9 +137,7 @@ class _CameraGuideScreenState extends State<CameraGuideScreen>
   }
 
   Widget _buildLoading() {
-    return const Center(
-      child: CircularProgressIndicator(color: BaseColor.accent),
-    );
+    return const Center(child: MLoading());
   }
 
   Widget _buildError() {
@@ -241,10 +240,7 @@ class _CameraGuideScreenState extends State<CameraGuideScreen>
           child: _isCapturing
               ? const Padding(
                   padding: EdgeInsets.all(18),
-                  child: CircularProgressIndicator(
-                    color: Colors.white,
-                    strokeWidth: 2,
-                  ),
+                  child: Center(child: MLoading(size: 32, color: Colors.white)),
                 )
               : null,
         ),

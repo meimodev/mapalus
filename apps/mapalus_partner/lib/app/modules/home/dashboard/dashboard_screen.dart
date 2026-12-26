@@ -141,7 +141,7 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
           if (ordersState.isLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: MLoading()),
             )
           else if (tabOrders.isEmpty)
             Padding(

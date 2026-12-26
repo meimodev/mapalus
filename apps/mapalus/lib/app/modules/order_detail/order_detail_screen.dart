@@ -34,9 +34,7 @@ class OrderDetailScreen extends ConsumerWidget {
       backgroundColor: BaseColor.canvas,
       appBar: const MAppBar(title: 'Detail pesanan'),
       body: stateAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: BaseColor.brand),
-        ),
+        loading: () => const Center(child: MLoading()),
         error: (e, _) => Padding(
           padding: EdgeInsets.all(20.w),
           child: MEmptyState(

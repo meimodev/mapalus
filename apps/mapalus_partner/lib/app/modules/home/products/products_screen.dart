@@ -62,9 +62,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
               skipError: true, // keep what we have while it retries
               data: _buildProductList,
               error: (error, _) => _buildError(error),
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: BaseColor.accent),
-              ),
+              loading: () => const Center(child: MLoading()),
             ),
           ),
         ],
