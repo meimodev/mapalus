@@ -23,6 +23,29 @@ update public.products set rating = 4.9 where name = 'Kopi Susu';
 update public.products set rating = 4.7 where name = 'Klappertaart';
 update public.partners set rating = 4.8 where name = 'Rumah Kopi Tikala';
 
+-- Enough invented shops and dishes to fill the Makanan screen; one is unrated, so it shows as new.
+insert into public.partners (id, name, category, open_hour, close_hour, description, rating, location) values
+  ('10000000-0000-0000-0000-000000000006', 'Dapur Oma Meity', 'Makanan', '09:00', '20:00', 'Resep keluarga Minahasa', 4.9, '{"latitude": 1.4769, "longitude": 124.8437, "place": "Wenang, Manado", "detail": ""}'),
+  ('10000000-0000-0000-0000-000000000007', 'Ikan Bakar Om Jemmy', 'Makanan', '10:00', '22:00', 'Ikan segar, dabu-dabu setiap hari', 4.7, '{"latitude": 1.4617, "longitude": 124.8135, "place": "Malalayang, Manado", "detail": ""}'),
+  ('10000000-0000-0000-0000-000000000008', 'Kedai Sore', 'Makanan', '12:00', '23:00', 'Camilan dan minuman dingin', 4.6, '{"latitude": 1.4712, "longitude": 124.8398, "place": "Sario, Manado", "detail": ""}'),
+  ('10000000-0000-0000-0000-000000000009', 'Bakso Mas Rully', 'Makanan', '10:00', '21:00', 'Bakso sapi dan mie', 4.5, '{"latitude": 1.4865, "longitude": 124.8472, "place": "Singkil, Manado", "detail": ""}'),
+  ('10000000-0000-0000-0000-000000000010', 'Kue Tante Femmy', 'Makanan', '07:00', '18:00', 'Kue basah dan jajanan pagi', 0, '{"latitude": 1.4688, "longitude": 124.8505, "place": "Wanea, Manado", "detail": ""}');
+
+insert into public.products (partner_id, name, description, category, type, unit, price, weight, stock_count, rating) values
+  ('10000000-0000-0000-0000-000000000006', 'Ayam Woku', 'Ayam kampung, kemangi dan daun pandan', 'Khas Manado', 'FOOD', 'SERVE', 38000, 450, 20, 4.9),
+  ('10000000-0000-0000-0000-000000000006', 'Cakalang Fufu Rica', 'Cakalang asap suwir, pedas', 'Khas Manado', 'FOOD', 'SERVE', 35000, 400, 20, 4.8),
+  ('10000000-0000-0000-0000-000000000006', 'Nasi Kuning', 'Dengan cakalang dan telur', 'Khas Manado', 'FOOD', 'SERVE', 25000, 400, 30, 4.7),
+  ('10000000-0000-0000-0000-000000000007', 'Cumi Bakar', 'Bumbu kecap dan jeruk', 'Seafood', 'FOOD', 'SERVE', 48000, 450, 15, 4.6),
+  ('10000000-0000-0000-0000-000000000007', 'Nila Bakar Dabu-Dabu', 'Satu ekor, dengan nasi', 'Seafood', 'FOOD', 'SERVE', 42000, 600, 15, 4.8),
+  ('10000000-0000-0000-0000-000000000007', 'Udang Saus Padang', 'Sepuluh ekor', 'Seafood', 'FOOD', 'SERVE', 55000, 450, 10, 0),
+  ('10000000-0000-0000-0000-000000000008', 'Es Kacang Merah', 'Susu cokelat dan es serut', 'Minuman', 'FOOD', 'SERVE', 20000, 450, 25, 4.8),
+  ('10000000-0000-0000-0000-000000000008', 'Pisang Goroho Goreng', 'Dengan sambal roa', 'Kue & jajanan', 'FOOD', 'SERVE', 18000, 300, 25, 4.7),
+  ('10000000-0000-0000-0000-000000000008', 'Ayam Geprek', 'Sambal bawang, dengan nasi', 'Cepat saji', 'FOOD', 'SERVE', 27000, 400, 25, 4.4),
+  ('10000000-0000-0000-0000-000000000009', 'Bakso Urat', 'Lima butir, mie dan kuah', 'Bakso', 'FOOD', 'SERVE', 24000, 600, 30, 4.6),
+  ('10000000-0000-0000-0000-000000000009', 'Mie Ayam Bakso', 'Mie kenyal, dua butir bakso', 'Bakso', 'FOOD', 'SERVE', 26000, 550, 30, 4.5),
+  ('10000000-0000-0000-0000-000000000010', 'Lalampa', 'Ketan isi cakalang, tiga buah', 'Kue & jajanan', 'FOOD', 'SERVE', 15000, 200, 30, 0),
+  ('10000000-0000-0000-0000-000000000010', 'Panada', 'Roti goreng isi cakalang, tiga buah', 'Kue & jajanan', 'FOOD', 'SERVE', 15000, 200, 30, 0);
+
 -- The four services that are hardcoded in the consumer app today, priced per kilogram.
 insert into public.products (partner_id, name, category, type, unit, price, weight)
 select p.id, s.name, 'Laundry', 'LAUNDRY', 'KILOGRAM', s.price, 1000
