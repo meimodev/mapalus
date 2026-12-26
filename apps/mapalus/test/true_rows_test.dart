@@ -12,13 +12,19 @@ import 'golden/golden_harness.dart';
 
 const _budi = UserApp(id: 'budi', name: 'Budi', phone: '+62812');
 
-OrderApp _order(String shop) {
+OrderApp _order(String shop, [List<String> foods = const []]) {
   final now = DateTime(2026);
   return OrderApp(
     id: shop,
     partnerId: shop,
     partnerName: shop,
-    products: const [],
+    products: [
+      for (final food in foods)
+        ProductOrder(
+          product: Product(id: food, name: food),
+          quantity: 1,
+        ),
+    ],
     status: OrderStatus.finished,
     lastUpdate: now,
     createdAt: now,
@@ -56,17 +62,17 @@ class _NoOrders extends OrdersNotifier {
 }
 
 class _Ratings extends Fake implements OrderRepo {
-  final sent = <(double, double, List<String>)>[];
+  final sent = <(Map<String, int>, double, List<String>)>[];
 
   @override
   Future<OrderApp> rateOrder(
     String id, {
-    required double rate,
+    required Map<String, int> productRates,
     double driverRate = 0,
     List<String> tags = const [],
     String message = '',
   }) async {
-    sent.add((rate, driverRate, tags));
+    sent.add((productRates, driverRate, tags));
     return _order(id);
   }
 }
@@ -218,7 +224,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [orderRepoProvider.overrideWithValue(repo)],
-        child: goldenApp(OrderRatingScreen(order: _order('Toko'))),
+        child: goldenApp(
+          OrderRatingScreen(order: _order('Toko', ['Nasi', 'Soto'])),
+        ),
       ),
     );
     expect(find.byIcon(Icons.star_rounded), findsNothing);
@@ -226,11 +234,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.sent, isEmpty);
 
-    await tester.tap(find.byIcon(Icons.star_outline_rounded).at(2));
+    // Three stars for the second one, none for the first.
+    await tester.tap(find.byIcon(Icons.star_outline_rounded).at(5 + 2));
     await tester.pump();
     await tester.tap(find.text('Kirim ulasan'));
     await tester.pumpAndSettle();
-    final (rate, driverRate, tags) = repo.sent.single;
-    expect((rate, driverRate, tags.length), (3, 0, 0));
+    final (stars, driverRate, tags) = repo.sent.single;
+    expect(stars, {'Soto': 3});
+    expect((driverRate, tags.length), (0, 0));
   });
 }

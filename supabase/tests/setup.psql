@@ -52,7 +52,9 @@ create function tests.order(p_status text, p_fulfillment text default 'SELF_DELI
 returns uuid language sql as $$
   insert into public.orders (id, consumer_id, partner_id, partner_name, total_amount, delivery_fee, products,
     order_by, payment, delivery, status, fulfillment, driver_id, driver_name, claimed_at, delivered_at)
-  select p_id, 'consumer', 'a0000000-0000-0000-0000-000000000000', 'Shop A', 25000, 5000, '[{}]',
+  select p_id, 'consumer', 'a0000000-0000-0000-0000-000000000000', 'Shop A', 25000, 5000,
+    -- None of it, so that hundreds of test orders do not use up the stock.
+    '[{"product": {"id": "a1000000-0000-0000-0000-000000000000", "name": "Nasi"}, "quantity": 0}]',
     '{"id": "consumer", "name": "Consumer", "phone": "+6281100000001"}', '{}',
     '{"destination": {"latitude": 1.5, "longitude": 124.8, "place": "Rumah", "detail": "Pagar biru"}}',
     p_status, p_fulfillment, d.id, coalesce(d.name, ''),

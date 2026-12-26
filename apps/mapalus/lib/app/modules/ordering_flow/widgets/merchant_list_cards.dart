@@ -40,11 +40,19 @@ class DishCard extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 2.h),
-          Text(
-            shopName,
-            style: BaseTypography.small,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  shopName,
+                  style: BaseTypography.small,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              SizedBox(width: 6.w),
+              MRating(food.rating),
+            ],
           ),
         ],
       ),
@@ -94,7 +102,14 @@ class MenuRow extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       SizedBox(height: 4.h),
-                      _Price(product.price),
+                      Wrap(
+                        spacing: 10.w,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _Price(product.price),
+                          MRating(product.rating),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -296,7 +311,7 @@ class _RatingAndHours extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      _Rating(shop.rating),
+      MRating(shop.rating),
       SizedBox(width: 12.w),
       Expanded(child: _HoursLine(shop)),
     ],
@@ -320,28 +335,6 @@ class _HoursLine extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
     );
   }
-}
-
-class _Rating extends StatelessWidget {
-  const _Rating(this.rating);
-
-  final double rating;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Icon(Icons.star_rounded, size: 14.sp, color: BaseColor.brand),
-      SizedBox(width: 4.w),
-      Text(
-        rating > 0 ? rating.toStringAsFixed(1) : 'Baru',
-        style: BaseTypography.small.copyWith(
-          color: BaseColor.inkHi,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    ],
-  );
 }
 
 /// Sinks a little under the finger, because ink would be hidden behind the photo.

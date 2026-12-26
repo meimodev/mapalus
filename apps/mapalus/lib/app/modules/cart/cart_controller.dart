@@ -56,6 +56,8 @@ class CartNotifier extends _$CartNotifier {
       count: '$count Produk ',
       weight: weight > 0 ? weight.toKilogram() : '-',
       price: price.formatNumberToCurrency(),
+      // A discount on zero products is meaningless. The note also clears itself (see [_init] stream).
+      voucher: orders.isEmpty ? null : state.voucher,
     );
   }
 
@@ -64,11 +66,6 @@ class CartNotifier extends _$CartNotifier {
     final newOrders = List.of(state.productOrders);
     newOrders.remove(productOrder);
     orderRepo.updateLocalProductOrders(newOrders);
-    // Emptying the basket drops the voucher too — a discount on zero products is
-    // meaningless. The note already auto-clears on empty (see [_init] stream).
-    if (newOrders.isEmpty && state.voucher != null) {
-      state = state.copyWith(voucher: null);
-    }
     _calculateInfo(newOrders);
   }
 

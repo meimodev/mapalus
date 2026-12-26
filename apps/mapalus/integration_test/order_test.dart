@@ -191,10 +191,10 @@ void main() {
     await signIn(customer);
     await tapText('Telah diantar');
     await scrollToButton(OrderDetailScreen, 'Beri rating pesanan');
-    final shopStars = inCard('Rating untuk merchant', star);
+    final riceStars = inCard('Rating untuk setiap item', star);
     final courierStars = inCard('Kiki', star);
     await pumpUntil(tester, courierStars);
-    await tap(shopStars.at(3));
+    await tap(riceStars.at(3));
     await tap(courierStars.at(4));
     await scrollToButton(OrderRatingScreen, 'Kirim ulasan');
     await pumpUntil(tester, find.text('Terima kasih atas ulasanmu'));
@@ -204,5 +204,12 @@ void main() {
     expect(done['driver_id'], courier.uid);
     expect(done['rating']['rate'], 4);
     expect(done['rating']['driver_rate'], 5);
+    final rice = await db
+        .from('products')
+        .select('rating, partners(rating)')
+        .eq('partner_id', shopRow['id'])
+        .single();
+    expect(rice['rating'], 4);
+    expect(rice['partners']['rating'], 4);
   }, skip: _url.isEmpty);
 }

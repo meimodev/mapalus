@@ -39,15 +39,20 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Penilaian** — the consumer's confirm-receipt act: feedback left on a
   `delivered` order, from the order-detail screen, and the act that stamps the
   order `finished` (see "Actor split"). One Penilaian per order. It captures a
-  **merchant rating** (the canonical `rate`, what the partner dashboard
-  aggregates), a **driver rating**, free-text **ulasan**, and a set of quick
+  **product rating** for at least one product of the order, a **driver
+  rating**, free-text **ulasan**, and a set of quick
   **tags**. **Selesai otomatis** does not close the rating window: a `finished`
   order with no Penilaian yet can still be rated.
+- **Product rating** — 1 to 5 stars for one product. A product shows the average
+  of its own stars. The shop gets no stars of its own: the **merchant rating** is
+  the average of all stars its products ever got, also those since deleted. Before
+  the first star both show "Baru". `rate` in a Penilaian is the average of that
+  one order.
 - **Driver rating** — the driver score in a Penilaian. Formerly an *orphan*
   (captured and stored but with no Driver entity to aggregate against). With the
   **Kurir** persona and the **Driver** entity, a driver-fulfilled order carries a
   real `driverId`, so the driver rating now aggregates onto that Driver's score
-  (mirroring how the merchant `rate` aggregates onto a Partner). On a self-deliver
+  (mirroring how product ratings aggregate onto a Partner). On a self-deliver
   order there is no kurir, so no driver rating is solicited.
 
 ## Keranjang (Cart)

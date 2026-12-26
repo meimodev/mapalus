@@ -31,7 +31,7 @@ extension XFoodState on FoodState {
 
   /// Food on sale: one from every shop, best rated shop first, then a second one from each, so that
   /// no shop fills the list. Within a shop, food with a photo comes first.
-  // ponytail: a shop's rating is the only signal; rank by sales once the database counts them.
+  // ponytail: only a shop's rating counts; rank by the food's own once most food has one.
   List<Product> get foods {
     final menus = [
       for (final shop in shopsFor(ProductType.food))

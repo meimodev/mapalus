@@ -25,6 +25,9 @@ abstract class Product with _$Product {
     @Default(0) double weight,
     @Default('') String partnerName,
     @Default(0) int stockCount,
+
+    /// Average of the stars customers gave it, 0 before the first. Only the database sets it.
+    @Default(0) double rating,
     @TimestampToDateTimeConverter() DateTime? createdAt,
   }) = _Product;
 

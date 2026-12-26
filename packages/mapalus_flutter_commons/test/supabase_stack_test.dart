@@ -559,7 +559,7 @@ void main() {
     await consumerSees(OrderStatus.delivered);
     final rated = await consumer.orders.rateOrder(
       order.id,
-      rate: 5,
+      productRates: {order.products.first.product.id: 5},
       driverRate: 4,
       tags: ['Ramah'],
     );
@@ -589,7 +589,10 @@ void main() {
       fails('order_not_available'),
     );
     await merchant.orders.markDelivered(accepted.id);
-    await consumer.orders.rateOrder(accepted.id, rate: 5);
+    await consumer.orders.rateOrder(
+      accepted.id,
+      productRates: {accepted.products.first.product.id: 5},
+    );
 
     final order = await place(1);
     final shop = Live(merchant.orders.readOrderDetailStream(order.id));

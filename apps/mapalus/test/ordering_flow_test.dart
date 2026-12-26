@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/modules.dart';
-import 'package:mapalus/app/modules/ordering_flow/widgets/step_order_summary.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/widgets.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'golden/golden_harness.dart';
@@ -387,6 +387,7 @@ void main() {
           partnerRepoProvider.overrideWithValue(_Partners()),
           appRepoProvider.overrideWithValue(_App()),
           addressRepoProvider.overrideWithValue(addresses),
+          voucherRepoProvider.overrideWithValue(_Vouchers()),
         ],
         child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
       ),
@@ -450,6 +451,34 @@ void main() {
       container.read(cartProvider).productOrders.single.product.name,
       'Tinutuan',
     );
+
+    // On the dish's own page, less than one takes it out of the basket and closes the page.
+    await tester.tap(find.text('Tinutuan').first);
+    await tester.pumpAndSettle();
+    final notifier = container.read(cartProvider.notifier);
+    await notifier.applyVoucherCode('HEMAT5');
+    final minus = find.descendant(
+      of: find.byType(ConsumerProductDetailScreen),
+      matching: find.byIcon(Icons.remove_rounded),
+    );
+    await tester.tap(minus);
+    await tester.pumpAndSettle();
+    expect(container.read(cartProvider).productOrders, hasLength(1));
+    final basket = container.read(cartProvider);
+    await tester.tap(minus);
+    await tester.pumpAndSettle();
+    expect(find.byType(ConsumerProductDetailScreen), findsNothing);
+    expect(find.text('Tinutuan'), findsOneWidget);
+    expect(container.read(cartProvider).productOrders, isEmpty);
+    expect(basket.voucher, isNotNull);
+    expect(container.read(cartProvider).voucher, isNull);
+    expect(orders.basket, isEmpty);
+    expect(find.byType(MFloatingCartBar), findsNothing);
+    notifier
+      ..addOrUpdateProduct(basket.productOrders.single)
+      ..onChangedNote(basket.note);
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byType(MFloatingCartBar));
     await tester.pumpAndSettle();
     expect(find.text('tanpa sambal'), findsOneWidget);
