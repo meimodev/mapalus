@@ -44,18 +44,6 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
     _calculateOutputs();
   }
 
-  /// Helps the courier find the door: a landmark or house number, for this order only.
-  void onChangedLandmark(String text) {
-    final current = state.value;
-    final location = current?.deliveryLocation;
-    if (current == null || location == null) return;
-    state = AsyncData(
-      current.copyWith(
-        deliveryLocation: location.copyWith(detail: text.trim()),
-      ),
-    );
-  }
-
   void onSelectedPayment(PaymentMethod value, String title) {
     final current = state.value;
     if (current == null) return;

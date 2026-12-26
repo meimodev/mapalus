@@ -1,5 +1,17 @@
 import 'dart:async';
+import 'dart:ui' show Locale;
+
+import 'package:geocoding/geocoding.dart' show Geocoding, Placemark;
+
 import '../mapalus_flutter_commons.dart';
+
+/// "Jalan Sam Ratulangi 12, Wenang Utara, Manado". Empty when the phone knows none of it.
+String readableAddress(Placemark at) => {
+  [at.thoroughfare, at.subThoroughfare].nonNulls.join(' ').trim(),
+  at.subLocality?.trim(),
+  at.locality?.trim(),
+  at.subAdministrativeArea?.trim(),
+}.nonNulls.where((part) => part.isNotEmpty).join(', ');
 
 abstract class LocationRepoContract {
   Future<double> getDeviceLongitude();
@@ -49,6 +61,23 @@ class LocationRepo extends LocationRepoContract {
   Future<double> getDeviceLongitude() async {
     await _initLocation();
     return position!.longitude;
+  }
+
+  /// The address of a point, from the phone's own maps service. Its coordinates when that
+  /// has no answer, such as offline.
+  Future<String> addressAt(double latitude, double longitude) async {
+    var address = '';
+    try {
+      final found = await Geocoding(locale: const Locale('id', 'ID'))
+          .placemarkFromCoordinates(latitude, longitude)
+          .timeout(const Duration(seconds: 5));
+      if (found.isNotEmpty) address = readableAddress(found.first);
+    } catch (_) {
+      // An order needs the point; its address is only for reading.
+    }
+    return address.isNotEmpty
+        ? address
+        : '${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)}';
   }
 
   @override

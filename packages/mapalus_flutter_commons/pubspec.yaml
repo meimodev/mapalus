@@ -35,6 +35,7 @@ dependencies:
   flutter_test:
     sdk: flutter
   freezed_annotation: ^3.1.0
+  geocoding: ^5.0.1
   geolocator: ^14.0.2
   google_fonts: ^6.2.1
   google_maps_flutter: ^2.12.3
