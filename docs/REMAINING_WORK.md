@@ -9,11 +9,12 @@ change that finishes it.
 
 ## Where the project stands
 
-- All three apps run on the hosted Supabase project, with all 15 migrations applied. Firebase does only login and push.
+- All three apps run on the hosted Supabase project, with all 16 migrations applied. Firebase does only login and push.
 - Orders lower the stock, and a product with stock 0 cannot be ordered (laundry has no stock).
 - The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
 - One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
-- Both iPhone apps start in the simulator. Neither has run on a real iPhone.
+- The partner app is Android only for now (decided 2026-12-26). Its iPhone code stays and starts in the simulator.
+- The customer app starts in the iPhone simulator. It has not run on a real iPhone.
 - On the customer home only Makanan opens the ordering steps. Belanja, Laundry and Antar Kota each open a "segera hadir" screen
   (since 2026-12-25). The ordering steps for Belanja and Laundry still work in the code; the home cards no longer open them.
 - Makanan opens with recommended dishes and shops, category chips and a search. "Recommended" means the best rated shops first,
@@ -44,8 +45,8 @@ change that finishes it.
   still deployed. The project now has no functions.
 - [ ] **B1. Android signing.** Create the release key and `key.properties`, then add the release and Google Play
   fingerprints to Firebase and to the Maps key. Without them, maps and phone login can fail in the published apps.
-- [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for both app IDs.
-- [ ] **B3. iPhone Maps key.** Add `com.meimodev.mapalusPartner`. Until then the partner app's map is blank.
+- [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for the customer app's ID.
+- **B3. iPhone Maps key.** Dropped: only the partner app needed it. See "Not planned".
 - [ ] **B4. Legal pages.** Fill in the start date (both pages) and the NIB (terms) in `site/`, get a legal review, and
   confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
   activid.id/terms and /privacy, which mention Mapalus only in their menus, and add Mapalus to /account-deletion.
@@ -74,12 +75,15 @@ change that finishes it.
 ## D. Never tested
 
 - [ ] Real SMS; verification and password reset emails; linking a second login
-- [ ] Anything on a real iPhone, including push (after B2)
+- [ ] The customer app on a real iPhone, including push (after B2)
 - [ ] Login and a whole order in a signed release build (after B1)
 - [ ] A real admin working in the console
 - [ ] The WhatsApp and Google Maps buttons on a real phone
 
 ## Not planned
+
+The partner app on iPhone, for now. To bring it back: add `com.meimodev.mapalusPartner` to the iPhone Maps key (its map is
+blank without it), turn on push for its app ID, and test it on a real iPhone.
 
 Intercity backend, courier payouts, live tracking, automatic vouchers, server-side product search, merging two
 accounts, offline mode. Known limits: a failed push is not retried, and deleting an account resets its voucher use.
