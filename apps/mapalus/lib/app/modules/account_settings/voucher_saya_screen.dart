@@ -4,20 +4,12 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Voucher saya. Maps to `screens-pesanan-profil.jsx` ScrVouchers.
 ///
-/// Aktif lists the vouchers this customer can still use; Terpakai / Kedaluwarsa stay empty (R6).
-class VoucherSayaScreen extends ConsumerStatefulWidget {
+/// Lists the vouchers this customer can still use.
+class VoucherSayaScreen extends ConsumerWidget {
   const VoucherSayaScreen({super.key});
 
   @override
-  ConsumerState<VoucherSayaScreen> createState() => _VoucherSayaScreenState();
-}
-
-class _VoucherSayaScreenState extends ConsumerState<VoucherSayaScreen> {
-  int _tab = 0;
-  static const _tabs = ['Aktif', 'Terpakai', 'Kedaluwarsa'];
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
 
     return Scaffold(
@@ -25,71 +17,12 @@ class _VoucherSayaScreenState extends ConsumerState<VoucherSayaScreen> {
       appBar: const MAppBar(title: 'Voucher saya'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
-        children: [
-          // ── Segmented tabs ─────────────────────────────────────
-          Row(
-            children: [
-              for (var i = 0; i < _tabs.length; i++) ...[
-                if (i != 0) SizedBox(width: 8.w),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() => _tab = i),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(vertical: 10.h),
-                      decoration: BoxDecoration(
-                        color: _tab == i
-                            ? BaseColor.surface
-                            : BaseColor.transparent,
-                        border: Border.all(
-                          color: _tab == i
-                              ? BaseColor.border
-                              : BaseColor.transparent,
-                        ),
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                      alignment: Alignment.center,
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          _tabs[i],
-                          style: BaseTypography.caption.copyWith(
-                            color: _tab == i
-                                ? BaseColor.inkHi
-                                : BaseColor.inkLo,
-                            fontWeight: _tab == i
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          SizedBox(height: 14.h),
-
-          _buildContent(user),
-        ],
+        children: [_buildContent(ref, user)],
       ),
     );
   }
 
-  Widget _buildContent(UserApp? user) {
-    if (_tab != 0) {
-      return Padding(
-        padding: EdgeInsets.only(top: 40.h),
-        child: MEmptyState(
-          icon: Icons.confirmation_number_outlined,
-          title: _tab == 1
-              ? 'Belum ada voucher terpakai'
-              : 'Tidak ada voucher kedaluwarsa',
-          subtitle: 'Voucher akan muncul di sini.',
-        ),
-      );
-    }
-
+  Widget _buildContent(WidgetRef ref, UserApp? user) {
     if (user == null) {
       return Padding(
         padding: EdgeInsets.only(top: 40.h),
