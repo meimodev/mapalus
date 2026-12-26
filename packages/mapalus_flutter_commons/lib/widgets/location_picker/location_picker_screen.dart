@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -29,6 +31,20 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
   late LatLng _target = _initialTarget();
   late final _landmark = TextEditingController(text: widget.landmark);
   bool _confirming = false;
+
+  // The map waits for this: it centres on the part above the panel, where the pin is,
+  // and keeps the Google logo in sight.
+  final _panelKey = GlobalKey();
+  double? _panelHeight;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _panelHeight = _panelKey.currentContext!.size!.height);
+    });
+  }
 
   @override
   void dispose() {
@@ -86,77 +102,113 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
     ref.watch(provider);
     final notifier = ref.read(provider.notifier);
 
+    final safe = MediaQuery.viewPaddingOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final covered = safe.bottom + (_panelHeight ?? 0);
+
     return Scaffold(
       backgroundColor: BaseColor.canvas,
-      appBar: MAppBar(
-        title: 'Pilih lokasi',
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: BaseColor.inkLo),
-          onPressed: () => Navigator.pop(context),
-        ),
-        showBack: false,
-      ),
-      body: Column(
+      // The panel moves above the keyboard by itself; the map stays as it is.
+      resizeToAvoidBottomInset: false,
+      body: Stack(
         children: [
-          Expanded(
-            child: Stack(
-              children: [
-                GoogleMap(
-                  initialCameraPosition: CameraPosition(
-                    target: _target,
-                    zoom: 16,
+          if (_panelHeight != null) ...[
+            GoogleMap(
+              initialCameraPosition: CameraPosition(target: _target, zoom: 16),
+              padding: EdgeInsets.only(bottom: covered),
+              onMapCreated: notifier.onMapCreated,
+              onCameraMove: (pos) => _target = pos.target,
+              minMaxZoomPreference: const MinMaxZoomPreference(5, 19),
+              mapToolbarEnabled: false,
+              zoomControlsEnabled: false,
+              myLocationEnabled: true,
+              myLocationButtonEnabled: false,
+              tiltGesturesEnabled: false,
+              compassEnabled: false,
+              rotateGesturesEnabled: false,
+              trafficEnabled: false,
+              buildingsEnabled: false,
+            ),
+            Positioned.fill(
+              bottom: covered,
+              child: IgnorePointer(
+                child: Center(
+                  // The tip marks the point; it is 11/12 down the icon.
+                  child: Transform.translate(
+                    offset: const Offset(0, -40 * 5 / 12),
+                    child: const Icon(
+                      Icons.location_on_rounded,
+                      color: BaseColor.brand,
+                      size: 40,
+                    ),
                   ),
-                  onMapCreated: notifier.onMapCreated,
-                  onCameraMove: (pos) => _target = pos.target,
-                  minMaxZoomPreference: const MinMaxZoomPreference(5, 19),
-                  mapToolbarEnabled: false,
-                  zoomControlsEnabled: false,
-                  myLocationEnabled: true,
-                  myLocationButtonEnabled: false,
-                  tiltGesturesEnabled: false,
-                  compassEnabled: false,
-                  rotateGesturesEnabled: false,
-                  trafficEnabled: false,
-                  buildingsEnabled: false,
                 ),
-                const Center(
-                  child: Icon(
-                    Icons.location_on_rounded,
-                    color: BaseColor.brand,
-                    size: 40,
+              ),
+            ),
+          ],
+          // Keeps the clock and battery readable on the light map.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: safe.top * 1.5,
+            child: const IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [BaseColor.canvas, BaseColor.transparent],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-          SafeArea(
-            top: false,
+          Positioned(
+            top: safe.top + 8.h,
+            left: 20.w,
+            child: Semantics(
+              button: true,
+              label: 'Tutup',
+              child: const MCircleBack(icon: Icons.close_rounded),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: max(safe.bottom, keyboard),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 16.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (widget.landmark != null) ...[
-                    MField(
-                      label: 'Patokan (opsional)',
-                      placeholder: 'Misal: pagar biru, sebelah masjid',
-                      controller: _landmark,
+              key: _panelKey,
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+              child: widget.landmark == null
+                  ? _confirmButton()
+                  : MCard(
+                      elevated: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          MField(
+                            label: 'Patokan (opsional)',
+                            placeholder: 'Misal: pagar biru, sebelah masjid',
+                            controller: _landmark,
+                          ),
+                          SizedBox(height: 12.h),
+                          _confirmButton(),
+                        ],
+                      ),
                     ),
-                    SizedBox(height: 16.h),
-                  ],
-                  MButton(
-                    full: true,
-                    size: MButtonSize.lg,
-                    label: 'Konfirmasi lokasi',
-                    loading: _confirming,
-                    onPressed: _confirm,
-                  ),
-                ],
-              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _confirmButton() => MButton(
+    full: true,
+    size: MButtonSize.lg,
+    label: 'Konfirmasi lokasi',
+    loading: _confirming,
+    onPressed: _confirm,
+  );
 }
