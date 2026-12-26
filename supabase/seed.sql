@@ -31,5 +31,6 @@ from public.partners p, (values
 ) s(name, price)
 where p.category = 'Laundry';
 
-insert into public.vouchers (code, description, discount) values
-  ('HEMAT10', 'Diskon 10%', 0.10), ('HEMAT20', 'Diskon 20%', 0.20);
+insert into public.vouchers (code, description, discount, minimum_order, maximum_discount, expires_at) values
+  ('HEMAT10', 'Diskon 10%', 0.10, 0, 0, null), ('HEMAT20', 'Diskon 20%', 0.20, 0, 0, null),
+  ('RAMAI50', 'Diskon 50%, maksimal Rp 25.000', 0.50, 50000, 25000, now() + interval '30 days');

@@ -66,6 +66,8 @@ select is_empty('select 1 from public.device_tokens', '… and leaves the old on
 select is(public.redeem_voucher(' ten ') ->> 'id', 'TEN', 'a valid code, any case');
 select throws_ok(format('select public.redeem_voucher(%L)', c), 'P0001', 'voucher_invalid', 'refuses ' || coalesce(c, 'null'))
   from unnest(array['NOPE', 'OFF', 'OLD', '', null]) c;
+select results_eq($$ select v ->> 'id', (v ->> 'minimum_order')::int from jsonb_array_elements(public.my_vouchers()) v $$,
+  $$ values ('CAPPED', 20000), ('TEN', 0) $$, 'offers the working codes, not the expired or switched-off ones');
 
 -- ── Deleting an account ──
 reset role;

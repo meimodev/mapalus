@@ -146,7 +146,7 @@ onto an order. That keeps the Freezed models and avoids joins, which `stream()` 
 | `drivers` | `id text` → `profiles`, `status`, `decided_at`, `decided_by` | ADR-0008 unchanged |
 | `orders` | `id`, `consumer_id`, `partner_id`, `driver_id` null, `status`, `fulfillment`, lifecycle timestamps, `total_amount`, `delivery_fee` | `jsonb`: `products`, `order_by`, `payment`, `delivery`, `voucher`, `rating` |
 | `addresses` | `id`, `user_id`, `is_primary` | Partial unique index: one Utama per user |
-| `vouchers` | `code` pk, `discount`, `minimum_order`, `maximum_discount`, `expires_at` | Replaces the hardcoded demo codes. Not readable by clients. "Voucher saya" stays empty until issuance exists |
+| `vouchers` | `code` pk, `discount`, `minimum_order`, `maximum_discount`, `expires_at` | Replaces the hardcoded demo codes. Clients read only what `my_vouchers()` offers them |
 | `notifications` | `id`, `user_id`, `app`, `type`, `payload jsonb`, `is_read` | `app` = consumer or partner |
 | `device_tokens` | `token` pk, `user_id`, `app` | Supports several devices per user |
 | `app_config` | `key` pk, `value jsonb` | `delivery_time`, `delivery_fee`, `categories`, `version_*` |
@@ -208,7 +208,7 @@ an error if no row matched. The server stamps the time.
 **`courier_pool()`** gives approved couriers the unclaimed orders, with only the id, shop name and ongkir. The
 customer's name, phone, note and address become readable when the courier claims, and stop when they release.
 
-Others: `claim_profile`, `register_profile`, `delete_my_account`, `register_device`, `redeem_voucher(code)`; admin: `provision_partner`,
+Others: `claim_profile`, `register_profile`, `delete_my_account`, `register_device`, `redeem_voucher(code)`, `my_vouchers()` (the codes this customer can still use); admin: `provision_partner`,
 `set_partner_active`, `set_driver_status`.
 
 **`place_order` does not trust the phone's prices.** It takes product ids, quantities, destination,

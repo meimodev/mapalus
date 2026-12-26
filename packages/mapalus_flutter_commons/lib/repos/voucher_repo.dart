@@ -21,6 +21,9 @@ class VoucherRepo {
     }
   }
 
-  /// A user's saved vouchers. Always empty until voucher issuance exists.
-  Future<List<Voucher>> listForUser(String userId) async => const [];
+  /// The vouchers the signed-in customer can still use.
+  Future<List<Voucher>> listMine() async => [
+    for (final row in await _db.rpc('my_vouchers') as List)
+      Voucher.fromJson(row as Map<String, dynamic>),
+  ];
 }

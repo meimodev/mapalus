@@ -108,7 +108,7 @@ class _Addresses extends Fake implements AddressRepo {
 
 class _Vouchers extends Fake implements VoucherRepo {
   @override
-  Future<List<Voucher>> listForUser(String userId) async => [
+  Future<List<Voucher>> listMine() async => [
     Voucher(id: 'v', code: 'MAPALUSHEMAT10', discount: 0.1, expiresAt: _now),
   ];
 }

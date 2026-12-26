@@ -4,8 +4,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Voucher saya. Maps to `screens-pesanan-profil.jsx` ScrVouchers.
 ///
-/// The Aktif tab watches the user-vouchers provider (empty in prod until
-/// issuance ships → [MEmptyState]); Terpakai / Kedaluwarsa stay empty (R6).
+/// Aktif lists the vouchers this customer can still use; Terpakai / Kedaluwarsa stay empty (R6).
 class VoucherSayaScreen extends ConsumerStatefulWidget {
   const VoucherSayaScreen({super.key});
 
@@ -149,13 +148,6 @@ class _VoucherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = voucher.description.isNotEmpty
-        ? voucher.description
-        : 'Diskon ${(voucher.discount * 100).toStringAsFixed(0)}%';
-    final exp = voucher.expiresAt == null
-        ? 'Tanpa kedaluwarsa'
-        : 'Berakhir ${voucher.expiresAt!.ddMmmm}';
-
     return MCard(
       child: Row(
         children: [
@@ -179,7 +171,7 @@ class _VoucherCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  voucher.title,
                   style: BaseTypography.bodyStrong.copyWith(
                     color: BaseColor.inkHi,
                   ),
@@ -209,7 +201,7 @@ class _VoucherCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      exp,
+                      voucher.expiry,
                       style: BaseTypography.caption.copyWith(
                         color: BaseColor.inkLo,
                       ),

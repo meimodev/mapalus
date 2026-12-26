@@ -147,7 +147,10 @@ class AccountSettingsScreen extends ConsumerWidget {
                 icon: Icons.confirmation_number_rounded,
                 label: 'Voucher saya',
                 detail: vouchers == 0 ? null : '$vouchers aktif',
-                onTap: () => context.pushNamed(Routes.accountVouchers),
+                onTap: () {
+                  ref.invalidate(userVouchersProvider);
+                  context.pushNamed(Routes.accountVouchers);
+                },
               ),
               ProfilRow(
                 icon: Icons.notifications_rounded,

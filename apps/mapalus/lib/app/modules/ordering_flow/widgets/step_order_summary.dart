@@ -236,55 +236,10 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     if (saved && mounted) ref.invalidate(userAddressesProvider);
   }
 
-  void _openVoucherSheet() async {
-    final ctrl = TextEditingController();
-    String? error;
-    await showMSheet<void>(
-      context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (sheetCtx, setSheet) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20.w,
-            0,
-            20.w,
-            MediaQuery.of(sheetCtx).viewInsets.bottom + 24.h,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const MSheetHeader(title: 'Pakai voucher'),
-              MField(
-                label: 'Kode voucher',
-                placeholder: 'Misal: HEMAT10',
-                controller: ctrl,
-                autofocus: true,
-                error: error,
-              ),
-              SizedBox(height: 16.h),
-              MButton(
-                full: true,
-                size: MButtonSize.lg,
-                label: 'Pasang voucher',
-                onPressed: () async {
-                  final code = ctrl.text.trim();
-                  if (code.isEmpty) return;
-                  final problem = await ref
-                      .read(cartProvider.notifier)
-                      .applyVoucherCode(code);
-                  if (!sheetCtx.mounted) return;
-                  if (problem != null) {
-                    setSheet(() => error = problem);
-                    return;
-                  }
-                  Navigator.of(sheetCtx).pop();
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  void _openVoucherSheet() {
+    // Profil keeps the list alive, and an order may have used or returned a voucher since.
+    ref.invalidate(userVouchersProvider);
+    showMSheet<void>(context: context, builder: (_) => const _VoucherSheet());
   }
 }
 
@@ -326,6 +281,145 @@ class _AddressSheet extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The vouchers this customer can still use, the largest saving on this basket first, and a
+/// field for a code.
+class _VoucherSheet extends ConsumerStatefulWidget {
+  const _VoucherSheet();
+
+  @override
+  ConsumerState<_VoucherSheet> createState() => _VoucherSheetState();
+}
+
+class _VoucherSheetState extends ConsumerState<_VoucherSheet> {
+  final _code = TextEditingController();
+  String? _error;
+  bool _applying = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _apply(String code) async {
+    if (_applying) return;
+    setState(() {
+      _applying = true;
+      _error = null;
+    });
+    final problem = await ref
+        .read(cartProvider.notifier)
+        .applyVoucherCode(code);
+    if (!mounted) return;
+    if (problem == null) {
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _applying = false;
+      _error = problem;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+    return SingleChildScrollView(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom + 24.h,
+      ),
+      child: Column(
+        children: [
+          const MSheetHeader(title: 'Pakai voucher'),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                MField(
+                  label: 'Punya kode voucher?',
+                  placeholder: 'Misal: HEMAT10',
+                  controller: _code,
+                  error: _error,
+                  onSubmitted: _apply,
+                  trailing: TextButton(
+                    onPressed: _applying ? null : () => _apply(_code.text),
+                    child: const Text('Pasang'),
+                  ),
+                ),
+                if (userId != null) ...[
+                  SizedBox(height: 24.h),
+                  const StepHeading('Voucher untukmu'),
+                  SizedBox(height: 4.h),
+                  _vouchers(ref.watch(userVouchersProvider(userId))),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _vouchers(AsyncValue<List<Voucher>> vouchers) {
+    final list = vouchers.value;
+    if (list == null || list.isEmpty) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 8.h),
+        child: Text(
+          vouchers.hasError
+              ? 'Daftar voucher gagal dimuat. Kode masih bisa dipasang di atas.'
+              : list == null
+              ? 'Memuat voucher...'
+              : 'Belum ada voucher yang bisa dipakai.',
+          style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+        ),
+      );
+    }
+
+    final cart = ref.watch(cartProvider);
+    final subtotal = cart.productPrice;
+    // Those below their minimum order take nothing off: they come last, the nearest first.
+    final sorted = [...list]
+      ..sort((a, b) {
+        final bySaving = b
+            .discountOn(subtotal)
+            .compareTo(a.discountOn(subtotal));
+        return bySaving != 0
+            ? bySaving
+            : a.minimumOrder.compareTo(b.minimumOrder);
+      });
+    return Column(
+      children: [
+        for (final voucher in sorted) _row(voucher, subtotal, cart.voucher),
+      ],
+    );
+  }
+
+  Widget _row(Voucher voucher, double subtotal, Voucher? chosen) {
+    final missing = voucher.minimumOrder - subtotal;
+    final usable = missing <= 0;
+    return _ChoiceRow(
+      icon: Icons.local_offer_outlined,
+      label: voucher.title,
+      detail: [
+        voucher.code,
+        if (voucher.expiresAt != null) ' · ${voucher.expiry}',
+        if (!usable) '\nBelanja ${missing.formatNumberToCurrency()} lagi',
+      ].join(),
+      muted: !usable,
+      selected: voucher.code == chosen?.code,
+      trailing: usable
+          ? Text(
+              '-${voucher.discountOn(subtotal).formatNumberToCurrency()}',
+              style: BaseTypography.bodyStrong.copyWith(color: BaseColor.brand),
+            )
+          : null,
+      onTap: usable ? () => _apply(voucher.code) : null,
     );
   }
 }

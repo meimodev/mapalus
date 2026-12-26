@@ -51,8 +51,10 @@ select is((tests.place(26000, p_voucher => 'CAPPED', p_id => 'e2000000-0000-0000
 -- ── A voucher works once per customer ──
 select throws_ok($$ select tests.place(26000, p_voucher => 'capped') $$, 'P0001', 'voucher_used', 'a second order cannot use it');
 select throws_ok($$ select public.redeem_voucher('CAPPED') $$, 'P0001', 'voucher_used', 'nor can the code be entered again');
+select is(public.my_vouchers(), '[]', 'nor is it offered, like TEN, used above');
 select is((tests.place(26000, p_voucher => 'CAPPED', p_id => 'e2000000-0000-0000-0000-000000000000')).total_amount::int, 26000, 'a retry still gets its order');
 select tests.login('stranger');
+select is(jsonb_array_length(public.my_vouchers()), 2, 'another customer is offered both');
 select is((tests.place(26000, p_voucher => 'CAPPED')).total_amount::int, 26000, 'another customer can use it');
 reset role;
 create function tests.reuse(p_status text) returns text language plpgsql as $$
@@ -62,7 +64,9 @@ begin
 end $$;
 select is(tests.reuse(s), r, 'after ' || s) from (values
   ('REJECTED', '1'), ('CANCELED', '1'), ('ACCEPTED', 'voucher_used'), ('FINISHED', 'voucher_used')) t(s, r);
+update public.orders set status = 'REJECTED' where id = 'e2000000-0000-0000-0000-000000000000';
 select tests.login('consumer');
+select is(public.my_vouchers() -> 0 ->> 'code', 'CAPPED', 'a rejected order brings the offer back');
 select results_eq($$ select total_amount::int, delivery_fee::int from tests.place(33863, '[{"product_id": "b1000000-0000-0000-0000-000000000000", "quantity": 2.5}]') $$,
   $$ values (33863, 3000) $$, '2.5 kg × 12345 = 30862.5 → 30863; no map point, so no distance fee');
 
