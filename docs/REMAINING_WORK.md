@@ -67,7 +67,8 @@ change that finishes it.
   "mapalus", which is hard to read at phone size, and neither app has an Android adaptive icon.
 - [ ] **C4. Newer Flutter.** 3.41.9 cannot build for the iPhone simulator with Xcode 27.3. Whether a newer version can
   was not tested.
-- [ ] **C5. First voucher codes.** None were known to exist when the plans were written.
+- [ ] **C5. First voucher codes.** None were known to exist when the plans were written. Every code that works is
+  offered to every customer, so a code for a few people needs a rule in the database first.
 - [ ] **C6. Public repository.** Anyone can read the code and these plans on GitHub. Confirm that is intended.
 - [x] **C7. Pin the package versions.** `pubspec.lock` is in git, so every machine and every check uses the same versions.
   Update them on purpose with `fvm flutter pub upgrade`.

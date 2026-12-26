@@ -146,10 +146,10 @@ Future<List<SavedAddress>> userAddresses(Ref ref, String userId) {
   return ref.watch(addressRepoProvider).listForUser(userId);
 }
 
-/// A user's saved vouchers, keyed by [userId]. Empty in prod until issuance.
+/// The vouchers a user can still use, keyed by [userId] so another user never sees them.
 @riverpod
 Future<List<Voucher>> userVouchers(Ref ref, String userId) {
-  return ref.watch(voucherRepoProvider).listForUser(userId);
+  return ref.watch(voucherRepoProvider).listMine();
 }
 
 @riverpod

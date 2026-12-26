@@ -84,6 +84,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   is one voucher model across the flow; a code is resolved to a Voucher by a single
   redemption step, in the database. An unknown code is an error, never a silent discount.
   A customer uses a code **once**; a rejected or cancelled order gives the use back.
+  Every code that works is **offered to every customer** who has not used it, at checkout and
+  under Voucher saya. There is no private code yet.
 
 ## Waktu pengantaran (Delivery time)
 

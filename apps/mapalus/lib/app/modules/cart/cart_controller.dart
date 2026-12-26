@@ -107,13 +107,16 @@ class CartNotifier extends _$CartNotifier {
 
   /// Resolves [code] to a [Voucher] (fraction model) and stores it on the cart.
   /// Returns `null` on success, or a human-readable error when the code is
-  /// unknown — never applies a silent discount.
+  /// unknown or takes nothing off this basket — never applies a silent discount.
   Future<String?> applyVoucherCode(String code) async {
     final trimmed = code.trim();
     if (trimmed.isEmpty) return 'Masukkan kode voucher';
     try {
       final voucher = await ref.read(voucherRepoProvider).redeem(trimmed);
       if (voucher == null) return 'Kode voucher tidak valid';
+      if (state.productPrice < voucher.minimumOrder) {
+        return 'Minimal belanja ${voucher.minimumOrder.formatNumberToCurrency()}';
+      }
       state = state.copyWith(voucher: voucher);
       return null;
     } on AppException catch (e) {

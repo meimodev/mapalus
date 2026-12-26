@@ -125,9 +125,20 @@ class _App extends Fake implements AppRepo {
 }
 
 class _Vouchers extends Fake implements VoucherRepo {
+  static const _all = [
+    Voucher(id: 'a', code: 'BESAR', discount: 0.5, minimumOrder: 40000),
+    Voucher(id: 'b', code: 'KECIL', discount: 0.05),
+    Voucher(id: 'c', code: 'HEMAT5', discount: 0.1),
+  ];
   @override
   Future<Voucher?> redeem(String code) async =>
-      code == 'HEMAT5' ? Voucher(id: 'v', code: code, discount: 0.1) : null;
+      _all.where((v) => v.code == code).firstOrNull;
+  @override
+  Future<List<Voucher>> listMine() async => [
+    for (final v in _all)
+      if (v.code != used) v,
+  ];
+  String? used;
 }
 
 void main() {
@@ -288,7 +299,7 @@ void main() {
     });
   }
 
-  testWidgets('checkout fits large text, and says when a voucher is wrong', (
+  testWidgets('checkout fits large text, and offers the vouchers that work', (
     tester,
   ) async {
     await setGoldenSurface(tester, surfaceSize: const Size(360, 1600));
@@ -297,7 +308,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          currentUserProvider.overrideWithValue(null),
+          currentUserProvider.overrideWithValue(
+            const UserApp(id: 'budi', name: 'Budi', phone: '+62812'),
+          ),
+          addressRepoProvider.overrideWithValue(_Addresses()),
           partnerRepoProvider.overrideWithValue(_Partners()),
           appRepoProvider.overrideWithValue(_App()),
           orderRepoProvider.overrideWithValue(_Orders()),
@@ -340,23 +354,45 @@ void main() {
       DeliveryTimeName.noon,
     );
 
+    container.listen(userVouchersProvider('budi'), (_, _) {});
     await tester.ensureVisible(find.text('Pilih voucher'));
     await tester.tap(find.text('Pilih voucher'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'SALAH');
-    await tester.tap(find.text('Pasang voucher'));
+    // The largest saving first; what this basket is too small for comes last.
+    final offers = ['HEMAT5', 'KECIL', 'BESAR\nBelanja Rp. 4.000 lagi'];
+    final tops = [for (final o in offers) tester.getTopLeft(find.text(o)).dy];
+    expect(tops, [...tops]..sort());
+    expect(find.text('-Rp. 1.800'), findsOneWidget);
+    await tester.tap(find.text(offers.last));
     await tester.pumpAndSettle();
-    expect(find.text('Kode voucher tidak valid').hitTestable(), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'HEMAT5');
-    await tester.tap(find.text('Pasang voucher'));
+    expect(container.read(cartProvider).voucher, isNull);
+
+    for (final (code, problem) in [
+      ('SALAH', 'Kode voucher tidak valid'),
+      ('BESAR', 'Minimal belanja Rp. 40.000'),
+    ]) {
+      await tester.enterText(find.byType(TextField), code);
+      await tester.tap(find.text('Pasang'));
+      await tester.pumpAndSettle();
+      expect(find.text(problem).hitTestable(), findsOneWidget);
+    }
+    await tester.enterText(find.byType(TextField), '');
+
+    await tester.tap(find.text('HEMAT5'));
     await tester.pumpAndSettle();
-    expect(find.text('Pasang voucher'), findsNothing);
+    expect(find.text('Pasang'), findsNothing);
     expect(find.text('HEMAT5'), findsOneWidget);
     expect(find.text('-Rp. 3.600'), findsNWidgets(2)); // its row, and the bill
 
     await tester.tap(find.text('Lepas'));
     await tester.pumpAndSettle();
-    expect(find.text('Pilih voucher'), findsOneWidget);
+
+    // Used on another order since: no longer offered, though Profil still holds the old list.
+    (container.read(voucherRepoProvider) as _Vouchers).used = 'HEMAT5';
+    await tester.tap(find.text('Pilih voucher'));
+    await tester.pumpAndSettle();
+    expect(find.text('KECIL'), findsOneWidget);
+    expect(find.text('HEMAT5'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
