@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// A dish: a photo with the price in a corner cut out of it, and the name below.
@@ -60,18 +62,18 @@ class DishCard extends StatelessWidget {
   }
 }
 
-/// A product on a shop's own menu, with [stepper] to order it.
+/// A product on a shop's menu, with [stepper] to order it. Search results have none: a tap opens them.
 class MenuRow extends StatelessWidget {
   const MenuRow({
     super.key,
     required this.product,
     required this.onTap,
-    required this.stepper,
+    this.stepper,
   });
 
   final Product product;
   final VoidCallback onTap;
-  final Widget stepper;
+  final Widget? stepper;
 
   @override
   Widget build(BuildContext context) {
@@ -117,12 +119,14 @@ class MenuRow extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(width: 8.w),
-        // As wide as the open stepper, so the name stays put when it opens.
-        SizedBox(
-          width: 82.w,
-          child: Align(alignment: Alignment.centerRight, child: stepper),
-        ),
+        if (stepper != null) ...[
+          SizedBox(width: 8.w),
+          // As wide as the open stepper, so the name stays put when it opens.
+          SizedBox(
+            width: 82.w,
+            child: Align(alignment: Alignment.centerRight, child: stepper),
+          ),
+        ],
       ],
     );
   }
@@ -215,7 +219,7 @@ class ShopHeader extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       SizedBox(height: 4.h),
-      _RatingAndHours(shop),
+      _ShopFacts(shop),
     ],
   );
 }
@@ -243,27 +247,135 @@ class OutletRow extends StatelessWidget {
         children: [
           _Thumb(shop.image, fallback: _Awning(shop.name)),
           SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  shop.name,
-                  style: _name(16),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 2.h),
-                _MenuLine(menu),
-                SizedBox(height: 4.h),
-                _RatingAndHours(shop),
-              ],
-            ),
-          ),
+          Expanded(child: _ShopText(shop, menu)),
         ],
       ),
     );
   }
+}
+
+/// Search result: the products found at one shop, under that shop's name.
+class FoundMenu extends ConsumerWidget {
+  const FoundMenu({
+    super.key,
+    required this.shop,
+    required this.products,
+    required this.onShop,
+    required this.onProduct,
+  });
+
+  final Partner shop;
+  final List<Product> products;
+  final VoidCallback onShop;
+  final ValueChanged<Product> onProduct;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        button: true,
+        child: InkWell(
+          onTap: onShop,
+          borderRadius: BorderRadius.circular(8.r),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 10.h),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.storefront_rounded,
+                  size: 16.sp,
+                  color: BaseColor.inkLo,
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    shop.name,
+                    style: BaseTypography.bodyStrong,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (_kmTo(shop, ref) case final km?) ...[
+                  SizedBox(width: 8.w),
+                  _Distance(km),
+                ],
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18.sp,
+                  color: BaseColor.inkLo,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      for (final (i, product) in products.indexed) ...[
+        if (i > 0) SizedBox(height: 12.h),
+        MenuRow(product: product, onTap: () => onProduct(product)),
+      ],
+    ],
+  );
+}
+
+/// Search result: a shop. A filled card with a round photo, so it is not taken for a product.
+class FoundShop extends StatelessWidget {
+  const FoundShop({
+    super.key,
+    required this.shop,
+    required this.menu,
+    required this.onTap,
+  });
+
+  final Partner shop;
+
+  /// Names of what the shop sells.
+  final List<String> menu;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MCard(
+    onTap: onTap,
+    padding: EdgeInsets.all(12.w),
+    child: Row(
+      children: [
+        ClipOval(
+          child: SizedBox.square(
+            dimension: 56.w,
+            child: _Photo(shop.image, fallback: _Awning(shop.name)),
+          ),
+        ),
+        SizedBox(width: 12.w),
+        Expanded(child: _ShopText(shop, menu)),
+        SizedBox(width: 8.w),
+        Icon(Icons.arrow_forward_rounded, size: 18.sp, color: BaseColor.brand),
+      ],
+    ),
+  );
+}
+
+class _ShopText extends StatelessWidget {
+  const _ShopText(this.shop, this.menu);
+
+  final Partner shop;
+  final List<String> menu;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        shop.name,
+        style: _name(16),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      SizedBox(height: 2.h),
+      _MenuLine(menu),
+      SizedBox(height: 4.h),
+      _ShopFacts(shop),
+    ],
+  );
 }
 
 TextStyle _name(double size) => BaseTypography.displayMd.copyWith(
@@ -303,38 +415,49 @@ class _MenuLine extends StatelessWidget {
   );
 }
 
-class _RatingAndHours extends StatelessWidget {
-  const _RatingAndHours(this.shop);
+/// Rating, distance and hours. Goes on to a second line where large text needs it.
+class _ShopFacts extends ConsumerWidget {
+  const _ShopFacts(this.shop);
 
   final Partner shop;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context, WidgetRef ref) => Wrap(
+    spacing: 8.w,
+    crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       MRating(shop.rating),
-      SizedBox(width: 12.w),
-      Expanded(child: _HoursLine(shop)),
+      if (_kmTo(shop, ref) case final km?) _Distance(km),
+      if (shop.openHour.isNotEmpty && shop.closeHour.isNotEmpty)
+        Text(
+          '${shop.openHour} – ${shop.closeHour}',
+          style: BaseTypography.small,
+        ),
     ],
   );
 }
 
-class _HoursLine extends StatelessWidget {
-  const _HoursLine(this.shop);
+/// From the customer to [shop]. Null when either place is not known.
+double? _kmTo(Partner shop, WidgetRef ref) =>
+    switch (ref.watch(myLocationProvider).value) {
+      final me? => shop.distanceKmTo(me),
+      null => null,
+    };
 
-  final Partner shop;
+class _Distance extends StatelessWidget {
+  const _Distance(this.km);
+
+  final double km;
 
   @override
-  Widget build(BuildContext context) {
-    if (shop.openHour.isEmpty || shop.closeHour.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Text(
-      '${shop.openHour} – ${shop.closeHour}',
-      style: BaseTypography.small,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.place_outlined, size: 14.sp, color: BaseColor.inkLo),
+      SizedBox(width: 3.w),
+      Text(Utils.formatDistance(km), style: BaseTypography.small),
+    ],
+  );
 }
 
 /// Sinks a little under the finger, because ink would be hidden behind the photo.

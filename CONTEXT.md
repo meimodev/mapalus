@@ -117,7 +117,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   Location), distinct from **Alamat toko**, the human-readable address text on
   the same Location. The two are facets of one place: the address is typed, the
   point is dropped on a map. Only the point is the **origin** the ongkir
-  distance is measured from (to the consumer's delivery location).
+  distance is measured from (to the consumer's delivery location). The shop lists measure
+  from it too, but to where the phone is, so that distance can differ from the ongkir's.
 - **Belum diatur (unset point)** — a Partner whose point was never placed. Such a
   Partner contributes **no distance** to the ongkir (the fee falls back to its
   base/weight component) rather than a wrong, far-off distance. A merchant must

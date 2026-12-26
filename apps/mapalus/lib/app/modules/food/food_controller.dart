@@ -1,9 +1,25 @@
 import 'package:mapalus/app/modules/food/food_state.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/providers.dart';
+import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'food_controller.g.dart';
+
+/// Where the customer is, to show how far each shop is. Null when the phone does not tell.
+@riverpod
+Future<Location?> myLocation(Ref ref) async {
+  try {
+    final position = await LocationRepo.instance.readPosition();
+    return Location(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      place: '',
+    );
+  } catch (_) {
+    return null;
+  }
+}
 
 @riverpod
 class FoodNotifier extends _$FoodNotifier {

@@ -38,7 +38,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Mapalus memakai lokasi Anda untuk menunjukkan titik antar di peta.</string>
+	<string>Mapalus memakai lokasi Anda untuk menunjukkan jarak ke warung dan titik antar di peta.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

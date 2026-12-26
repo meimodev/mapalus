@@ -136,7 +136,7 @@ void main() {
     await tapText('Makanan');
     await pumpUntil(tester, find.text('Cari makanan atau warung...'));
     await tester.enterText(find.byType(EditableText), shop);
-    await tap(find.widgetWithText(OutletRow, shop));
+    await tap(find.widgetWithText(FoundShop, shop));
     final addRice = find.descendant(
       of: find.widgetWithText(MenuRow, 'Nasi $run'),
       matching: find.byIcon(Icons.add_rounded),

@@ -27,22 +27,11 @@ abstract class OrderSummaryState with _$OrderSummaryState {
 }
 
 extension OrderSummaryStateX on OrderSummaryState {
-  double computeDistance() {
-    if (deliveryLocation == null || partner?.location == null) return 0;
-    final origin = partner!.location!;
-    // (0,0) is the "Belum diatur" sentinel — a partner whose map point was
-    // never set (see docs/adr/0010-partner-map-point-ongkir-origin.md).
-    // Measuring from open ocean would explode the ongkir, so contribute no
-    // distance: the fee falls back to its base/weight component.
-    if (origin.latitude == 0 && origin.longitude == 0) return 0;
-    final destination = deliveryLocation!;
-    return Utils.calculateDistance(
-      originLatitude: origin.latitude,
-      originLongitude: origin.longitude,
-      destinationLatitude: destination.latitude,
-      destinationLongitude: destination.longitude,
-    );
-  }
+  /// 0 without a map point on either side: the fee falls back to its base/weight component.
+  double computeDistance() => switch (deliveryLocation) {
+    final to? => partner?.distanceKmTo(to) ?? 0,
+    null => 0,
+  };
 
   /// Raw ongkir, derived from the chosen location and the *live* basket weight.
   /// Recomputes automatically wherever it is read — no stored field to forget.

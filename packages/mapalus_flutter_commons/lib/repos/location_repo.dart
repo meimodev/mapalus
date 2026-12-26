@@ -23,17 +23,20 @@ class LocationRepo extends LocationRepoContract {
   Position? position;
 
   Future<void> _initLocation() async {
-    if (position == null) {
-      final hasPermission = await isLocationPermissionGranted();
-      if (!hasPermission) {
-        await requestLocationPermission();
-      }
-      final isEnabled = await isLocationServicesEnabled();
-      if (!isEnabled) {
-        throw Exception('Location services are disabled');
-      }
-      position = await Geolocator.getCurrentPosition();
+    if (position == null) await readPosition();
+  }
+
+  /// Where the phone is now. Asks for permission first; throws without it.
+  Future<Position> readPosition() async {
+    final hasPermission = await isLocationPermissionGranted();
+    if (!hasPermission) {
+      await requestLocationPermission();
     }
+    final isEnabled = await isLocationServicesEnabled();
+    if (!isEnabled) {
+      throw Exception('Location services are disabled');
+    }
+    return position = await Geolocator.getCurrentPosition();
   }
 
   @override
@@ -62,8 +65,14 @@ class LocationRepo extends LocationRepoContract {
     return await Geolocator.isLocationServiceEnabled();
   }
 
+  Future<bool>? _asking;
+
+  /// The phone refuses a second question while the first is open, so both wait for one answer.
   @override
-  Future<bool> requestLocationPermission() async {
+  Future<bool> requestLocationPermission() =>
+      _asking ??= _askPermission().whenComplete(() => _asking = null);
+
+  Future<bool> _askPermission() async {
     final granted = await Geolocator.requestPermission();
     return granted == LocationPermission.whileInUse ||
         granted == LocationPermission.always;
