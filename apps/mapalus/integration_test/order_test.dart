@@ -11,6 +11,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:mapalus/app/modules/order_detail/order_detail_screen.dart';
 import 'package:mapalus/app/modules/order_detail/order_rating_screen.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/merchant_list_cards.dart';
+import 'package:mapalus/app/modules/ordering_flow/widgets/step_order_summary.dart';
 import 'package:mapalus/main.dart' as consumer;
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_flutter_commons/testing.dart';
@@ -148,7 +149,9 @@ void main() {
     await tapButton('Masuk');
     await signIn(customer);
     await register('Budi');
-    await tapText('Pilih lokasi pengantaran');
+    await tap(
+      find.byType(DeliveryLocationRow),
+    ); // may start at the phone's place
     await tapButton('Konfirmasi lokasi');
     await tapText('Antar nanti'); // "sekarang" is closed at night
     await tapText(DeliveryTimeName.morning.translate);

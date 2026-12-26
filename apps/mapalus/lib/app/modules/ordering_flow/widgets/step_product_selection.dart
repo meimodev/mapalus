@@ -97,6 +97,11 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
     final shop = foodAsync.value?.partners
         .where((shop) => shop.id == widget.partnerId)
         .firstOrNull;
+    final back = Semantics(
+      button: true,
+      label: 'Kembali',
+      child: const MCircleBack(),
+    );
 
     return LoadingWrapper(
       loading: foodAsync.isLoading,
@@ -107,11 +112,7 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
               padding: EdgeInsets.fromLTRB(20.w, 14.h, 20.w, 0),
               child: Row(
                 children: [
-                  Semantics(
-                    button: true,
-                    label: 'Kembali',
-                    child: const MCircleBack(),
-                  ),
+                  back,
                   SizedBox(width: 12.w),
                   Expanded(child: ShopHeader(shop)),
                 ],
@@ -119,10 +120,18 @@ class StepProductSelectionState extends ConsumerState<StepProductSelection> {
             ),
           Padding(
             padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 0),
-            child: MSearch(
-              controller: _searchController,
-              placeholder: 'Cari produk...',
-              onChanged: (v) => setState(() => _searchQuery = v),
+            child: Row(
+              children: [
+                // Belanja has no shop, and a basket may be from one no longer listed.
+                if (shop == null) ...[back, SizedBox(width: 12.w)],
+                Expanded(
+                  child: MSearch(
+                    controller: _searchController,
+                    placeholder: 'Cari produk...',
+                    onChanged: (v) => setState(() => _searchQuery = v),
+                  ),
+                ),
+              ],
             ),
           ),
           SizedBox(height: 12.h),

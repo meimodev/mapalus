@@ -28,6 +28,7 @@ export 'notifications/notification_screen.dart';
 export 'order_detail/order_detail_controller.dart';
 export 'order_detail/order_detail_screen.dart';
 export 'order_detail/order_rating_screen.dart';
+export 'order_summary/delivery_location_controller.dart';
 export 'order_summary/order_summary_controller.dart';
 export 'order_summary/order_summary_state.dart';
 export 'order_summary/widgets/widgets.dart';

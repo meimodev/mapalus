@@ -31,10 +31,6 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     final state = summaryAsync.value;
     final notifier = ref.read(orderSummaryProvider.notifier);
     final cart = ref.watch(cartProvider);
-    final userId = ref.watch(currentUserProvider.select((user) => user?.id));
-    final addresses = userId == null
-        ? const <SavedAddress>[]
-        : ref.watch(userAddressesProvider(userId)).value ?? const [];
 
     if (summaryAsync.hasError && !summaryAsync.isLoading) {
       return Center(
@@ -67,8 +63,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     final deliveryDiscount = state?.deliveryDiscount(cart) ?? 0;
     final discountedValue = cart.voucherDiscount;
     final total = state != null ? state.total(cart) : productPrice;
-    final location = state?.deliveryLocation;
-    final hasLocation = location != null;
+    final hasLocation = state?.deliveryLocation != null;
     final hasDeliveryTime = state?.deliveryTime != null;
     final hasPayment = state?.paymentMethod != null;
     final canOrder = hasLocation && hasDeliveryTime && hasPayment;
@@ -92,16 +87,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                 children: [
                   const StepHeading('Pengantaran'),
                   SizedBox(height: 4.h),
-                  _ChoiceRow(
-                    icon: Icons.location_on_outlined,
-                    label: location?.place ?? 'Pilih lokasi pengantaran',
-                    detail: location == null || location.detail.isEmpty
-                        ? null
-                        : location.detail,
-                    muted: !hasLocation,
-                    trailing: const _Chevron(),
-                    onTap: () => _chooseLocation(notifier, addresses),
-                  ),
+                  const DeliveryLocationRow(),
                   SizedBox(height: 10.h),
                   _DeliveryToggle(
                     mode: deliveryMode,
@@ -190,9 +176,87 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     );
   }
 
+  void _openVoucherSheet() {
+    // Profil keeps the list alive, and an order may have used or returned a voucher since.
+    ref.invalidate(userVouchersProvider);
+    showMSheet<void>(context: context, builder: (_) => const _VoucherSheet());
+  }
+}
+
+/// Where the order goes. A tap offers the saved addresses and the map.
+class DeliveryLocationRow extends ConsumerWidget {
+  const DeliveryLocationRow({super.key, this.compact = false});
+
+  /// One line under its own label, for the top of a screen.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final location = ref.watch(deliveryLocationProvider);
+    final userId = ref.watch(currentUserProvider.select((user) => user?.id));
+    final addresses = userId == null
+        ? const <SavedAddress>[]
+        : ref.watch(userAddressesProvider(userId)).value ?? const [];
+    final label = location?.place ?? 'Pilih lokasi pengantaran';
+    if (compact) {
+      // Without an answer from the phone, the customer is asked to pick.
+      final me = ref.watch(myLocationProvider);
+      final locating = location == null && (me.isLoading || me.value != null);
+      return Semantics(
+        button: true,
+        child: InkWell(
+          onTap: () => _choose(context, ref, addresses),
+          borderRadius: BorderRadius.circular(8.r),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 4.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Lokasi pengantaran', style: BaseTypography.small),
+                Row(
+                  children: [
+                    if (locating) ...[
+                      MLoading(size: 24.w),
+                      SizedBox(width: 6.w),
+                    ],
+                    Flexible(
+                      child: Text(
+                        locating ? 'Mencari lokasimu...' : label,
+                        style: BaseTypography.bodyStrong,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    SizedBox(width: 4.w),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 20.sp,
+                      color: BaseColor.brand,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return _ChoiceRow(
+      icon: Icons.location_on_outlined,
+      label: label,
+      detail: location == null || location.detail.isEmpty
+          ? null
+          : location.detail,
+      muted: location == null,
+      trailing: const _Chevron(),
+      onTap: () => _choose(context, ref, addresses),
+    );
+  }
+
   /// A saved address, or a point on the map. Straight to the map when nothing is saved.
-  Future<void> _chooseLocation(
-    OrderSummaryNotifier notifier,
+  Future<void> _choose(
+    BuildContext context,
+    WidgetRef ref,
     List<SavedAddress> addresses,
   ) async {
     SavedAddress? address;
@@ -201,15 +265,16 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
         context: context,
         builder: (_) => _AddressSheet(addresses: addresses),
       );
-      if (choice == null || !mounted) return;
+      if (choice == null || !context.mounted) return;
       address = choice.$1;
     }
+    final notifier = ref.read(deliveryLocationProvider.notifier);
     if (address?.location case final saved?) {
-      notifier.onSelectedDeliveryLocation(saved);
+      notifier.pick(saved);
       return;
     }
 
-    final current = ref.read(orderSummaryProvider).value?.deliveryLocation;
+    final current = ref.read(deliveryLocationProvider);
     final point = await Navigator.of(context).push<Location>(
       MaterialPageRoute(
         builder: (_) => LocationPickerScreen(
@@ -218,9 +283,9 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
         ),
       ),
     );
-    if (point == null || !mounted) return;
+    if (point == null || !context.mounted) return;
     if (address == null) {
-      notifier.onSelectedDeliveryLocation(point);
+      notifier.pick(point);
       return;
     }
 
@@ -229,17 +294,11 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
       lng: point.longitude,
       detail: point.detail,
     );
-    notifier.onSelectedDeliveryLocation(located.location!);
+    notifier.pick(located.location!);
     // Kept with the address, so the map is needed only once.
     final repo = ref.read(addressRepoProvider);
     final saved = await tryOrTell(context, () => repo.save(located));
-    if (saved && mounted) ref.invalidate(userAddressesProvider);
-  }
-
-  void _openVoucherSheet() {
-    // Profil keeps the list alive, and an order may have used or returned a voucher since.
-    ref.invalidate(userVouchersProvider);
-    showMSheet<void>(context: context, builder: (_) => const _VoucherSheet());
+    if (saved && context.mounted) ref.invalidate(userAddressesProvider);
   }
 }
 

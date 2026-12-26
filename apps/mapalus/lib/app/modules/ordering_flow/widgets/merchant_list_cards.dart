@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// A dish: a photo with the price in a corner cut out of it, and the name below.
-/// Fills the size it is given.
+/// A dish: a tall photo, with its name, shop and price below. Fills the size it is given.
 class DishCard extends StatelessWidget {
   const DishCard({
     super.key,
@@ -25,31 +24,34 @@ class DishCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: _NotchedPhoto(
-              photo: _Photo(
-                food.image,
-                // Clear of the price.
-                fallback: _Plate(food.name, at: const Alignment(0, -0.35)),
-              ),
-              label: _Price(food.price),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16.r),
+              child: _Photo(food.image, fallback: _Plate(food.name)),
             ),
           ),
-          SizedBox(height: 6.h),
+          SizedBox(height: 10.h),
           Text(
             food.name,
-            style: _name(16),
+            style: _name(17),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 2.h),
+          Text(
+            shopName,
+            style: BaseTypography.small,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          SizedBox(height: 6.h),
           Row(
             children: [
+              // A long price or large text shrinks, it is never cut off.
               Expanded(
-                child: Text(
-                  shopName,
-                  style: BaseTypography.small,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: _Price(food.price),
                 ),
               ),
               SizedBox(width: 6.w),
@@ -245,7 +247,7 @@ class OutletRow extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          _Thumb(shop.image, fallback: _Awning(shop.name)),
+          _Thumb(shop.image, fallback: _ShopSign(shop.name)),
           SizedBox(width: 12.w),
           Expanded(child: _ShopText(shop, menu)),
         ],
@@ -342,7 +344,7 @@ class FoundShop extends StatelessWidget {
         ClipOval(
           child: SizedBox.square(
             dimension: 56.w,
-            child: _Photo(shop.image, fallback: _Awning(shop.name)),
+            child: _Photo(shop.image, fallback: _ShopSign(shop.name)),
           ),
         ),
         SizedBox(width: 12.w),
@@ -423,7 +425,7 @@ class _ShopFacts extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Wrap(
-    spacing: 8.w,
+    spacing: 10.w,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       MRating(shop.rating),
@@ -437,9 +439,11 @@ class _ShopFacts extends ConsumerWidget {
   );
 }
 
-/// From the customer to [shop]. Null when either place is not known.
+/// From where the order goes to [shop], or from the customer while that is not chosen.
+/// Null when either place is not known.
 double? _kmTo(Partner shop, WidgetRef ref) =>
-    switch (ref.watch(myLocationProvider).value) {
+    switch (ref.watch(deliveryLocationProvider) ??
+    ref.watch(myLocationProvider).value) {
       final me? => shop.distanceKmTo(me),
       null => null,
     };
@@ -547,78 +551,15 @@ class _ProductThumb extends StatelessWidget {
   );
 }
 
-/// [photo] with its lower left corner cut out for [label]. Needs [BaseColor.canvas] behind it.
-class _NotchedPhoto extends StatelessWidget {
-  const _NotchedPhoto({required this.photo, required this.label});
-
-  final Widget photo;
-  final Widget label;
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      ClipRRect(borderRadius: BorderRadius.circular(16.r), child: photo),
-      Positioned(
-        left: 0,
-        right: 12.r,
-        bottom: 0,
-        child: Align(
-          alignment: Alignment.bottomLeft,
-          heightFactor: 1,
-          child: CustomPaint(
-            painter: _NotchPainter(10.r),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(0, 6.h, 10.w, 2.h),
-              // A long price or large text shrinks, it is never cut off.
-              child: FittedBox(fit: BoxFit.scaleDown, child: label),
-            ),
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-class _NotchPainter extends CustomPainter {
-  const _NotchPainter(this.radius);
-
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = Radius.circular(radius);
-    final Size(width: w, height: h) = size;
-    // One pixel past the edges, so no line of the photo shows there.
-    canvas.drawPath(
-      Path()
-        ..moveTo(-1, h + 1)
-        ..lineTo(-1, -radius)
-        ..lineTo(0, -radius)
-        ..arcToPoint(Offset(radius, 0), radius: r, clockwise: false)
-        ..lineTo(w - radius, 0)
-        ..arcToPoint(Offset(w, radius), radius: r)
-        ..lineTo(w, h - radius)
-        ..arcToPoint(Offset(w + radius, h), radius: r, clockwise: false)
-        ..lineTo(w + radius, h + 1)
-        ..close(),
-      Paint()..color = BaseColor.canvas,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_NotchPainter old) => old.radius != radius;
-}
-
 // ── Without a photo ───────────────────────────────────────────────────────────
 
-/// Chili, turmeric, pandan, sea and coffee.
+/// Chili, turmeric, pandan, sea and coffee, dark enough to sit quietly on the canvas.
 const _cloths = [
-  Color(0xFF7A2E22),
-  Color(0xFF8A5A14),
-  Color(0xFF35523F),
-  Color(0xFF2C4A57),
-  Color(0xFF55402F),
+  Color(0xFF4E2A25),
+  Color(0xFF50401F),
+  Color(0xFF2C3F34),
+  Color(0xFF293C46),
+  Color(0xFF41352C),
 ];
 
 /// The same name always gets the same colour.
@@ -658,101 +599,114 @@ class _Initial extends StatelessWidget {
   );
 }
 
-/// A porcelain plate with the dish's initial, on a coloured cloth.
-class _Plate extends StatelessWidget {
-  const _Plate(this.name, {this.at = Alignment.center});
+/// The rim and well of a plate, drawn in thin lines around [child].
+class _Rings extends StatelessWidget {
+  const _Rings({required this.size, required this.child});
 
-  final String name;
-  final Alignment at;
+  final double size;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final cloth = _clothOf(name);
-    return ColoredBox(
-      color: cloth,
-      child: LayoutBuilder(
-        builder: (_, box) {
-          final plate = box.biggest.shortestSide * 0.66;
-          return Align(
-            alignment: at,
-            child: Container(
-              width: plate,
-              height: plate,
-              padding: EdgeInsets.all(plate * 0.13),
-              decoration: const BoxDecoration(
-                color: BaseColor.inkHi,
-                shape: BoxShape.circle,
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: cloth.withValues(alpha: 0.35)),
-                ),
-                child: Center(
-                  child: _Initial(name, size: plate * 0.36, color: cloth),
-                ),
-              ),
-            ),
-          );
-        },
+    BoxDecoration ring(double alpha) => BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: BaseColor.inkHi.withValues(alpha: alpha)),
+    );
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.13),
+      decoration: ring(0.4),
+      child: DecoratedBox(
+        decoration: ring(0.16),
+        child: Center(child: child),
       ),
     );
   }
 }
 
-/// A striped warung awning over the shop's initial.
-class _Awning extends StatelessWidget {
-  const _Awning(this.name);
+/// A plate with the dish's initial, on a coloured cloth.
+class _Plate extends StatelessWidget {
+  const _Plate(this.name);
 
   final String name;
 
   @override
-  Widget build(BuildContext context) {
-    final cloth = _clothOf(name);
-    return ColoredBox(
-      color: cloth,
-      child: LayoutBuilder(
-        builder: (_, box) => CustomPaint(
-          painter: _AwningPainter(Color.lerp(cloth, BaseColor.inkHi, 0.25)!),
-          child: Align(
-            alignment: const Alignment(0, 0.55),
-            child: _Initial(
-              name,
-              size: box.maxHeight * 0.38,
-              color: BaseColor.inkHi,
-            ),
+  Widget build(BuildContext context) => ColoredBox(
+    color: _clothOf(name),
+    child: LayoutBuilder(
+      builder: (_, box) {
+        final plate = box.biggest.shortestSide * 0.66;
+        return Center(
+          child: _Rings(
+            size: plate,
+            child: _Initial(name, size: plate * 0.36, color: BaseColor.inkHi),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+/// The shop's initial, on a coloured cloth.
+class _ShopSign extends StatelessWidget {
+  const _ShopSign(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: _clothOf(name),
+    child: LayoutBuilder(
+      builder: (_, box) => Center(
+        child: _Initial(
+          name,
+          size: box.maxHeight * 0.44,
+          color: BaseColor.inkHi,
+        ),
+      ),
+    ),
+  );
+}
+
+/// An empty plate, for when there is nothing to list.
+class EmptyPlate extends StatelessWidget {
+  const EmptyPlate({super.key, required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: 40.w, vertical: 32.h),
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _Rings(
+          size: 132.w,
+          child: Icon(
+            Icons.restaurant_rounded,
+            size: 30.w,
+            color: BaseColor.brand,
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _AwningPainter extends CustomPainter {
-  const _AwningPainter(this.stripe);
-
-  final Color stripe;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const count = 7; // Odd, so both ends have the same colour.
-    final width = size.width / count;
-    final drop = size.height * 0.3;
-    for (var i = 0; i < count; i++) {
-      canvas.drawRRect(
-        RRect.fromLTRBAndCorners(
-          i * width,
-          0,
-          (i + 1) * width,
-          drop,
-          bottomLeft: Radius.circular(width / 2),
-          bottomRight: Radius.circular(width / 2),
+        SizedBox(height: 28.h),
+        Text(
+          title,
+          style: BaseTypography.displayMd.copyWith(
+            fontSize: 24.sp,
+            height: 1.25,
+            letterSpacing: -0.4,
+          ),
+          textAlign: TextAlign.center,
         ),
-        Paint()..color = i.isEven ? BaseColor.inkHi : stripe,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_AwningPainter old) => old.stripe != stripe;
+        SizedBox(height: 8.h),
+        Text(
+          subtitle,
+          style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    ),
+  );
 }
