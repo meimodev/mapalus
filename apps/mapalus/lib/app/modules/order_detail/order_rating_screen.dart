@@ -16,8 +16,8 @@ class OrderRatingScreen extends ConsumerStatefulWidget {
 }
 
 class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
-  // 0 = not rated. The order needs a rating, the kurir does not.
-  int _merchantStars = 0;
+  /// Stars by product id. The order needs at least one, the kurir needs none (0).
+  final Map<String, int> _productStars = {};
   int _driverStars = 0;
   final Set<int> _tags = {};
   bool _sending = false;
@@ -48,7 +48,7 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
           .read(orderRepoProvider)
           .rateOrder(
             order.id,
-            rate: _merchantStars.toDouble(),
+            productRates: _productStars,
             driverRate: _hasDriver ? _driverStars.toDouble() : 0,
             tags: [for (final i in _tags) _quickTags[i]],
             message: _reviewController.text.trim(),
@@ -68,7 +68,10 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
     final merchant = widget.order?.partnerName.isNotEmpty == true
         ? widget.order!.partnerName
         : 'Merchant';
-    final items = widget.order?.products.length ?? 0;
+    final products = [
+      for (final line in widget.order?.products ?? const <ProductOrder>[])
+        line.product,
+    ];
 
     return Scaffold(
       backgroundColor: BaseColor.canvas,
@@ -84,7 +87,7 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
                 Text('Bagaimana pesananmu?', style: BaseTypography.displayMd),
                 SizedBox(height: 6.h),
                 Text(
-                  '$merchant · $items item',
+                  '$merchant · ${products.length} item',
                   style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
                 ),
               ],
@@ -92,25 +95,44 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
           ),
           SizedBox(height: 16.h),
 
-          // ── Merchant rating ────────────────────────────────────
+          // ── Product ratings ────────────────────────────────────
           MCard(
             padding: EdgeInsets.all(16.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Rating untuk merchant',
+                  'Rating untuk setiap item',
                   style: BaseTypography.bodyStrong.copyWith(
                     color: BaseColor.inkHi,
                   ),
                 ),
-                SizedBox(height: 12.h),
-                _Stars(
-                  value: _merchantStars,
-                  size: 36,
-                  onChanged: (v) => setState(() => _merchantStars = v),
-                ),
-                SizedBox(height: 14.h),
+                SizedBox(height: 4.h),
+                for (final product in products)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4.h),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            product.name,
+                            style: BaseTypography.body.copyWith(
+                              color: BaseColor.ink,
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 8.w),
+                        _Stars(
+                          subject: product.name,
+                          value: _productStars[product.id] ?? 0,
+                          size: 28,
+                          onChanged: (v) =>
+                              setState(() => _productStars[product.id] = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                SizedBox(height: 10.h),
                 Wrap(
                   spacing: 8.w,
                   runSpacing: 8.h,
@@ -180,6 +202,7 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
                   ),
                   SizedBox(height: 12.h),
                   _Stars(
+                    subject: 'kurir',
                     value: _driverStars,
                     size: 32,
                     onChanged: (v) => setState(() => _driverStars = v),
@@ -215,7 +238,7 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
                   size: MButtonSize.lg,
                   label: 'Kirim ulasan',
                   loading: _sending,
-                  onPressed: _sending || _merchantStars == 0 ? null : _submit,
+                  onPressed: _sending || _productStars.isEmpty ? null : _submit,
                 ),
               ),
             ],
@@ -227,8 +250,15 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
 }
 
 class _Stars extends StatelessWidget {
-  const _Stars({required this.value, required this.onChanged, this.size = 32});
+  const _Stars({
+    required this.subject,
+    required this.value,
+    required this.onChanged,
+    this.size = 32,
+  });
 
+  /// What the stars are for, read out by a screen reader.
+  final String subject;
   final int value;
   final ValueChanged<int> onChanged;
   final double size;
@@ -237,16 +267,23 @@ class _Stars extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 1; i <= 5; i++)
-          GestureDetector(
-            onTap: () => onChanged(i),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 3.w),
-              child: Icon(
-                i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
-                size: size.sp,
-                color: i <= value ? BaseColor.brand : BaseColor.borderStrong,
+          Semantics(
+            button: true,
+            selected: i == value,
+            label: '$i bintang untuk $subject',
+            child: GestureDetector(
+              onTap: () => onChanged(i),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 8.h),
+                child: Icon(
+                  i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
+                  size: size.sp,
+                  color: i <= value ? BaseColor.brand : BaseColor.borderStrong,
+                ),
               ),
             ),
           ),

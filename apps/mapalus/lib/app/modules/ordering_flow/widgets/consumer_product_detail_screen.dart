@@ -44,6 +44,14 @@ class _ConsumerProductDetailScreenState
     super.dispose();
   }
 
+  /// Less than one: takes it out of the basket, if it is there.
+  void _removeAndClose() {
+    ref
+        .read(cartProvider.notifier)
+        .addOrUpdateProduct(ProductOrder(product: widget.product));
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
@@ -88,9 +96,18 @@ class _ConsumerProductDetailScreenState
                   children: [
                     Text(p.name, style: BaseTypography.h2),
                     SizedBox(height: 6.h),
-                    Text(
-                      p.price.formatNumberToCurrency(),
-                      style: BaseTypography.h2.copyWith(color: BaseColor.brand),
+                    Wrap(
+                      spacing: 12.w,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          p.price.formatNumberToCurrency(),
+                          style: BaseTypography.h2.copyWith(
+                            color: BaseColor.brand,
+                          ),
+                        ),
+                        MRating(p.rating),
+                      ],
                     ),
                     if (p.description.isNotEmpty) ...[
                       SizedBox(height: 12.h),
@@ -147,8 +164,9 @@ class _ConsumerProductDetailScreenState
                       onAdd: p.hasStockFor(_qty + 1)
                           ? () => setState(() => _qty++)
                           : null,
-                      onSub: () =>
-                          setState(() => _qty = (_qty - 1).clamp(1, 99)),
+                      onSub: _qty > 1
+                          ? () => setState(() => _qty--)
+                          : _removeAndClose,
                     ),
                     SizedBox(width: 12.w),
                     Expanded(

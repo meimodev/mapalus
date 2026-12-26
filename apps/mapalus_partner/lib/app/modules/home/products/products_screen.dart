@@ -261,6 +261,7 @@ class _ProductCard extends StatelessWidget {
                         formattedPrice,
                         style: BaseTypography.small.toAccent,
                       ),
+                      MRating(product.rating),
                       Container(
                         padding: EdgeInsets.symmetric(
                           horizontal: BaseSize.w6,

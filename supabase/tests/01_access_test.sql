@@ -95,6 +95,8 @@ insert into tests.writes values
   ('guest', 'edits a shop', 'denied', $$ update public.partners set name = 'X' $$),
   ('merchant-a', 'switches own shop on or off', 'denied', $$ update public.partners set is_active = true $$),
   ('merchant-a', 'sets own rating', 'denied', $$ update public.partners set rating = 5 $$),
+  ('merchant-a', 'sets own product rating', 'denied', $$ update public.products set rating = 5 $$),
+  ('merchant-a', 'adds a product already rated', 'denied', $$ insert into public.products (partner_id, name, rating) values ('a0000000-0000-0000-0000-000000000000', 'X', 5) $$),
   ('merchant-a', 'creates a shop', 'denied', $$ insert into public.partners (name) values ('X') $$),
   ('admin', 'deletes a shop', 'denied', $$ delete from public.partners $$),
   ('merchant-a', 'adds a product', '1', $$ insert into public.products (partner_id, name) values ('a0000000-0000-0000-0000-000000000000', 'X') $$),

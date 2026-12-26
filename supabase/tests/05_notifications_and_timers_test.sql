@@ -64,7 +64,7 @@ update public.orders set delivered_at = now() - interval '25 hours';
 select private.finish_delivered_orders();
 select results_eq('select status, finished_at is not null, rating from public.orders', $$ values ('FINISHED', true, null::jsonb) $$, 'finished after 24 hours, still unrated');
 select is(tests.told(), 'consumer consumer: Pesanan selesai', 'and the consumer is asked to rate');
-select tests.login('consumer'); select public.rate_order('f1000000-0000-0000-0000-000000000000', 5); reset role;
+select tests.login('consumer'); select public.rate_order('f1000000-0000-0000-0000-000000000000', '{"a1000000-0000-0000-0000-000000000000": 5}'); reset role;
 select is(tests.told(), null, 'rating tells nobody');
 
 select tests.order('PLACED', p_id => 'f2000000-0000-0000-0000-000000000000');

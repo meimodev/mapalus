@@ -19,6 +19,8 @@ insert into public.products (partner_id, name, category, type, unit, price, weig
   ('10000000-0000-0000-0000-000000000002', 'Kangkung', 'Sayur', 'GROCERY', 'KILOGRAM', 12000, 1000, 30),
   ('10000000-0000-0000-0000-000000000002', 'Rica', 'Bumbu', 'GROCERY', 'KILOGRAM', 60000, 1000, 10);
 
+update public.products set rating = 4.9 where name = 'Kopi Susu';
+update public.products set rating = 4.7 where name = 'Klappertaart';
 update public.partners set rating = 4.8 where name = 'Rumah Kopi Tikala';
 
 -- The four services that are hardcoded in the consumer app today, priced per kilogram.

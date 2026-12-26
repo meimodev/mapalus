@@ -84,15 +84,16 @@ class OrderRepo {
   /// Batalkan: only until the merchant accepts.
   Future<OrderApp> cancelMyOrder(String id) => _step('cancel_my_order', id);
 
-  /// Finishes the order. Leave [driverRate] at 0 when there was no kurir.
+  /// Finishes the order. [productRates] has 1 to 5 stars by product id, for at least one product.
+  /// Leave [driverRate] at 0 when there was no kurir.
   Future<OrderApp> rateOrder(
     String id, {
-    required double rate,
+    required Map<String, int> productRates,
     double driverRate = 0,
     List<String> tags = const [],
     String message = '',
   }) => _step('rate_order', id, {
-    'p_rate': rate,
+    'p_product_rates': productRates,
     'p_driver_rate': driverRate,
     'p_tags': tags,
     'p_message': message,

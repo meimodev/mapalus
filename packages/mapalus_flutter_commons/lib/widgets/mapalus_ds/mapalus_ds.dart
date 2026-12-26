@@ -16,6 +16,7 @@ export 'm_empty_state.dart';
 export 'm_field.dart';
 export 'm_floating_cart_bar.dart';
 export 'm_qty_stepper.dart';
+export 'm_rating.dart';
 export 'm_search.dart';
 export 'm_section_header.dart';
 export 'm_service_card.dart';
