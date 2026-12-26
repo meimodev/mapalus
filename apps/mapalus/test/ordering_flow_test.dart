@@ -501,22 +501,40 @@ void main() {
     expect(find.textContaining('Belum ada titik peta'), findsOneWidget);
     await tester.tap(find.text('Kantor'));
     await tester.pumpAndSettle();
-    Navigator.of(
-      tester.element(find.byType(LocationPickerScreen)),
-    ).pop(const Location(latitude: 1.5, longitude: 124.9, place: '1.5, 124.9'));
+    Navigator.of(tester.element(find.byType(LocationPickerScreen))).pop(
+      const Location(
+        latitude: 1.5,
+        longitude: 124.9,
+        place: '1.5, 124.9',
+        detail: 'Lantai 3',
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Jl. Boulevard 2'), findsOneWidget);
     expect(
       (addresses.saved.single.lat, addresses.saved.single.lng),
       (1.5, 124.9),
     );
+    expect(addresses.saved.single.detail, 'Lantai 3');
 
     await tester.tap(find.text('Jl. Boulevard 2'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rumah'));
     await tester.pumpAndSettle();
     expect(find.text('Pagar biru'), findsOneWidget); // saved with the address
+    expect(find.text('Pengantaran'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    // The patokan is changed on the map; the typed address stays while the pin does.
+    await tester.tap(find.text('Jl. Sam Ratulangi 1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pilih di peta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pagar biru'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Pagar biru, lantai 2 ');
+    await tester.tap(find.text('Konfirmasi lokasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pagar biru, lantai 2'), findsOneWidget);
     container
         .read(orderSummaryProvider.notifier)
         .onSelectedDeliveryTime(

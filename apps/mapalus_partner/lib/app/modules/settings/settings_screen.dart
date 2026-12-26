@@ -283,8 +283,7 @@ class _MerchantProfileSectionState
       ),
     );
     if (picked == null) return;
-    // Take only the coordinates; the typed address (place) is the merchant's,
-    // not the picker's "lat, long" string.
+    // Take only the coordinates; the address (place) is the one the merchant typed.
     setState(() {
       _latitude = picked.latitude;
       _longitude = picked.longitude;
