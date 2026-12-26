@@ -195,17 +195,19 @@ an error if no row matched. The server stamps the time.
 | RPC | Actor | Transition |
 |---|---|---|
 | `place_order` | Consumer | → `PLACED` |
-| `accept_order(id, fulfillment)` | Merchant | `PLACED` → `ACCEPTED` |
+| `accept_order(id)`, always for a courier (ADR-0013) | Merchant | `PLACED` → `ACCEPTED` |
+| `close_unpaid_order(id, reason)` (ADR-0014) | Admin | `IN_TRANSIT` or `DELIVERED` → `CANCELED` |
 | `reject_order(id, reason)` | Merchant | `PLACED` → `REJECTED` |
 | `cancel_my_order(id)` | Consumer | `PLACED` → `CANCELED`. The merchant is told |
 | `cancel_order(id, reason)` | Merchant | `ACCEPTED`, needs driver, unclaimed → `CANCELED` |
 | `claim_order(id)` | Approved courier | `ACCEPTED`, needs driver, unclaimed → `CLAIMED` |
 | `release_order(id)` | Its courier | `CLAIMED` → `ACCEPTED`. Returns nothing |
 | `mark_in_transit(id)` | Its courier | `CLAIMED` → `IN_TRANSIT` |
-| `mark_delivered(id)` | Merchant if self-deliver, courier if not | → `DELIVERED` |
+| `mark_delivered(id)` | Its courier | `IN_TRANSIT` → `DELIVERED` |
 | `rate_order(id, …)` | Consumer, once | `DELIVERED` or unrated `FINISHED` → `FINISHED` |
 
-**`courier_pool()`** gives approved couriers the unclaimed orders, with only the id, shop name and ongkir. The
+**`courier_pool()`** gives approved couriers the unclaimed orders, with only the id, shop name, ongkir and what claiming cuts from their
+balance. The
 customer's name, phone, note and address become readable when the courier claims, and stop when they release.
 
 Others: `claim_profile`, `register_profile`, `delete_my_account`, `register_device`, `redeem_voucher(code)`, `my_vouchers()` (the codes this customer can still use); admin: `provision_partner`,

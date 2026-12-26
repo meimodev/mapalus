@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:super_admin/app/auth/sign_in_screen.dart';
+import 'package:super_admin/app/modules/balances_screen.dart';
 import 'package:super_admin/app/modules/dashboard_screen.dart';
 import 'package:super_admin/app/modules/driver_approval_screen.dart'
-    show pendingDriversProvider;
+    show allDriversProvider, pendingDriversProvider;
 import 'package:super_admin/main.dart';
 import 'package:super_admin/shared/admin_widgets.dart';
 
@@ -51,16 +52,67 @@ class _Partners extends Fake implements PartnerRepo {
   }
 }
 
-/// Has only the read: any step on an order would throw.
+class _App extends Fake implements AppRepo {
+  var settings = const BalanceSettings(serviceFee: 3000, commissionRate: 0.15);
+  @override
+  Future<BalanceSettings> getBalanceSettings() async => settings;
+  @override
+  Future<void> setBalanceSettings(BalanceSettings value) async =>
+      settings = value;
+}
+
+class _Balances extends Fake implements BalanceRepo {
+  final recorded = <(String, BalanceOwner, BalanceKind, double, String)>[];
+  Object? refuse;
+  @override
+  Stream<Map<String, double>> watchAll() =>
+      Stream.value(const {'kiki': 17000, 'a': 25500, 'b': -5000});
+  @override
+  Stream<BalanceView> watch(BalanceOwner owner) =>
+      Stream.value((amount: 0, entries: const []));
+  @override
+  Future<BalanceEntry> record(
+    String id, {
+    required BalanceOwner owner,
+    required BalanceKind kind,
+    required double amount,
+    String reference = '',
+    String note = '',
+  }) async {
+    recorded.add((id, owner, kind, amount, reference));
+    if (refuse case final error?) throw error;
+    return BalanceEntry(
+      id: id,
+      kind: kind,
+      amount: amount,
+      createdAt: DateTime.now(),
+    );
+  }
+}
+
+/// Has the read and the one step an admin may take: any other would throw.
 class _Orders extends Fake implements OrderRepo {
+  final closed = <(String, String)>[];
+  @override
+  Future<OrderApp> closeUnpaid(String id, String reason) async {
+    closed.add((id, reason));
+    return _order(id, 'Warung Tiga', OrderStatus.canceled);
+  }
+
   @override
   Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) =>
       Stream.value([
         _order('a', 'Warung Satu', OrderStatus.placed),
-        _order('b', 'Warung Dua', OrderStatus.claimed).copyWith(
+        _order(
+          'b',
+          'Warung Dua',
+          OrderStatus.claimed,
+        ).copyWith(driverName: 'Kiki', driverPhone: '+6281200000002'),
+        _order('c', 'Warung Tiga', OrderStatus.delivered).copyWith(
+          driverId: 'kiki',
           driverName: 'Kiki',
-          driverPhone: '+6281200000002',
-          fulfillment: FulfillmentType.needsDriver,
+          deliveryFee: 1000,
+          courierCut: 33000,
         ),
       ]);
 }
@@ -89,6 +141,9 @@ void main() {
   late _Session session;
   late _Users users;
   late _Partners partners;
+  late _Balances balances;
+  late _App app;
+  late _Orders orders;
 
   Future<void> start(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1400, 1000);
@@ -97,6 +152,9 @@ void main() {
     session = _Session();
     users = _Users();
     partners = _Partners();
+    balances = _Balances();
+    app = _App();
+    orders = _Orders();
     await tester.pumpWidget(
       ProviderScope(
         retry: retryNetwork,
@@ -105,7 +163,23 @@ void main() {
           userRepoProvider.overrideWithValue(users),
           authRepoProvider.overrideWithValue(_Auth()),
           partnerRepoProvider.overrideWithValue(partners),
-          orderRepoProvider.overrideWithValue(_Orders()),
+          orderRepoProvider.overrideWithValue(orders),
+          balanceRepoProvider.overrideWithValue(balances),
+          appRepoProvider.overrideWithValue(app),
+          allDriversProvider.overrideWith(
+            (ref) => Stream.value([
+              for (final (id, name, status) in const [
+                ('kiki', 'Kiki', DriverStatus.approved),
+                ('baru', 'Kurir Baru', DriverStatus.pending),
+              ])
+                Driver(
+                  id: id,
+                  name: name,
+                  status: status,
+                  createdAt: DateTime.now(),
+                ),
+            ]),
+          ),
           pendingDriversProvider.overrideWith(
             (ref) => Stream.error(const AppException('unknown')),
           ),
@@ -193,6 +267,111 @@ void main() {
     await tester.pumpAndSettle();
     final (shop, phone, email) = partners.created.single;
     expect((shop.name, phone, email), ('Warung', '+6281200000000', null));
+  });
+
+  testWidgets('a top-up is recorded once, also when the answer is lost', (
+    tester,
+  ) async {
+    await start(tester);
+    partners.shops = const [
+      Partner(id: 'a', name: 'Warung Satu'),
+      Partner(id: 'b', name: 'Warung Dua'),
+    ];
+    await signedIn(tester, true);
+    await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined).first);
+    await tester.pumpAndSettle();
+    // A shop's debt does not lower what the others are owed.
+    expect(find.textContaining('Rp. 42.500'), findsOneWidget);
+    expect(find.text('Kurir Baru'), findsNothing);
+
+    await tester.tap(find.text('Catat isi saldo'));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(0), '50.000,5');
+    await tester.enterText(fields.at(1), 'TRX1');
+    await tester.pump();
+    expect(find.text('Isi jumlah'), findsOneWidget);
+    await tester.enterText(fields.at(0), '50.000');
+    await tester.pump();
+    balances.refuse = const AppException('network');
+    await tester.tap(find.text('Catat Rp. 50.000'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Koneksi internet'), findsOneWidget);
+    balances.refuse = null;
+    await tester.tap(find.text('Catat Rp. 50.000'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    final [first, second] = balances.recorded;
+    expect(second, first);
+    expect(first.$2, (driverId: 'kiki', partnerId: null));
+    expect((first.$3, first.$4, first.$5), (BalanceKind.topUp, 50000, 'TRX1'));
+
+    // A correction can take off, and a shop has no top-up.
+    await tester.tap(find.text('Toko'));
+    await tester.pumpAndSettle();
+    expect(find.text('Catat isi saldo'), findsNothing);
+    await tester.tap(find.text('Koreksi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kurangi'));
+    await tester.enterText(fields.at(0), '4500');
+    await tester.pump();
+    await tester.tap(find.text('Catat -Rp. 4.500'));
+    await tester.pumpAndSettle();
+    expect(balances.recorded.last.$2, (driverId: null, partnerId: 'a'));
+    expect(balances.recorded.last.$4, -4500);
+  });
+
+  testWidgets('the fees: loaded, checked and saved', (tester) async {
+    await start(tester);
+    await signedIn(tester, true);
+    await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pengaturan'));
+    await tester.pumpAndSettle();
+    expect(find.text('3000'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, '15'), '120');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(app.settings.commissionRate, 0.15);
+    await tester.enterText(find.widgetWithText(TextField, '120'), '12,5');
+    await tester.tap(find.byType(Switch));
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(
+      app.settings,
+      const BalanceSettings(
+        active: true,
+        serviceFee: 3000,
+        commissionRate: 0.125,
+      ),
+    );
+  });
+
+  test('an amount that could mean two things is refused', () {
+    expect(parseRupiah(' 1.000.000 '), 1000000);
+    expect(parseRupiah('50000'), 50000);
+    for (final text in ['', '50.00', '50,000', '-5', '1e5', '50.0000']) {
+      expect(parseRupiah(text), isNull, reason: text);
+    }
+  });
+
+  testWidgets('an order nobody paid for can be closed', (tester) async {
+    await start(tester);
+    await signedIn(tester, true);
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warung Tiga'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Pelanggan tidak membayar'));
+    await tester.tap(find.text('Pelanggan tidak membayar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('menerima Rp. 34.000'), findsOneWidget);
+    await tester.tap(find.text('Tutup order'));
+    await tester.pumpAndSettle();
+    expect(orders.closed, [('c', 'Pemesan tidak membayar')]);
   });
 
   testWidgets('an order shows who to call, and can only be read', (

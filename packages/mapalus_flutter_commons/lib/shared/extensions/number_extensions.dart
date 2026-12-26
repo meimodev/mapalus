@@ -38,6 +38,13 @@ extension ExtensionDouble on num {
     return s;
   }
 
+  /// For a balance, which can be zero or a debt. [plus] marks what was added.
+  String formatBalance({bool plus = false}) {
+    if (this == 0) return 'Rp. 0';
+    final sign = this < 0 ? '-' : (plus ? '+' : '');
+    return '$sign${abs().formatNumberToCurrency()}';
+  }
+
   String get toFormatThousand {
     final f = NumberFormat('#,###');
     return f.format(this).replaceAll(",", ".");

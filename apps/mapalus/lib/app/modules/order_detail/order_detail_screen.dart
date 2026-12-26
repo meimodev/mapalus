@@ -298,20 +298,26 @@ class OrderDetailScreen extends ConsumerWidget {
               SizedBox(height: 20.h),
               Builder(
                 builder: (_) {
-                  final subtotal = order.products.fold<double>(
-                    0,
-                    (s, po) => s + po.totalPrice,
-                  );
-                  final discount = order.voucher?.discountOn(subtotal) ?? 0;
+                  final discount = order.discount;
                   return MCard(
                     child: Column(
                       children: [
-                        _kv('Subtotal', subtotal.formatNumberToCurrency()),
+                        _kv(
+                          'Subtotal',
+                          order.foodPrice.formatNumberToCurrency(),
+                        ),
                         SizedBox(height: 8.h),
                         _kv(
                           'Ongkos kirim',
                           order.deliveryFee.formatNumberToCurrency(),
                         ),
+                        if (order.serviceFee > 0) ...[
+                          SizedBox(height: 8.h),
+                          _kv(
+                            'Biaya layanan',
+                            order.serviceFee.formatNumberToCurrency(),
+                          ),
+                        ],
                         if (discount > 0) ...[
                           SizedBox(height: 8.h),
                           _kv(

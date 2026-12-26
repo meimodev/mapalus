@@ -118,6 +118,9 @@ class _App extends Fake implements AppRepo {
         'weight_unit': 1000,
       });
   @override
+  Future<BalanceSettings> getBalanceSettings() async =>
+      const BalanceSettings(active: true, serviceFee: 3000);
+  @override
   Future<List<DeliveryTime>> getDeliveryTimes() async =>
       DeliveryTimeConfig.fallback().toDeliveryTimes(
         DateTime.now().copyWith(hour: hour),
@@ -214,8 +217,14 @@ void main() {
         const AppException('price_changed', detail: '61000'),
         const AppException('network'),
       ]);
+      expect(find.text('Biaya layanan'), findsOneWidget);
       await tester.tap(find.text('Pesan sekarang'));
       await tester.pumpAndSettle();
+      expect(orders.sent.single.serviceFee, 3000);
+      expect(
+        orders.sent.single.totalAmount,
+        50000 + orders.sent.single.deliveryFee + 3000,
+      );
       expect(orders.sent.single.products.single.totalPrice, 50000);
       expect(orders.sent.single.partnerName, 'Toko kilat');
       expect(orders.sent.single.note, '');
@@ -526,7 +535,8 @@ void main() {
     expect(container.read(cartProvider).productOrders.single.quantity, 2);
     await tester.tap(find.text('Lanjutkan'));
     await tester.pumpAndSettle();
-    expect(find.text('Transfer bank'), findsNothing);
+    expect(find.text('Bayar ke kurir'), findsOneWidget);
+    expect(find.text('Tunai atau transfer'), findsOneWidget);
 
     // Back to the basket before choosing a location, and forward again.
     await tester.tap(find.byType(MCircleBack));

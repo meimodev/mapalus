@@ -26,9 +26,12 @@ abstract class OrderApp with _$OrderApp {
     @Default('') String cancelReason,
     @Default(0) double totalAmount,
     @Default(0) double deliveryFee,
-    // Driver-fulfilled delivery (CONTEXT.md "Pengantaran lewat kurir").
-    // fulfillment defaults to self-deliver so legacy orders keep their behaviour.
-    @Default(FulfillmentType.selfDeliver) FulfillmentType fulfillment,
+    @Default(0) double serviceFee,
+    // Agreed when the order was placed; 0 on orders from before ADR-0014.
+    @Default(0) double commissionRate,
+    // What the kurir's balance paid at the claim; null if nothing was cut.
+    double? courierCut,
+    // Empty until a kurir claims the order (CONTEXT.md "Pengantaran lewat kurir").
     @Default('') String driverId,
     @Default('') String driverName,
     @Default('') String driverPhone,
@@ -62,6 +65,21 @@ extension XOrderApp on OrderApp {
     note,
     totalAmount.round(),
   );
+
+  /// The shop's price of everything in it: no ongkir, no service fee, no voucher.
+  double get foodPrice =>
+      products.fold(0, (sum, item) => sum + item.totalPrice);
+
+  // The database multiplies exactly: 180 at 17.5% is 31.5, but 31.499999999999996 in Dart.
+  double get commission => double.parse(
+    (foodPrice * commissionRate).toStringAsFixed(4),
+  ).roundToDouble();
+
+  /// What the shop keeps.
+  double get shopIncome => foodPrice - commission;
+
+  /// What the voucher took off.
+  double get discount => foodPrice + deliveryFee + serviceFee - totalAmount;
 
   /// What to show as the payment's status. Nothing updates the stored one, and cash is paid on delivery.
   PaymentStatus get paymentStatus => switch (status) {

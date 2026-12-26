@@ -59,6 +59,7 @@ class Phone {
   late final addresses = AddressRepo(db);
   late final notifications = NotificationRepo(db);
   late final app = AppRepo(db, logger: _logger);
+  late final balances = BalanceRepo(db);
 
   String get uid => login.uid;
 
@@ -180,6 +181,7 @@ void main() {
   late Product rice;
   late List<DeliveryTime> slots;
   late DeliveryModifiers fees;
+  var charged = const BalanceSettings();
 
   OrderApp cart(double quantity, {double wrongBy = 0, String? id}) {
     // As many decimals as a real map point has.
@@ -200,7 +202,11 @@ void main() {
       weightGram: rice.weight * quantity,
       slotDiscount: slot.discount,
     );
-    final total = lineTotal(quantity, rice.price) + fee + wrongBy;
+    final total =
+        lineTotal(quantity, rice.price) +
+        fee +
+        charged.chargedServiceFee +
+        wrongBy;
     final orderId = id ?? const Uuid().v4();
     final now = DateTime.now();
     return OrderApp(
@@ -276,6 +282,7 @@ void main() {
     );
     expect(await guest.products.getCategories(), contains('Laundry'));
     fees = (await guest.app.getDeliveryModifiers())!;
+    charged = await guest.app.getBalanceSettings();
     slots = await guest.app.getDeliveryTimes();
     expect(slots, hasLength(4));
     await expectLater(
@@ -526,10 +533,10 @@ void main() {
         detail.until((o) => o.status == status, 'consumer sees $status');
 
     await expectLater(
-      rival.orders.acceptOrder(order.id, FulfillmentType.needsDriver),
+      rival.orders.acceptOrder(order.id),
       fails('order_not_available'),
     );
-    await merchant.orders.acceptOrder(order.id, FulfillmentType.needsDriver);
+    await merchant.orders.acceptOrder(order.id);
     await consumerSees(OrderStatus.accepted);
     await pool.until((o) => o.any((e) => e.id == order.id), 'order in pool');
     final offered = pool.latest!.singleWhere((e) => e.id == order.id);
@@ -581,18 +588,123 @@ void main() {
     }
   });
 
+  test('balances: top-up, claim, sale, unpaid order, payout', () async {
+    final before = charged;
+    final BalanceOwner kurir = (driverId: courier.uid, partnerId: null);
+    final BalanceOwner toko = (driverId: null, partnerId: shop.id);
+    await expectLater(
+      courier.app.setBalanceSettings(before),
+      throwsA(isA<AppException>()),
+    );
+    charged = const BalanceSettings(
+      active: true,
+      serviceFee: 3000,
+      commissionRate: 0.15,
+    );
+    await admin.app.setBalanceSettings(charged);
+    addTearDown(() async {
+      charged = before;
+      await admin.app.setBalanceSettings(before);
+    });
+
+    final mine = Live(courier.balances.watch(kurir));
+    final sales = Live(merchant.balances.watch(toko));
+    // The console has both open at once.
+    final sums = Live(admin.balances.watchAll());
+    final account = Live(admin.balances.watch(kurir));
+    await Future.wait([
+      for (final live in [mine, sales, sums, account]) live.settle(),
+    ]);
+    final start = mine.latest!.amount;
+    final sold = sales.latest!.amount;
+
+    final sent = cart(2);
+    final order = await consumer.orders.createOrder(
+      PostOrderRequest(order: sent),
+    );
+    expect((order.serviceFee, order.commissionRate), (3000, 0.15));
+    final again = await consumer.orders.createOrder(
+      PostOrderRequest(order: sent),
+    );
+    expect(again.id, order.id);
+    expect(again.sameContentsAs(sent), isTrue);
+    await merchant.orders.acceptOrder(order.id);
+    final cut = order.totalAmount - order.deliveryFee;
+    final pool = Live(courier.orders.readDriverPoolStream());
+    await pool.until((o) => o.any((e) => e.id == order.id), 'order in pool');
+    expect(pool.latest!.singleWhere((o) => o.id == order.id).amount, cut);
+    await pool.cancel();
+    await expectLater(
+      courier.orders.claimOrder(order.id),
+      fails('balance_too_low'),
+    );
+
+    final id = const Uuid().v4();
+    Future<BalanceEntry> topUp(Phone who) => who.balances.record(
+      id,
+      owner: kurir,
+      kind: BalanceKind.topUp,
+      amount: 100000,
+      reference: 'UJI-$_run',
+    );
+    await expectLater(topUp(courier), fails('not_admin'));
+    await topUp(admin);
+    await topUp(admin); // sent again after a lost answer
+    await mine.until((b) => b.amount == start + 100000, 'topped up once');
+    await sums.until(
+      (all) => all[courier.uid] == start + 100000,
+      'the list follows',
+    );
+    await account.until((b) => b.amount == start + 100000, 'so does the page');
+
+    expect(await courier.orders.claimOrder(order.id), isTrue);
+    await mine.until((b) => b.amount == start + 100000 - cut, 'cut');
+    expect(mine.latest!.entries.first.kind, BalanceKind.claim);
+    expect((await courier.orders.markInTransit(order.id)).courierCut, cut);
+    await sales.until((b) => b.amount == sold + order.shopIncome, 'sale');
+
+    await expectLater(
+      courier.orders.closeUnpaid(order.id, 'Tidak bayar'),
+      fails('not_admin'),
+    );
+    final closed = await admin.orders.closeUnpaid(order.id, 'Tidak bayar');
+    expect(closed.status, OrderStatus.canceled);
+    await mine.until(
+      (b) => b.amount == start + 100000 + order.deliveryFee,
+      'cut and ongkir back',
+    );
+    expect(sales.latest!.amount, sold + order.shopIncome);
+
+    await admin.balances.record(
+      const Uuid().v4(),
+      owner: toko,
+      kind: BalanceKind.payout,
+      amount: sold + order.shopIncome,
+      reference: 'UJI-BAYAR-$_run',
+    );
+    await sales.until((b) => b.amount == 0, 'paid out');
+    final all = await admin.balances.watchAll().first;
+    expect(all[courier.uid], mine.latest!.amount);
+    expect(await rival.balances.watchAll().first, isEmpty);
+    expect((await rival.balances.watch(kurir).first).entries, isEmpty);
+    for (final live in [mine, sales, sums, account]) {
+      expect(live.errors, isEmpty);
+      await live.cancel();
+    }
+  });
+
   test('a customer cancels until the merchant accepts', () async {
     final accepted = await place(1);
-    await merchant.orders.acceptOrder(accepted.id, FulfillmentType.selfDeliver);
+    await merchant.orders.acceptOrder(accepted.id);
     await expectLater(
       consumer.orders.cancelMyOrder(accepted.id),
       fails('order_not_available'),
     );
-    await merchant.orders.markDelivered(accepted.id);
-    await consumer.orders.rateOrder(
-      accepted.id,
-      productRates: {accepted.products.first.product.id: 5},
+    await expectLater(
+      merchant.orders.markDelivered(accepted.id),
+      fails('order_not_available'), // only a kurir delivers
     );
+    await merchant.orders.cancelOrder(accepted.id);
 
     final order = await place(1);
     final shop = Live(merchant.orders.readOrderDetailStream(order.id));
@@ -612,7 +724,7 @@ void main() {
     final pool = Live(courier.orders.readDriverPoolStream());
     await pool.settle();
     final order = await place(1);
-    await merchant.orders.acceptOrder(order.id, FulfillmentType.needsDriver);
+    await merchant.orders.acceptOrder(order.id);
     await pool.until((o) => o.any((e) => e.id == order.id), 'order in pool');
     await merchant.orders.cancelOrder(order.id, 'Habis');
     await pool.until((o) => o.every((e) => e.id != order.id), 'canceled');
@@ -631,7 +743,7 @@ void main() {
     await network.cut();
     await consumer.client.realtime.disconnect();
     final order = await place(1);
-    await merchant.orders.acceptOrder(order.id, FulfillmentType.needsDriver);
+    await merchant.orders.acceptOrder(order.id);
     await network.restore();
     // What supabase_flutter does when the app comes back.
     // ignore: invalid_use_of_internal_member
@@ -704,7 +816,7 @@ void main() {
     consumer.login.signedInAt = DateTime.now();
     final open = await place(1);
     final unanswered = await place(1);
-    await merchant.orders.acceptOrder(open.id, FulfillmentType.needsDriver);
+    await merchant.orders.acceptOrder(open.id);
     await expectLater(consumer.users.deleteAccount(), fails('active_order'));
     expect(consumer.login.deleted, isFalse);
     await merchant.orders.cancelOrder(open.id);

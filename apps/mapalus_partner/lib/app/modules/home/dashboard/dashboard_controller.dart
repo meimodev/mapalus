@@ -103,7 +103,7 @@ class DashboardNotifier extends _$DashboardNotifier {
               o.status == OrderStatus.finished ||
               o.status == OrderStatus.delivered,
         )
-        .fold<double>(0, (total, o) => total + o.totalAmount);
+        .fold<double>(0, (total, o) => total + o.shopIncome);
 
     return DashboardData(
       partner: _partner,

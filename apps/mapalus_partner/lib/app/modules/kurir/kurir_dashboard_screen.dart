@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/balance/balance.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/widgets/widgets.dart';
 
@@ -144,6 +145,7 @@ class _ApprovedDashboard extends ConsumerWidget {
           Gap.h4,
           Text('Dashboard kurir', style: BaseTypography.displayMd),
           Gap.h16,
+          const BalanceCard(),
           _EarningsCard(amount: earnings, completed: done.length),
           Gap.h16,
           Text('Trip aktif', style: BaseTypography.bodyStrong),
@@ -237,6 +239,9 @@ class _PoolCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(myBalanceProvider).value;
+    // Not known yet: let them try, the database refuses it if the balance is too low.
+    final short = balance == null ? 0 : order.amount - balance.amount;
     return MCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,24 +252,43 @@ class _PoolCard extends ConsumerWidget {
           ),
           Gap.h4,
           Text(
-            'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
+            [
+              'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
+              if (order.amount > 0)
+                'Dipotong dari saldo ${order.amount.formatNumberToCurrency()}',
+            ].join('\n'),
             style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
           ),
           Gap.h12,
-          AsyncButton(
-            label: 'Ambil',
-            action: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              if (await ref.read(orderRepoProvider).claimOrder(order.id)) {
-                return;
-              }
-              messenger.showSnackBar(
-                const SnackBar(
-                  content: Text('Pesanan sudah diambil kurir lain.'),
-                ),
-              );
-            },
-          ),
+          if (order.amount > 0 && short > 0) ...[
+            Text(
+              'Saldo kurang ${short.formatNumberToCurrency()}',
+              style: BaseTypography.bodyStrong.copyWith(
+                color: BaseColor.danger,
+              ),
+            ),
+            Gap.h8,
+            MButton(
+              label: 'Isi saldo',
+              variant: MButtonVariant.secondary,
+              full: true,
+              onPressed: () => context.pushNamed('balance'),
+            ),
+          ] else
+            AsyncButton(
+              label: 'Ambil',
+              action: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                if (await ref.read(orderRepoProvider).claimOrder(order.id)) {
+                  return;
+                }
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('Pesanan sudah diambil kurir lain.'),
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );
@@ -309,7 +333,7 @@ class _ActiveCard extends ConsumerWidget {
                     delivery.destination.detail,
                 ].join(' · '),
               if (order.payment.method == PaymentMethod.cash)
-                'Tagih tunai ${order.totalAmount.formatNumberToCurrency()}',
+                'Tagih ${order.totalAmount.formatNumberToCurrency()} (tunai atau transfer)',
               'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
             ].join('\n'),
             style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
@@ -351,11 +375,19 @@ class _ActiveCard extends ConsumerWidget {
                 ),
               ],
             )
-          else
+          else ...[
             AsyncButton(
               label: 'Tandai Diantar',
               action: () => ref.read(orderRepoProvider).markDelivered(order.id),
             ),
+            if (order.courierCut != null)
+              const Center(
+                child: TextButton(
+                  onPressed: contactAdmin,
+                  child: Text('Pelanggan tidak membayar? Hubungi admin'),
+                ),
+              ),
+          ],
         ],
       ),
     );

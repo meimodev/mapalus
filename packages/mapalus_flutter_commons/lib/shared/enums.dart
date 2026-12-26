@@ -22,8 +22,8 @@ enum OrderStatus {
 extension XOrderStatus on OrderStatus {
   /// An order still in flight: shown in the "Aktif" view. `rejected`,
   /// `finished`, and `canceled` are terminal and land in "Riwayat".
-  /// `claimed`/`inTransit` only appear on the driver-fulfilled branch (see
-  /// CONTEXT.md "Pengantaran lewat kurir") and are both in-flight.
+  /// `claimed`/`inTransit` are the kurir's steps (see CONTEXT.md "Pengantaran
+  /// lewat kurir") and are both in-flight.
   bool get isActive =>
       this == OrderStatus.placed ||
       this == OrderStatus.accepted ||
@@ -52,16 +52,6 @@ extension XOrderStatus on OrderStatus {
         return "Dibatalkan";
     }
   }
-}
-
-/// How a food/laundry order is delivered. The merchant chooses at accept time.
-/// `needsDriver` orders enter the kurir pool and carry the `claimed`/`inTransit`
-/// statuses; `selfDeliver` keeps the legacy `accepted → delivered` hop.
-enum FulfillmentType {
-  @JsonValue("SELF_DELIVER")
-  selfDeliver,
-  @JsonValue("NEEDS_DRIVER")
-  needsDriver,
 }
 
 /// Vetting state of a kurir (Driver). A self-registered driver starts `pending`
@@ -151,6 +141,7 @@ extension XProductUnit on ProductUnit {
 }
 
 enum PaymentMethod {
+  /// Paid to the kurir, in cash or by transfer. The only one offered.
   @JsonValue("CASH")
   cash,
   @JsonValue("TRANSFER")

@@ -64,13 +64,9 @@ class OrderRepo {
 
   // ── Merchant ───────────────────────────────────────────────────────────────
 
-  Future<OrderApp> acceptOrder(String id, FulfillmentType fulfillment) =>
-      _step('accept_order', id, {
-        'p_fulfillment': switch (fulfillment) {
-          FulfillmentType.selfDeliver => 'SELF_DELIVER',
-          FulfillmentType.needsDriver => 'NEEDS_DRIVER',
-        },
-      });
+  /// Accepts and asks for a kurir: a shop never delivers (ADR-0013).
+  Future<OrderApp> acceptOrder(String id) =>
+      _step('accept_order', id, {'p_fulfillment': 'NEEDS_DRIVER'});
 
   Future<OrderApp> rejectOrder(String id, String reason) =>
       _step('reject_order', id, {'p_reason': reason});
@@ -99,7 +95,7 @@ class OrderRepo {
     'p_message': message,
   });
 
-  // ── Driver-fulfilled delivery (CONTEXT.md "Pengantaran lewat kurir") ──────
+  // ── Kurir (CONTEXT.md "Pengantaran lewat kurir") ──────
 
   /// Claimable pool: needs-driver orders still `accepted` with no kurir. Only the database function
   /// can read them, and it leaves out the customer. The full order is readable after [claimOrder].
@@ -129,8 +125,14 @@ class OrderRepo {
 
   Future<OrderApp> markInTransit(String id) => _step('mark_in_transit', id);
 
-  /// By the kurir, or by the merchant on a self-delivered order.
   Future<OrderApp> markDelivered(String id) => _step('mark_delivered', id);
+
+  // ── Admin ──────────────────────────────────────────────────────────────────
+
+  /// The customer did not pay. Ends an order that is `inTransit` or `delivered`: the kurir gets the
+  /// cut and the ongkir back, and the shop keeps its money (ADR-0014).
+  Future<OrderApp> closeUnpaid(String id, String reason) =>
+      _step('close_unpaid_order', id, {'p_reason': reason});
 
   Future<OrderApp> _step(
     String step,

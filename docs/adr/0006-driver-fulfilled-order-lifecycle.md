@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted
+accepted. The *self-deliver* choice is replaced by ADR-0013: only couriers deliver.
 
 ## Context
 
