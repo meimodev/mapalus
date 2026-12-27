@@ -14,10 +14,9 @@ import 'package:mapalus_flutter_commons/testing.dart';
 /// — riverpod 3 doesn't publicly export the `Override` type, so the scope is
 /// built at the call site where the override list is inferred.
 ///
-/// [useOfflineHttp] makes runs deterministic: it 404s every request so
-/// `google_fonts` runtime fetching and any network image fall back instead of
-/// flaking on the network. Text therefore renders in the test fallback font —
-/// these goldens guard layout/structure, not typeface fidelity.
+/// [useOfflineHttp] makes runs deterministic: it 404s every request, so no
+/// network image or font can flake. [loadGoldenFonts] loads the bundled fonts,
+/// so text shows its real letters; icons show as boxes.
 
 const Size kGoldenSurface = Size(360, 800);
 

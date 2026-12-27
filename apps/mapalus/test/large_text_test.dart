@@ -158,6 +158,34 @@ class _Users extends Fake implements UserRepo {
   Stream<Session> get sessionStream => const Stream.empty();
 }
 
+/// Shows [screen] with the fakes above and the app's own fonts.
+Future<void> pumpScreen(
+  WidgetTester tester,
+  Widget screen,
+  CurrentSession Function() session,
+) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        currentSessionProvider.overrideWith(session),
+        authRepoProvider.overrideWithValue(_Auth()),
+        userRepoProvider.overrideWithValue(
+          _Users(const Session(SessionStatus.guest)),
+        ),
+        accountSettingsProvider.overrideWith(_Account.new),
+        ordersProvider.overrideWith(_OrderList.new),
+        orderRepoProvider.overrideWithValue(_Orders()),
+        addressRepoProvider.overrideWithValue(_Addresses()),
+        voucherRepoProvider.overrideWithValue(_Vouchers()),
+        notificationRepoProvider.overrideWithValue(_Notifications()),
+      ],
+      child: goldenApp(screen),
+    ),
+  );
+  // Measures the real letters, not the test font.
+  await loadGoldenFonts(tester);
+}
+
 /// Each screen with the largest text that `main.dart` allows. The ordering steps have their own
 /// tests, with larger text still.
 void main() {
@@ -200,25 +228,7 @@ void main() {
           await setGoldenSurface(tester, surfaceSize: size);
           tester.platformDispatcher.textScaleFactorTestValue = 1.3;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          await tester.pumpWidget(
-            ProviderScope(
-              overrides: [
-                currentSessionProvider.overrideWith(session),
-                authRepoProvider.overrideWithValue(_Auth()),
-                userRepoProvider.overrideWithValue(
-                  _Users(const Session(SessionStatus.guest)),
-                ),
-                accountSettingsProvider.overrideWith(_Account.new),
-                ordersProvider.overrideWith(_OrderList.new),
-                orderRepoProvider.overrideWithValue(_Orders()),
-                addressRepoProvider.overrideWithValue(_Addresses()),
-                voucherRepoProvider.overrideWithValue(_Vouchers()),
-                notificationRepoProvider.overrideWithValue(_Notifications()),
-              ],
-              child: goldenApp(screen),
-            ),
-          );
-          await tester.pumpAndSettle();
+          await pumpScreen(tester, screen, session);
           expect(tester.takeException(), isNull);
 
           // Lists build what is below only once it is scrolled to.
@@ -234,4 +244,17 @@ void main() {
       }
     }
   }
+
+  testWidgets('order detail as an image', (tester) async {
+    await setGoldenSurface(tester);
+    await pumpScreen(
+      tester,
+      OrderDetailScreen(order: _order(OrderStatus.inTransit)),
+      _SignedIn.new,
+    );
+    await expectLater(
+      find.byType(OrderDetailScreen),
+      matchesGoldenFile('golden/goldens/order_detail_screen.png'),
+    );
+  });
 }

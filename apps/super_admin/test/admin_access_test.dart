@@ -1,15 +1,22 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
 import 'package:super_admin/app/auth/sign_in_screen.dart';
 import 'package:super_admin/app/modules/balances_screen.dart';
 import 'package:super_admin/app/modules/dashboard_screen.dart';
 import 'package:super_admin/app/modules/driver_approval_screen.dart'
     show allDriversProvider, pendingDriversProvider;
 import 'package:super_admin/main.dart';
+import 'package:super_admin/shared/admin_theme.dart';
 import 'package:super_admin/shared/admin_widgets.dart';
 
+final _now = DateTime(2026, 1, 1, 9);
 const _account = AuthAccount(uid: 'ops', email: 'ops@example.com');
 
 class _Session extends CurrentSession {
@@ -123,21 +130,46 @@ OrderApp _order(String id, String shop, OrderStatus status) => OrderApp(
   partnerId: id,
   partnerName: shop,
   status: status,
-  lastUpdate: DateTime.now(),
-  createdAt: DateTime.now(),
+  lastUpdate: _now,
+  createdAt: _now,
   orderBy: const UserApp(id: 'budi', name: 'Budi', phone: '+6281200000009'),
   payment: Payment(
     id: 'p',
     orderId: id,
-    lastUpdate: DateTime.now(),
-    createdAt: DateTime.now(),
+    lastUpdate: _now,
+    createdAt: _now,
     method: PaymentMethod.cash,
     amount: 25000,
     status: PaymentStatus.placed,
   ),
 );
 
+/// The console downloads its fonts, which a test cannot, so lend it the customer app's files.
+Future<void> _loadFonts() async {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
+  const folder = '../mapalus/assets/fonts/';
+  binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', (
+    message,
+  ) async {
+    final key = utf8.decode(message!.buffer.asUint8List());
+    if (key == 'AssetManifest.bin') {
+      return const StandardMessageCodec().encodeMessage({
+        for (final file in Directory(folder).listSync())
+          if (file.path.endsWith('.ttf')) file.path: <Object>[],
+      });
+    }
+    if (!key.endsWith('.ttf')) return null;
+    return ByteData.sublistView(File(Uri.decodeFull(key)).readAsBytesSync());
+  });
+  // Before any test: a font that starts loading on a test's clock never arrives.
+  [AdminType.display, AdminType.h1, AdminType.body, AdminType.label];
+  await GoogleFonts.pendingFonts();
+}
+
 void main() {
+  setUpAll(allowSmallGoldenDifference);
+  setUpAll(_loadFonts);
+
   late _Session session;
   late _Users users;
   late _Partners partners;
@@ -411,5 +443,18 @@ void main() {
     await tester.tap(find.text('Selesai'));
     await tester.pumpAndSettle();
     expect(find.text('Tidak ada order'), findsOneWidget);
+  });
+
+  testWidgets('orders as an image', (tester) async {
+    await start(tester);
+    await signedIn(tester, true);
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warung Tiga'));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(AdminApp),
+      matchesGoldenFile('goldens/orders_screen.png'),
+    );
   });
 }

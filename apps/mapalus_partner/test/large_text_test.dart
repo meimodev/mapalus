@@ -12,7 +12,7 @@ import 'package:mapalus_partner/app/modules/settings/settings_screen.dart';
 
 import 'golden/golden_harness.dart';
 
-final _now = DateTime.now();
+final _now = DateTime(2026, 1, 1, 9);
 const _customer = UserApp(
   id: 'maria',
   name: 'Maria Magdalena Wowiling',
@@ -252,6 +252,51 @@ _Case _as(
   String? tap,
 }) => (user: user, screen: screen, driver: driver, tap: tap);
 
+// Not pumpAndSettle: a loading shimmer never stops.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 8; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Shows the screen of [c] with the fakes above and the app's own fonts.
+Future<void> _pumpCase(WidgetTester tester, _Case c) async {
+  final box = await Hive.openBox<String>(
+    partnerModeBox,
+    bytes: Uint8List(0), // in memory
+  );
+  addTearDown(box.close);
+  if (c.user case final user?) {
+    final mode = user == _courier
+        ? PartnerMode.kurir
+        : PartnerMode.foodGroceries;
+    await box.put(user.id, mode.name);
+  }
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        currentSessionProvider.overrideWith(() => _Session(c.user)),
+        authRepoProvider.overrideWithValue(_Auth()),
+        userRepoProvider.overrideWithValue(_Users()),
+        orderRepoProvider.overrideWithValue(_Orders()),
+        balanceRepoProvider.overrideWithValue(_Balances()),
+        appRepoProvider.overrideWithValue(_App()),
+        productRepoProvider.overrideWithValue(_Products()),
+        partnerRepoProvider.overrideWithValue(_Shops()),
+        driverRepoProvider.overrideWithValue(_Drivers(c.driver)),
+      ],
+      child: goldenApp(Material(child: c.screen)),
+    ),
+  );
+  // Measures the real letters, not the test font.
+  await loadGoldenFonts(tester, settle: false);
+  await _settle(tester);
+  if (c.tap case final label?) {
+    await tester.tap(find.text(label));
+    await _settle(tester);
+  }
+}
+
 /// Each screen with the largest text that `main.dart` allows. Intercity driving is left out,
 /// because nobody can open it yet.
 void main() {
@@ -305,45 +350,7 @@ void main() {
         await setGoldenSurface(tester, surfaceSize: size);
         tester.platformDispatcher.textScaleFactorTestValue = 1.3;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        final box = await Hive.openBox<String>(
-          partnerModeBox,
-          bytes: Uint8List(0), // in memory
-        );
-        addTearDown(box.close);
-        if (c.user case final user?) {
-          final mode = user == _courier
-              ? PartnerMode.kurir
-              : PartnerMode.foodGroceries;
-          await box.put(user.id, mode.name);
-        }
-        // Not pumpAndSettle: a loading shimmer never stops.
-        Future<void> settle() async {
-          for (var i = 0; i < 8; i++) {
-            await tester.pump(const Duration(milliseconds: 100));
-          }
-        }
-
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              currentSessionProvider.overrideWith(() => _Session(c.user)),
-              authRepoProvider.overrideWithValue(_Auth()),
-              userRepoProvider.overrideWithValue(_Users()),
-              orderRepoProvider.overrideWithValue(_Orders()),
-              balanceRepoProvider.overrideWithValue(_Balances()),
-              appRepoProvider.overrideWithValue(_App()),
-              productRepoProvider.overrideWithValue(_Products()),
-              partnerRepoProvider.overrideWithValue(_Shops()),
-              driverRepoProvider.overrideWithValue(_Drivers(c.driver)),
-            ],
-            child: goldenApp(Material(child: c.screen)),
-          ),
-        );
-        await settle();
-        if (c.tap case final label?) {
-          await tester.tap(find.text(label));
-          await settle();
-        }
+        await _pumpCase(tester, c);
         expect(tester.takeException(), isNull);
         expect(find.byType(MLoading), findsNothing);
 
@@ -357,10 +364,25 @@ void main() {
             const Offset(0, -3000),
             warnIfMissed: false, // under a sheet
           );
-          await settle();
+          await _settle(tester);
           expect(tester.takeException(), isNull);
         }
       });
     }
+  }
+
+  for (final (name, file) in const [
+    ('order, courier', 'order_detail_screen'),
+    ('courier', 'kurir_dashboard_screen'),
+    ('settings, merchant', 'settings_screen'),
+  ]) {
+    testWidgets('$name as an image', (tester) async {
+      await setGoldenSurface(tester);
+      await _pumpCase(tester, cases[name]!);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('golden/goldens/$file.png'),
+      );
+    });
   }
 }
