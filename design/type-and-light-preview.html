@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Mapalus type and light mode</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600..800&family=Big+Shoulders:wght@800&family=Hanken+Grotesk:wght@400..700&family=Gabarito:wght@500..700&family=Figtree:wght@400..700&family=Mona+Sans:wdth,wght@112,500..700&family=Onest:wght@400..700&family=Fraunces:opsz,wght@9..144,300&family=Plus+Jakarta+Sans:wght@400..700&display=block">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#1c1b19;font:16px/1.5 var(--t);overflow-x:clip}
+/* Pairings: --d display, --t text, k scales the display face to an equal visual size */
+.papan{--d:"Big Shoulders Display";--t:"Hanken Grotesk";--w:800;--k:1.24;--ls:-.005em;--lh:.98}
+.akrab{--d:"Gabarito";--t:"Figtree";--w:600;--k:1;--ls:-.015em;--lh:1.08}
+.lapang{--d:"Mona Sans";--t:"Onest";--w:600;--k:.88;--ls:-.035em;--lh:1.12}
+.lapang .d{font-stretch:112%}
+.now{--d:"Fraunces";--t:"Plus Jakarta Sans";--w:300;--k:1;--ls:-.035em;--lh:1.12}
+.d{font-family:var(--d),sans-serif;font-weight:var(--w);letter-spacing:var(--ls);line-height:var(--lh);font-size:calc(var(--s)*var(--k)*1px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+header{padding:40px 0 24px}
+h1{margin:0;--s:46}
+header p{margin:12px 0 0;max-width:62ch;color:#45433e}
+.pick{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;position:sticky;top:0;background:#fff;z-index:2}
+button{font:600 15px/1 var(--t);min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #cfcdc7;background:#fff;color:#1c1b19;cursor:pointer}
+button[aria-pressed=true]{background:#1c1b19;border-color:#1c1b19;color:#fff}
+button:focus-visible{outline:3px solid #f59500;outline-offset:2px}
+.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.side{padding:36px 24px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
+.L{--c:#f4f4f2;--sf:#fff;--al:#ecece9;--hi:#e2e2de;--bd:#dddcd7;--ih:#1c1b19;--in:#45433e;--lo:#65625b;--bt:#8f5200;--bs:rgba(245,149,0,.14);--ok:#0f6843;--oks:rgba(15,104,67,.12)}
+.D{--c:#1a1b1f;--sf:#2c2e33;--al:#34363c;--hi:#3d4046;--bd:#3a3d44;--ih:#f5f2ec;--in:#d7d3cb;--lo:#9a968d;--bt:#f59500;--bs:rgba(245,149,0,.14);--ok:#46c28c;--oks:rgba(70,194,140,.14)}
+.side.L{background:#e2e2de}.side.D{background:#0f1012}
+.ph{width:300px;height:610px;border-radius:34px;background:var(--c);color:var(--ih);padding:26px 18px 0;overflow:hidden;font:14px/20px var(--t);display:flex;flex-direction:column}
+.ph p{margin:0}.lo{color:var(--lo)}.bt{color:var(--bt)}
+.sm{font-size:12px;line-height:16px}
+.st{font-weight:600}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;margin-top:10px}
+.ic{width:40px;height:40px;border-radius:12px;background:var(--bs);color:var(--bt);display:grid;place-items:center;flex:none}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cta{margin-top:auto;margin-bottom:22px;background:#f59500;color:#1a1206;border-radius:16px;height:48px;display:grid;place-items:center;font-weight:600;font-size:15px;flex:none}
+.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--bd)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;background:var(--oks);color:var(--ok);font-weight:600;font-size:12px;line-height:16px;padding:4px 10px;border-radius:99px}
+.cmp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;padding:48px 0}
+.cmp h2{margin:0;font:600 15px/20px var(--t)}
+.cmp p{margin:0}.cmp .d{margin:14px 0 10px}
+.cmp small{display:block;font-size:14px;line-height:20px;color:#65625b}
+@media(max-width:1100px){.stage{grid-template-columns:minmax(0,1fr)}.cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cmp{grid-template-columns:minmax(0,1fr)}h1{--s:34}.side{padding:28px 12px}}
+</style>
+</head>
+<body class="akrab">
+<div class="wrap">
+<header>
+<h1 class="d">All-sans type and light mode for Mapalus</h1>
+<p>Pick a pairing. Every screen below changes, in light and dark. The words are the ones in the app; names and amounts are samples.</p>
+</header>
+<div class="pick" role="group" aria-label="Font pairing">
+<button data-p="papan" aria-pressed="false">Papan: Big Shoulders Display + Hanken Grotesk</button>
+<button data-p="akrab" aria-pressed="true">Akrab: Gabarito + Figtree</button>
+<button data-p="lapang" aria-pressed="false">Lapang: Mona Sans Wide + Onest</button>
+<button data-p="now" aria-pressed="false">Today: Fraunces + Plus Jakarta Sans</button>
+</div>
+</div>
+<div class="stage"><div class="side L"></div><div class="side D"></div></div>
+<div class="wrap"><div class="cmp"></div></div>
+<script>{
+const svg=p=>`<span class="ic"><svg viewBox="0 0 24 24">${p}</svg></span>`;
+const food=svg('<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 4-4 8h4"/>');
+const wash=svg('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6h1"/>');
+const car=svg('<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2"/>');
+const service=(i,t,s)=>`<div class="card">${i}<div><p class="st" style="font-size:15px">${t}</p><p class="sm lo">${s}</p></div></div>`;
+const row=(a,b,c='')=>`<div class="row ${c}"><span>${a}</span><span class="num">${b}</span></div>`;
+const home=`<div class="ph"><p class="d" style="--s:32;margin-top:28px">Selamat siang,<br><span class="bt">Chrisye.</span></p>
+<p class="lo" style="margin:10px 0 18px">Mau pesan apa hari ini?</p>
+${service(food,'Makanan','Khas Manado & sekitar')}${service(wash,'Laundry','Jemput & antar')}${service(car,'Antar kota','Manado, Tomohon, Bitung')}
+<p class="sm lo st" style="margin-top:26px">Pesanan terakhir</p>
+<div class="row" style="border:0"><span><b class="st">RM Tinoor Jaya</b><br><span class="sm lo num">Sab, 26 Des 12:40 · Rp 148.000</span></span><span class="bt st">Lihat</span></div></div>`;
+const kurir=`<div class="ph"><p class="d" style="--s:28;margin-top:16px">Dashboard kurir</p>
+<div class="card" style="display:block;margin-top:18px"><p class="sm lo">Saldo</p><p class="d num" style="--s:36;margin:4px 0 8px">Rp 1.245.000</p><span class="pill">Aktif</span></div>
+<p class="sm lo st" style="margin:24px 0 2px">Pesanan baru</p>
+<p class="d" style="--s:24;margin:6px 0 2px">Warung Nasi Kuning Saroja</p><p class="lo">Wenang ke Malalayang</p>
+<div style="margin-top:8px">${row('Belanja','Rp 111.000')}${row('Ongkir','Rp 17.000')}${row('<b class="st">Total</b>','<b class="st">Rp 128.000</b>')}</div>
+<div class="cta">Ambil pesanan</div></div>`;
+document.querySelector('.side.L').innerHTML=home+kurir;
+document.querySelector('.side.D').innerHTML=home+kurir;
+document.querySelector('.cmp').innerHTML=[
+['papan','Papan','Tall and heavy, like hand-painted shop boards. Reads larger than the others in about the same width.'],
+['akrab','Akrab','Round and friendly. The softest option, and the closest to other food apps.'],
+['lapang','Lapang','Wide and calm, more like a bank. Set smaller so that long names still fit. Needs extra work: it is missing from the font package in the apps.'],
+['now','Today','The serif your designers want gone, for reference.']
+].map(([c,n,t])=>`<div class="${c}" style="font-family:var(--t)"><h2>${n}</h2><p class="d" style="--s:34">RM Tinoor Jaya<br><span class="num">Rp 1.245.000</span></p><p>Pesananmu sedang disiapkan. Kurir berangkat sekitar 6 menit lagi.</p><small style="margin-top:12px">${t}</small></div>`).join('');
+const b=[...document.querySelectorAll('[data-p]')];
+b.forEach(x=>x.onclick=()=>{document.body.className=x.dataset.p;b.forEach(y=>y.setAttribute('aria-pressed',y===x))});
+}</script>
+</body>
+</html>

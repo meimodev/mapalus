@@ -54,7 +54,6 @@ dependencies:
   pinput: ^6.0.2
   readmore: ^3.0.0
   riverpod_annotation: ^4.0.2
-  shimmer: ^3.0.0
   supabase_flutter: ^2.18.3
   transparent_image: ^2.0.1
   url_launcher: ^6.3.1

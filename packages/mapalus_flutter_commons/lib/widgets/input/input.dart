@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
-import 'input_variant_binary_option_widget.dart';
-import 'input_variant_dropdown_widget.dart';
 import 'input_variant_text_widget.dart';
 import 'input_variant_time_picker_widget.dart';
 
-enum InputWidgetVariant { text, dropdown, binaryOption, timePicker }
+enum InputWidgetVariant { text, timePicker }
 
 class InputWidget extends StatefulWidget {
   const InputWidget.text({
@@ -25,9 +23,7 @@ class InputWidget extends StatefulWidget {
     this.backgroundColor,
     this.autoValidateMode = AutovalidateMode.always,
     this.validators,
-  }) : onPressedWithResult = null,
-       options = null,
-       variant = InputWidgetVariant.text;
+  }) : variant = InputWidgetVariant.text;
 
   const InputWidget.timePicker({
     super.key,
@@ -44,54 +40,8 @@ class InputWidget extends StatefulWidget {
        maxLines = 1,
        textInputType = null,
        borderColor = null,
-       options = null,
-       onPressedWithResult = null,
        startIcon = null,
        variant = InputWidgetVariant.timePicker;
-
-  const InputWidget.dropdown({
-    super.key,
-    required this.label,
-    required this.hint,
-    this.onChanged,
-    required this.onPressedWithResult,
-    this.currentInputValue,
-    this.options,
-    this.endIcon,
-    this.startIcon,
-    this.errorText,
-    this.backgroundColor,
-    this.autoValidateMode = AutovalidateMode.always,
-    this.validators,
-  }) : controller = null,
-       maxLines = 1,
-       textInputType = null,
-       borderColor = null,
-       variant = InputWidgetVariant.dropdown;
-
-  const InputWidget.binaryOption({
-    super.key,
-    required this.options,
-    required this.label,
-    required this.onChanged,
-    this.currentInputValue,
-    this.errorText,
-    this.autoValidateMode = AutovalidateMode.always,
-    this.validators,
-    this.backgroundColor,
-  }) : variant = InputWidgetVariant.binaryOption,
-       endIcon = null,
-       startIcon = null,
-       maxLines = null,
-       hint = null,
-       controller = null,
-       onPressedWithResult = null,
-       borderColor = null,
-       textInputType = null,
-       assert(
-         options != null && options.length > 0,
-         "options cannot be null or empty",
-       );
 
   final int? maxLines;
   final String? hint;
@@ -106,9 +56,7 @@ class InputWidget extends StatefulWidget {
   final IconData? startIcon;
   final Color? borderColor;
   final Color? backgroundColor;
-  final Future<String?> Function()? onPressedWithResult;
   final String? currentInputValue;
-  final List<String>? options;
   final TextInputType? textInputType;
 
   final AutovalidateMode? autoValidateMode;
@@ -168,27 +116,6 @@ class _InputWidgetState extends State<InputWidget> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildLabelWidget(),
-        widget.variant == InputWidgetVariant.binaryOption
-            ? InputVariantBinaryOptionWidget(
-                options: widget.options!,
-                currentInputValue: widget.currentInputValue,
-                onChanged: onChanged,
-                borderColor: borderColor,
-                backgroundColor: widget.backgroundColor,
-              )
-            : const SizedBox(),
-        widget.variant == InputWidgetVariant.dropdown
-            ? InputVariantDropdownWidget(
-                hint: widget.hint!,
-                options: widget.options ?? [],
-                currentInputValue: widget.currentInputValue,
-                onChanged: onChanged,
-                onPressedWithResult: widget.onPressedWithResult!,
-                endIcon: widget.endIcon,
-                borderColor: borderColor,
-                backgroundColor: widget.backgroundColor,
-              )
-            : const SizedBox(),
         widget.variant == InputWidgetVariant.timePicker
             ? InputVariantTimePickerWidget(
                 hint: widget.hint ?? '',

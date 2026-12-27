@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../shared/shared.dart';
@@ -155,12 +154,3 @@ class MCircleBack extends StatelessWidget {
     );
   }
 }
-
-/// System chrome helper for screens that own their status bar.
-SystemUiOverlayStyle get mDarkOverlay => const SystemUiOverlayStyle(
-  statusBarColor: Colors.transparent,
-  statusBarIconBrightness: Brightness.light,
-  statusBarBrightness: Brightness.dark,
-  systemNavigationBarColor: BaseColor.canvas,
-  systemNavigationBarIconBrightness: Brightness.light,
-);

@@ -646,4 +646,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(StepMerchantList), findsOneWidget);
   });
+
+  testWidgets('a food order as images: list, checkout and result', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester);
+    final orders = _Orders();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(
+            const UserApp(id: 'budi', name: 'Budi', phone: '+62812'),
+          ),
+          orderRepoProvider.overrideWithValue(orders),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWithValue(_Partners()),
+          myLocationProvider.overrideWith((_) async => null),
+          appRepoProvider.overrideWithValue(_App()),
+          addressRepoProvider.overrideWithValue(_Addresses()),
+          voucherRepoProvider.overrideWithValue(_Vouchers()),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
+      ),
+    );
+    await loadGoldenFonts(tester);
+    Future<void> image(String name) => expectLater(
+      find.byType(OrderingFlowScreen),
+      matchesGoldenFile('golden/goldens/$name.png'),
+    );
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(OrderingFlowScreen)),
+    );
+    container
+        .read(cartProvider.notifier)
+        .addOrUpdateProduct(
+          ProductOrder(
+            product: _Products()._product(
+              'warung',
+              ProductType.food,
+              'Tinutuan',
+              18000,
+              2,
+            ),
+            quantity: 2,
+            totalPrice: 36000,
+          ),
+        );
+    await tester.pumpAndSettle();
+    await image('food_list');
+
+    await tester.tap(find.byType(MFloatingCartBar));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjutkan'));
+    await tester.pumpAndSettle();
+    container
+        .read(deliveryLocationProvider.notifier)
+        .pick(
+          const Location(latitude: 1.48, longitude: 124.85, place: 'Rumah'),
+        );
+    await tester.pumpAndSettle();
+    await image('order_summary');
+
+    // The answer names the order, so give it a fixed name.
+    orders.answers.add(const AppException('network'));
+    await tester.tap(find.text('Pesan sekarang'));
+    await tester.pumpAndSettle();
+    orders.answers.add(
+      orders.sent.last.copyWith(id: 'a1b2c3d4-0000-0000-0000-000000000000'),
+    );
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    await image('order_result');
+  });
 }
