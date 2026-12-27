@@ -107,7 +107,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
     final covered = safe.bottom + (_panelHeight ?? 0);
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       // The panel moves above the keyboard by itself; the map stays as it is.
       resizeToAvoidBottomInset: false,
       body: Stack(
@@ -136,9 +136,9 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                   // The tip marks the point; it is 11/12 down the icon.
                   child: Transform.translate(
                     offset: const Offset(0, -40 * 5 / 12),
-                    child: const Icon(
+                    child: Icon(
                       Icons.location_on_rounded,
-                      color: BaseColor.brand,
+                      color: context.colors.brand,
                       size: 40,
                     ),
                   ),
@@ -152,13 +152,13 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
             left: 0,
             right: 0,
             height: safe.top * 1.5,
-            child: const IgnorePointer(
+            child: IgnorePointer(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [BaseColor.canvas, BaseColor.transparent],
+                    colors: [context.colors.canvas, Colors.transparent],
                   ),
                 ),
               ),

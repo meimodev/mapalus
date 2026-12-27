@@ -62,7 +62,7 @@ void main() {
           designSize: const Size(360, 800),
           builder: (context, _) => MaterialApp.router(
             debugShowCheckedModeBanner: false,
-            theme: appThemeData,
+            theme: appDarkTheme,
             routerConfig: _router(),
           ),
         ),

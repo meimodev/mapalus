@@ -55,9 +55,9 @@ class _ConsoleShellState extends ConsumerState<ConsoleShell> {
               duration: const Duration(milliseconds: 160),
               curve: Curves.easeOut,
               width: _expanded ? _flyout : _rail,
-              decoration: const BoxDecoration(
-                color: BaseColor.surface,
-                border: Border(right: BorderSide(color: BaseColor.border)),
+              decoration: BoxDecoration(
+                color: context.colors.surface,
+                border: Border(right: BorderSide(color: context.colors.border)),
               ),
               clipBehavior: Clip.hardEdge,
               child: OverflowBox(
@@ -118,12 +118,12 @@ class _RailContent extends StatelessWidget {
           child: Center(
             child: Text(
               expanded ? 'Mapalus Admin' : 'M',
-              style: AdminType.h2,
+              style: context.adminText.h2,
               overflow: TextOverflow.clip,
             ),
           ),
         ),
-        const Divider(height: 1, color: BaseColor.border),
+        Divider(height: 1, color: context.colors.border),
         const SizedBox(height: AdminSpace.x2),
         for (final item in kAdminNav)
           _RailTile(
@@ -132,7 +132,7 @@ class _RailContent extends StatelessWidget {
             active: item.path == activePath,
           ),
         const Spacer(),
-        const Divider(height: 1, color: BaseColor.border),
+        Divider(height: 1, color: context.colors.border),
         _RailTile(
           item: const AdminNavItem('', Icons.logout, 'Keluar'),
           expanded: expanded,
@@ -166,7 +166,7 @@ class _RailTile extends StatelessWidget {
         vertical: 2,
       ),
       child: Material(
-        color: active ? BaseColor.brandSoft : BaseColor.transparent,
+        color: active ? context.colors.brandSoft : Colors.transparent,
         borderRadius: BorderRadius.circular(AdminRadius.md),
         child: InkWell(
           borderRadius: BorderRadius.circular(AdminRadius.md),
@@ -180,7 +180,7 @@ class _RailTile extends StatelessWidget {
                   child: Icon(
                     item.icon,
                     size: 20,
-                    color: active ? BaseColor.brand : BaseColor.inkLo,
+                    color: active ? context.colors.brand : context.colors.inkLo,
                   ),
                 ),
                 if (expanded)
@@ -188,8 +188,10 @@ class _RailTile extends StatelessWidget {
                     child: Text(
                       item.label,
                       overflow: TextOverflow.ellipsis,
-                      style: AdminType.bodyStrong.copyWith(
-                        color: active ? BaseColor.inkHi : BaseColor.ink,
+                      style: context.adminText.bodyStrong.copyWith(
+                        color: active
+                            ? context.colors.inkHi
+                            : context.colors.ink,
                       ),
                     ),
                   ),
@@ -211,12 +213,12 @@ class _TopBar extends StatelessWidget {
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: AdminSpace.x6),
-      decoration: const BoxDecoration(
-        color: BaseColor.canvas,
-        border: Border(bottom: BorderSide(color: BaseColor.border)),
+      decoration: BoxDecoration(
+        color: context.colors.canvas,
+        border: Border(bottom: BorderSide(color: context.colors.border)),
       ),
       alignment: Alignment.centerLeft,
-      child: Text(title, style: AdminType.h1),
+      child: Text(title, style: context.adminText.h1),
     );
   }
 }

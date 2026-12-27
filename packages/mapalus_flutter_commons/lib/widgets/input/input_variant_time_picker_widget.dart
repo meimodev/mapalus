@@ -68,11 +68,11 @@ class _InputVariantTimePickerWidgetState
       initialTime: _parseTime(currentValue),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          timePickerTheme: const TimePickerThemeData(
-            backgroundColor: BaseColor.surface,
-            dialHandColor: BaseColor.accent,
-            hourMinuteColor: BaseColor.accent,
-            dayPeriodColor: BaseColor.accentSubtle,
+          timePickerTheme: TimePickerThemeData(
+            backgroundColor: context.colors.surface,
+            dialHandColor: context.colors.brand,
+            hourMinuteColor: context.colors.brand,
+            dayPeriodColor: context.colors.brandSoft,
           ),
         ),
         child: child!,
@@ -99,7 +99,7 @@ class _InputVariantTimePickerWidgetState
             width: 2,
           ),
         ),
-        color: widget.backgroundColor ?? BaseColor.surface,
+        color: widget.backgroundColor ?? context.colors.surface,
         child: InkWell(
           onTap: _pickTime,
           child: Padding(
@@ -111,11 +111,11 @@ class _InputVariantTimePickerWidgetState
                   Expanded(
                     child: Text(
                       currentValue.isEmpty ? widget.hint : currentValue,
-                      style: BaseTypography.bodyMedium,
+                      style: context.text.bodyMedium,
                     ),
                   ),
                   Gap.w8,
-                  Container(color: BaseColor.foreground, width: 2),
+                  Container(color: context.colors.inkHi, width: 2),
                   Gap.w8,
                   Icon(
                     widget.endIcon ?? Icons.access_time_rounded,

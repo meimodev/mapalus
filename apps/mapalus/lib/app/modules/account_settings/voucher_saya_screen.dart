@@ -13,7 +13,7 @@ class VoucherSayaScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Voucher saya'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
@@ -86,14 +86,14 @@ class _VoucherCard extends StatelessWidget {
             width: 56.w,
             height: 56.w,
             decoration: BoxDecoration(
-              color: BaseColor.brand,
+              color: context.colors.brand,
               borderRadius: BorderRadius.circular(14.r),
             ),
             alignment: Alignment.center,
             child: Icon(
               Icons.confirmation_number_rounded,
               size: 26.sp,
-              color: BaseColor.onBrand,
+              color: context.colors.onBrand,
             ),
           ),
           SizedBox(width: 12.w),
@@ -103,8 +103,8 @@ class _VoucherCard extends StatelessWidget {
               children: [
                 Text(
                   voucher.title,
-                  style: BaseTypography.bodyStrong.copyWith(
-                    color: BaseColor.inkHi,
+                  style: context.text.bodyStrong.copyWith(
+                    color: context.colors.inkHi,
                   ),
                 ),
                 SizedBox(height: 6.h),
@@ -119,13 +119,13 @@ class _VoucherCard extends StatelessWidget {
                         vertical: 2.h,
                       ),
                       decoration: BoxDecoration(
-                        color: BaseColor.brandSoft,
+                        color: context.colors.brandSoft,
                         borderRadius: BorderRadius.circular(4.r),
                       ),
                       child: Text(
                         voucher.code,
-                        style: BaseTypography.mono.copyWith(
-                          color: BaseColor.brand,
+                        style: context.text.mono.copyWith(
+                          color: context.colors.brand,
                           letterSpacing: 0.6,
                           fontSize: 11.sp,
                         ),
@@ -133,8 +133,8 @@ class _VoucherCard extends StatelessWidget {
                     ),
                     Text(
                       voucher.expiry,
-                      style: BaseTypography.caption.copyWith(
-                        color: BaseColor.inkLo,
+                      style: context.text.caption.copyWith(
+                        color: context.colors.inkLo,
                       ),
                     ),
                   ],

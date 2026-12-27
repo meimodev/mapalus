@@ -71,10 +71,10 @@ class _MFieldState extends State<MField> {
   Widget build(BuildContext context) {
     final hasError = widget.error != null && widget.error!.isNotEmpty;
     final borderColor = hasError
-        ? BaseColor.danger
+        ? context.colors.danger
         : _focused
-        ? BaseColor.brand
-        : BaseColor.border;
+        ? context.colors.brand
+        : context.colors.border;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,10 +83,10 @@ class _MFieldState extends State<MField> {
         if (widget.label != null) ...[
           Text(
             widget.label!,
-            style: BaseTypography.bodyStrong.copyWith(
+            style: context.text.bodyStrong.copyWith(
               fontSize: 13.sp,
               height: 16 / 13,
-              color: BaseColor.ink,
+              color: context.colors.ink,
             ),
           ),
           SizedBox(height: 6.h),
@@ -99,13 +99,15 @@ class _MFieldState extends State<MField> {
             minHeight: widget.multiline ? 96.h : 48.h,
           ),
           decoration: BoxDecoration(
-            color: widget.enabled ? BaseColor.canvas : BaseColor.surface,
+            color: widget.enabled
+                ? context.colors.canvas
+                : context.colors.surface,
             border: Border.all(color: borderColor, width: 1.5),
             borderRadius: BorderRadius.circular(12.r),
             boxShadow: _focused && !hasError
-                ? const [
+                ? [
                     BoxShadow(
-                      color: BaseColor.brandRing,
+                      color: context.colors.brandRing,
                       blurRadius: 0,
                       spreadRadius: 4,
                     ),
@@ -124,7 +126,7 @@ class _MFieldState extends State<MField> {
                     right: 10.w,
                   ),
                   child: IconTheme(
-                    data: const IconThemeData(color: BaseColor.inkLo, size: 18),
+                    data: IconThemeData(color: context.colors.inkLo, size: 18),
                     child: widget.leading!,
                   ),
                 ),
@@ -147,11 +149,11 @@ class _MFieldState extends State<MField> {
                   onSubmitted: widget.onSubmitted,
                   minLines: widget.multiline ? (widget.minLines ?? 3) : 1,
                   maxLines: widget.multiline ? (widget.maxLines ?? 6) : 1,
-                  cursorColor: BaseColor.brand,
-                  style: BaseTypography.bodyLg.copyWith(
+                  cursorColor: context.colors.brand,
+                  style: context.text.bodyLg.copyWith(
                     fontSize: 15.sp,
                     height: 22 / 15,
-                    color: BaseColor.inkHi,
+                    color: context.colors.inkHi,
                   ),
                   decoration: InputDecoration(
                     isCollapsed: true,
@@ -164,8 +166,8 @@ class _MFieldState extends State<MField> {
                     errorBorder: InputBorder.none,
                     disabledBorder: InputBorder.none,
                     hintText: widget.placeholder,
-                    hintStyle: BaseTypography.body.copyWith(
-                      color: BaseColor.inkLo,
+                    hintStyle: context.text.body.copyWith(
+                      color: context.colors.inkLo,
                       fontSize: 15.sp,
                     ),
                     filled: false,
@@ -179,7 +181,7 @@ class _MFieldState extends State<MField> {
                     left: 10.w,
                   ),
                   child: IconTheme(
-                    data: const IconThemeData(color: BaseColor.inkLo, size: 18),
+                    data: IconThemeData(color: context.colors.inkLo, size: 18),
                     child: widget.trailing!,
                   ),
                 ),
@@ -191,8 +193,8 @@ class _MFieldState extends State<MField> {
           SizedBox(height: 6.h),
           Text(
             hasError ? widget.error! : widget.hint!,
-            style: BaseTypography.caption.copyWith(
-              color: hasError ? BaseColor.danger : BaseColor.inkLo,
+            style: context.text.caption.copyWith(
+              color: hasError ? context.colors.danger : context.colors.inkLo,
             ),
           ),
         ],

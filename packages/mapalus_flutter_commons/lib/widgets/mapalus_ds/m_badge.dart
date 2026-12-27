@@ -20,26 +20,26 @@ class MBadge extends StatelessWidget {
   final Widget? leading;
   final bool dense;
 
-  ({Color fg, Color bg}) _palette() {
+  ({Color fg, Color bg}) _palette(BuildContext context) {
     switch (tone) {
       case MBadgeTone.brand:
-        return (fg: BaseColor.brand, bg: BaseColor.brandSoft);
+        return (fg: context.colors.brand, bg: context.colors.brandSoft);
       case MBadgeTone.success:
-        return (fg: BaseColor.success, bg: BaseColor.successSoft);
+        return (fg: context.colors.success, bg: context.colors.successSoft);
       case MBadgeTone.warning:
-        return (fg: BaseColor.warning, bg: BaseColor.warningSoft);
+        return (fg: context.colors.warning, bg: context.colors.warningSoft);
       case MBadgeTone.danger:
-        return (fg: BaseColor.danger, bg: BaseColor.dangerSoft);
+        return (fg: context.colors.danger, bg: context.colors.dangerSoft);
       case MBadgeTone.info:
-        return (fg: BaseColor.info, bg: BaseColor.infoSoft);
+        return (fg: context.colors.info, bg: context.colors.infoSoft);
       case MBadgeTone.neutral:
-        return (fg: BaseColor.ink, bg: BaseColor.surfaceAlt);
+        return (fg: context.colors.ink, bg: context.colors.surfaceAlt);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = _palette();
+    final p = _palette(context);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: dense ? 8.w : 10.w,
@@ -61,7 +61,7 @@ class MBadge extends StatelessWidget {
           ],
           Text(
             label,
-            style: BaseTypography.caption.w600.copyWith(
+            style: context.text.caption.w600.copyWith(
               color: p.fg,
               fontSize: dense ? 10.sp : 11.sp,
             ),

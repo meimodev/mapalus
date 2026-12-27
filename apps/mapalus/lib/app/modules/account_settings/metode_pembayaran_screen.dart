@@ -10,16 +10,16 @@ class MetodePembayaranScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Metode pembayaran'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
-        children: const [
+        children: [
           ProfilGroup(
             children: [
               ProfilRow(
                 icon: Icons.payments_outlined,
-                iconColor: BaseColor.inkHi,
+                iconColor: context.colors.inkHi,
                 label: 'Bayar ke kurir',
                 detail: 'Tunai atau transfer, saat pesanan tiba',
               ),

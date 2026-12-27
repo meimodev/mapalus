@@ -28,8 +28,8 @@ class MQtyStepper extends StatelessWidget {
     if (qty <= minQty) {
       return _circle(
         onTap: onAdd,
-        bg: onAdd == null ? BaseColor.surfaceAlt : BaseColor.brand,
-        fg: onAdd == null ? BaseColor.inkLo : BaseColor.onBrand,
+        bg: onAdd == null ? context.colors.surfaceAlt : context.colors.brand,
+        fg: onAdd == null ? context.colors.inkLo : context.colors.onBrand,
         size: 32.w,
         icon: Icons.add_rounded,
         iconSize: 18.sp,
@@ -46,7 +46,7 @@ class MQtyStepper extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(2.w),
       decoration: BoxDecoration(
-        color: BaseColor.brandSoft,
+        color: context.colors.brandSoft,
         borderRadius: BorderRadius.circular(999.r),
       ),
       child: Row(
@@ -54,8 +54,8 @@ class MQtyStepper extends StatelessWidget {
         children: [
           _circle(
             onTap: onSub,
-            bg: BaseColor.transparent,
-            fg: BaseColor.brand,
+            bg: Colors.transparent,
+            fg: context.colors.brand,
             size: 28.w,
             icon: Icons.remove_rounded,
             iconSize: 14.sp,
@@ -65,16 +65,18 @@ class MQtyStepper extends StatelessWidget {
             child: Text(
               '$qty',
               textAlign: TextAlign.center,
-              style: BaseTypography.bodyStrong.copyWith(
-                color: BaseColor.brand,
+              style: context.text.bodyStrong.copyWith(
+                color: context.colors.brand,
                 fontSize: 13.sp,
               ),
             ),
           ),
           _circle(
             onTap: onAdd,
-            bg: onAdd == null ? BaseColor.surfaceAlt : BaseColor.brand,
-            fg: onAdd == null ? BaseColor.inkLo : BaseColor.onBrand,
+            bg: onAdd == null
+                ? context.colors.surfaceAlt
+                : context.colors.brand,
+            fg: onAdd == null ? context.colors.inkLo : context.colors.onBrand,
             size: 28.w,
             icon: Icons.add_rounded,
             iconSize: 14.sp,

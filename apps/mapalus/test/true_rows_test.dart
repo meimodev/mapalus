@@ -87,7 +87,7 @@ class _FirstRun extends OnboardingNotifier {
 Widget _app(WidgetRef ref) => ScreenUtilInit(
   designSize: kGoldenSurface,
   builder: (_, _) => MaterialApp.router(
-    theme: appThemeData,
+    theme: appDarkTheme,
     routerConfig: ref.watch(appRouterProvider),
   ),
 );

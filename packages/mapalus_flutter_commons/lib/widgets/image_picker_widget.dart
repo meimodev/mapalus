@@ -101,10 +101,10 @@ class ImagePickerWidget extends StatelessWidget {
             height: h,
             clipBehavior: Clip.hardEdge,
             decoration: BoxDecoration(
-              color: BaseColor.background,
+              color: context.colors.canvas,
               borderRadius: radius,
             ),
-            child: _buildImage(),
+            child: _buildImage(context),
           ),
 
           // Edit badge
@@ -116,12 +116,12 @@ class ImagePickerWidget extends StatelessWidget {
                 width: 24,
                 height: 24,
                 decoration: BoxDecoration(
-                  color: enabled ? BaseColor.accent : BaseColor.muted,
+                  color: enabled ? context.colors.brand : context.colors.inkLo,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.camera_alt_rounded,
-                  color: BaseColor.background,
+                  color: context.colors.canvas,
                   size: 14,
                 ),
               ),
@@ -131,7 +131,7 @@ class ImagePickerWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildImage() {
+  Widget _buildImage(BuildContext context) {
     // Priority: local file > network URL > placeholder
     if (currentImageFile != null) {
       return Image.file(
@@ -148,13 +148,13 @@ class ImagePickerWidget extends StatelessWidget {
     }
 
     return placeholder ??
-        const Icon(Icons.add_a_photo_rounded, color: BaseColor.muted, size: 28);
+        Icon(Icons.add_a_photo_rounded, color: context.colors.inkLo, size: 28);
   }
 
   void _showPickerSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: BaseColor.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -170,12 +170,12 @@ class ImagePickerWidget extends StatelessWidget {
                 height: 4,
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
-                  color: BaseColor.border,
+                  color: sheetContext.colors.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
 
-              Text('Pilih Foto', style: BaseTypography.heading),
+              Text('Pilih Foto', style: sheetContext.text.h3),
               const SizedBox(height: 16),
 
               // Camera option
@@ -189,9 +189,9 @@ class ImagePickerWidget extends StatelessWidget {
                 },
               ),
 
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Divider(color: BaseColor.border, height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Divider(color: sheetContext.colors.border, height: 1),
               ),
 
               // Gallery option
@@ -280,30 +280,30 @@ class _PickerOption extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: BaseColor.accentSubtle,
+                color: context.colors.brandSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: BaseColor.accent, size: 22),
+              child: Icon(icon, color: context.colors.brand, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: BaseTypography.bodyMedium),
+                  Text(label, style: context.text.bodyMedium),
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: BaseTypography.small.copyWith(
-                      color: BaseColor.muted,
+                    style: context.text.small.copyWith(
+                      color: context.colors.inkLo,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
-              color: BaseColor.muted,
+              color: context.colors.inkLo,
               size: 20,
             ),
           ],

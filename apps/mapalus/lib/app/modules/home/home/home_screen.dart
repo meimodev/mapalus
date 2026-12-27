@@ -27,7 +27,7 @@ class HomeScreen extends ConsumerWidget {
     final firstName = (user?.name ?? 'Kawan').split(' ').first;
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: SafeArea(
         bottom: false,
         child: ListView(
@@ -45,7 +45,7 @@ class HomeScreen extends ConsumerWidget {
               padding: EdgeInsets.symmetric(horizontal: 20.w),
               child: RichText(
                 text: TextSpan(
-                  style: BaseTypography.displayLg.copyWith(
+                  style: context.text.displayLg.copyWith(
                     fontSize: 32.sp,
                     height: 36 / 32,
                   ),
@@ -53,7 +53,7 @@ class HomeScreen extends ConsumerWidget {
                     TextSpan(text: '$greeting,\n'),
                     TextSpan(
                       text: '$firstName.',
-                      style: const TextStyle(color: BaseColor.brand),
+                      style: TextStyle(color: context.colors.brand),
                     ),
                   ],
                 ),
@@ -64,7 +64,7 @@ class HomeScreen extends ConsumerWidget {
               padding: EdgeInsets.symmetric(horizontal: 20.w),
               child: Text(
                 'Mau pesan apa hari ini?',
-                style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+                style: context.text.body.copyWith(color: context.colors.inkLo),
               ),
             ),
             SizedBox(height: 28.h),
@@ -135,9 +135,9 @@ class _NotificationBell extends ConsumerWidget {
         width: 36.w,
         height: 36.w,
         decoration: BoxDecoration(
-          color: BaseColor.transparent,
+          color: Colors.transparent,
           shape: BoxShape.circle,
-          border: Border.all(color: BaseColor.border),
+          border: Border.all(color: context.colors.border),
         ),
         alignment: Alignment.center,
         child: Stack(
@@ -146,7 +146,7 @@ class _NotificationBell extends ConsumerWidget {
             Icon(
               Icons.notifications_none_rounded,
               size: 16.sp,
-              color: BaseColor.inkHi,
+              color: context.colors.inkHi,
             ),
             if (unread > 0)
               Positioned(
@@ -155,8 +155,8 @@ class _NotificationBell extends ConsumerWidget {
                 child: Container(
                   width: 8.w,
                   height: 8.w,
-                  decoration: const BoxDecoration(
-                    color: BaseColor.brand,
+                  decoration: BoxDecoration(
+                    color: context.colors.brand,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -185,14 +185,14 @@ class _LastOrderRow extends StatelessWidget {
               width: 36.w,
               height: 36.w,
               decoration: BoxDecoration(
-                color: BaseColor.surfaceAlt,
+                color: context.colors.surfaceAlt,
                 borderRadius: BorderRadius.circular(10.r),
               ),
               alignment: Alignment.center,
               child: Icon(
                 Icons.receipt_long_outlined,
                 size: 16.sp,
-                color: BaseColor.inkHi,
+                color: context.colors.inkHi,
               ),
             ),
             SizedBox(width: 12.w),
@@ -202,14 +202,14 @@ class _LastOrderRow extends StatelessWidget {
                 children: [
                   Text(
                     order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
-                    style: BaseTypography.bodyMedium.copyWith(fontSize: 13.sp),
+                    style: context.text.bodyMedium.copyWith(fontSize: 13.sp),
                   ),
                   SizedBox(height: 2.h),
                   Text(
                     '${order.createdAt.EddMMMHHmm} · '
                     '${order.totalAmount.formatNumberToCurrency()}',
-                    style: BaseTypography.caption.copyWith(
-                      color: BaseColor.inkLo,
+                    style: context.text.caption.copyWith(
+                      color: context.colors.inkLo,
                     ),
                   ),
                 ],
@@ -217,8 +217,8 @@ class _LastOrderRow extends StatelessWidget {
             ),
             Text(
               'Lihat',
-              style: BaseTypography.bodyStrong.copyWith(
-                color: BaseColor.brand,
+              style: context.text.bodyStrong.copyWith(
+                color: context.colors.brand,
                 fontSize: 12.sp,
               ),
             ),
@@ -240,17 +240,19 @@ class _SignInRow extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       child: Row(
         children: [
-          Icon(Icons.login_rounded, color: BaseColor.brand, size: 20.sp),
+          Icon(Icons.login_rounded, color: context.colors.brand, size: 20.sp),
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
               'Masuk untuk mulai pesan',
-              style: BaseTypography.bodyMedium.copyWith(color: BaseColor.brand),
+              style: context.text.bodyMedium.copyWith(
+                color: context.colors.brand,
+              ),
             ),
           ),
           Icon(
             Icons.arrow_forward_rounded,
-            color: BaseColor.brand,
+            color: context.colors.brand,
             size: 16.sp,
           ),
         ],

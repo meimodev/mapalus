@@ -13,15 +13,15 @@ class FoodScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.restaurant_rounded,
               size: 48,
-              color: BaseColor.muted,
+              color: context.colors.inkLo,
             ),
             Gap.h12,
-            Text('Food', style: BaseTypography.heading),
+            Text('Food', style: context.text.h3),
             Gap.h4,
-            Text('Segera hadir', style: BaseTypography.small),
+            Text('Segera hadir', style: context.text.small),
           ],
         ),
       ),

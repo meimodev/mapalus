@@ -85,10 +85,10 @@ class _MButtonState extends State<MButton> {
     switch (widget.variant) {
       case MButtonVariant.primary:
         return (
-          bg: BaseColor.brand,
-          fg: BaseColor.onBrand,
-          hover: BaseColor.brandHi,
-          border: BaseColor.transparent,
+          bg: context.colors.brand,
+          fg: context.colors.onBrand,
+          hover: context.colors.brandHi,
+          border: Colors.transparent,
           shadow: const [
             BoxShadow(
               color: Color(0x33F59500),
@@ -99,26 +99,26 @@ class _MButtonState extends State<MButton> {
         );
       case MButtonVariant.secondary:
         return (
-          bg: BaseColor.surfaceAlt,
-          fg: BaseColor.inkHi,
-          hover: BaseColor.surfaceHi,
-          border: BaseColor.borderStrong,
+          bg: context.colors.surfaceAlt,
+          fg: context.colors.inkHi,
+          hover: context.colors.surfaceHi,
+          border: context.colors.borderStrong,
           shadow: const [],
         );
       case MButtonVariant.tertiary:
         return (
-          bg: BaseColor.transparent,
-          fg: BaseColor.inkHi,
-          hover: BaseColor.surfaceAlt,
-          border: BaseColor.transparent,
+          bg: Colors.transparent,
+          fg: context.colors.inkHi,
+          hover: context.colors.surfaceAlt,
+          border: Colors.transparent,
           shadow: const [],
         );
       case MButtonVariant.destructive:
         return (
-          bg: BaseColor.danger,
-          fg: BaseColor.white,
+          bg: context.colors.danger,
+          fg: Colors.white,
           hover: const Color(0xFFF25E62),
-          border: BaseColor.transparent,
+          border: Colors.transparent,
           shadow: const [
             BoxShadow(
               color: Color(0x38E5484D),
@@ -152,7 +152,9 @@ class _MButtonState extends State<MButton> {
           width: widget.full ? double.infinity : null,
           padding: EdgeInsets.symmetric(horizontal: s.padX),
           decoration: BoxDecoration(
-            color: disabled ? BaseColor.surfaceAlt : (_hover ? p.hover : p.bg),
+            color: disabled
+                ? context.colors.surfaceAlt
+                : (_hover ? p.hover : p.bg),
             border: Border.all(color: p.border, width: 1),
             borderRadius: BorderRadius.circular(s.radius),
             boxShadow: disabled ? const [] : p.shadow,
@@ -167,7 +169,7 @@ class _MButtonState extends State<MButton> {
               else if (widget.leading != null)
                 IconTheme(
                   data: IconThemeData(
-                    color: disabled ? BaseColor.inkDim : p.fg,
+                    color: disabled ? context.colors.inkDim : p.fg,
                     size: 18,
                   ),
                   child: widget.leading!,
@@ -180,10 +182,10 @@ class _MButtonState extends State<MButton> {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     widget.label,
-                    style: BaseTypography.button.copyWith(
+                    style: context.text.button.copyWith(
                       fontSize: s.fontSize,
                       height: s.lineHeight,
-                      color: disabled ? BaseColor.inkDim : p.fg,
+                      color: disabled ? context.colors.inkDim : p.fg,
                     ),
                   ),
                 ),
@@ -192,7 +194,7 @@ class _MButtonState extends State<MButton> {
                 SizedBox(width: s.gap),
                 IconTheme(
                   data: IconThemeData(
-                    color: disabled ? BaseColor.inkDim : p.fg,
+                    color: disabled ? context.colors.inkDim : p.fg,
                     size: 18,
                   ),
                   child: widget.trailing!,

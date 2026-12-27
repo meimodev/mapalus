@@ -31,7 +31,7 @@ class StepHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: BaseTypography.displayMd.copyWith(
+                style: context.text.displayMd.copyWith(
                   fontSize: 24.sp,
                   height: 1.25,
                   letterSpacing: -0.4,
@@ -40,7 +40,7 @@ class StepHeader extends StatelessWidget {
               if (shopName case final name?)
                 Text(
                   name,
-                  style: BaseTypography.small,
+                  style: context.text.small,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -61,7 +61,7 @@ class StepHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     label,
-    style: BaseTypography.displayMd.copyWith(
+    style: context.text.displayMd.copyWith(
       fontSize: 20.sp,
       height: 1.2,
       letterSpacing: -0.4,
@@ -89,9 +89,9 @@ class StepFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 12.h),
-    decoration: const BoxDecoration(
-      color: BaseColor.canvas,
-      border: Border(top: BorderSide(color: BaseColor.border)),
+    decoration: BoxDecoration(
+      color: context.colors.canvas,
+      border: Border(top: BorderSide(color: context.colors.border)),
     ),
     child: SafeArea(
       top: false,
@@ -100,11 +100,11 @@ class StepFooter extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(label, style: BaseTypography.caption)),
+              Expanded(child: Text(label, style: context.text.caption)),
               Text(
                 amount,
-                style: BaseTypography.h3.tabular.copyWith(
-                  color: BaseColor.brand,
+                style: context.text.h3.tabular.copyWith(
+                  color: context.colors.brand,
                 ),
               ),
             ],

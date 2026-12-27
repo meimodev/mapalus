@@ -2,27 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../theme/theme.dart';
-
 /// Mapalus Design System — TextStyle Extensions
 ///
-/// Simplified semantic extensions only. No more 80+ color shade helpers.
+/// Weights, digits and sizes. For a color: `copyWith(color: context.colors.inkLo)`.
 extension XTextStyle on TextStyle {
-  // ── Color extensions ──────────────────────────────────────────────────
-
-  TextStyle get toForeground => copyWith(color: BaseColor.foreground);
-  TextStyle get toMuted => copyWith(color: BaseColor.muted);
-  TextStyle get toAccent => copyWith(color: BaseColor.accent);
-  TextStyle get toSuccess => copyWith(color: BaseColor.success);
-  TextStyle get toDanger => copyWith(color: BaseColor.danger);
-  TextStyle get toWhite => copyWith(color: BaseColor.white);
-  TextStyle get toBlack => copyWith(color: BaseColor.black);
-  TextStyle get toBackground => copyWith(color: BaseColor.background);
-  TextStyle get toSurface => copyWith(color: BaseColor.surface);
-
-  /// Apply any color
-  TextStyle withColor(Color color) => copyWith(color: color);
-
   // ── Weight extensions ─────────────────────────────────────────────────
 
   // Not copyWith: each weight is a font file of its own. For Figtree styles only, Gabarito has one.
@@ -51,6 +34,6 @@ extension XTextStyle on TextStyle {
 
   // ── Uppercase ─────────────────────────────────────────────────────────
 
-  /// Useful for label styling in combination with BaseTypography.label
+  /// Useful for label styling in combination with the overline style
   TextStyle get uppercase => this; // text transform is handled at widget level
 }

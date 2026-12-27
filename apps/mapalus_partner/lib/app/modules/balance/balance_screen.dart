@@ -28,24 +28,24 @@ class BalanceCard extends ConsumerWidget {
                 children: [
                   Text(
                     'SALDO',
-                    style: BaseTypography.overline.copyWith(
-                      color: BaseColor.inkLo,
+                    style: context.text.overline.copyWith(
+                      color: context.colors.inkLo,
                     ),
                   ),
                   Gap.h4,
                   Text(
                     balance.amount.formatBalance(),
-                    style: BaseTypography.displayMd.tabular.copyWith(
+                    style: context.text.displayMd.tabular.copyWith(
                       fontSize: 20.sp,
                       height: 26 / 20,
                       letterSpacing: 0,
-                      color: balance.amount < 0 ? BaseColor.danger : null,
+                      color: balance.amount < 0 ? context.colors.danger : null,
                     ),
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: BaseColor.inkLo),
+            Icon(Icons.chevron_right_rounded, color: context.colors.inkLo),
           ],
         ),
       ),
@@ -61,7 +61,7 @@ class BalanceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final kurir = ref.watch(partnerModeProvider) == PartnerMode.kurir;
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Saldo', center: true),
       body: ref
           .watch(myBalanceProvider)
@@ -83,8 +83,8 @@ class BalanceScreen extends ConsumerWidget {
               children: [
                 Text(
                   balance.amount.formatBalance(),
-                  style: BaseTypography.displayMd.tabular.copyWith(
-                    color: balance.amount < 0 ? BaseColor.danger : null,
+                  style: context.text.displayMd.tabular.copyWith(
+                    color: balance.amount < 0 ? context.colors.danger : null,
                   ),
                 ),
                 Gap.h8,
@@ -101,7 +101,9 @@ class BalanceScreen extends ConsumerWidget {
                             'pesanan, dikurangi komisi Mapalus. Saldo ditransfer '
                             'ke rekening toko setiap Senin, mulai Rp 50.000. '
                             'Di bawah itu, ikut minggu berikutnya.',
-                  style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
                 ),
                 Gap.h16,
                 MButton(
@@ -113,13 +115,13 @@ class BalanceScreen extends ConsumerWidget {
                   onPressed: contactAdmin,
                 ),
                 Gap.h24,
-                Text('Riwayat', style: BaseTypography.bodyStrong),
+                Text('Riwayat', style: context.text.bodyStrong),
                 Gap.h8,
                 if (balance.entries.isEmpty)
                   Text(
                     'Belum ada riwayat.',
-                    style: BaseTypography.small.copyWith(
-                      color: BaseColor.inkLo,
+                    style: context.text.small.copyWith(
+                      color: context.colors.inkLo,
                     ),
                   ),
                 for (final entry in balance.entries) _EntryRow(entry: entry),
@@ -138,8 +140,8 @@ class _EntryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: BaseColor.border)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.colors.border)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,14 +150,16 @@ class _EntryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.kind.label, style: BaseTypography.bodyMedium),
+                Text(entry.kind.label, style: context.text.bodyMedium),
                 Text(
                   [
                     entry.createdAt.EddMMMHHmm,
                     if (entry.orderId case final id?) '#${id.substring(0, 8)}',
                     if (entry.note.isNotEmpty) entry.note,
                   ].join(' · '),
-                  style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
                 ),
               ],
             ),
@@ -163,8 +167,10 @@ class _EntryRow extends StatelessWidget {
           Gap.w12,
           Text(
             entry.amount.formatBalance(plus: true),
-            style: BaseTypography.bodyStrong.tabular.copyWith(
-              color: entry.amount > 0 ? BaseColor.success : BaseColor.inkHi,
+            style: context.text.bodyStrong.tabular.copyWith(
+              color: entry.amount > 0
+                  ? context.colors.success
+                  : context.colors.inkHi,
             ),
           ),
         ],

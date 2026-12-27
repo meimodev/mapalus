@@ -17,10 +17,10 @@ class OrderDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final initialOrder = order;
     if (initialOrder == null) {
-      return const Scaffold(
-        backgroundColor: BaseColor.canvas,
-        appBar: MAppBar(title: 'Detail pesanan'),
-        body: MEmptyState(
+      return Scaffold(
+        backgroundColor: context.colors.canvas,
+        appBar: const MAppBar(title: 'Detail pesanan'),
+        body: const MEmptyState(
           icon: Icons.inbox_outlined,
           title: 'Pesanan tidak ditemukan',
           subtitle: 'Buka pesanan dari daftar Pesanan.',
@@ -31,7 +31,7 @@ class OrderDetailScreen extends ConsumerWidget {
     final stateAsync = ref.watch(orderDetailProvider(initialOrder));
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Detail pesanan'),
       body: stateAsync.when(
         loading: () => const Center(child: MLoading()),
@@ -106,13 +106,13 @@ class OrderDetailScreen extends ConsumerWidget {
                       width: 40.w,
                       height: 40.w,
                       decoration: BoxDecoration(
-                        color: BaseColor.surfaceAlt,
+                        color: context.colors.surfaceAlt,
                         borderRadius: BorderRadius.circular(10.r),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.storefront_rounded,
-                        color: BaseColor.inkHi,
+                        color: context.colors.inkHi,
                         size: 20,
                       ),
                     ),
@@ -120,7 +120,7 @@ class OrderDetailScreen extends ConsumerWidget {
                     Expanded(
                       child: Text(
                         order.partnerName.isEmpty ? '—' : order.partnerName,
-                        style: BaseTypography.bodyStrong,
+                        style: context.text.bodyStrong,
                       ),
                     ),
                   ],
@@ -137,13 +137,13 @@ class OrderDetailScreen extends ConsumerWidget {
                         width: 40.w,
                         height: 40.w,
                         decoration: BoxDecoration(
-                          color: BaseColor.brandSoft,
+                          color: context.colors.brandSoft,
                           borderRadius: BorderRadius.circular(10.r),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           Icons.delivery_dining_rounded,
-                          color: BaseColor.brand,
+                          color: context.colors.brand,
                           size: 20,
                         ),
                       ),
@@ -151,7 +151,7 @@ class OrderDetailScreen extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           order.driverName.isEmpty ? 'Kurir' : order.driverName,
-                          style: BaseTypography.bodyStrong,
+                          style: context.text.bodyStrong,
                         ),
                       ),
                       if (order.driverPhone.isNotEmpty)
@@ -159,9 +159,9 @@ class OrderDetailScreen extends ConsumerWidget {
                           onPressed: () => launchUrl(
                             Uri(scheme: 'tel', path: order.driverPhone),
                           ),
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.phone_rounded,
-                            color: BaseColor.brand,
+                            color: context.colors.brand,
                           ),
                         ),
                     ],
@@ -183,13 +183,13 @@ class OrderDetailScreen extends ConsumerWidget {
                           width: 40.w,
                           height: 40.w,
                           decoration: BoxDecoration(
-                            color: BaseColor.brandSoft,
+                            color: context.colors.brandSoft,
                             borderRadius: BorderRadius.circular(10.r),
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             Icons.location_on_outlined,
-                            color: BaseColor.brand,
+                            color: context.colors.brand,
                             size: 20,
                           ),
                         ),
@@ -200,11 +200,11 @@ class OrderDetailScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 order.delivery?.destination.place ?? '—',
-                                style: BaseTypography.bodyMedium,
+                                style: context.text.bodyMedium,
                               ),
                               if (order.delivery?.destination.detail
                                   case final detail? when detail.isNotEmpty)
-                                Text(detail, style: BaseTypography.caption),
+                                Text(detail, style: context.text.caption),
                             ],
                           ),
                         ),
@@ -212,7 +212,7 @@ class OrderDetailScreen extends ConsumerWidget {
                     ),
                     if (order.delivery != null) ...[
                       SizedBox(height: 12.h),
-                      Container(height: 1, color: BaseColor.border),
+                      Container(height: 1, color: context.colors.border),
                       SizedBox(height: 12.h),
                       Row(
                         children: [
@@ -220,13 +220,13 @@ class OrderDetailScreen extends ConsumerWidget {
                             width: 40.w,
                             height: 40.w,
                             decoration: BoxDecoration(
-                              color: BaseColor.brandSoft,
+                              color: context.colors.brandSoft,
                               borderRadius: BorderRadius.circular(10.r),
                             ),
                             alignment: Alignment.center,
-                            child: const Icon(
+                            child: Icon(
                               Icons.access_time_rounded,
-                              color: BaseColor.brand,
+                              color: context.colors.brand,
                               size: 20,
                             ),
                           ),
@@ -234,7 +234,7 @@ class OrderDetailScreen extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               order.delivery!.deliveryTimeLabel,
-                              style: BaseTypography.bodyMedium,
+                              style: context.text.bodyMedium,
                             ),
                           ),
                         ],
@@ -262,8 +262,10 @@ class OrderDetailScreen extends ConsumerWidget {
                         decoration: BoxDecoration(
                           border: i == order.products.length - 1
                               ? null
-                              : const Border(
-                                  bottom: BorderSide(color: BaseColor.border),
+                              : Border(
+                                  bottom: BorderSide(
+                                    color: context.colors.border,
+                                  ),
                                 ),
                         ),
                         child: Row(
@@ -273,21 +275,21 @@ class OrderDetailScreen extends ConsumerWidget {
                               padding: EdgeInsets.only(right: 6.w),
                               child: Text(
                                 '${order.products[i].quantity.toStringWithoutPointZeroTrail()}×',
-                                style: BaseTypography.bodyStrong.copyWith(
-                                  color: BaseColor.brand,
+                                style: context.text.bodyStrong.copyWith(
+                                  color: context.colors.brand,
                                 ),
                               ),
                             ),
                             Expanded(
                               child: Text(
                                 order.products[i].product.name,
-                                style: BaseTypography.body,
+                                style: context.text.body,
                               ),
                             ),
                             Text(
                               order.products[i].totalPrice
                                   .formatNumberToCurrency(),
-                              style: BaseTypography.bodyStrong.tabular,
+                              style: context.text.bodyStrong.tabular,
                             ),
                           ],
                         ),
@@ -303,17 +305,20 @@ class OrderDetailScreen extends ConsumerWidget {
                     child: Column(
                       children: [
                         _kv(
+                          context,
                           'Subtotal',
                           order.foodPrice.formatNumberToCurrency(),
                         ),
                         SizedBox(height: 8.h),
                         _kv(
+                          context,
                           'Ongkos kirim',
                           order.deliveryFee.formatNumberToCurrency(),
                         ),
                         if (order.serviceFee > 0) ...[
                           SizedBox(height: 8.h),
                           _kv(
+                            context,
                             'Biaya layanan',
                             order.serviceFee.formatNumberToCurrency(),
                           ),
@@ -321,16 +326,21 @@ class OrderDetailScreen extends ConsumerWidget {
                         if (discount > 0) ...[
                           SizedBox(height: 8.h),
                           _kv(
+                            context,
                             'Diskon',
                             '-${discount.formatNumberToCurrency()}',
-                            valueColor: BaseColor.brand,
+                            valueColor: context.colors.brand,
                           ),
                         ],
                         Padding(
                           padding: EdgeInsets.symmetric(vertical: 12.h),
-                          child: Container(height: 1, color: BaseColor.border),
+                          child: Container(
+                            height: 1,
+                            color: context.colors.border,
+                          ),
                         ),
                         _kv(
+                          context,
                           'Total',
                           order.totalAmount.formatNumberToCurrency(),
                           bold: true,
@@ -377,20 +387,26 @@ class OrderDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _kv(String k, String v, {bool bold = false, Color? valueColor}) {
+  Widget _kv(
+    BuildContext context,
+    String k,
+    String v, {
+    bool bold = false,
+    Color? valueColor,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           k,
           style: bold
-              ? BaseTypography.bodyStrong
-              : BaseTypography.body.copyWith(color: BaseColor.ink),
+              ? context.text.bodyStrong
+              : context.text.body.copyWith(color: context.colors.ink),
         ),
         Text(
           v,
-          style: (bold ? BaseTypography.h3 : BaseTypography.bodyStrong).tabular
-              .copyWith(color: valueColor ?? BaseColor.inkHi),
+          style: (bold ? context.text.h3 : context.text.bodyStrong).tabular
+              .copyWith(color: valueColor ?? context.colors.inkHi),
         ),
       ],
     );

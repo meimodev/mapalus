@@ -25,11 +25,11 @@ const Size kGoldenSurface = Size(360, 800);
 Widget goldenApp(Widget screen, {Size designSize = kGoldenSurface}) {
   return ScreenUtilInit(
     designSize: designSize,
-    // builder (not child): defers reading `appThemeData` — which calls `.sp` —
+    // builder (not child): defers reading `appDarkTheme` — which calls `.sp` —
     // until after ScreenUtil is initialised.
     builder: (context, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: appThemeData,
+      theme: appDarkTheme,
       home: screen,
     ),
   );

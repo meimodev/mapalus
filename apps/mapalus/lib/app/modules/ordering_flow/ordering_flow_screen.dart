@@ -213,7 +213,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: BaseColor.background,
+        backgroundColor: context.colors.canvas,
         body: SafeArea(
           // The shop list scrolls on to the edge of the screen.
           bottom: _currentStep > 0 || !(_isFood || _isLaundry),
@@ -273,9 +273,11 @@ class _StepIndicator extends StatelessWidget {
         BaseSize.w20,
         BaseSize.h8,
       ),
-      decoration: const BoxDecoration(
-        color: BaseColor.background,
-        border: Border(bottom: BorderSide(color: BaseColor.border, width: 1)),
+      decoration: BoxDecoration(
+        color: context.colors.canvas,
+        border: Border(
+          bottom: BorderSide(color: context.colors.border, width: 1),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,10 +299,10 @@ class _StepIndicator extends StatelessWidget {
                         child: Container(
                           height: 2,
                           color: index == 0
-                              ? BaseColor.transparent
+                              ? Colors.transparent
                               : index <= currentStep
-                              ? BaseColor.accent
-                              : BaseColor.border,
+                              ? context.colors.brand
+                              : context.colors.border,
                         ),
                       ),
                       Container(
@@ -309,32 +311,32 @@ class _StepIndicator extends StatelessWidget {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: completed || active
-                              ? BaseColor.accent
-                              : BaseColor.transparent,
+                              ? context.colors.brand
+                              : Colors.transparent,
                           border: Border.all(
                             color: completed || active
-                                ? BaseColor.accent
-                                : BaseColor.border,
+                                ? context.colors.brand
+                                : context.colors.border,
                             width: 1.5,
                           ),
                         ),
                         child: Center(
                           child: completed
-                              ? const Icon(
+                              ? Icon(
                                   Icons.check,
                                   size: 12,
-                                  color: BaseColor.background,
+                                  color: context.colors.canvas,
                                 )
                               : Text(
                                   '${index + 1}',
                                   style:
                                       (active
-                                              ? BaseTypography.tab.w600
-                                              : BaseTypography.tab)
+                                              ? context.text.tab.w600
+                                              : context.text.tab)
                                           .copyWith(
                                             color: active
-                                                ? BaseColor.background
-                                                : BaseColor.muted,
+                                                ? context.colors.canvas
+                                                : context.colors.inkLo,
                                           ),
                                 ),
                         ),
@@ -343,10 +345,10 @@ class _StepIndicator extends StatelessWidget {
                         child: Container(
                           height: 2,
                           color: index == count - 1
-                              ? BaseColor.transparent
+                              ? Colors.transparent
                               : index < currentStep
-                              ? BaseColor.accent
-                              : BaseColor.border,
+                              ? context.colors.brand
+                              : context.colors.border,
                         ),
                       ),
                     ],
@@ -360,12 +362,12 @@ class _StepIndicator extends StatelessWidget {
                         labels[index],
                         style:
                             (active
-                                    ? BaseTypography.tab.w600
-                                    : BaseTypography.tab.w400)
+                                    ? context.text.tab.w600
+                                    : context.text.tab.w400)
                                 .copyWith(
                                   color: active
-                                      ? BaseColor.accent
-                                      : BaseColor.muted,
+                                      ? context.colors.brand
+                                      : context.colors.inkLo,
                                 ),
                       ),
                     ),

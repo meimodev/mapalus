@@ -14,8 +14,8 @@ class ProfilSectionLabel extends StatelessWidget {
       padding: padding ?? EdgeInsets.fromLTRB(4.w, 4.h, 4.w, 8.h),
       child: Text(
         label.toUpperCase(),
-        style: BaseTypography.overline.copyWith(
-          color: BaseColor.inkLo,
+        style: context.text.overline.copyWith(
+          color: context.colors.inkLo,
           letterSpacing: 0.6,
         ),
       ),
@@ -35,15 +35,15 @@ class ProfilGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: BaseColor.surface,
-        border: Border.all(color: BaseColor.border),
+        color: context.colors.surface,
+        border: Border.all(color: context.colors.border),
         borderRadius: BorderRadius.circular(20.r),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[
-            if (i != 0) const Divider(height: 1, color: BaseColor.border),
+            if (i != 0) Divider(height: 1, color: context.colors.border),
             children[i],
           ],
         ],
@@ -62,8 +62,8 @@ class ProfilRow extends StatelessWidget {
     this.detail,
     this.onTap,
     this.trailing,
-    this.iconColor = BaseColor.brand,
-    this.iconBackground = BaseColor.surfaceAlt,
+    this.iconColor,
+    this.iconBackground,
     this.showChevron = true,
   });
 
@@ -72,8 +72,10 @@ class ProfilRow extends StatelessWidget {
   final String? detail;
   final VoidCallback? onTap;
   final Widget? trailing;
-  final Color iconColor;
-  final Color iconBackground;
+
+  /// Amber on a raised tile when not given.
+  final Color? iconColor;
+  final Color? iconBackground;
   final bool showChevron;
 
   @override
@@ -88,11 +90,15 @@ class ProfilRow extends StatelessWidget {
               width: 32.w,
               height: 32.w,
               decoration: BoxDecoration(
-                color: iconBackground,
+                color: iconBackground ?? context.colors.surfaceAlt,
                 borderRadius: BorderRadius.circular(8.r),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 16.sp, color: iconColor),
+              child: Icon(
+                icon,
+                size: 16.sp,
+                color: iconColor ?? context.colors.brand,
+              ),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -101,16 +107,16 @@ class ProfilRow extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: BaseTypography.body.w500.copyWith(
-                      color: BaseColor.inkHi,
+                    style: context.text.body.w500.copyWith(
+                      color: context.colors.inkHi,
                     ),
                   ),
                   if (detail != null) ...[
                     SizedBox(height: 2.h),
                     Text(
                       detail!,
-                      style: BaseTypography.caption.copyWith(
-                        color: BaseColor.inkLo,
+                      style: context.text.caption.copyWith(
+                        color: context.colors.inkLo,
                       ),
                     ),
                   ],
@@ -123,7 +129,7 @@ class ProfilRow extends StatelessWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18.sp,
-                color: BaseColor.inkLo,
+                color: context.colors.inkLo,
               ),
           ],
         ),

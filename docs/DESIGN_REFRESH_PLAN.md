@@ -1,6 +1,6 @@
 # Design refresh: all-sans type and light mode
 
-Status: agreed, 2026-12-27. Phases 1 and 2 are done.
+Status: agreed, 2026-12-27. Phases 1 to 3 are done.
 Preview: open `design/type-and-light-preview.html` in a browser (needs internet for the fonts).
 
 ## Goal
@@ -136,7 +136,7 @@ existing golden images have not changed.
 
 Done when: a search finds no `fraunces` or `plusJakarta` in code, and the overflow tests pass at 1.3x text.
 
-### 3. Move to theme colors, still dark only
+### 3. Move to theme colors, still dark only (done)
 
 - Add the extension with dark values only. Rename by script: commons, then customer app, partner app, console.
 - Remove `const` where a color is no longer constant (about 150 places).

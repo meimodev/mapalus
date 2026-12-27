@@ -42,10 +42,10 @@ class AlamatTersimpanScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
 
     if (user == null) {
-      return const Scaffold(
-        backgroundColor: BaseColor.canvas,
-        appBar: MAppBar(title: 'Alamat tersimpan'),
-        body: MEmptyState(
+      return Scaffold(
+        backgroundColor: context.colors.canvas,
+        appBar: const MAppBar(title: 'Alamat tersimpan'),
+        body: const MEmptyState(
           icon: Icons.location_off_outlined,
           title: 'Masuk untuk menyimpan alamat',
           subtitle: 'Alamat tersimpan butuh akun.',
@@ -57,7 +57,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
     final addressesAsync = ref.watch(userAddressesProvider(userId));
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Alamat tersimpan'),
       body: addressesAsync.when(
         loading: () => const Center(child: MLoading()),
@@ -86,7 +86,9 @@ class AlamatTersimpanScreen extends ConsumerWidget {
             itemBuilder: (_, i) {
               final a = addresses[i];
               return MCard(
-                borderColor: a.isPrimary ? BaseColor.brand : BaseColor.border,
+                borderColor: a.isPrimary
+                    ? context.colors.brand
+                    : context.colors.border,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -94,14 +96,14 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                       width: 36.w,
                       height: 36.w,
                       decoration: BoxDecoration(
-                        color: BaseColor.brandSoft,
+                        color: context.colors.brandSoft,
                         borderRadius: BorderRadius.circular(10.r),
                       ),
                       alignment: Alignment.center,
                       child: Icon(
                         Icons.location_on_rounded,
                         size: 16.sp,
-                        color: BaseColor.brand,
+                        color: context.colors.brand,
                       ),
                     ),
                     SizedBox(width: 12.w),
@@ -114,8 +116,8 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                               Flexible(
                                 child: Text(
                                   a.label,
-                                  style: BaseTypography.bodyStrong.copyWith(
-                                    color: BaseColor.inkHi,
+                                  style: context.text.bodyStrong.copyWith(
+                                    color: context.colors.inkHi,
                                   ),
                                 ),
                               ),
@@ -132,8 +134,8 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                           SizedBox(height: 4.h),
                           Text(
                             a.address,
-                            style: BaseTypography.caption.copyWith(
-                              color: BaseColor.ink,
+                            style: context.text.caption.copyWith(
+                              color: context.colors.ink,
                               height: 1.4,
                             ),
                           ),
@@ -141,8 +143,8 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                             SizedBox(height: 2.h),
                             Text(
                               a.detail,
-                              style: BaseTypography.caption.copyWith(
-                                color: BaseColor.inkLo,
+                              style: context.text.caption.copyWith(
+                                color: context.colors.inkLo,
                               ),
                             ),
                           ],
@@ -153,7 +155,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                       icon: Icon(
                         Icons.more_horiz_rounded,
                         size: 18.sp,
-                        color: BaseColor.inkLo,
+                        color: context.colors.inkLo,
                       ),
                       onSelected: (v) {
                         switch (v) {
@@ -317,10 +319,12 @@ class _AddressFormState extends State<_AddressForm> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _primary,
-                  activeThumbColor: BaseColor.brand,
+                  activeThumbColor: context.colors.brand,
                   title: Text(
                     'Jadikan alamat utama',
-                    style: BaseTypography.body.copyWith(color: BaseColor.inkHi),
+                    style: context.text.body.copyWith(
+                      color: context.colors.inkHi,
+                    ),
                   ),
                   onChanged: (v) => setState(() => _primary = v),
                 ),

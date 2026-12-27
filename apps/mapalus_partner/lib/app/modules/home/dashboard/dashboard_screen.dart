@@ -206,7 +206,7 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 name,
-                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                style: context.text.small.copyWith(color: context.colors.inkLo),
               ),
               Gap.h4,
               Row(
@@ -216,15 +216,17 @@ class _Header extends StatelessWidget {
                     height: 8,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: open ? BaseColor.success : BaseColor.inkLo,
+                      color: open
+                          ? context.colors.success
+                          : context.colors.inkLo,
                     ),
                   ),
                   Gap.w8,
                   Expanded(
                     child: Text(
                       open ? 'Buka · menerima pesanan' : 'Tutup',
-                      style: BaseTypography.bodyStrong.copyWith(
-                        color: BaseColor.inkHi,
+                      style: context.text.bodyStrong.copyWith(
+                        color: context.colors.inkHi,
                       ),
                     ),
                   ),
@@ -240,13 +242,13 @@ class _Header extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: BaseColor.surface,
-              border: Border.all(color: BaseColor.border),
+              color: context.colors.surface,
+              border: Border.all(color: context.colors.border),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.settings_outlined,
               size: 18,
-              color: BaseColor.inkHi,
+              color: context.colors.inkHi,
             ),
           ),
         ),
@@ -274,7 +276,9 @@ class _StatCard extends StatelessWidget {
             child: Text(
               label.toUpperCase(),
               softWrap: false,
-              style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
+              style: context.text.overline.copyWith(
+                color: context.colors.inkLo,
+              ),
             ),
           ),
           Gap.h4,
@@ -283,7 +287,7 @@ class _StatCard extends StatelessWidget {
             child: Text(
               value,
               softWrap: false,
-              style: BaseTypography.displayMd.tabular.copyWith(
+              style: context.text.displayMd.tabular.copyWith(
                 fontSize: 16.sp,
                 height: 20 / 14,
                 letterSpacing: 0,
@@ -317,10 +321,10 @@ class _Tab extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: BaseSize.h12),
           decoration: BoxDecoration(
-            color: active ? BaseColor.brand : BaseColor.surface,
+            color: active ? context.colors.brand : context.colors.surface,
             borderRadius: BorderRadius.circular(BaseSize.radiusMd),
             border: Border.all(
-              color: active ? BaseColor.brand : BaseColor.border,
+              color: active ? context.colors.brand : context.colors.border,
             ),
           ),
           child: Center(
@@ -328,8 +332,8 @@ class _Tab extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 '$label · $count',
-                style: BaseTypography.tab.w600.copyWith(
-                  color: active ? BaseColor.onBrand : BaseColor.inkHi,
+                style: context.text.tab.w600.copyWith(
+                  color: active ? context.colors.onBrand : context.colors.inkHi,
                 ),
               ),
             ),
@@ -356,9 +360,9 @@ class _NewOrderAlert extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(BaseSize.w16),
       decoration: BoxDecoration(
-        color: BaseColor.brandSoft,
+        color: context.colors.brandSoft,
         borderRadius: BorderRadius.circular(BaseSize.radiusLg),
-        border: Border.all(color: BaseColor.brand, width: 2),
+        border: Border.all(color: context.colors.brand, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,14 +373,16 @@ class _NewOrderAlert extends StatelessWidget {
               const MBadge(label: 'Pesanan baru', tone: MBadgeTone.brand),
               Text(
                 _timeAgo(order.createdAt),
-                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                style: context.text.small.copyWith(color: context.colors.inkLo),
               ),
             ],
           ),
           Gap.h12,
           Text(
             '${order.createdAt.EddMMMHHmm} · ${order.products.length} item',
-            style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
+            style: context.text.bodyStrong.copyWith(
+              color: context.colors.inkHi,
+            ),
           ),
           Gap.h4,
           Text(
@@ -386,7 +392,7 @@ class _NewOrderAlert extends StatelessWidget {
                       '${p.quantity.toStringWithoutPointZeroTrail()}× ${p.product.name}',
                 )
                 .join(', '),
-            style: BaseTypography.small.copyWith(color: BaseColor.ink),
+            style: context.text.small.copyWith(color: context.colors.ink),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -441,8 +447,8 @@ class _OrderRow extends StatelessWidget {
               children: [
                 Text(
                   order.createdAt.EddMMMHHmm,
-                  style: BaseTypography.bodyStrong.copyWith(
-                    color: BaseColor.inkHi,
+                  style: context.text.bodyStrong.copyWith(
+                    color: context.colors.inkHi,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -450,7 +456,9 @@ class _OrderRow extends StatelessWidget {
                 Gap.h4,
                 Text(
                   '${order.products.length} item · ${_timeAgo(order.createdAt)}',
-                  style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
                 ),
               ],
             ),
@@ -474,7 +482,7 @@ class _DashboardShimmer extends StatelessWidget {
       width: w,
       height: h,
       decoration: BoxDecoration(
-        color: BaseColor.border,
+        color: context.colors.border,
         borderRadius: BorderRadius.circular(BaseSize.radiusSm),
       ),
     );
@@ -519,15 +527,15 @@ class _DashboardError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
-            color: BaseColor.danger,
+            color: context.colors.danger,
             size: 48,
           ),
           Gap.h16,
           Text(
             message,
-            style: BaseTypography.bodyMedium,
+            style: context.text.bodyMedium,
             textAlign: TextAlign.center,
           ),
           Gap.h16,

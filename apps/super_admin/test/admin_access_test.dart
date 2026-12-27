@@ -145,7 +145,8 @@ Future<void> _loadFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
   buildAdminTheme();
-  [AdminType.display, AdminType.body, AdminType.bodyStrong];
+  final text = AdminText(AppColors.dark);
+  [text.display, text.body, text.bodyStrong];
   await GoogleFonts.pendingFonts();
 }
 

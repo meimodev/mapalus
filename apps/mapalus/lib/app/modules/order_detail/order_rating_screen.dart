@@ -74,7 +74,7 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: ''),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 32.h),
@@ -84,11 +84,13 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Bagaimana pesananmu?', style: BaseTypography.displayMd),
+                Text('Bagaimana pesananmu?', style: context.text.displayMd),
                 SizedBox(height: 6.h),
                 Text(
                   '$merchant · ${products.length} item',
-                  style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+                  style: context.text.body.copyWith(
+                    color: context.colors.inkLo,
+                  ),
                 ),
               ],
             ),
@@ -103,8 +105,8 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
               children: [
                 Text(
                   'Rating untuk setiap item',
-                  style: BaseTypography.bodyStrong.copyWith(
-                    color: BaseColor.inkHi,
+                  style: context.text.bodyStrong.copyWith(
+                    color: context.colors.inkHi,
                   ),
                 ),
                 SizedBox(height: 4.h),
@@ -116,8 +118,8 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
                         Expanded(
                           child: Text(
                             product.name,
-                            style: BaseTypography.body.copyWith(
-                              color: BaseColor.ink,
+                            style: context.text.body.copyWith(
+                              color: context.colors.ink,
                             ),
                           ),
                         ),
@@ -165,15 +167,15 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
                       Container(
                         width: 36.w,
                         height: 36.w,
-                        decoration: const BoxDecoration(
-                          color: BaseColor.surfaceHi,
+                        decoration: BoxDecoration(
+                          color: context.colors.surfaceHi,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.delivery_dining_rounded,
                           size: 18.sp,
-                          color: BaseColor.inkHi,
+                          color: context.colors.inkHi,
                         ),
                       ),
                       SizedBox(width: 10.w),
@@ -185,14 +187,14 @@ class _OrderRatingScreenState extends ConsumerState<OrderRatingScreen> {
                               widget.order!.driverName.isEmpty
                                   ? 'Kurir'
                                   : widget.order!.driverName,
-                              style: BaseTypography.bodyStrong.copyWith(
-                                color: BaseColor.inkHi,
+                              style: context.text.bodyStrong.copyWith(
+                                color: context.colors.inkHi,
                               ),
                             ),
                             Text(
                               'Kurir kamu',
-                              style: BaseTypography.caption.copyWith(
-                                color: BaseColor.inkLo,
+                              style: context.text.caption.copyWith(
+                                color: context.colors.inkLo,
                               ),
                             ),
                           ],
@@ -282,7 +284,9 @@ class _Stars extends StatelessWidget {
                 child: Icon(
                   i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
                   size: size.sp,
-                  color: i <= value ? BaseColor.brand : BaseColor.borderStrong,
+                  color: i <= value
+                      ? context.colors.brand
+                      : context.colors.borderStrong,
                 ),
               ),
             ),

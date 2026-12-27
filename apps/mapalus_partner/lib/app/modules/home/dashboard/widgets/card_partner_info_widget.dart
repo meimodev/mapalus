@@ -19,7 +19,7 @@ class CardPartnerInfoWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: BaseColor.surface,
+      color: context.colors.surface,
       clipBehavior: Clip.hardEdge,
       borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       child: InkWell(
@@ -30,7 +30,7 @@ class CardPartnerInfoWidget extends StatelessWidget {
             vertical: BaseSize.h12,
           ),
           decoration: BoxDecoration(
-            border: Border.all(color: BaseColor.border),
+            border: Border.all(color: context.colors.border),
             borderRadius: BorderRadius.circular(BaseSize.radiusMd),
           ),
           child: Row(
@@ -40,26 +40,31 @@ class CardPartnerInfoWidget extends StatelessWidget {
                 height: BaseSize.w48,
                 clipBehavior: Clip.hardEdge,
                 decoration: BoxDecoration(
-                  color: BaseColor.background,
+                  color: context.colors.canvas,
                   borderRadius: BorderRadius.circular(BaseSize.radiusMd),
                 ),
                 child: imageUrl.isNotEmpty
                     ? CustomImage(imageUrl: imageUrl)
-                    : const Icon(Icons.store_rounded, color: BaseColor.muted),
+                    : Icon(Icons.store_rounded, color: context.colors.inkLo),
               ),
               Gap.w12,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: BaseTypography.bodyMedium.w600),
-                    Text(location, style: BaseTypography.small.toMuted),
+                    Text(name, style: context.text.bodyMedium.w600),
+                    Text(
+                      location,
+                      style: context.text.small.copyWith(
+                        color: context.colors.inkLo,
+                      ),
+                    ),
                   ],
                 ),
               ),
               if (onPressed != null) ...[
                 Gap.w12,
-                const Icon(Icons.edit_rounded, color: BaseColor.accent),
+                Icon(Icons.edit_rounded, color: context.colors.brand),
               ],
             ],
           ),

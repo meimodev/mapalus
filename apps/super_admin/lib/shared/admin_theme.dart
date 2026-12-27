@@ -4,8 +4,8 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 /// Big-screen theme for the super-admin console.
 ///
 /// Per ADR-0007 ("tokens, not component sizing"): this reuses the shared
-/// [BaseColor] palette and the Gabarito / Figtree families, but does
-/// NOT reuse `mapalus_ds` widgets or `BaseTypography` — those are calibrated to
+/// [AppColors] palette and the Gabarito / Figtree families, but does
+/// NOT reuse `mapalus_ds` widgets or [AppText] — those are calibrated to
 /// a 360x800 phone via flutter_screenutil. The console runs without
 /// ScreenUtilInit and sizes everything in fixed logical pixels.
 abstract final class AdminSpace {
@@ -25,47 +25,55 @@ abstract final class AdminRadius {
 }
 
 /// Web type scale in logical px — the screenutil-free counterpart to
-/// `BaseTypography`. Same families, desktop-appropriate sizes.
-abstract final class AdminType {
-  static TextStyle get display => GoogleFonts.gabarito(
+/// [AppText]. Same families, desktop-appropriate sizes.
+class AdminText {
+  const AdminText(this._colors);
+
+  final AppColors _colors;
+
+  TextStyle get display => GoogleFonts.gabarito(
     fontSize: 32,
     fontWeight: FontWeight.w600,
-    color: BaseColor.inkHi,
+    color: _colors.inkHi,
     height: 1.1,
   );
 
-  static TextStyle get h1 => GoogleFonts.figtree(
+  TextStyle get h1 => GoogleFonts.figtree(
     fontSize: 24,
     fontWeight: FontWeight.w600,
-    color: BaseColor.inkHi,
+    color: _colors.inkHi,
   );
 
-  static TextStyle get h2 => GoogleFonts.figtree(
+  TextStyle get h2 => GoogleFonts.figtree(
     fontSize: 18,
     fontWeight: FontWeight.w600,
-    color: BaseColor.inkHi,
+    color: _colors.inkHi,
   );
 
-  static TextStyle get body => GoogleFonts.figtree(
+  TextStyle get body => GoogleFonts.figtree(
     fontSize: 15,
     fontWeight: FontWeight.w400,
-    color: BaseColor.ink,
+    color: _colors.ink,
   );
 
-  static TextStyle get bodyStrong => body.w600;
+  TextStyle get bodyStrong => body.w600;
 
-  static TextStyle get small => GoogleFonts.figtree(
+  TextStyle get small => GoogleFonts.figtree(
     fontSize: 13,
     fontWeight: FontWeight.w400,
-    color: BaseColor.inkLo,
+    color: _colors.inkLo,
   );
 
-  static TextStyle get label => GoogleFonts.figtree(
+  TextStyle get label => GoogleFonts.figtree(
     fontSize: 12,
     fontWeight: FontWeight.w600,
-    color: BaseColor.inkLo,
+    color: _colors.inkLo,
     letterSpacing: 0.4,
   );
+}
+
+extension AdminTheme on BuildContext {
+  AdminText get adminText => AdminText(colors);
 }
 
 /// Layout breakpoints. The console is big-screen-first; below [compact] the
@@ -76,17 +84,19 @@ abstract final class AdminBreak {
 }
 
 ThemeData buildAdminTheme() {
+  final colors = AppColors.dark;
   final base = ThemeData.dark(useMaterial3: true);
   return base.copyWith(
-    scaffoldBackgroundColor: BaseColor.canvas,
+    extensions: [colors],
+    scaffoldBackgroundColor: colors.canvas,
     colorScheme: base.colorScheme.copyWith(
-      surface: BaseColor.surface,
-      primary: BaseColor.brand,
-      onPrimary: BaseColor.onBrand,
-      error: BaseColor.danger,
+      surface: colors.surface,
+      primary: colors.brand,
+      onPrimary: colors.onBrand,
+      error: colors.danger,
     ),
     textTheme: GoogleFonts.figtreeTextTheme(
       base.textTheme,
-    ).apply(bodyColor: BaseColor.ink, displayColor: BaseColor.inkHi),
+    ).apply(bodyColor: colors.ink, displayColor: colors.inkHi),
   );
 }

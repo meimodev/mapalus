@@ -260,7 +260,7 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList>
                                 ? SizedBox(height: 10.h)
                                 : Divider(
                                     height: 29.h,
-                                    color: BaseColor.border,
+                                    color: context.colors.border,
                                   ),
                             itemBuilder: (_, i) {
                               final shop = foundShops[i];
@@ -307,7 +307,7 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList>
     sliver: SliverToBoxAdapter(
       child: Text(
         widget.title,
-        style: BaseTypography.displayLg.copyWith(fontSize: 34.sp, height: 1.1),
+        style: context.text.displayLg.copyWith(fontSize: 34.sp, height: 1.1),
       ),
     ),
   );
@@ -370,10 +370,12 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList>
   Widget _tabs(Widget tabs) {
     final duration = _motion(250);
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: BaseColor.canvas,
+      decoration: BoxDecoration(
+        color: context.colors.canvas,
         // Covers the part of a pixel above, where the list would show through.
-        boxShadow: [BoxShadow(color: BaseColor.canvas, offset: Offset(0, -1))],
+        boxShadow: [
+          BoxShadow(color: context.colors.canvas, offset: const Offset(0, -1)),
+        ],
       ),
       child: ClipRect(
         child: AnimatedAlign(
@@ -388,8 +390,10 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList>
               ignoring: _typed,
               child: Container(
                 height: 48.h,
-                decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: BaseColor.border)),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: context.colors.border),
+                  ),
                 ),
                 child: tabs,
               ),
@@ -422,15 +426,15 @@ class _Tab extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? BaseColor.brand : BaseColor.transparent,
+              color: active ? context.colors.brand : Colors.transparent,
               width: 2,
             ),
           ),
         ),
         child: Text(
           label,
-          style: BaseTypography.body.w500.copyWith(
-            color: active ? BaseColor.inkHi : BaseColor.inkLo,
+          style: context.text.body.w500.copyWith(
+            color: active ? context.colors.inkHi : context.colors.inkLo,
           ),
         ),
       ),

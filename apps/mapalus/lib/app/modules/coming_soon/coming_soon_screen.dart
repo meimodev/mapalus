@@ -50,7 +50,7 @@ class ComingSoonScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -62,7 +62,7 @@ class ComingSoonScreen extends StatelessWidget {
                   Container(
                     height: 300.h,
                     decoration: BoxDecoration(
-                      color: BaseColor.brandSoft,
+                      color: context.colors.brandSoft,
                       borderRadius: BorderRadius.circular(28.r),
                     ),
                     alignment: Alignment.center,
@@ -77,7 +77,7 @@ class ComingSoonScreen extends StatelessWidget {
                       child: Icon(
                         service.icon,
                         size: 176.r,
-                        color: BaseColor.brand,
+                        color: context.colors.brand,
                       ),
                     ),
                   ),
@@ -85,19 +85,21 @@ class ComingSoonScreen extends StatelessWidget {
                   Text.rich(
                     TextSpan(
                       text: '${service.label},\n',
-                      children: const [
+                      children: [
                         TextSpan(
                           text: 'segera hadir.',
-                          style: TextStyle(color: BaseColor.brand),
+                          style: TextStyle(color: context.colors.brand),
                         ),
                       ],
                     ),
-                    style: BaseTypography.displayLg,
+                    style: context.text.displayLg,
                   ),
                   SizedBox(height: 14.h),
                   Text(
                     service.description,
-                    style: BaseTypography.bodyLg.copyWith(color: BaseColor.ink),
+                    style: context.text.bodyLg.copyWith(
+                      color: context.colors.ink,
+                    ),
                   ),
                 ],
               ),

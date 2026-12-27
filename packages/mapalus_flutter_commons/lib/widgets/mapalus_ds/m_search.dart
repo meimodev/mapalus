@@ -28,13 +28,13 @@ class MSearch extends StatelessWidget {
       height: 44.h,
       padding: EdgeInsets.symmetric(horizontal: 14.w),
       decoration: BoxDecoration(
-        color: BaseColor.surfaceAlt,
+        color: context.colors.surfaceAlt,
         borderRadius: BorderRadius.circular(999.r),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, size: 18.sp, color: BaseColor.inkLo),
+          Icon(Icons.search_rounded, size: 18.sp, color: context.colors.inkLo),
           SizedBox(width: 10.w),
           Expanded(
             child: TextField(
@@ -42,8 +42,8 @@ class MSearch extends StatelessWidget {
               autofocus: autofocus,
               onChanged: onChanged,
               onSubmitted: onSubmitted,
-              cursorColor: BaseColor.brand,
-              style: BaseTypography.body.copyWith(color: BaseColor.inkHi),
+              cursorColor: context.colors.brand,
+              style: context.text.body.copyWith(color: context.colors.inkHi),
               decoration: InputDecoration(
                 isCollapsed: true,
                 contentPadding: EdgeInsets.zero,
@@ -51,7 +51,9 @@ class MSearch extends StatelessWidget {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 hintText: placeholder,
-                hintStyle: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+                hintStyle: context.text.body.copyWith(
+                  color: context.colors.inkLo,
+                ),
                 filled: false,
               ),
             ),
@@ -63,7 +65,7 @@ class MSearch extends StatelessWidget {
               child: Icon(
                 Icons.tune_rounded,
                 size: 18.sp,
-                color: BaseColor.inkLo,
+                color: context.colors.inkLo,
               ),
             ),
         ],

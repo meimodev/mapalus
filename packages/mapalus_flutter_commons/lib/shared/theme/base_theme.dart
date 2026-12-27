@@ -7,287 +7,283 @@ import 'theme.dart';
 
 /// Mapalus Design System — Global ThemeData.
 ///
-/// Dark-only. Warm charcoal canvas, surface ramp, brand amber.
-final ThemeData appThemeData = ThemeData.dark().copyWith(
+/// Built once, when first read: the text sizes need ScreenUtil, and a new one at every build of the
+/// app would start a theme animation.
+final ThemeData appDarkTheme = _theme(AppColors.dark);
+
+ThemeData _theme(AppColors c) => ThemeData.dark().copyWith(
+  extensions: [c],
   brightness: Brightness.dark,
-  primaryColor: BaseColor.brand,
-  scaffoldBackgroundColor: BaseColor.canvas,
-  canvasColor: BaseColor.canvas,
-  cardColor: BaseColor.surface,
-  dividerColor: BaseColor.border,
-  splashColor: BaseColor.brandSoft,
-  highlightColor: BaseColor.brandSoft,
-  hoverColor: BaseColor.surfaceHi,
-  focusColor: BaseColor.brandRing,
-  colorScheme: const ColorScheme.dark(
+  primaryColor: c.brand,
+  scaffoldBackgroundColor: c.canvas,
+  canvasColor: c.canvas,
+  cardColor: c.surface,
+  dividerColor: c.border,
+  splashColor: c.brandSoft,
+  highlightColor: c.brandSoft,
+  hoverColor: c.surfaceHi,
+  focusColor: c.brandRing,
+  colorScheme: ColorScheme.dark(
     brightness: Brightness.dark,
-    primary: BaseColor.brand,
-    onPrimary: BaseColor.onBrand,
-    secondary: BaseColor.brand,
-    onSecondary: BaseColor.onBrand,
-    surface: BaseColor.surface,
-    onSurface: BaseColor.inkHi,
-    surfaceContainerHighest: BaseColor.surfaceHi,
-    surfaceContainerHigh: BaseColor.surfaceAlt,
-    surfaceContainer: BaseColor.surface,
-    surfaceContainerLow: BaseColor.canvas,
-    surfaceContainerLowest: BaseColor.canvas,
-    error: BaseColor.danger,
-    onError: BaseColor.white,
-    outline: BaseColor.border,
-    outlineVariant: BaseColor.borderStrong,
-    shadow: BaseColor.black,
+    primary: c.brand,
+    onPrimary: c.onBrand,
+    secondary: c.brand,
+    onSecondary: c.onBrand,
+    surface: c.surface,
+    onSurface: c.inkHi,
+    surfaceContainerHighest: c.surfaceHi,
+    surfaceContainerHigh: c.surfaceAlt,
+    surfaceContainer: c.surface,
+    surfaceContainerLow: c.canvas,
+    surfaceContainerLowest: c.canvas,
+    error: c.danger,
+    onError: Colors.white,
+    outline: c.border,
+    outlineVariant: c.borderStrong,
+    shadow: Colors.black,
   ),
   appBarTheme: AppBarTheme(
-    backgroundColor: BaseColor.canvas,
-    surfaceTintColor: BaseColor.canvas,
-    foregroundColor: BaseColor.inkHi,
+    backgroundColor: c.canvas,
+    surfaceTintColor: c.canvas,
+    foregroundColor: c.inkHi,
     elevation: 0,
     scrolledUnderElevation: 0,
     centerTitle: false,
-    titleTextStyle: BaseTypography.h3,
-    iconTheme: const IconThemeData(color: BaseColor.inkHi, size: 22),
-    systemOverlayStyle: const SystemUiOverlayStyle(
+    titleTextStyle: c.text.h3,
+    iconTheme: IconThemeData(color: c.inkHi, size: 22),
+    systemOverlayStyle: SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
       statusBarBrightness: Brightness.dark,
-      systemNavigationBarColor: BaseColor.canvas,
+      systemNavigationBarColor: c.canvas,
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   ),
-  bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-    backgroundColor: BaseColor.surface,
-    selectedItemColor: BaseColor.brand,
-    unselectedItemColor: BaseColor.inkLo,
+  bottomNavigationBarTheme: BottomNavigationBarThemeData(
+    backgroundColor: c.surface,
+    selectedItemColor: c.brand,
+    unselectedItemColor: c.inkLo,
     type: BottomNavigationBarType.fixed,
     showSelectedLabels: true,
     showUnselectedLabels: true,
     elevation: 0,
   ),
   navigationBarTheme: NavigationBarThemeData(
-    backgroundColor: BaseColor.surface,
-    indicatorColor: BaseColor.brandSoft,
-    surfaceTintColor: BaseColor.surface,
+    backgroundColor: c.surface,
+    indicatorColor: c.brandSoft,
+    surfaceTintColor: c.surface,
     elevation: 0,
     height: 64,
     labelTextStyle: WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.selected)) {
-        return BaseTypography.tab.copyWith(color: BaseColor.brand);
+        return c.text.tab.copyWith(color: c.brand);
       }
-      return BaseTypography.tab;
+      return c.text.tab;
     }),
     iconTheme: WidgetStateProperty.resolveWith((states) {
       if (states.contains(WidgetState.selected)) {
-        return const IconThemeData(color: BaseColor.brand, size: 22);
+        return IconThemeData(color: c.brand, size: 22);
       }
-      return const IconThemeData(color: BaseColor.inkLo, size: 22);
+      return IconThemeData(color: c.inkLo, size: 22);
     }),
   ),
   cardTheme: CardThemeData(
-    color: BaseColor.surface,
-    surfaceTintColor: BaseColor.surface,
+    color: c.surface,
+    surfaceTintColor: c.surface,
     elevation: 0,
     margin: EdgeInsets.zero,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16.r),
-      side: const BorderSide(color: BaseColor.border),
+      side: BorderSide(color: c.border),
     ),
   ),
-  dividerTheme: const DividerThemeData(
-    color: BaseColor.border,
-    thickness: 1,
-    space: 1,
-  ),
-  iconTheme: const IconThemeData(color: BaseColor.inkHi, size: 20),
+  dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
+  iconTheme: IconThemeData(color: c.inkHi, size: 20),
   inputDecorationTheme: InputDecorationTheme(
     filled: true,
-    fillColor: BaseColor.canvas,
+    fillColor: c.canvas,
     isDense: false,
-    labelStyle: BaseTypography.body.copyWith(color: BaseColor.ink),
-    floatingLabelStyle: BaseTypography.bodyStrong.copyWith(
-      color: BaseColor.brand,
-    ),
-    hintStyle: BaseTypography.body.copyWith(color: BaseColor.inkLo),
-    helperStyle: BaseTypography.caption,
-    errorStyle: BaseTypography.caption.copyWith(color: BaseColor.danger),
+    labelStyle: c.text.body.copyWith(color: c.ink),
+    floatingLabelStyle: c.text.bodyStrong.copyWith(color: c.brand),
+    hintStyle: c.text.body.copyWith(color: c.inkLo),
+    helperStyle: c.text.caption,
+    errorStyle: c.text.caption.copyWith(color: c.danger),
     contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 14.h),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12.r),
-      borderSide: const BorderSide(color: BaseColor.border, width: 1.5),
+      borderSide: BorderSide(color: c.border, width: 1.5),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12.r),
-      borderSide: const BorderSide(color: BaseColor.border, width: 1.5),
+      borderSide: BorderSide(color: c.border, width: 1.5),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12.r),
-      borderSide: const BorderSide(color: BaseColor.brand, width: 1.5),
+      borderSide: BorderSide(color: c.brand, width: 1.5),
     ),
     errorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12.r),
-      borderSide: const BorderSide(color: BaseColor.danger, width: 1.5),
+      borderSide: BorderSide(color: c.danger, width: 1.5),
     ),
     focusedErrorBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12.r),
-      borderSide: const BorderSide(color: BaseColor.danger, width: 1.5),
+      borderSide: BorderSide(color: c.danger, width: 1.5),
     ),
     disabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12.r),
-      borderSide: const BorderSide(color: BaseColor.border, width: 1.5),
+      borderSide: BorderSide(color: c.border, width: 1.5),
     ),
   ),
   elevatedButtonTheme: ElevatedButtonThemeData(
     style: ElevatedButton.styleFrom(
-      backgroundColor: BaseColor.brand,
-      foregroundColor: BaseColor.onBrand,
-      disabledBackgroundColor: BaseColor.surfaceAlt,
-      disabledForegroundColor: BaseColor.inkDim,
+      backgroundColor: c.brand,
+      foregroundColor: c.onBrand,
+      disabledBackgroundColor: c.surfaceAlt,
+      disabledForegroundColor: c.inkDim,
       elevation: 0,
       minimumSize: Size(0, 48.h),
       padding: EdgeInsets.symmetric(horizontal: 18.w),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-      textStyle: BaseTypography.button,
+      textStyle: c.text.button,
     ),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
-      foregroundColor: BaseColor.inkHi,
-      backgroundColor: BaseColor.surfaceAlt,
-      side: const BorderSide(color: BaseColor.borderStrong),
+      foregroundColor: c.inkHi,
+      backgroundColor: c.surfaceAlt,
+      side: BorderSide(color: c.borderStrong),
       minimumSize: Size(0, 48.h),
       padding: EdgeInsets.symmetric(horizontal: 18.w),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-      textStyle: BaseTypography.button,
+      textStyle: c.text.button,
     ),
   ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(
-      foregroundColor: BaseColor.brand,
-      textStyle: BaseTypography.button,
+      foregroundColor: c.brand,
+      textStyle: c.text.button,
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
     ),
   ),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
-      backgroundColor: BaseColor.brand,
-      foregroundColor: BaseColor.onBrand,
+      backgroundColor: c.brand,
+      foregroundColor: c.onBrand,
       minimumSize: Size(0, 48.h),
       padding: EdgeInsets.symmetric(horizontal: 18.w),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-      textStyle: BaseTypography.button,
+      textStyle: c.text.button,
     ),
   ),
   chipTheme: ChipThemeData(
-    backgroundColor: BaseColor.surfaceAlt,
-    selectedColor: BaseColor.brand,
-    disabledColor: BaseColor.surface,
-    secondarySelectedColor: BaseColor.brandSoft,
-    side: const BorderSide(color: BaseColor.border),
-    labelStyle: BaseTypography.caption.copyWith(color: BaseColor.ink),
-    secondaryLabelStyle: BaseTypography.caption.copyWith(
-      color: BaseColor.onBrand,
-    ),
+    backgroundColor: c.surfaceAlt,
+    selectedColor: c.brand,
+    disabledColor: c.surface,
+    secondarySelectedColor: c.brandSoft,
+    side: BorderSide(color: c.border),
+    labelStyle: c.text.caption.copyWith(color: c.ink),
+    secondaryLabelStyle: c.text.caption.copyWith(color: c.onBrand),
     padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-    shape: const StadiumBorder(side: BorderSide(color: BaseColor.border)),
+    shape: StadiumBorder(side: BorderSide(color: c.border)),
     showCheckmark: false,
   ),
   dialogTheme: DialogThemeData(
-    backgroundColor: BaseColor.surfaceAlt,
-    surfaceTintColor: BaseColor.surfaceAlt,
+    backgroundColor: c.surfaceAlt,
+    surfaceTintColor: c.surfaceAlt,
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20.r),
-      side: const BorderSide(color: BaseColor.border),
+      side: BorderSide(color: c.border),
     ),
-    titleTextStyle: BaseTypography.h3,
-    contentTextStyle: BaseTypography.body.copyWith(color: BaseColor.ink),
+    titleTextStyle: c.text.h3,
+    contentTextStyle: c.text.body.copyWith(color: c.ink),
   ),
   bottomSheetTheme: BottomSheetThemeData(
-    backgroundColor: BaseColor.surfaceAlt,
-    surfaceTintColor: BaseColor.surfaceAlt,
-    modalBackgroundColor: BaseColor.surfaceAlt,
+    backgroundColor: c.surfaceAlt,
+    surfaceTintColor: c.surfaceAlt,
+    modalBackgroundColor: c.surfaceAlt,
     elevation: 0,
     showDragHandle: true,
-    dragHandleColor: BaseColor.borderStrong,
+    dragHandleColor: c.borderStrong,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
     ),
   ),
   snackBarTheme: SnackBarThemeData(
-    backgroundColor: BaseColor.surfaceHi,
-    contentTextStyle: BaseTypography.body,
-    actionTextColor: BaseColor.brand,
+    backgroundColor: c.surfaceHi,
+    contentTextStyle: c.text.body,
+    actionTextColor: c.brand,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
     behavior: SnackBarBehavior.floating,
   ),
   tooltipTheme: TooltipThemeData(
     decoration: BoxDecoration(
-      color: BaseColor.surfaceHi,
+      color: c.surfaceHi,
       borderRadius: BorderRadius.circular(8.r),
-      border: Border.all(color: BaseColor.borderStrong),
+      border: Border.all(color: c.borderStrong),
     ),
-    textStyle: BaseTypography.caption.copyWith(color: BaseColor.inkHi),
+    textStyle: c.text.caption.copyWith(color: c.inkHi),
   ),
   switchTheme: SwitchThemeData(
     thumbColor: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.selected)) return BaseColor.onBrand;
-      return BaseColor.inkLo;
+      if (states.contains(WidgetState.selected)) return c.onBrand;
+      return c.inkLo;
     }),
     trackColor: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.selected)) return BaseColor.brand;
-      return BaseColor.surfaceHi;
+      if (states.contains(WidgetState.selected)) return c.brand;
+      return c.surfaceHi;
     }),
-    trackOutlineColor: WidgetStateProperty.all(BaseColor.transparent),
+    trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
   ),
   checkboxTheme: CheckboxThemeData(
     fillColor: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.selected)) return BaseColor.brand;
-      return BaseColor.surfaceAlt;
+      if (states.contains(WidgetState.selected)) return c.brand;
+      return c.surfaceAlt;
     }),
-    checkColor: WidgetStateProperty.all(BaseColor.onBrand),
-    side: const BorderSide(color: BaseColor.borderStrong, width: 1.5),
+    checkColor: WidgetStateProperty.all(c.onBrand),
+    side: BorderSide(color: c.borderStrong, width: 1.5),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6.r)),
   ),
   radioTheme: RadioThemeData(
     fillColor: WidgetStateProperty.resolveWith((states) {
-      if (states.contains(WidgetState.selected)) return BaseColor.brand;
-      return BaseColor.borderStrong;
+      if (states.contains(WidgetState.selected)) return c.brand;
+      return c.borderStrong;
     }),
   ),
-  progressIndicatorTheme: const ProgressIndicatorThemeData(
-    color: BaseColor.brand,
-    linearTrackColor: BaseColor.surfaceAlt,
-    circularTrackColor: BaseColor.surfaceAlt,
+  progressIndicatorTheme: ProgressIndicatorThemeData(
+    color: c.brand,
+    linearTrackColor: c.surfaceAlt,
+    circularTrackColor: c.surfaceAlt,
   ),
-  textSelectionTheme: const TextSelectionThemeData(
-    cursorColor: BaseColor.brand,
-    selectionColor: BaseColor.brandSoft,
-    selectionHandleColor: BaseColor.brand,
+  textSelectionTheme: TextSelectionThemeData(
+    cursorColor: c.brand,
+    selectionColor: c.brandSoft,
+    selectionHandleColor: c.brand,
   ),
   tabBarTheme: TabBarThemeData(
-    labelColor: BaseColor.brand,
-    unselectedLabelColor: BaseColor.inkLo,
-    labelStyle: BaseTypography.bodyStrong,
-    unselectedLabelStyle: BaseTypography.body,
-    indicatorColor: BaseColor.brand,
+    labelColor: c.brand,
+    unselectedLabelColor: c.inkLo,
+    labelStyle: c.text.bodyStrong,
+    unselectedLabelStyle: c.text.body,
+    indicatorColor: c.brand,
     indicatorSize: TabBarIndicatorSize.label,
-    dividerColor: BaseColor.border,
+    dividerColor: c.border,
   ),
   textTheme: GoogleFonts.figtreeTextTheme(ThemeData.dark().textTheme).copyWith(
-    displayLarge: BaseTypography.displayLg,
-    displayMedium: BaseTypography.displayMd,
-    headlineLarge: BaseTypography.h1,
-    headlineMedium: BaseTypography.h2,
-    headlineSmall: BaseTypography.h3,
-    titleLarge: BaseTypography.h2,
-    titleMedium: BaseTypography.h3,
-    titleSmall: BaseTypography.bodyStrong,
-    bodyLarge: BaseTypography.bodyLg,
-    bodyMedium: BaseTypography.body,
-    bodySmall: BaseTypography.small,
-    labelLarge: BaseTypography.button,
-    labelMedium: BaseTypography.caption,
-    labelSmall: BaseTypography.overline,
+    displayLarge: c.text.displayLg,
+    displayMedium: c.text.displayMd,
+    headlineLarge: c.text.h1,
+    headlineMedium: c.text.h2,
+    headlineSmall: c.text.h3,
+    titleLarge: c.text.h2,
+    titleMedium: c.text.h3,
+    titleSmall: c.text.bodyStrong,
+    bodyLarge: c.text.bodyLg,
+    bodyMedium: c.text.body,
+    bodySmall: c.text.small,
+    labelLarge: c.text.button,
+    labelMedium: c.text.caption,
+    labelSmall: c.text.overline,
   ),
 );

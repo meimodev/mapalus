@@ -83,14 +83,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         if (!didPop) _controller.startOver();
       },
       child: Scaffold(
-        backgroundColor: BaseColor.canvas,
+        backgroundColor: context.colors.canvas,
         appBar: MAppBar(
           title: '',
           leading: atStart
               ? null
               : IconButton(
                   icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-                  color: BaseColor.inkHi,
+                  color: context.colors.inkHi,
                   tooltip: 'Kembali',
                   onPressed: _controller.startOver,
                 ),
@@ -341,23 +341,26 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             height: 56.w,
             margin: EdgeInsets.only(bottom: 16.h),
             decoration: BoxDecoration(
-              color: BaseColor.brandSoft,
+              color: context.colors.brandSoft,
               borderRadius: BorderRadius.circular(16.r),
             ),
-            child: Icon(widget.icon, color: BaseColor.brand, size: 28.sp),
+            child: Icon(widget.icon, color: context.colors.brand, size: 28.sp),
           ),
         );
 
   List<Widget> _heading(String title, String subtitle) => [
-    Text(title, style: BaseTypography.displayMd),
+    Text(title, style: context.text.displayMd),
     SizedBox(height: 8.h),
-    Text(subtitle, style: BaseTypography.body.copyWith(color: BaseColor.inkLo)),
+    Text(
+      subtitle,
+      style: context.text.body.copyWith(color: context.colors.inkLo),
+    ),
     SizedBox(height: 32.h),
   ];
 
   Widget _error(SignInState state) => Text(
     state.error,
-    style: BaseTypography.body.copyWith(color: BaseColor.danger),
+    style: context.text.body.copyWith(color: context.colors.danger),
   );
 
   Widget _submit(String label, SignInState state, VoidCallback? onPressed) =>
@@ -381,8 +384,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     onPressed: onPressed,
     child: Text(
       label,
-      style: BaseTypography.caption.w600.copyWith(
-        color: onPressed == null ? BaseColor.inkDim : BaseColor.brand,
+      style: context.text.caption.w600.copyWith(
+        color: onPressed == null ? context.colors.inkDim : context.colors.brand,
       ),
     ),
   );
@@ -418,10 +421,10 @@ class _PhoneField extends StatelessWidget {
         SizedBox(width: 6.w),
         Text(
           '+62',
-          style: BaseTypography.bodyMedium.copyWith(color: BaseColor.inkHi),
+          style: context.text.bodyMedium.copyWith(color: context.colors.inkHi),
         ),
         SizedBox(width: 8.w),
-        Container(width: 1, height: 18.h, color: BaseColor.border),
+        Container(width: 1, height: 18.h, color: context.colors.border),
       ],
     ),
   );
@@ -449,12 +452,12 @@ class _TermsState extends State<_Terms> {
 
   @override
   Widget build(BuildContext context) {
-    final text = BaseTypography.caption.copyWith(
+    final text = context.text.caption.copyWith(
       fontSize: 11.sp,
-      color: BaseColor.inkLo,
+      color: context.colors.inkLo,
       height: 16 / 11,
     );
-    final name = text.w600.copyWith(color: BaseColor.brand);
+    final name = text.w600.copyWith(color: context.colors.brand);
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 0),
       child: Text.rich(

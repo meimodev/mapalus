@@ -35,11 +35,15 @@ class MServiceCard extends StatelessWidget {
             width: 48.w,
             height: 48.w,
             decoration: BoxDecoration(
-              color: BaseColor.brandSoft,
+              color: context.colors.brandSoft,
               borderRadius: BorderRadius.circular(14.r),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: iconColor ?? BaseColor.brand, size: 24.sp),
+            child: Icon(
+              icon,
+              color: iconColor ?? context.colors.brand,
+              size: 24.sp,
+            ),
           ),
           SizedBox(width: 14.w),
           Expanded(
@@ -48,7 +52,7 @@ class MServiceCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: BaseTypography.bodyLg.w600.copyWith(
+                  style: context.text.bodyLg.w600.copyWith(
                     fontSize: 16.sp,
                     height: 20 / 16,
                     letterSpacing: -0.2,
@@ -57,8 +61,8 @@ class MServiceCard extends StatelessWidget {
                 SizedBox(height: 3.h),
                 Text(
                   subtitle,
-                  style: BaseTypography.caption.copyWith(
-                    color: BaseColor.inkLo,
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkLo,
                   ),
                 ),
               ],
@@ -66,7 +70,7 @@ class MServiceCard extends StatelessWidget {
           ),
           Icon(
             Icons.arrow_forward_rounded,
-            color: BaseColor.inkLo,
+            color: context.colors.inkLo,
             size: 16.sp,
           ),
         ],

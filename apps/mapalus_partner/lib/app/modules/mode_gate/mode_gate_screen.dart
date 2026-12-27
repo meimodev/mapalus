@@ -67,7 +67,7 @@ class PartnerModeGateScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
@@ -80,14 +80,14 @@ class PartnerModeGateScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('Pilih layanan', style: BaseTypography.displayMd),
+                    Text('Pilih layanan', style: context.text.displayMd),
                     SizedBox(height: 8.h),
                     Text(
                       'Akun mitra hanya bisa melayani satu jenis layanan dalam '
                       'satu waktu. Kamu harus menyelesaikan semua pesanan aktif '
                       'sebelum berpindah layanan.',
-                      style: BaseTypography.body.copyWith(
-                        color: BaseColor.inkLo,
+                      style: context.text.body.copyWith(
+                        color: context.colors.inkLo,
                       ),
                     ),
                     SizedBox(height: 28.h),
@@ -118,8 +118,8 @@ class PartnerModeGateScreen extends ConsumerWidget {
                       Text(
                         'Punya toko? Hubungi admin Mapalus untuk '
                         'mendaftarkannya, lalu buka lagi aplikasi ini.',
-                        style: BaseTypography.caption.copyWith(
-                          color: BaseColor.inkLo,
+                        style: context.text.caption.copyWith(
+                          color: context.colors.inkLo,
                         ),
                       ),
                       const TextButton(
@@ -173,23 +173,23 @@ class _ModeCard extends StatelessWidget {
             width: 56.w,
             height: 56.w,
             decoration: BoxDecoration(
-              color: BaseColor.brandSoft,
+              color: context.colors.brandSoft,
               borderRadius: BorderRadius.circular(16.r),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: BaseColor.brand, size: 26.sp),
+            child: Icon(icon, color: context.colors.brand, size: 26.sp),
           ),
           SizedBox(width: 14.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: BaseTypography.h3),
+                Text(title, style: context.text.h3),
                 SizedBox(height: 4.h),
                 Text(
                   subtitle,
-                  style: BaseTypography.caption.copyWith(
-                    color: BaseColor.inkLo,
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkLo,
                   ),
                 ),
               ],
@@ -198,7 +198,7 @@ class _ModeCard extends StatelessWidget {
           Icon(
             Icons.arrow_forward_rounded,
             size: 18.sp,
-            color: BaseColor.inkLo,
+            color: context.colors.inkLo,
           ),
         ],
       ),

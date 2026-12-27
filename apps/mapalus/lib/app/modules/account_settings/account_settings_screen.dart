@@ -68,7 +68,7 @@ class AccountSettingsScreen extends ConsumerWidget {
         : ref.watch(userVouchersProvider(user.id)).value?.length ?? 0;
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           16.w,
@@ -80,7 +80,7 @@ class AccountSettingsScreen extends ConsumerWidget {
           // ── Large title ─────────────────────────────────────
           Padding(
             padding: EdgeInsets.only(left: 4.w, bottom: 16.h),
-            child: Text('Profil', style: BaseTypography.displayMd),
+            child: Text('Profil', style: context.text.displayMd),
           ),
 
           // ── Profile card → Edit ─────────────────────────────
@@ -99,8 +99,8 @@ class AccountSettingsScreen extends ConsumerWidget {
                     children: [
                       Text(
                         user?.name ?? 'Masuk ke akun',
-                        style: BaseTypography.bodyLg.w600.copyWith(
-                          color: BaseColor.inkHi,
+                        style: context.text.bodyLg.w600.copyWith(
+                          color: context.colors.inkHi,
                         ),
                       ),
                       SizedBox(height: 2.h),
@@ -110,8 +110,8 @@ class AccountSettingsScreen extends ConsumerWidget {
                             : user.phone.isEmpty
                             ? user.email
                             : user.phone,
-                        style: BaseTypography.caption.copyWith(
-                          color: BaseColor.inkLo,
+                        style: context.text.caption.copyWith(
+                          color: context.colors.inkLo,
                         ),
                       ),
                     ],
@@ -120,7 +120,7 @@ class AccountSettingsScreen extends ConsumerWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 18.sp,
-                  color: BaseColor.inkLo,
+                  color: context.colors.inkLo,
                 ),
               ],
             ),
@@ -249,7 +249,9 @@ class AccountSettingsScreen extends ConsumerWidget {
               },
               child: Text(
                 'Hapus akun',
-                style: BaseTypography.caption.copyWith(color: BaseColor.danger),
+                style: context.text.caption.copyWith(
+                  color: context.colors.danger,
+                ),
               ),
             ),
           ],
@@ -279,18 +281,18 @@ class _Avatar extends StatelessWidget {
     return Container(
       width: 56.w,
       height: 56.w,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [BaseColor.brand, BaseColor.brandLo],
+          colors: [context.colors.brand, context.colors.brandLo],
         ),
       ),
       alignment: Alignment.center,
       child: Text(
         initials,
-        style: BaseTypography.h3.copyWith(color: BaseColor.onBrand),
+        style: context.text.h3.copyWith(color: context.colors.onBrand),
       ),
     );
   }

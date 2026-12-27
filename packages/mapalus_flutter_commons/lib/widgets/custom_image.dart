@@ -19,7 +19,7 @@ class CustomImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (imageUrl.isEmpty || !imageUrl.contains("http")) {
-      return _buildInvalidUrl();
+      return _buildInvalidUrl(context);
     }
 
     if (assetPath != null) {
@@ -33,12 +33,12 @@ class CustomImage extends StatelessWidget {
         fit: fit ?? BoxFit.cover,
         placeholder: (_, _) => const Center(child: MLoading(size: 32)),
         errorWidget: (context, _, _) => Container(
-          color: BaseColor.surface,
+          color: context.colors.surface,
           child: Center(
             child: SvgPicture.asset(
               'assets/images/mapalus.svg',
-              colorFilter: const ColorFilter.mode(
-                BaseColor.accent,
+              colorFilter: ColorFilter.mode(
+                context.colors.brand,
                 BlendMode.srcIn,
               ),
               width: BaseSize.w64,
@@ -49,7 +49,7 @@ class CustomImage extends StatelessWidget {
     );
   }
 
-  Widget _buildInvalidUrl() {
+  Widget _buildInvalidUrl(BuildContext context) {
     return Container(
       width: BaseSize.w32,
       height: BaseSize.w32,
@@ -61,7 +61,7 @@ class CustomImage extends StatelessWidget {
         child: Icon(
           Icons.photo,
           size: BaseSize.customRadius(30),
-          color: BaseColor.accent,
+          color: context.colors.brand,
         ),
       ),
     );

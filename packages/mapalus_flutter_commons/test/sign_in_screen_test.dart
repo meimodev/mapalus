@@ -60,7 +60,7 @@ void main() {
         child: ScreenUtilInit(
           designSize: const Size(360, 800),
           builder: (_, _) => MaterialApp(
-            theme: appThemeData,
+            theme: appDarkTheme,
             home: const SignInScreen(title: 'Masuk ke Mapalus'),
           ),
         ),

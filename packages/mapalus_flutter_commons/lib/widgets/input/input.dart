@@ -98,7 +98,7 @@ class _InputWidgetState extends State<InputWidget> {
   }
 
   Color? get borderColor => errorMessage.isNotEmpty
-      ? BaseColor.danger.withValues(alpha: .5)
+      ? context.colors.danger.withValues(alpha: .5)
       : widget.borderColor;
 
   @override
@@ -155,7 +155,7 @@ class _InputWidgetState extends State<InputWidget> {
           widget.label!,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: BaseTypography.small.toMuted,
+          style: context.text.small.copyWith(color: context.colors.inkLo),
         ),
         Gap.h6,
       ],
@@ -174,7 +174,7 @@ class _InputWidgetState extends State<InputWidget> {
         maxLines: 1,
         textAlign: TextAlign.left,
         overflow: TextOverflow.ellipsis,
-        style: BaseTypography.small.toDanger,
+        style: context.text.small.copyWith(color: context.colors.danger),
       ),
     );
   }

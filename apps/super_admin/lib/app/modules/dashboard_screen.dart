@@ -79,7 +79,9 @@ class DashboardScreen extends ConsumerWidget {
           if (error != null) ...[
             Text(
               AppException.messageOf(error),
-              style: AdminType.body.copyWith(color: BaseColor.danger),
+              style: context.adminText.body.copyWith(
+                color: context.colors.danger,
+              ),
             ),
             const SizedBox(height: AdminSpace.x4),
           ],
@@ -115,7 +117,7 @@ class DashboardScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: AdminSpace.x6),
-          Text('Perlu tindakan', style: AdminType.h1),
+          Text('Perlu tindakan', style: context.adminText.h1),
           const SizedBox(height: AdminSpace.x4),
           _KurirQueueCard(pending: pending, loading: !pendingAsync.hasValue),
           const SizedBox(height: AdminSpace.x4),
@@ -163,22 +165,22 @@ class _StatCard extends StatelessWidget {
                 Icon(
                   icon,
                   size: 20,
-                  color: accent ? BaseColor.brand : BaseColor.inkLo,
+                  color: accent ? context.colors.brand : context.colors.inkLo,
                 ),
                 const SizedBox(width: AdminSpace.x2),
-                Expanded(child: Text(label, style: AdminType.label)),
+                Expanded(child: Text(label, style: context.adminText.label)),
               ],
             ),
             const SizedBox(height: AdminSpace.x3),
             Text(
               value,
-              style: AdminType.h1.copyWith(
-                color: accent ? BaseColor.brand : BaseColor.inkHi,
+              style: context.adminText.h1.copyWith(
+                color: accent ? context.colors.brand : context.colors.inkHi,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 2),
-            Text(hint, style: AdminType.small),
+            Text(hint, style: context.adminText.small),
           ],
         ),
       ),
@@ -201,13 +203,16 @@ class _KurirQueueCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.verified_user_outlined,
                 size: 18,
-                color: BaseColor.inkLo,
+                color: context.colors.inkLo,
               ),
               const SizedBox(width: AdminSpace.x2),
-              Text('Antrean verifikasi kurir', style: AdminType.bodyStrong),
+              Text(
+                'Antrean verifikasi kurir',
+                style: context.adminText.bodyStrong,
+              ),
               const Spacer(),
               if (pending.isNotEmpty)
                 AdminButton(
@@ -219,19 +224,24 @@ class _KurirQueueCard extends StatelessWidget {
           ),
           const SizedBox(height: AdminSpace.x3),
           if (loading)
-            Text('Memuat…', style: AdminType.small)
+            Text('Memuat…', style: context.adminText.small)
           else if (pending.isEmpty)
-            Text('Tidak ada kurir menunggu verifikasi.', style: AdminType.small)
+            Text(
+              'Tidak ada kurir menunggu verifikasi.',
+              style: context.adminText.small,
+            )
           else
             for (final d in pending.take(5))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AdminSpace.x1),
                 child: Row(
                   children: [
-                    Expanded(child: Text(d.name, style: AdminType.body)),
+                    Expanded(
+                      child: Text(d.name, style: context.adminText.body),
+                    ),
                     Text(
                       d.phone,
-                      style: AdminType.small.copyWith(
+                      style: context.adminText.small.copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
@@ -266,24 +276,27 @@ class _StuckOrdersCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.hourglass_bottom,
                 size: 18,
-                color: BaseColor.inkLo,
+                color: context.colors.inkLo,
               ),
               const SizedBox(width: AdminSpace.x2),
-              Text('Order tersendat', style: AdminType.bodyStrong),
+              Text('Order tersendat', style: context.adminText.bodyStrong),
               const SizedBox(width: AdminSpace.x2),
-              Text('(belum dikonfirmasi >30 mnt)', style: AdminType.small),
+              Text(
+                '(belum dikonfirmasi >30 mnt)',
+                style: context.adminText.small,
+              ),
             ],
           ),
           const SizedBox(height: AdminSpace.x3),
           if (loading)
-            Text('Memuat…', style: AdminType.small)
+            Text('Memuat…', style: context.adminText.small)
           else if (stuck.isEmpty)
             Text(
               'Tidak ada order tersendat. Semua pesanan ditangani tepat waktu.',
-              style: AdminType.small,
+              style: context.adminText.small,
             )
           else
             for (final o in stuck)
@@ -299,11 +312,11 @@ class _StuckOrdersCard extends StatelessWidget {
                         children: [
                           Text(
                             o.partnerName.isEmpty ? 'Mitra' : o.partnerName,
-                            style: AdminType.bodyStrong,
+                            style: context.adminText.bodyStrong,
                           ),
                           Text(
                             'Konsumen: ${o.orderBy.name}',
-                            style: AdminType.small,
+                            style: context.adminText.small,
                           ),
                         ],
                       ),
@@ -312,7 +325,7 @@ class _StuckOrdersCard extends StatelessWidget {
                       flex: 3,
                       child: Text(
                         'Telp mitra: ${_phoneFor(o)}',
-                        style: AdminType.small.copyWith(
+                        style: context.adminText.small.copyWith(
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -324,8 +337,8 @@ class _StuckOrdersCard extends StatelessWidget {
                         child: AdminStatusBadge(
                           label: '${now.difference(o.createdAt).inMinutes} mnt',
                           icon: Icons.schedule,
-                          color: BaseColor.warning,
-                          soft: BaseColor.warningSoft,
+                          color: context.colors.warning,
+                          soft: context.colors.warningSoft,
                         ),
                       ),
                     ),

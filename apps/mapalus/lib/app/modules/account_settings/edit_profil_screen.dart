@@ -97,7 +97,7 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
     _initFrom(user);
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: MAppBar(
         title: 'Edit profil',
         actions: [
@@ -105,8 +105,8 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
             onPressed: _saving ? null : _save,
             child: Text(
               'Simpan',
-              style: BaseTypography.bodyStrong.copyWith(
-                color: _saving ? BaseColor.inkLo : BaseColor.brand,
+              style: context.text.bodyStrong.copyWith(
+                color: _saving ? context.colors.inkLo : context.colors.brand,
               ),
             ),
           ),
@@ -120,18 +120,18 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
             child: Container(
               width: 96.w,
               height: 96.w,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [BaseColor.brand, BaseColor.brandLo],
+                  colors: [context.colors.brand, context.colors.brandLo],
                 ),
               ),
               alignment: Alignment.center,
               child: Text(
                 _initials(user?.name),
-                style: BaseTypography.h2.copyWith(color: BaseColor.onBrand),
+                style: context.text.h2.copyWith(color: context.colors.onBrand),
               ),
             ),
           ),

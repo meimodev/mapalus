@@ -38,7 +38,9 @@ Future<bool?> _showLoginGateSheet(BuildContext context, String message) {
               padding: EdgeInsets.symmetric(horizontal: 4.w),
               child: Text(
                 message,
-                style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+                style: sheetContext.text.body.copyWith(
+                  color: sheetContext.colors.inkLo,
+                ),
               ),
             ),
             SizedBox(height: 24.h),

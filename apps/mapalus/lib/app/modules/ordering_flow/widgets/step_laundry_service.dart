@@ -95,14 +95,14 @@ class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
             children: [
               Text(
                 'Pilih layanan',
-                style: BaseTypography.displayMd.copyWith(
-                  color: BaseColor.inkHi,
+                style: context.text.displayMd.copyWith(
+                  color: context.colors.inkHi,
                 ),
               ),
               SizedBox(height: 4.h),
               Text(
                 'Estimasi berat dihitung saat penjemputan.',
-                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                style: context.text.small.copyWith(color: context.colors.inkLo),
               ),
               SizedBox(height: 20.h),
               for (final (i, service) in services.indexed)
@@ -124,7 +124,9 @@ class _StepLaundryServiceState extends ConsumerState<StepLaundryService> {
                 ),
                 trailing: Text(
                   'kg',
-                  style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
                 ),
               ),
             ],
@@ -159,21 +161,21 @@ class _ServiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return MCard(
       onTap: onTap,
-      background: active ? BaseColor.brandSoft : null,
-      borderColor: active ? BaseColor.brand : null,
+      background: active ? context.colors.brandSoft : null,
+      borderColor: active ? context.colors.brand : null,
       child: Row(
         children: [
           Container(
             width: 40.w,
             height: 40.w,
             decoration: BoxDecoration(
-              color: active ? BaseColor.brand : BaseColor.surfaceAlt,
+              color: active ? context.colors.brand : context.colors.surfaceAlt,
               borderRadius: BorderRadius.circular(10.r),
             ),
             child: Icon(
               Icons.dry_cleaning_rounded,
               size: 18,
-              color: active ? BaseColor.onBrand : BaseColor.inkHi,
+              color: active ? context.colors.onBrand : context.colors.inkHi,
             ),
           ),
           SizedBox(width: 12.w),
@@ -183,16 +185,16 @@ class _ServiceCard extends StatelessWidget {
               children: [
                 Text(
                   service.name,
-                  style: BaseTypography.bodyStrong.copyWith(
-                    color: BaseColor.inkHi,
+                  style: context.text.bodyStrong.copyWith(
+                    color: context.colors.inkHi,
                   ),
                 ),
                 if (service.description.isNotEmpty) ...[
                   SizedBox(height: 2.h),
                   Text(
                     service.description,
-                    style: BaseTypography.small.copyWith(
-                      color: BaseColor.inkLo,
+                    style: context.text.small.copyWith(
+                      color: context.colors.inkLo,
                     ),
                   ),
                 ],
@@ -202,8 +204,8 @@ class _ServiceCard extends StatelessWidget {
           SizedBox(width: 8.w),
           Text(
             '${service.price.formatNumberToCurrency()}/kg',
-            style: BaseTypography.bodyStrong.tabular.copyWith(
-              color: BaseColor.inkHi,
+            style: context.text.bodyStrong.tabular.copyWith(
+              color: context.colors.inkHi,
             ),
           ),
         ],

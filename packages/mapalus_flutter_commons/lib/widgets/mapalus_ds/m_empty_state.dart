@@ -32,25 +32,25 @@ class MEmptyState extends StatelessWidget {
           Container(
             width: 64.w,
             height: 64.w,
-            decoration: const BoxDecoration(
-              color: BaseColor.surfaceAlt,
+            decoration: BoxDecoration(
+              color: context.colors.surfaceAlt,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             child: Icon(
               icon ?? Icons.inbox_outlined,
               size: 28.sp,
-              color: BaseColor.inkLo,
+              color: context.colors.inkLo,
             ),
           ),
           SizedBox(height: 16.h),
-          Text(title, textAlign: TextAlign.center, style: BaseTypography.h3),
+          Text(title, textAlign: TextAlign.center, style: context.text.h3),
           if (subtitle != null) ...[
             SizedBox(height: 6.h),
             Text(
               subtitle!,
               textAlign: TextAlign.center,
-              style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+              style: context.text.body.copyWith(color: context.colors.inkLo),
             ),
           ],
           if (actionLabel != null && onAction != null) ...[

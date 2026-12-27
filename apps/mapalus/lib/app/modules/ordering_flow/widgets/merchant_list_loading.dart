@@ -73,7 +73,7 @@ class LoadingShops extends StatelessWidget {
     child: Column(
       children: [
         for (var i = 0; i < 4; i++) ...[
-          if (i > 0) Divider(height: 29.h, color: BaseColor.border),
+          if (i > 0) Divider(height: 29.h, color: context.colors.border),
           Row(
             children: [
               SizedBox.square(

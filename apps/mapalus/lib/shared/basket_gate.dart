@@ -42,7 +42,9 @@ Future<bool> confirmNewBasket(
               Text(
                 'Keranjangmu berisi pesanan dari ${shop?.name ?? 'toko lain'}. '
                 '$reason, jadi isi yang lama akan dihapus.',
-                style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+                style: sheetContext.text.body.copyWith(
+                  color: sheetContext.colors.inkLo,
+                ),
               ),
               SizedBox(height: 24.h),
               MButton(

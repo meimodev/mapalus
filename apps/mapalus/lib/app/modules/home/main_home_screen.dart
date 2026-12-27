@@ -62,7 +62,7 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
   Widget build(BuildContext context) {
     ref.listen(homeTabProvider, (_, tab) => _pageController.jumpToPage(tab));
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: PopScope(
         onPopInvokedWithResult: (_, _) {
           final now = DateTime.now();
@@ -74,9 +74,11 @@ class _MainHomeScreenState extends ConsumerState<MainHomeScreen> {
               SnackBar(
                 content: Text(
                   'Tekan lagi untuk keluar',
-                  style: BaseTypography.body.copyWith(color: BaseColor.inkHi),
+                  style: context.text.body.copyWith(
+                    color: context.colors.inkHi,
+                  ),
                 ),
-                backgroundColor: BaseColor.surfaceHi,
+                backgroundColor: context.colors.surfaceHi,
                 behavior: SnackBarBehavior.floating,
               ),
             );

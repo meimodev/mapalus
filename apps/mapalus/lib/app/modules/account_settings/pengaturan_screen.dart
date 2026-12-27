@@ -16,7 +16,7 @@ class PengaturanScreen extends ConsumerWidget {
         ref.watch(accountSettingsProvider).value?.currentVersion ?? '-';
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Pengaturan'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),

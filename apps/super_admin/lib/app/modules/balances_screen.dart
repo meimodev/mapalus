@@ -127,7 +127,7 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
         Text(
           'Milik kurir dan toko: ${owed.formatBalance()}. Rekening harus berisi '
           'sedikitnya sebanyak ini.',
-          style: AdminType.body,
+          style: context.adminText.body,
         ),
         const SizedBox(height: AdminSpace.x4),
         Expanded(
@@ -186,8 +186,8 @@ class _AccountList extends StatelessWidget {
           final a = accounts[i];
           return Material(
             color: a.owner == selected
-                ? BaseColor.brandSoft
-                : BaseColor.transparent,
+                ? context.colors.brandSoft
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(AdminRadius.md),
             child: InkWell(
               borderRadius: BorderRadius.circular(AdminRadius.md),
@@ -200,12 +200,15 @@ class _AccountList extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(a.name, style: AdminType.bodyStrong),
+                          Text(a.name, style: context.adminText.bodyStrong),
                           if (a.phone.isNotEmpty) // two can share a name
-                            Text(a.phone, style: AdminType.small),
+                            Text(a.phone, style: context.adminText.small),
                           if (a.owner.partnerId != null &&
                               a.amount >= _minimumPayout)
-                            Text('Siap ditransfer', style: AdminType.small),
+                            Text(
+                              'Siap ditransfer',
+                              style: context.adminText.small,
+                            ),
                         ],
                       ),
                     ),
@@ -230,8 +233,8 @@ class _Amount extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     amount.formatBalance(plus: plus),
-    style: AdminType.bodyStrong.copyWith(
-      color: amount < 0 ? BaseColor.danger : BaseColor.inkHi,
+    style: context.adminText.bodyStrong.copyWith(
+      color: amount < 0 ? context.colors.danger : context.colors.inkHi,
     ),
   );
 }
@@ -252,7 +255,7 @@ class _AccountDetail extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(account.name, style: AdminType.h1),
+          Text(account.name, style: context.adminText.h1),
           const SizedBox(height: AdminSpace.x4),
           AdminField(label: 'Telepon', value: account.phone),
           AdminField(label: 'Saldo', value: account.amount.formatBalance()),
@@ -280,8 +283,8 @@ class _AccountDetail extends ConsumerWidget {
               ),
             ],
           ),
-          const Divider(height: AdminSpace.x6, color: BaseColor.border),
-          Text('100 catatan terakhir', style: AdminType.label),
+          Divider(height: AdminSpace.x6, color: context.colors.border),
+          Text('100 catatan terakhir', style: context.adminText.label),
           const SizedBox(height: AdminSpace.x2),
           Expanded(
             child: balance.when(
@@ -289,11 +292,11 @@ class _AccountDetail extends ConsumerWidget {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Text(AppException.messageOf(e)),
               data: (view) => view.entries.isEmpty
-                  ? Text('Belum ada catatan.', style: AdminType.small)
+                  ? Text('Belum ada catatan.', style: context.adminText.small)
                   : ListView.separated(
                       itemCount: view.entries.length,
                       separatorBuilder: (_, _) =>
-                          const Divider(height: 1, color: BaseColor.border),
+                          Divider(height: 1, color: context.colors.border),
                       itemBuilder: (_, i) => _EntryRow(view.entries[i]),
                     ),
             ),
@@ -319,7 +322,7 @@ class _EntryRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.kind.label, style: AdminType.bodyStrong),
+                Text(entry.kind.label, style: context.adminText.bodyStrong),
                 SelectableText(
                   [
                     entry.createdAt.toStringFormatted('dd/MM/yyyy HH:mm'),
@@ -329,7 +332,7 @@ class _EntryRow extends StatelessWidget {
                     if (entry.orderId == null)
                       'oleh ${entry.recordedBy ?? '-'}',
                   ].join(' · '),
-                  style: AdminType.small,
+                  style: context.adminText.small,
                 ),
               ],
             ),
@@ -402,7 +405,7 @@ class _RecordDialogState extends ConsumerState<_RecordDialog> {
           _ =>
             'Untuk refund dari toko, kembalikan juga komisi atas bagian yang '
                 'direfund. Tulis nomor ordernya.',
-        }, style: AdminType.small),
+        }, style: context.adminText.small),
         if (correction)
           AdminSegmented(
             selected: _subtract ? 1 : 0,
@@ -466,7 +469,7 @@ class _CloseUnpaidDialogState extends ConsumerState<CloseUnpaidDialog> {
           'lagi. ${cut == null ? 'Saldo tidak berubah, karena order ini tidak memotong saldo kurir.' : 'Kurir ${order.driverName} menerima '
                     '${(cut + order.deliveryFee).formatBalance()}, toko tetap '
                     'menerima uangnya, dan Mapalus menanggungnya.'}',
-          style: AdminType.small,
+          style: context.adminText.small,
         ),
         AdminTextField(
           controller: _reason,
@@ -522,7 +525,7 @@ class _FormDialogState extends State<_FormDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: BaseColor.transparent,
+      backgroundColor: Colors.transparent,
       child: SizedBox(
         width: 460,
         child: AdminCard(
@@ -532,12 +535,14 @@ class _FormDialogState extends State<_FormDialog> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AdminSpace.x4,
               children: [
-                Text(widget.title, style: AdminType.h2),
+                Text(widget.title, style: context.adminText.h2),
                 ...widget.children,
                 if (_error case final error?)
                   Text(
                     error,
-                    style: AdminType.body.copyWith(color: BaseColor.danger),
+                    style: context.adminText.body.copyWith(
+                      color: context.colors.danger,
+                    ),
                   ),
                 AdminButton(
                   label: _busy ? 'Menyimpan…' : widget.confirm ?? 'Isi jumlah',
@@ -642,7 +647,7 @@ class _SettingsState extends ConsumerState<_Settings> {
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_error!, style: AdminType.body),
+                  Text(_error!, style: context.adminText.body),
                   const SizedBox(height: AdminSpace.x4),
                   AdminButton(label: 'Coba lagi', onPressed: _load),
                 ],
@@ -659,26 +664,26 @@ class _SettingsState extends ConsumerState<_Settings> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AdminSpace.x4,
               children: [
-                Text('Saldo dan biaya', style: AdminType.h2),
+                Text('Saldo dan biaya', style: context.adminText.h2),
                 Text(
                   'Berlaku untuk order baru. Order yang sudah dibuat memakai nilai '
                   'saat dibuat. Sebelum menyalakan: semua pelanggan harus sudah '
                   'memakai versi aplikasi yang mengenal biaya layanan, dan kurir '
                   'harus sudah isi saldo. Tanpa saldo, kurir tidak bisa mengambil '
                   'order.',
-                  style: AdminType.small,
+                  style: context.adminText.small,
                 ),
                 Row(
                   children: [
                     Expanded(
                       child: Text(
                         'Pakai saldo, biaya layanan dan komisi',
-                        style: AdminType.body,
+                        style: context.adminText.body,
                       ),
                     ),
                     Switch(
                       value: _active,
-                      activeThumbColor: BaseColor.brand,
+                      activeThumbColor: context.colors.brand,
                       onChanged: (v) => setState(() => _active = v),
                     ),
                   ],
@@ -696,7 +701,9 @@ class _SettingsState extends ConsumerState<_Settings> {
                 if (_error case final error?)
                   Text(
                     error,
-                    style: AdminType.body.copyWith(color: BaseColor.danger),
+                    style: context.adminText.body.copyWith(
+                      color: context.colors.danger,
+                    ),
                   ),
                 AdminButton(
                   label: _saving ? 'Menyimpan…' : 'Simpan',

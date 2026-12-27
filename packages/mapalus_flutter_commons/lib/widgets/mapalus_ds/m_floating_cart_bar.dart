@@ -40,7 +40,7 @@ class MFloatingCartBar extends StatelessWidget {
               constraints: BoxConstraints(minHeight: 60.h),
               padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
               decoration: BoxDecoration(
-                color: BaseColor.brand,
+                color: context.colors.brand,
                 borderRadius: BorderRadius.circular(16.r),
                 boxShadow: const [
                   BoxShadow(
@@ -58,13 +58,13 @@ class MFloatingCartBar extends StatelessWidget {
                       vertical: 4.h,
                     ),
                     decoration: BoxDecoration(
-                      color: BaseColor.onBrand,
+                      color: context.colors.onBrand,
                       borderRadius: BorderRadius.circular(999.r),
                     ),
                     child: Text(
                       '$itemCount',
-                      style: BaseTypography.bodyStrong.copyWith(
-                        color: BaseColor.brand,
+                      style: context.text.bodyStrong.copyWith(
+                        color: context.colors.brand,
                         fontSize: 12.sp,
                       ),
                     ),
@@ -77,8 +77,8 @@ class MFloatingCartBar extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: BaseTypography.button.copyWith(
-                            color: BaseColor.onBrand,
+                          style: context.text.button.copyWith(
+                            color: context.colors.onBrand,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -86,8 +86,8 @@ class MFloatingCartBar extends StatelessWidget {
                         if (subtitle != null)
                           Text(
                             subtitle!,
-                            style: BaseTypography.small.copyWith(
-                              color: BaseColor.onBrand,
+                            style: context.text.small.copyWith(
+                              color: context.colors.onBrand,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -103,8 +103,8 @@ class MFloatingCartBar extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         totalLabel,
-                        style: BaseTypography.button.tabular.copyWith(
-                          color: BaseColor.onBrand,
+                        style: context.text.button.tabular.copyWith(
+                          color: context.colors.onBrand,
                         ),
                       ),
                     ),
@@ -113,7 +113,7 @@ class MFloatingCartBar extends StatelessWidget {
                   Icon(
                     Icons.arrow_forward_rounded,
                     size: 18.sp,
-                    color: BaseColor.onBrand,
+                    color: context.colors.onBrand,
                   ),
                 ],
               ),
