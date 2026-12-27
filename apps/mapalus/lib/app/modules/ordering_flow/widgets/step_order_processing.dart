@@ -274,7 +274,7 @@ class _Plate extends StatelessWidget {
             height: 96.w,
             padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
-              color: context.colors.inkHi,
+              color: context.colors.paper,
               shape: BoxShape.circle,
             ),
             child: DecoratedBox(
@@ -308,7 +308,7 @@ class _Slip extends StatelessWidget {
       clipper: const _TornEdge(),
       child: Container(
         width: double.infinity,
-        color: context.colors.inkHi,
+        color: context.colors.paper,
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
         child: Column(
           children: [
@@ -327,7 +327,7 @@ class _Slip extends StatelessWidget {
               _line(context, 'Diantar', delivery.deliveryTimeLabel),
             Divider(
               height: 17.h,
-              color: context.colors.canvas.withValues(alpha: 0.2),
+              color: context.colors.onPaper.withValues(alpha: 0.2),
             ),
             _line(
               context,
@@ -353,14 +353,16 @@ class _Slip extends StatelessWidget {
       children: [
         Text(
           label,
-          style: context.text.body.copyWith(color: context.colors.surfaceHi),
+          style: context.text.body.copyWith(
+            color: context.colors.onPaper.withValues(alpha: 0.84),
+          ),
         ),
         SizedBox(width: 16.w),
         Expanded(
           child: Text(
             value,
             style: (strong ? context.text.h3.tabular : context.text.bodyStrong)
-                .copyWith(color: context.colors.canvas),
+                .copyWith(color: context.colors.onPaper),
             textAlign: TextAlign.end,
           ),
         ),

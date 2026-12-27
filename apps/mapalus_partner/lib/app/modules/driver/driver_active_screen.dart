@@ -47,7 +47,7 @@ class DriverActiveScreen extends ConsumerWidget {
                           Text(
                             'JEMPUT PENUMPANG',
                             style: context.text.overline.copyWith(
-                              color: context.colors.brand,
+                              color: context.colors.brandInk,
                             ),
                           ),
                           Gap.h8,

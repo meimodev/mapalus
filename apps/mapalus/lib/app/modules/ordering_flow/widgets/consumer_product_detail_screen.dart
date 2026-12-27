@@ -103,7 +103,7 @@ class _ConsumerProductDetailScreenState
                         Text(
                           p.price.formatNumberToCurrency(),
                           style: context.text.h2.tabular.copyWith(
-                            color: context.colors.brand,
+                            color: context.colors.brandInk,
                           ),
                         ),
                         MRating(p.rating),
@@ -242,7 +242,7 @@ class _StepperPill extends StatelessWidget {
           IconButton(
             onPressed: onAdd,
             icon: const Icon(Icons.add_rounded),
-            color: context.colors.brand,
+            color: context.colors.brandInk,
           ),
         ],
       ),

@@ -1,6 +1,6 @@
 # Design refresh: all-sans type and light mode
 
-Status: agreed, 2026-12-27. Phases 1 to 3 are done.
+Status: agreed, 2026-12-27. Phases 1 to 4 are done.
 Preview: open `design/type-and-light-preview.html` in a browser (needs internet for the fonts).
 
 ## Goal
@@ -147,7 +147,7 @@ Done when: a search finds no `fraunces` or `plusJakarta` in code, and the overfl
 
 Done when: **all golden images are identical to phase 2.** That proves nothing moved.
 
-### 4. Light palette
+### 4. Light palette (done)
 
 - Add the light values and the four new tokens.
 - Fix what a palette alone does not fix:

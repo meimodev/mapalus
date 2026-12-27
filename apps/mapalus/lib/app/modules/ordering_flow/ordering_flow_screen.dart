@@ -325,7 +325,7 @@ class _StepIndicator extends StatelessWidget {
                               ? Icon(
                                   Icons.check,
                                   size: 12,
-                                  color: context.colors.canvas,
+                                  color: context.colors.onBrand,
                                 )
                               : Text(
                                   '${index + 1}',
@@ -335,7 +335,7 @@ class _StepIndicator extends StatelessWidget {
                                               : context.text.tab)
                                           .copyWith(
                                             color: active
-                                                ? context.colors.canvas
+                                                ? context.colors.onBrand
                                                 : context.colors.inkLo,
                                           ),
                                 ),
@@ -366,7 +366,7 @@ class _StepIndicator extends StatelessWidget {
                                     : context.text.tab.w400)
                                 .copyWith(
                                   color: active
-                                      ? context.colors.brand
+                                      ? context.colors.brandInk
                                       : context.colors.inkLo,
                                 ),
                       ),

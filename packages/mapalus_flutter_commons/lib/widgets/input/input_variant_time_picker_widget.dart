@@ -70,9 +70,14 @@ class _InputVariantTimePickerWidgetState
         data: Theme.of(context).copyWith(
           timePickerTheme: TimePickerThemeData(
             backgroundColor: context.colors.surface,
-            dialHandColor: context.colors.brand,
+            dialHandColor: context.colors.brandInk,
             hourMinuteColor: context.colors.brand,
+            hourMinuteTextColor: context.colors.onBrand,
+            timeSelectorSeparatorColor: WidgetStatePropertyAll(
+              context.colors.inkHi,
+            ),
             dayPeriodColor: context.colors.brandSoft,
+            dayPeriodTextColor: context.colors.inkHi,
           ),
         ),
         child: child!,

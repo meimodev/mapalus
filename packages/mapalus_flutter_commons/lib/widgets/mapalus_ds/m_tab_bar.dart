@@ -43,7 +43,7 @@ class MTabBar extends StatelessWidget {
                 final item = items[i];
                 final active = i == currentIndex;
                 final color = active
-                    ? context.colors.brand
+                    ? context.colors.brandInk
                     : context.colors.inkLo;
                 return Expanded(
                   child: InkWell(

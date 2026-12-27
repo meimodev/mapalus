@@ -150,7 +150,7 @@ class _Segment extends StatelessWidget {
                 Text(
                   '·$count',
                   style: context.text.body.w600.copyWith(
-                    color: context.colors.brand,
+                    color: context.colors.brandInk,
                   ),
                 ),
               ],
@@ -232,7 +232,7 @@ class _OrderCard extends StatelessWidget {
               Text(
                 order.payment.amount.formatNumberToCurrency(),
                 style: context.text.bodyStrong.tabular.copyWith(
-                  color: context.colors.brand,
+                  color: context.colors.brandInk,
                 ),
               ),
               Icon(

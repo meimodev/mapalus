@@ -308,7 +308,7 @@ class _ActiveCard extends ConsumerWidget {
 
     return MCard(
       background: context.colors.brandSoft,
-      borderColor: context.colors.brand,
+      borderColor: context.colors.brandInk,
       // Customer, address and items.
       onTap: () => context.pushNamed('order-detail', extra: order.id),
       child: Column(
@@ -316,7 +316,7 @@ class _ActiveCard extends ConsumerWidget {
         children: [
           Text(
             order.status.translate,
-            style: context.text.small.copyWith(color: context.colors.brand),
+            style: context.text.small.copyWith(color: context.colors.brandInk),
           ),
           Text(
             order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
@@ -343,12 +343,14 @@ class _ActiveCard extends ConsumerWidget {
             children: [
               Text(
                 'Lihat alamat & peta',
-                style: context.text.small.copyWith(color: context.colors.brand),
+                style: context.text.small.copyWith(
+                  color: context.colors.brandInk,
+                ),
               ),
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: context.colors.brand,
+                color: context.colors.brandInk,
               ),
             ],
           ),

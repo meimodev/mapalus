@@ -73,8 +73,8 @@ class _MFieldState extends State<MField> {
     final borderColor = hasError
         ? context.colors.danger
         : _focused
-        ? context.colors.brand
-        : context.colors.border;
+        ? context.colors.brandInk
+        : context.colors.fieldBorder;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -149,7 +149,7 @@ class _MFieldState extends State<MField> {
                   onSubmitted: widget.onSubmitted,
                   minLines: widget.multiline ? (widget.minLines ?? 3) : 1,
                   maxLines: widget.multiline ? (widget.maxLines ?? 6) : 1,
-                  cursorColor: context.colors.brand,
+                  cursorColor: context.colors.brandInk,
                   style: context.text.bodyLg.copyWith(
                     fontSize: 15.sp,
                     height: 22 / 15,

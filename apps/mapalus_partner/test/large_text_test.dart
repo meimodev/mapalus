@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
 import 'package:mapalus_partner/app/modules/balance/balance.dart';
 import 'package:mapalus_partner/app/modules/home/home.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir.dart';
@@ -379,9 +380,10 @@ void main() {
     testWidgets('$name as an image', (tester) async {
       await setGoldenSurface(tester);
       await _pumpCase(tester, cases[name]!);
-      await expectLater(
+      await expectGoldens(
+        tester,
         find.byType(MaterialApp),
-        matchesGoldenFile('golden/goldens/$file.png'),
+        'golden/goldens/$file',
       );
     });
   }

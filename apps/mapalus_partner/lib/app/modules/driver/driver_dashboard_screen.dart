@@ -188,7 +188,7 @@ class _TripCard extends StatelessWidget {
     return MCard(
       onTap: onTap,
       background: trip.active ? context.colors.brandSoft : null,
-      borderColor: trip.active ? context.colors.brand : null,
+      borderColor: trip.active ? context.colors.brandInk : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -203,7 +203,7 @@ class _TripCard extends StatelessWidget {
                 trip.status,
                 style: context.text.small.copyWith(
                   color: trip.active
-                      ? context.colors.brand
+                      ? context.colors.brandInk
                       : context.colors.inkLo,
                 ),
               ),
@@ -220,7 +220,7 @@ class _TripCard extends StatelessWidget {
                     height: 8,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: context.colors.brand,
+                      color: context.colors.brandInk,
                     ),
                   ),
                   Container(

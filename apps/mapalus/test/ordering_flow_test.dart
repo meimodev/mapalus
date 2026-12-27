@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/widgets.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
 
 import 'golden/golden_harness.dart';
 
@@ -670,9 +671,10 @@ void main() {
       ),
     );
     await loadGoldenFonts(tester);
-    Future<void> image(String name) => expectLater(
+    Future<void> image(String name) => expectGoldens(
+      tester,
       find.byType(OrderingFlowScreen),
-      matchesGoldenFile('golden/goldens/$name.png'),
+      'golden/goldens/$name',
     );
 
     final container = ProviderScope.containerOf(

@@ -25,7 +25,7 @@ class MLoading extends StatelessWidget {
       child: LoadingClock(
         builder: (_, now) => CustomPaint(
           size: Size(width, width * 0.66),
-          painter: _PeaksPainter(now, color ?? context.colors.brand),
+          painter: _PeaksPainter(now, color ?? context.colors.brandInk),
         ),
       ),
     );

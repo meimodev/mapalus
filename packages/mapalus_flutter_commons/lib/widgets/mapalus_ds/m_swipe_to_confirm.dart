@@ -62,7 +62,7 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
                       : widget.label,
                   style: context.text.button.copyWith(
                     color: _confirmed
-                        ? context.colors.brand
+                        ? context.colors.brandInk
                         : context.colors.ink,
                   ),
                 ),
@@ -93,11 +93,11 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
                     decoration: BoxDecoration(
                       color: context.colors.brand,
                       shape: BoxShape.circle,
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
-                          color: Color(0x33F59500),
+                          color: context.colors.glow,
                           blurRadius: 12,
-                          offset: Offset(0, 4),
+                          offset: const Offset(0, 4),
                         ),
                       ],
                     ),

@@ -64,7 +64,7 @@ class CardPartnerInfoWidget extends StatelessWidget {
               ),
               if (onPressed != null) ...[
                 Gap.w12,
-                Icon(Icons.edit_rounded, color: context.colors.brand),
+                Icon(Icons.edit_rounded, color: context.colors.brandInk),
               ],
             ],
           ),

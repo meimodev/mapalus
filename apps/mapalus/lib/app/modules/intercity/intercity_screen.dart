@@ -35,7 +35,6 @@ class _IntercityScreenState extends State<IntercityScreen> {
     final result = await showModalBottomSheet<({String date, String time})>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -105,7 +104,7 @@ class _IntercityScreenState extends State<IntercityScreen> {
                       child: MCard(
                         onTap: () => setState(() => _vehicle = i),
                         background: active ? context.colors.brandSoft : null,
-                        borderColor: active ? context.colors.brand : null,
+                        borderColor: active ? context.colors.brandInk : null,
                         child: Row(
                           children: [
                             Container(
@@ -219,7 +218,7 @@ class _RouteCard extends StatelessWidget {
       child: Column(
         children: [
           point(
-            color: context.colors.brand,
+            color: context.colors.brandInk,
             square: false,
             label: 'Dari',
             place: 'Megamas, Manado',
@@ -264,7 +263,7 @@ class _InfoCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: context.colors.brand),
+              Icon(icon, size: 16, color: context.colors.brandInk),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(

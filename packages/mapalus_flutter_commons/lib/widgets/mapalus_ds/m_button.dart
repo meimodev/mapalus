@@ -89,11 +89,11 @@ class _MButtonState extends State<MButton> {
           fg: context.colors.onBrand,
           hover: context.colors.brandHi,
           border: Colors.transparent,
-          shadow: const [
+          shadow: [
             BoxShadow(
-              color: Color(0x33F59500),
+              color: context.colors.glow,
               blurRadius: 18,
-              offset: Offset(0, 6),
+              offset: const Offset(0, 6),
             ),
           ],
         );
@@ -119,11 +119,11 @@ class _MButtonState extends State<MButton> {
           fg: Colors.white,
           hover: const Color(0xFFF25E62),
           border: Colors.transparent,
-          shadow: const [
+          shadow: [
             BoxShadow(
-              color: Color(0x38E5484D),
+              color: context.colors.danger.withAlpha(0x38),
               blurRadius: 18,
-              offset: Offset(0, 6),
+              offset: const Offset(0, 6),
             ),
           ],
         );

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_controller.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_screen.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_state.dart';
@@ -44,9 +45,10 @@ void main() {
     );
     await loadGoldenFonts(tester, settle: false);
 
-    await expectLater(
+    await expectGoldens(
+      tester,
       find.byType(DashboardScreen),
-      matchesGoldenFile('goldens/dashboard_screen.png'),
+      'goldens/dashboard_screen',
     );
   });
 }

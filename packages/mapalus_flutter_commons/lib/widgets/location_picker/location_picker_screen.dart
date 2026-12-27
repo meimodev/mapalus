@@ -138,7 +138,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                     offset: const Offset(0, -40 * 5 / 12),
                     child: Icon(
                       Icons.location_on_rounded,
-                      color: context.colors.brand,
+                      color: context.colors.brandInk,
                       size: 40,
                     ),
                   ),
@@ -158,7 +158,10 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [context.colors.canvas, Colors.transparent],
+                    colors: [
+                      context.colors.canvas,
+                      context.colors.canvas.withAlpha(0),
+                    ],
                   ),
                 ),
               ),

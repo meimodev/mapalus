@@ -36,7 +36,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 child: Text(
                   'Produk',
                   style: context.text.displayMd.copyWith(
-                    color: context.colors.brand,
+                    color: context.colors.brandInk,
                   ),
                 ),
               ),
@@ -52,7 +52,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                   ),
                   child: Icon(
                     Icons.add_rounded,
-                    color: context.colors.brand,
+                    color: context.colors.brandInk,
                     size: 20,
                   ),
                 ),
@@ -84,7 +84,7 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       decoration: BoxDecoration(
         color: context.colors.surface,
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: context.colors.border),
+        border: Border.all(color: context.colors.fieldBorder),
       ),
       child: Row(
         children: [
@@ -99,7 +99,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 hintStyle: context.text.body.copyWith(
                   color: context.colors.inkLo,
                 ),
+                filled: false,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
               ),
@@ -250,7 +253,7 @@ class _ProductCard extends StatelessWidget {
                   : Icon(
                       _typeIcon(),
                       color: isAvailable
-                          ? context.colors.brand
+                          ? context.colors.brandInk
                           : context.colors.inkLo,
                       size: 24,
                     ),
@@ -276,7 +279,7 @@ class _ProductCard extends StatelessWidget {
                       Text(
                         formattedPrice,
                         style: context.text.small
-                            .copyWith(color: context.colors.brand)
+                            .copyWith(color: context.colors.brandInk)
                             .tabular,
                       ),
                       MRating(product.rating),

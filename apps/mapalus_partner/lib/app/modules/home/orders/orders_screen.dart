@@ -156,7 +156,7 @@ class _Segment extends StatelessWidget {
                 Text(
                   '·$count',
                   style: context.text.caption.w600.copyWith(
-                    color: context.colors.brand,
+                    color: context.colors.brandInk,
                   ),
                 ),
               ],
@@ -227,7 +227,7 @@ class _OrderCard extends ConsumerWidget {
               Text(
                 'Rp ${numFmt.format(order.shopIncome.toInt())}',
                 style: context.text.bodyStrong.tabular.copyWith(
-                  color: context.colors.brand,
+                  color: context.colors.brandInk,
                 ),
               ),
               if (order.status == OrderStatus.placed)

@@ -238,7 +238,7 @@ class DeliveryLocationRow extends ConsumerWidget {
                     Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20.sp,
-                      color: context.colors.brand,
+                      color: context.colors.brandInk,
                     ),
                   ],
                 ),
@@ -483,7 +483,7 @@ class _VoucherSheetState extends ConsumerState<_VoucherSheet> {
           ? Text(
               '-${voucher.discountOn(subtotal).formatNumberToCurrency()}',
               style: context.text.bodyStrong.tabular.copyWith(
-                color: context.colors.brand,
+                color: context.colors.brandInk,
               ),
             )
           : null,
@@ -697,7 +697,7 @@ class _ChoiceRow extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 20.sp,
-                  color: muted ? context.colors.inkLo : context.colors.brand,
+                  color: muted ? context.colors.inkLo : context.colors.brandInk,
                 ),
               ),
               SizedBox(width: 12.w),
@@ -727,7 +727,9 @@ class _ChoiceRow extends StatelessWidget {
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_off_rounded,
                   size: 22.sp,
-                  color: chosen ? context.colors.brand : context.colors.inkLo,
+                  color: chosen
+                      ? context.colors.brandInk
+                      : context.colors.inkLo,
                 ),
             ],
           ),
@@ -768,7 +770,7 @@ class _PriceRow extends StatelessWidget {
           value,
           style: context.text.bodyStrong.tabular.copyWith(
             color: brandTone
-                ? context.colors.brand
+                ? context.colors.brandInk
                 : muted
                 ? context.colors.inkLo
                 : context.colors.inkHi,

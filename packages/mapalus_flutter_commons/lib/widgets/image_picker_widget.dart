@@ -121,7 +121,7 @@ class ImagePickerWidget extends StatelessWidget {
                 ),
                 child: Icon(
                   Icons.camera_alt_rounded,
-                  color: context.colors.canvas,
+                  color: context.colors.onBrand,
                   size: 14,
                 ),
               ),
@@ -154,7 +154,6 @@ class ImagePickerWidget extends StatelessWidget {
   void _showPickerSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -225,9 +224,13 @@ class ImagePickerWidget extends StatelessWidget {
 
     final file = await Navigator.of(context).push<File>(
       MaterialPageRoute(
-        builder: (_) => CameraGuideScreen(
-          guideAspectRatio: guideAspectRatio,
-          guideLabel: guideLabel,
+        // Dark in every mode, to see the photo and not the screen.
+        builder: (_) => Theme(
+          data: appDarkTheme,
+          child: CameraGuideScreen(
+            guideAspectRatio: guideAspectRatio,
+            guideLabel: guideLabel,
+          ),
         ),
       ),
     );
@@ -283,7 +286,7 @@ class _PickerOption extends StatelessWidget {
                 color: context.colors.brandSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: context.colors.brand, size: 22),
+              child: Icon(icon, color: context.colors.brandInk, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(

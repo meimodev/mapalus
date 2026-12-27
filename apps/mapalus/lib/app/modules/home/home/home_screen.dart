@@ -53,7 +53,7 @@ class HomeScreen extends ConsumerWidget {
                     TextSpan(text: '$greeting,\n'),
                     TextSpan(
                       text: '$firstName.',
-                      style: TextStyle(color: context.colors.brand),
+                      style: TextStyle(color: context.colors.brandInk),
                     ),
                   ],
                 ),
@@ -156,7 +156,7 @@ class _NotificationBell extends ConsumerWidget {
                   width: 8.w,
                   height: 8.w,
                   decoration: BoxDecoration(
-                    color: context.colors.brand,
+                    color: context.colors.brandInk,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -218,7 +218,7 @@ class _LastOrderRow extends StatelessWidget {
             Text(
               'Lihat',
               style: context.text.bodyStrong.copyWith(
-                color: context.colors.brand,
+                color: context.colors.brandInk,
                 fontSize: 12.sp,
               ),
             ),
@@ -240,19 +240,23 @@ class _SignInRow extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       child: Row(
         children: [
-          Icon(Icons.login_rounded, color: context.colors.brand, size: 20.sp),
+          Icon(
+            Icons.login_rounded,
+            color: context.colors.brandInk,
+            size: 20.sp,
+          ),
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
               'Masuk untuk mulai pesan',
               style: context.text.bodyMedium.copyWith(
-                color: context.colors.brand,
+                color: context.colors.brandInk,
               ),
             ),
           ),
           Icon(
             Icons.arrow_forward_rounded,
-            color: context.colors.brand,
+            color: context.colors.brandInk,
             size: 16.sp,
           ),
         ],

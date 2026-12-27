@@ -97,7 +97,7 @@ class ProfilRow extends StatelessWidget {
               child: Icon(
                 icon,
                 size: 16.sp,
-                color: iconColor ?? context.colors.brand,
+                color: iconColor ?? context.colors.brandInk,
               ),
             ),
             SizedBox(width: 12.w),

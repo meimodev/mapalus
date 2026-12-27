@@ -30,7 +30,7 @@ class MSearch extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.surfaceAlt,
         borderRadius: BorderRadius.circular(999.r),
-        border: Border.all(color: context.colors.border),
+        border: Border.all(color: context.colors.fieldBorder),
       ),
       child: Row(
         children: [
@@ -42,7 +42,7 @@ class MSearch extends StatelessWidget {
               autofocus: autofocus,
               onChanged: onChanged,
               onSubmitted: onSubmitted,
-              cursorColor: context.colors.brand,
+              cursorColor: context.colors.brandInk,
               style: context.text.body.copyWith(color: context.colors.inkHi),
               decoration: InputDecoration(
                 isCollapsed: true,

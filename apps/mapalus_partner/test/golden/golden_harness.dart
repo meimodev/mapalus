@@ -9,7 +9,7 @@ import 'package:mapalus_flutter_commons/testing.dart';
 
 /// Shared harness for hub-screen golden tests.
 ///
-/// Goldens are rendered dark-only at the app's 360×800 design size. Callers
+/// Goldens are rendered at the app's 360×800 design size, dark unless [expectGoldens] says so. Callers
 /// wrap [goldenApp] in their own `ProviderScope` (with any provider overrides)
 /// — riverpod 3 doesn't publicly export the `Override` type, so the scope is
 /// built at the call site where the override list is inferred.
@@ -20,17 +20,22 @@ import 'package:mapalus_flutter_commons/testing.dart';
 
 const Size kGoldenSurface = Size(360, 800);
 
-/// Wraps [screen] in the app's ScreenUtil + dark theme shell. Wrap the result
+/// Wraps [screen] in the app's ScreenUtil + theme shell. Wrap the result
 /// in a `ProviderScope` at the call site.
 Widget goldenApp(Widget screen, {Size designSize = kGoldenSurface}) {
   return ScreenUtilInit(
     designSize: designSize,
-    // builder (not child): defers reading `appDarkTheme` — which calls `.sp` —
+    // builder (not child): defers reading the themes — which call `.sp` —
     // until after ScreenUtil is initialised.
-    builder: (context, _) => MaterialApp(
-      debugShowCheckedModeBanner: false,
-      theme: appDarkTheme,
-      home: screen,
+    builder: (context, _) => ValueListenableBuilder(
+      valueListenable: goldenMode,
+      builder: (_, mode, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: appLightTheme,
+        darkTheme: appDarkTheme,
+        themeMode: mode,
+        home: screen,
+      ),
     ),
   );
 }

@@ -125,7 +125,7 @@ class _VoucherCard extends StatelessWidget {
                       child: Text(
                         voucher.code,
                         style: context.text.mono.copyWith(
-                          color: context.colors.brand,
+                          color: context.colors.brandInk,
                           letterSpacing: 0.6,
                           fontSize: 11.sp,
                         ),
