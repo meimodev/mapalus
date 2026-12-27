@@ -174,6 +174,7 @@ Future<void> pumpScreen(
           _Users(const Session(SessionStatus.guest)),
         ),
         accountSettingsProvider.overrideWith(_Account.new),
+        currentThemeModeProvider.overrideWithBuild((_, _) => ThemeMode.system),
         ordersProvider.overrideWith(_OrderList.new),
         orderRepoProvider.overrideWithValue(_Orders()),
         addressRepoProvider.overrideWithValue(_Addresses()),

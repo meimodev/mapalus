@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/logging_service.dart';
@@ -16,6 +17,7 @@ class LocalStorageService {
   final _boxNote = Hive.box<String>(HiveKeys.boxNote);
   final _boxUser = Hive.box<String>(HiveKeys.boxUserApp);
   final _boxPartner = Hive.box<String>(HiveKeys.boxPartner);
+  final _boxTheme = Hive.box<String>(HiveKeys.boxTheme);
 
   String _safeEncode(dynamic object) {
     return jsonEncode(
@@ -103,6 +105,14 @@ class LocalStorageService {
   Future<void> deletePartner() async {
     await _boxPartner.clear();
   }
+
+  /// Belongs to the phone, not to an account, so it has its own box: signing out clears the others.
+  ThemeMode readThemeMode() =>
+      ThemeMode.values.asNameMap()[_boxTheme.get(HiveKeys.themeMode)] ??
+      ThemeMode.system;
+
+  Future<void> saveThemeMode(ThemeMode mode) =>
+      _boxTheme.put(HiveKeys.themeMode, mode.name);
 }
 
 class HiveKeys {
@@ -110,11 +120,13 @@ class HiveKeys {
   static const String boxNote = "box_note";
   static const String boxUserApp = "box_user_app";
   static const String boxPartner = "box_partner";
+  static const String boxTheme = "box_theme";
 
   static const String productOrders = "product_orders";
   static const String note = "note";
   static const String userApp = "user_app";
   static const String partner = "partner";
+  static const String themeMode = "theme_mode";
 }
 
 class HiveService {
@@ -124,6 +136,7 @@ class HiveService {
     await Hive.openBox<String>(HiveKeys.boxNote);
     await Hive.openBox<String>(HiveKeys.boxUserApp);
     await Hive.openBox<String>(HiveKeys.boxPartner);
+    await Hive.openBox<String>(HiveKeys.boxTheme);
   }
 
   Future<void> close() async {

@@ -234,6 +234,9 @@ void main() {
         retry: retryNetwork,
         overrides: [
           currentSessionProvider.overrideWith(() => session),
+          currentThemeModeProvider.overrideWithBuild(
+            (_, _) => ThemeMode.system,
+          ),
           driverRepoProvider.overrideWithValue(drivers),
           orderRepoProvider.overrideWithValue(orders),
           balanceRepoProvider.overrideWithValue(balances),

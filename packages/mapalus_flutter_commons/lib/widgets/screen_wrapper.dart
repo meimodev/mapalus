@@ -15,13 +15,18 @@ class ScreenWrapper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        resizeToAvoidBottomInset: true,
-        backgroundColor: backgroundColor ?? context.colors.canvas,
-        body: Padding(
-          padding: padding ?? EdgeInsets.only(top: BaseSize.h24),
-          child: child,
+    final background = backgroundColor ?? context.colors.canvas;
+    // The page sits inside the safe area, so the strips around it need the color too.
+    return ColoredBox(
+      color: background,
+      child: SafeArea(
+        child: Scaffold(
+          resizeToAvoidBottomInset: true,
+          backgroundColor: background,
+          body: Padding(
+            padding: padding ?? EdgeInsets.only(top: BaseSize.h24),
+            child: child,
+          ),
         ),
       ),
     );

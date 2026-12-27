@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:firebase_messaging/firebase_messaging.dart'
     show FirebaseMessaging;
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
@@ -39,6 +40,18 @@ OnlineStorageService onlineStorageService(Ref ref) {
 @riverpod
 LoggingService loggingService(Ref ref) {
   return LoggingService();
+}
+
+/// Light, dark or like the phone, as chosen on this phone.
+@Riverpod(keepAlive: true)
+class CurrentThemeMode extends _$CurrentThemeMode {
+  @override
+  ThemeMode build() => ref.watch(localStorageServiceProvider).readThemeMode();
+
+  Future<void> choose(ThemeMode mode) {
+    state = mode;
+    return ref.read(localStorageServiceProvider).saveThemeMode(mode);
+  }
 }
 
 // --- Repo Providers ---

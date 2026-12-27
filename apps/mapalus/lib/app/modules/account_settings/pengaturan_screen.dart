@@ -35,6 +35,12 @@ class PengaturanScreen extends ConsumerWidget {
                 detail: 'Manado, Sulut',
               ),
               ProfilRow(
+                icon: Icons.contrast_rounded,
+                label: 'Tampilan',
+                detail: ref.watch(currentThemeModeProvider).label,
+                onTap: () => showThemeModeSheet(context),
+              ),
+              ProfilRow(
                 icon: Icons.notifications_rounded,
                 label: 'Notifikasi',
                 detail: 'Lihat pengaturan',

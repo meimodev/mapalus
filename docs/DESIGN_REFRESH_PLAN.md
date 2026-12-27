@@ -1,6 +1,6 @@
 # Design refresh: all-sans type and light mode
 
-Status: agreed, 2026-12-27. Phases 1 to 4 are done.
+Status: agreed, 2026-12-27. Phases 1 to 5 are done.
 Preview: open `design/type-and-light-preview.html` in a browser (needs internet for the fonts).
 
 ## Goal
@@ -167,7 +167,7 @@ Done when: **all golden images are identical to phase 2.** That proves nothing m
 
 Done when: the light images are reviewed, and the dark ones changed only where listed above.
 
-### 5. The setting
+### 5. The setting (done, device checks open)
 
 - Add a `themeMode` provider in commons, saved in **its own** Hive box. Logging out clears the user box.
   Update the fake storage in both `fake_login.dart` files, which throws on methods it does not know.
@@ -183,6 +183,10 @@ Known limit: a guest cannot open Pengaturan, so a guest always follows the phone
 
 Done when: switching works with a sheet open, survives a restart and a logout, and is checked on an
 Android phone (both apps) and an iPhone (customer app only), outdoors for the courier screens.
+
+Checked so far: the customer app on an iPhone simulator (signed in, with a sheet open, after a
+restart); both apps on an Android 15 emulator up to the first screen, in both modes, with the splash.
+Still open: real phones, the partner app signed in, and outdoors.
 
 ### 6. Admin console
 
