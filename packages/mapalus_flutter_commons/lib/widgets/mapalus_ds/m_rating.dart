@@ -17,10 +17,7 @@ class MRating extends StatelessWidget {
       SizedBox(width: 4.w),
       Text(
         rating > 0 ? rating.toStringAsFixed(1) : 'Baru',
-        style: BaseTypography.small.copyWith(
-          color: BaseColor.inkHi,
-          fontWeight: FontWeight.w600,
-        ),
+        style: BaseTypography.small.w600.copyWith(color: BaseColor.inkHi),
       ),
     ],
   );

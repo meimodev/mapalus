@@ -247,7 +247,7 @@ class _ProductCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.name, style: BaseTypography.bodyMedium.bold),
+                  Text(product.name, style: BaseTypography.bodyMedium.w600),
                   Gap.h4,
                   Text(product.category, style: BaseTypography.small.toMuted),
                   Gap.h4,
@@ -257,7 +257,7 @@ class _ProductCard extends StatelessWidget {
                     children: [
                       Text(
                         formattedPrice,
-                        style: BaseTypography.small.toAccent,
+                        style: BaseTypography.small.toAccent.tabular,
                       ),
                       MRating(product.rating),
                       Container(

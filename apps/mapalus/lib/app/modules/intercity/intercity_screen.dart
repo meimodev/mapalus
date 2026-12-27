@@ -143,7 +143,7 @@ class _IntercityScreenState extends State<IntercityScreen> {
                             SizedBox(width: 8.w),
                             Text(
                               v.price.toDouble().formatNumberToCurrency(),
-                              style: BaseTypography.bodyStrong.copyWith(
+                              style: BaseTypography.bodyStrong.tabular.copyWith(
                                 color: BaseColor.inkHi,
                               ),
                             ),

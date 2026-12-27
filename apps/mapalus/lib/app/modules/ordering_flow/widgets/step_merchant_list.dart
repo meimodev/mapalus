@@ -307,11 +307,7 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList>
     sliver: SliverToBoxAdapter(
       child: Text(
         widget.title,
-        style: BaseTypography.displayLg.copyWith(
-          fontSize: 34.sp,
-          height: 1.1,
-          letterSpacing: -1.2,
-        ),
+        style: BaseTypography.displayLg.copyWith(fontSize: 34.sp, height: 1.1),
       ),
     ),
   );
@@ -433,8 +429,7 @@ class _Tab extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: BaseTypography.body.copyWith(
-            fontWeight: FontWeight.w500,
+          style: BaseTypography.body.w500.copyWith(
             color: active ? BaseColor.inkHi : BaseColor.inkLo,
           ),
         ),

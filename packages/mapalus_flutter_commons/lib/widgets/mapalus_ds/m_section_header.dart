@@ -28,7 +28,6 @@ class MSectionHeader extends StatelessWidget {
               style: BaseTypography.overline.copyWith(
                 color: BaseColor.inkLo,
                 letterSpacing: 0.6,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),

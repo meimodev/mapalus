@@ -103,7 +103,9 @@ class StepFooter extends StatelessWidget {
               Expanded(child: Text(label, style: BaseTypography.caption)),
               Text(
                 amount,
-                style: BaseTypography.h3.copyWith(color: BaseColor.brand),
+                style: BaseTypography.h3.tabular.copyWith(
+                  color: BaseColor.brand,
+                ),
               ),
             ],
           ),

@@ -29,9 +29,8 @@ class NotificationScreen extends ConsumerWidget {
               ),
               child: Text(
                 'Tandai semua',
-                style: BaseTypography.caption.copyWith(
+                style: BaseTypography.caption.w600.copyWith(
                   color: BaseColor.brand,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

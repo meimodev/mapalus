@@ -45,13 +45,7 @@ class MChip extends StatelessWidget {
               ),
               SizedBox(width: 6.w),
             ],
-            Text(
-              label,
-              style: BaseTypography.caption.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text(label, style: BaseTypography.caption.w600.copyWith(color: fg)),
           ],
         ),
       ),

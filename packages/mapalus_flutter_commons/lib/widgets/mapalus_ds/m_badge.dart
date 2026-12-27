@@ -61,9 +61,8 @@ class MBadge extends StatelessWidget {
           ],
           Text(
             label,
-            style: BaseTypography.caption.copyWith(
+            style: BaseTypography.caption.w600.copyWith(
               color: p.fg,
-              fontWeight: FontWeight.w600,
               fontSize: dense ? 10.sp : 11.sp,
             ),
           ),

@@ -283,9 +283,10 @@ class _StatCard extends StatelessWidget {
             child: Text(
               value,
               softWrap: false,
-              style: BaseTypography.bodyStrong.copyWith(
-                color: BaseColor.inkHi,
+              style: BaseTypography.displayMd.tabular.copyWith(
                 fontSize: 16.sp,
+                height: 20 / 14,
+                letterSpacing: 0,
               ),
             ),
           ),
@@ -327,9 +328,8 @@ class _Tab extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 '$label · $count',
-                style: BaseTypography.tab.copyWith(
+                style: BaseTypography.tab.w600.copyWith(
                   color: active ? BaseColor.onBrand : BaseColor.inkHi,
-                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

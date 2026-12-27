@@ -9,6 +9,8 @@ import 'package:mapalus_partner/shared/app_router.dart';
 import 'firebase_options.dart';
 
 Future<void> bootstrap() async {
+  // Every font is bundled, so a missing one fails here instead of on someone's phone.
+  GoogleFonts.config.allowRuntimeFetching = false;
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   await initSupabase();

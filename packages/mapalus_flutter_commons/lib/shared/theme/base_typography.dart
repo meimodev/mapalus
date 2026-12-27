@@ -6,52 +6,47 @@ import 'theme.dart';
 
 /// Mapalus Design System — Typography
 ///
-/// Display: Fraunces (editorial serif, weight 300 for elegance).
-/// Text:    Plus Jakarta Sans (Indonesian-made, geometric humanist).
-/// Source of truth: `mapalus-revamp/project/tokens.jsx`.
+/// Display: Gabarito SemiBold — titles, the greeting, dish and shop names, balance and earnings.
+/// Text:    Figtree Regular, Medium and SemiBold — everything else.
+/// Only these four files are bundled. For another weight use `.w400`, `.w500` or `.w600`:
+/// `copyWith(fontWeight:)` keeps the same file and draws a fake bold.
 class BaseTypography {
   BaseTypography._();
 
-  /// Sans-serif (text, buttons, labels).
-  static String get fontFamily => GoogleFonts.plusJakartaSans().fontFamily!;
-
-  /// Serif (display, hero greetings, hero numbers).
-  static String get serifFontFamily => GoogleFonts.fraunces().fontFamily!;
-
   // ── Display ─────────────────────────────────────────────────────────
-  /// 36/40 · w300 · ls -1.2 — hero greetings, onboarding, big titles.
-  static TextStyle displayLg = GoogleFonts.fraunces(
+  /// 36/40 · w600 · ls -0.5 — hero greetings, onboarding, big titles.
+  static TextStyle displayLg = GoogleFonts.gabarito(
     fontSize: 36.sp,
-    fontWeight: FontWeight.w300,
+    fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
     height: 40 / 36,
-    letterSpacing: -1.2,
+    letterSpacing: -0.5,
   );
 
-  /// 28/32 · w300 · ls -0.8 — section heroes, login titles.
-  static TextStyle displayMd = GoogleFonts.fraunces(
+  /// 28/32 · w600 · ls -0.4 — section heroes, login titles.
+  static TextStyle displayMd = GoogleFonts.gabarito(
     fontSize: 28.sp,
-    fontWeight: FontWeight.w300,
+    fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
     height: 32 / 28,
-    letterSpacing: -0.8,
+    letterSpacing: -0.4,
   );
 
   /// Legacy alias used by older screens. Mapped to [displayMd].
   static TextStyle display = displayMd;
 
-  // ── Headings (sans) ─────────────────────────────────────────────────
-  /// 24/30 · w700 · ls -0.4
-  static TextStyle h1 = GoogleFonts.plusJakartaSans(
+  // ── Headings ─────────────────────────────────────────────────
+  /// 24/30 · w600 · ls -0.4
+  static TextStyle h1 = GoogleFonts.figtree(
     fontSize: 24.sp,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
     height: 30 / 24,
     letterSpacing: -0.4,
   );
 
   /// 20/26 · w600 · ls -0.2
-  static TextStyle h2 = GoogleFonts.plusJakartaSans(
+  static TextStyle h2 = GoogleFonts.figtree(
     fontSize: 20.sp,
     fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
@@ -60,7 +55,7 @@ class BaseTypography {
   );
 
   /// 17/22 · w600 · ls -0.1 — section titles, app bar titles.
-  static TextStyle h3 = GoogleFonts.plusJakartaSans(
+  static TextStyle h3 = GoogleFonts.figtree(
     fontSize: 17.sp,
     fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
@@ -71,9 +66,9 @@ class BaseTypography {
   /// Legacy alias.
   static TextStyle heading = h3;
 
-  // ── Body (sans) ─────────────────────────────────────────────────────
+  // ── Body ─────────────────────────────────────────────────────
   /// 16/24 — body large.
-  static TextStyle bodyLg = GoogleFonts.plusJakartaSans(
+  static TextStyle bodyLg = GoogleFonts.figtree(
     fontSize: 16.sp,
     fontWeight: FontWeight.w400,
     color: BaseColor.inkHi,
@@ -81,7 +76,7 @@ class BaseTypography {
   );
 
   /// 14/20 — default body.
-  static TextStyle body = GoogleFonts.plusJakartaSans(
+  static TextStyle body = GoogleFonts.figtree(
     fontSize: 14.sp,
     fontWeight: FontWeight.w400,
     color: BaseColor.inkHi,
@@ -89,7 +84,7 @@ class BaseTypography {
   );
 
   /// 14/20 · w600 — emphasised body row titles.
-  static TextStyle bodyStrong = GoogleFonts.plusJakartaSans(
+  static TextStyle bodyStrong = GoogleFonts.figtree(
     fontSize: 14.sp,
     fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
@@ -97,7 +92,7 @@ class BaseTypography {
   );
 
   /// 15/20 · w500 — list row titles, card titles.
-  static TextStyle bodyMedium = GoogleFonts.plusJakartaSans(
+  static TextStyle bodyMedium = GoogleFonts.figtree(
     fontSize: 15.sp,
     fontWeight: FontWeight.w500,
     color: BaseColor.inkHi,
@@ -106,7 +101,7 @@ class BaseTypography {
 
   // ── Caption / overline / small ──────────────────────────────────────
   /// 12/16 · w500 · ls 0.1 — captions, meta rows.
-  static TextStyle caption = GoogleFonts.plusJakartaSans(
+  static TextStyle caption = GoogleFonts.figtree(
     fontSize: 12.sp,
     fontWeight: FontWeight.w500,
     color: BaseColor.inkLo,
@@ -115,7 +110,7 @@ class BaseTypography {
   );
 
   /// 12/16 · w400 muted — timestamps, subtitles.
-  static TextStyle small = GoogleFonts.plusJakartaSans(
+  static TextStyle small = GoogleFonts.figtree(
     fontSize: 12.sp,
     fontWeight: FontWeight.w400,
     color: BaseColor.inkLo,
@@ -123,7 +118,7 @@ class BaseTypography {
   );
 
   /// 11/14 · w600 · uppercase · ls 1.2 — section labels.
-  static TextStyle overline = GoogleFonts.plusJakartaSans(
+  static TextStyle overline = GoogleFonts.figtree(
     fontSize: 11.sp,
     fontWeight: FontWeight.w600,
     color: BaseColor.inkLo,
@@ -136,7 +131,7 @@ class BaseTypography {
 
   // ── Button ──────────────────────────────────────────────────────────
   /// 15/20 · w600 · ls -0.1 — button labels.
-  static TextStyle button = GoogleFonts.plusJakartaSans(
+  static TextStyle button = GoogleFonts.figtree(
     fontSize: 15.sp,
     fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
@@ -146,7 +141,7 @@ class BaseTypography {
 
   // ── Tab ─────────────────────────────────────────────────────────────
   /// 11/14 · w500 — bottom tab labels.
-  static TextStyle tab = GoogleFonts.plusJakartaSans(
+  static TextStyle tab = GoogleFonts.figtree(
     fontSize: 11.sp,
     fontWeight: FontWeight.w500,
     color: BaseColor.inkLo,
@@ -154,7 +149,7 @@ class BaseTypography {
   );
 
   // ── Mono — used for tabular figures (prices) ────────────────────────
-  static TextStyle mono = GoogleFonts.plusJakartaSans(
+  static TextStyle mono = GoogleFonts.figtree(
     fontSize: 12.sp,
     fontWeight: FontWeight.w500,
     color: BaseColor.inkLo,

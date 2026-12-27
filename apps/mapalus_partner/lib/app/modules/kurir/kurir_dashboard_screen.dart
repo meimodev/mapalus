@@ -220,7 +220,7 @@ class _EarningsCard extends StatelessWidget {
           Gap.h8,
           Text(
             amount.formatNumberToCurrency(),
-            style: BaseTypography.displayMd,
+            style: BaseTypography.displayMd.tabular,
           ),
           Gap.h12,
           Text(

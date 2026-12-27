@@ -1,8 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
@@ -144,25 +140,12 @@ OrderApp _order(String id, String shop, OrderStatus status) => OrderApp(
   ),
 );
 
-/// The console downloads its fonts, which a test cannot, so lend it the customer app's files.
+/// Before any test: a font that starts loading on a test's clock never arrives.
 Future<void> _loadFonts() async {
-  final binding = TestWidgetsFlutterBinding.ensureInitialized();
-  const folder = '../mapalus/assets/fonts/';
-  binding.defaultBinaryMessenger.setMockMessageHandler('flutter/assets', (
-    message,
-  ) async {
-    final key = utf8.decode(message!.buffer.asUint8List());
-    if (key == 'AssetManifest.bin') {
-      return const StandardMessageCodec().encodeMessage({
-        for (final file in Directory(folder).listSync())
-          if (file.path.endsWith('.ttf')) file.path: <Object>[],
-      });
-    }
-    if (!key.endsWith('.ttf')) return null;
-    return ByteData.sublistView(File(Uri.decodeFull(key)).readAsBytesSync());
-  });
-  // Before any test: a font that starts loading on a test's clock never arrives.
-  [AdminType.display, AdminType.h1, AdminType.body, AdminType.label];
+  TestWidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+  buildAdminTheme();
+  [AdminType.display, AdminType.body, AdminType.bodyStrong];
   await GoogleFonts.pendingFonts();
 }
 

@@ -202,7 +202,9 @@ class _ServiceCard extends StatelessWidget {
           SizedBox(width: 8.w),
           Text(
             '${service.price.formatNumberToCurrency()}/kg',
-            style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
+            style: BaseTypography.bodyStrong.tabular.copyWith(
+              color: BaseColor.inkHi,
+            ),
           ),
         ],
       ),

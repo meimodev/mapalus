@@ -1,6 +1,6 @@
 # Design refresh: all-sans type and light mode
 
-Status: agreed, 2026-12-27. Phase 1 is done.
+Status: agreed, 2026-12-27. Phases 1 and 2 are done.
 Preview: open `design/type-and-light-preview.html` in a browser (needs internet for the fonts).
 
 ## Goal
@@ -47,7 +47,8 @@ Two faces, each with one job. Never a third.
   earnings and price styles must switch them on.
 - Bold (700) text, such as h1, becomes SemiBold (600). That keeps it to four files.
 - google_fonts picks a file per weight. `copyWith(fontWeight:)` on a display style does not load
-  another file. Each weight that is used needs its own style.
+  another file. Each weight that is used needs its own style, or `.w400`, `.w500` or `.w600` on a
+  Figtree style, which load the right file.
 - Bundle the files once in `mapalus_flutter_commons` instead of once per app. This also stops the
   console downloading fonts at runtime. Include the licence file of each font (OFL).
 
@@ -125,7 +126,7 @@ each merge.
 Done when: analysis passes after the deletions, the overflow tests pass with real fonts, and the four
 existing golden images have not changed.
 
-### 2. Fonts
+### 2. Fonts (done)
 
 - Bundle the four files in commons; remove Fraunces and Plus Jakarta Sans from both apps.
 - Change `base_typography.dart`, the text theme in `base_theme.dart` and the console's

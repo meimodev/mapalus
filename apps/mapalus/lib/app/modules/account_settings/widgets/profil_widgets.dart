@@ -17,7 +17,6 @@ class ProfilSectionLabel extends StatelessWidget {
         style: BaseTypography.overline.copyWith(
           color: BaseColor.inkLo,
           letterSpacing: 0.6,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -102,9 +101,8 @@ class ProfilRow extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: BaseTypography.body.copyWith(
+                    style: BaseTypography.body.w500.copyWith(
                       color: BaseColor.inkHi,
-                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   if (detail != null) ...[

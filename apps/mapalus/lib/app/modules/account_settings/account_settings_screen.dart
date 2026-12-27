@@ -99,9 +99,8 @@ class AccountSettingsScreen extends ConsumerWidget {
                     children: [
                       Text(
                         user?.name ?? 'Masuk ke akun',
-                        style: BaseTypography.bodyLg.copyWith(
+                        style: BaseTypography.bodyLg.w600.copyWith(
                           color: BaseColor.inkHi,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       SizedBox(height: 2.h),
@@ -291,10 +290,7 @@ class _Avatar extends StatelessWidget {
       alignment: Alignment.center,
       child: Text(
         initials,
-        style: BaseTypography.h3.copyWith(
-          color: BaseColor.onBrand,
-          fontWeight: FontWeight.w700,
-        ),
+        style: BaseTypography.h3.copyWith(color: BaseColor.onBrand),
       ),
     );
   }

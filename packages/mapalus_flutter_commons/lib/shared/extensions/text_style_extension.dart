@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/theme.dart';
 
@@ -24,12 +25,17 @@ extension XTextStyle on TextStyle {
 
   // ── Weight extensions ─────────────────────────────────────────────────
 
-  TextStyle get w400 => copyWith(fontWeight: FontWeight.w400);
-  TextStyle get w500 => copyWith(fontWeight: FontWeight.w500);
-  TextStyle get w600 => copyWith(fontWeight: FontWeight.w600);
-  TextStyle get w700 => copyWith(fontWeight: FontWeight.w700);
-  TextStyle get bold => copyWith(fontWeight: FontWeight.bold);
-  TextStyle get toRegular => copyWith(fontWeight: FontWeight.w400);
+  // Not copyWith: each weight is a font file of its own. For Figtree styles only, Gabarito has one.
+  TextStyle get w400 => _figtree(FontWeight.w400);
+  TextStyle get w500 => _figtree(FontWeight.w500);
+  TextStyle get w600 => _figtree(FontWeight.w600);
+
+  TextStyle _figtree(FontWeight weight) =>
+      GoogleFonts.figtree(textStyle: this, fontWeight: weight);
+
+  /// Digits of one width, so that amounts line up.
+  TextStyle get tabular =>
+      copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
   // ── Style extensions ──────────────────────────────────────────────────
 

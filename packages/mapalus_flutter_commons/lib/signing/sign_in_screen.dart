@@ -381,9 +381,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     onPressed: onPressed,
     child: Text(
       label,
-      style: BaseTypography.caption.copyWith(
+      style: BaseTypography.caption.w600.copyWith(
         color: onPressed == null ? BaseColor.inkDim : BaseColor.brand,
-        fontWeight: FontWeight.w600,
       ),
     ),
   );
@@ -450,16 +449,17 @@ class _TermsState extends State<_Terms> {
 
   @override
   Widget build(BuildContext context) {
-    const name = TextStyle(color: BaseColor.brand, fontWeight: FontWeight.w600);
+    final text = BaseTypography.caption.copyWith(
+      fontSize: 11.sp,
+      color: BaseColor.inkLo,
+      height: 16 / 11,
+    );
+    final name = text.w600.copyWith(color: BaseColor.brand);
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 0),
       child: Text.rich(
         TextSpan(
-          style: BaseTypography.caption.copyWith(
-            fontSize: 11.sp,
-            color: BaseColor.inkLo,
-            height: 16 / 11,
-          ),
+          style: text,
           children: [
             const TextSpan(text: 'Dengan melanjutkan, kamu menyetujui '),
             TextSpan(
