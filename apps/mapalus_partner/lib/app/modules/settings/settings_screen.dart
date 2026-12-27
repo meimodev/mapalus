@@ -403,13 +403,16 @@ class _MerchantProfileSectionState
                   decoration: BoxDecoration(
                     color: context.colors.canvas,
                     borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                    border: Border.all(color: context.colors.border),
+                    border: Border.all(color: context.colors.fieldBorder),
                   ),
                   child: TextField(
                     controller: _nameController,
                     style: context.text.bodyMedium,
                     decoration: const InputDecoration(
+                      filled: false,
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       isDense: true,
                       contentPadding: EdgeInsets.zero,
                     ),
@@ -472,7 +475,7 @@ class _MerchantProfileSectionState
             child: Icon(
               Icons.location_on_rounded,
               size: 20,
-              color: context.colors.brand,
+              color: context.colors.brandInk,
             ),
           ),
           Gap.w12,
@@ -538,7 +541,7 @@ class _MerchantProfileSectionState
           onPressed: _pickPoint,
           icon: const Icon(Icons.map_outlined, size: 18),
           label: Text(_hasPoint ? 'Ubah' : 'Pilih di peta'),
-          style: TextButton.styleFrom(foregroundColor: context.colors.brand),
+          style: TextButton.styleFrom(foregroundColor: context.colors.brandInk),
         ),
       ],
     );

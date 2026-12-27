@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/account_settings/account_settings_state.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
 
 import 'golden_harness.dart';
 
@@ -38,9 +39,10 @@ void main() {
     );
     await loadGoldenFonts(tester);
 
-    await expectLater(
+    await expectGoldens(
+      tester,
       find.byType(AccountSettingsScreen),
-      matchesGoldenFile('goldens/account_settings_screen.png'),
+      'goldens/account_settings_screen',
     );
   });
 }

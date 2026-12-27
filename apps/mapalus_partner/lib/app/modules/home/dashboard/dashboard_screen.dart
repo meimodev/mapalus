@@ -362,7 +362,7 @@ class _NewOrderAlert extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colors.brandSoft,
         borderRadius: BorderRadius.circular(BaseSize.radiusLg),
-        border: Border.all(color: context.colors.brand, width: 2),
+        border: Border.all(color: context.colors.brandInk, width: 2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -344,7 +344,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               color: context.colors.brandSoft,
               borderRadius: BorderRadius.circular(16.r),
             ),
-            child: Icon(widget.icon, color: context.colors.brand, size: 28.sp),
+            child: Icon(
+              widget.icon,
+              color: context.colors.brandInk,
+              size: 28.sp,
+            ),
           ),
         );
 
@@ -385,7 +389,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     child: Text(
       label,
       style: context.text.caption.w600.copyWith(
-        color: onPressed == null ? context.colors.inkDim : context.colors.brand,
+        color: onPressed == null
+            ? context.colors.inkDim
+            : context.colors.brandInk,
       ),
     ),
   );
@@ -457,7 +463,7 @@ class _TermsState extends State<_Terms> {
       color: context.colors.inkLo,
       height: 16 / 11,
     );
-    final name = text.w600.copyWith(color: context.colors.brand);
+    final name = text.w600.copyWith(color: context.colors.brandInk);
     return Padding(
       padding: EdgeInsets.fromLTRB(16.w, 6.h, 16.w, 0),
       child: Text.rich(

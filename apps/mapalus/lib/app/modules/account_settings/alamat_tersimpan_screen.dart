@@ -87,7 +87,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
               final a = addresses[i];
               return MCard(
                 borderColor: a.isPrimary
-                    ? context.colors.brand
+                    ? context.colors.brandInk
                     : context.colors.border,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,7 +103,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                       child: Icon(
                         Icons.location_on_rounded,
                         size: 16.sp,
-                        color: context.colors.brand,
+                        color: context.colors.brandInk,
                       ),
                     ),
                     SizedBox(width: 12.w),
@@ -319,7 +319,6 @@ class _AddressFormState extends State<_AddressForm> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: _primary,
-                  activeThumbColor: context.colors.brand,
                   title: Text(
                     'Jadikan alamat utama',
                     style: context.text.body.copyWith(

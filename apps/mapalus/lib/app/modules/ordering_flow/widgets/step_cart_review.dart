@@ -54,7 +54,7 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
             label: 'Urungkan',
-            textColor: context.colors.brand,
+            textColor: context.colors.brandInk,
             onPressed: () => notifier.insertProductAt(
               po,
               index,

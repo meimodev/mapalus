@@ -33,11 +33,11 @@ class MQtyStepper extends StatelessWidget {
         size: 32.w,
         icon: Icons.add_rounded,
         iconSize: 18.sp,
-        shadow: const [
+        shadow: [
           BoxShadow(
-            color: Color(0x4DF59500),
+            color: context.colors.glow.withAlpha(0x4D),
             blurRadius: 8,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       );
@@ -55,7 +55,7 @@ class MQtyStepper extends StatelessWidget {
           _circle(
             onTap: onSub,
             bg: Colors.transparent,
-            fg: context.colors.brand,
+            fg: context.colors.brandInk,
             size: 28.w,
             icon: Icons.remove_rounded,
             iconSize: 14.sp,
@@ -66,7 +66,7 @@ class MQtyStepper extends StatelessWidget {
               '$qty',
               textAlign: TextAlign.center,
               style: context.text.bodyStrong.copyWith(
-                color: context.colors.brand,
+                color: context.colors.brandInk,
                 fontSize: 13.sp,
               ),
             ),

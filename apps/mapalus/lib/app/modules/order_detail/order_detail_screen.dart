@@ -143,7 +143,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.delivery_dining_rounded,
-                          color: context.colors.brand,
+                          color: context.colors.brandInk,
                           size: 20,
                         ),
                       ),
@@ -161,7 +161,7 @@ class OrderDetailScreen extends ConsumerWidget {
                           ),
                           icon: Icon(
                             Icons.phone_rounded,
-                            color: context.colors.brand,
+                            color: context.colors.brandInk,
                           ),
                         ),
                     ],
@@ -189,7 +189,7 @@ class OrderDetailScreen extends ConsumerWidget {
                           alignment: Alignment.center,
                           child: Icon(
                             Icons.location_on_outlined,
-                            color: context.colors.brand,
+                            color: context.colors.brandInk,
                             size: 20,
                           ),
                         ),
@@ -226,7 +226,7 @@ class OrderDetailScreen extends ConsumerWidget {
                             alignment: Alignment.center,
                             child: Icon(
                               Icons.access_time_rounded,
-                              color: context.colors.brand,
+                              color: context.colors.brandInk,
                               size: 20,
                             ),
                           ),
@@ -276,7 +276,7 @@ class OrderDetailScreen extends ConsumerWidget {
                               child: Text(
                                 '${order.products[i].quantity.toStringWithoutPointZeroTrail()}×',
                                 style: context.text.bodyStrong.copyWith(
-                                  color: context.colors.brand,
+                                  color: context.colors.brandInk,
                                 ),
                               ),
                             ),
@@ -329,7 +329,7 @@ class OrderDetailScreen extends ConsumerWidget {
                             context,
                             'Diskon',
                             '-${discount.formatNumberToCurrency()}',
-                            valueColor: context.colors.brand,
+                            valueColor: context.colors.brandInk,
                           ),
                         ],
                         Padding(

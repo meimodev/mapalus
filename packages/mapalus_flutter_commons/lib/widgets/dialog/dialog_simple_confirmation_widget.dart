@@ -52,7 +52,7 @@ class _DialogSimpleConfirmationWidget extends StatelessWidget {
           text: "Lanjut",
           padding: EdgeInsets.symmetric(vertical: BaseSize.h8),
           backgroundColor: context.colors.brand,
-          textColor: context.colors.canvas,
+          textColor: context.colors.onBrand,
           onPressed: onPressedPositive,
         ),
         Gap.h24,

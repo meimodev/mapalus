@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/account_settings/account_settings_state.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
 
 import 'golden/golden_harness.dart';
 
@@ -252,9 +253,10 @@ void main() {
       OrderDetailScreen(order: _order(OrderStatus.inTransit)),
       _SignedIn.new,
     );
-    await expectLater(
+    await expectGoldens(
+      tester,
       find.byType(OrderDetailScreen),
-      matchesGoldenFile('golden/goldens/order_detail_screen.png'),
+      'golden/goldens/order_detail_screen',
     );
   });
 }

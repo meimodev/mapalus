@@ -353,7 +353,7 @@ class FoundShop extends StatelessWidget {
         Icon(
           Icons.arrow_forward_rounded,
           size: 18.sp,
-          color: context.colors.brand,
+          color: context.colors.brandInk,
         ),
       ],
     ),
@@ -396,7 +396,7 @@ class _Price extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     price.formatNumberToCurrency(),
     style: context.text.small.w600.tabular.copyWith(
-      color: context.colors.brand,
+      color: context.colors.brandInk,
     ),
     maxLines: 1,
   );
@@ -562,6 +562,9 @@ const _cloths = [
   Color(0xFF41352C),
 ];
 
+/// On a cloth, which is dark in every mode.
+const _onCloth = Color(0xFFF5F2EC);
+
 /// The same name always gets the same colour.
 Color _clothOf(String name) =>
     _cloths[name.codeUnits.fold(0, (sum, unit) => sum + unit) % _cloths.length];
@@ -601,16 +604,17 @@ class _Initial extends StatelessWidget {
 
 /// The rim and well of a plate, drawn in thin lines around [child].
 class _Rings extends StatelessWidget {
-  const _Rings({required this.size, required this.child});
+  const _Rings({required this.size, required this.color, required this.child});
 
   final double size;
+  final Color color;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     BoxDecoration ring(double alpha) => BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: context.colors.inkHi.withValues(alpha: alpha)),
+      border: Border.all(color: color.withValues(alpha: alpha)),
     );
     return Container(
       width: size,
@@ -640,11 +644,8 @@ class _Plate extends StatelessWidget {
         return Center(
           child: _Rings(
             size: plate,
-            child: _Initial(
-              name,
-              size: plate * 0.36,
-              color: context.colors.inkHi,
-            ),
+            color: _onCloth,
+            child: _Initial(name, size: plate * 0.36, color: _onCloth),
           ),
         );
       },
@@ -663,11 +664,7 @@ class _ShopSign extends StatelessWidget {
     color: _clothOf(name),
     child: LayoutBuilder(
       builder: (_, box) => Center(
-        child: _Initial(
-          name,
-          size: box.maxHeight * 0.44,
-          color: context.colors.inkHi,
-        ),
+        child: _Initial(name, size: box.maxHeight * 0.44, color: _onCloth),
       ),
     ),
   );
@@ -688,10 +685,11 @@ class EmptyPlate extends StatelessWidget {
       children: [
         _Rings(
           size: 132.w,
+          color: context.colors.inkHi,
           child: Icon(
             Icons.restaurant_rounded,
             size: 30.w,
-            color: context.colors.brand,
+            color: context.colors.brandInk,
           ),
         ),
         SizedBox(height: 28.h),

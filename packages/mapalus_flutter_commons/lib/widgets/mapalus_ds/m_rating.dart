@@ -13,7 +13,7 @@ class MRating extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(Icons.star_rounded, size: 14.sp, color: context.colors.brand),
+      Icon(Icons.star_rounded, size: 14.sp, color: context.colors.brandInk),
       SizedBox(width: 4.w),
       Text(
         rating > 0 ? rating.toStringAsFixed(1) : 'Baru',

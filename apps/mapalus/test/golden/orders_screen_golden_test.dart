@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_flutter_commons/testing.dart';
 
 import 'golden_harness.dart';
 
@@ -101,9 +102,10 @@ void main() {
       );
       await loadGoldenFonts(tester);
 
-      await expectLater(
+      await expectGoldens(
+        tester,
         find.byType(OrdersScreen),
-        matchesGoldenFile('goldens/orders_screen.png'),
+        'goldens/orders_screen',
       );
     });
   });

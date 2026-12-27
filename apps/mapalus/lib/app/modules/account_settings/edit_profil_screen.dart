@@ -106,7 +106,7 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
             child: Text(
               'Simpan',
               style: context.text.bodyStrong.copyWith(
-                color: _saving ? context.colors.inkLo : context.colors.brand,
+                color: _saving ? context.colors.inkLo : context.colors.brandInk,
               ),
             ),
           ),

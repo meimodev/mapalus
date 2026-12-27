@@ -30,7 +30,7 @@ class NotificationScreen extends ConsumerWidget {
               child: Text(
                 'Tandai semua',
                 style: context.text.caption.w600.copyWith(
-                  color: context.colors.brand,
+                  color: context.colors.brandInk,
                 ),
               ),
             ),
@@ -134,7 +134,7 @@ class _NotificationItem extends ConsumerWidget {
 
   Color _colorForType(BuildContext context, NotificationType type) =>
       switch (type) {
-        NotificationType.orderUpdate => context.colors.brand,
+        NotificationType.orderUpdate => context.colors.brandInk,
         NotificationType.promo => context.colors.success,
         NotificationType.system => context.colors.inkLo,
       };
@@ -245,7 +245,7 @@ class _NotificationItem extends ConsumerWidget {
                   width: 7.w,
                   height: 7.w,
                   decoration: BoxDecoration(
-                    color: context.colors.brand,
+                    color: context.colors.brandInk,
                     shape: BoxShape.circle,
                   ),
                 ),

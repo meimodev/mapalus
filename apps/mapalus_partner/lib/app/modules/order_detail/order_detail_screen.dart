@@ -171,7 +171,7 @@ class _CustomerSection extends StatelessWidget {
                 order.orderBy.name.isNotEmpty
                     ? order.orderBy.name[0].toUpperCase()
                     : '?',
-                style: context.text.h3.copyWith(color: context.colors.brand),
+                style: context.text.h3.copyWith(color: context.colors.brandInk),
               ),
             ),
           ),
@@ -210,7 +210,7 @@ class _CustomerSection extends StatelessWidget {
               child: Icon(
                 Icons.copy_rounded,
                 size: 16,
-                color: context.colors.brand,
+                color: context.colors.brandInk,
               ),
             ),
           ),
@@ -250,7 +250,7 @@ class _ProductListSection extends StatelessWidget {
                     child: Text(
                       '${po.quantity.toStringWithoutPointZeroTrail()}x',
                       style: context.text.small
-                          .copyWith(color: context.colors.brand)
+                          .copyWith(color: context.colors.brandInk)
                           .w600,
                     ),
                   ),
@@ -273,7 +273,7 @@ class _ProductListSection extends StatelessWidget {
                 Text(
                   'Rp ${fmt.format(po.totalPrice.toInt())}',
                   style: context.text.body
-                      .copyWith(color: context.colors.brand)
+                      .copyWith(color: context.colors.brandInk)
                       .w600
                       .tabular,
                 ),
@@ -336,7 +336,7 @@ class _OrderSummarySection extends ConsumerWidget {
               Text(
                 rp(kurir ? order.totalAmount : order.shopIncome),
                 style: context.text.h3
-                    .copyWith(color: context.colors.brand)
+                    .copyWith(color: context.colors.brandInk)
                     .tabular,
               ),
             ],
@@ -477,7 +477,11 @@ class _AddressRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.location_on_outlined, size: 18, color: context.colors.brand),
+        Icon(
+          Icons.location_on_outlined,
+          size: 18,
+          color: context.colors.brandInk,
+        ),
         Gap.w4,
         Expanded(
           child: Column(
@@ -507,7 +511,10 @@ class _AddressRow extends StatelessWidget {
               }),
               mode: LaunchMode.externalApplication,
             ),
-            icon: Icon(Icons.directions_outlined, color: context.colors.brand),
+            icon: Icon(
+              Icons.directions_outlined,
+              color: context.colors.brandInk,
+            ),
           ),
       ],
     );
@@ -598,11 +605,11 @@ class _DeliverySection extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: context.colors.brand),
+          Icon(icon, size: 12, color: context.colors.brandInk),
           Gap.w4,
           Text(
             text,
-            style: context.text.small.copyWith(color: context.colors.brand),
+            style: context.text.small.copyWith(color: context.colors.brandInk),
           ),
         ],
       ),
@@ -646,7 +653,7 @@ class _RatingSection extends StatelessWidget {
                 i < rating.rate.round()
                     ? Icons.star_rounded
                     : Icons.star_border_rounded,
-                color: context.colors.brand,
+                color: context.colors.brandInk,
                 size: 22,
               );
             }),

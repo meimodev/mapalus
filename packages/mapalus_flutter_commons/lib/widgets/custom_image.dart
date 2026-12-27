@@ -38,7 +38,7 @@ class CustomImage extends StatelessWidget {
             child: SvgPicture.asset(
               'assets/images/mapalus.svg',
               colorFilter: ColorFilter.mode(
-                context.colors.brand,
+                context.colors.brandInk,
                 BlendMode.srcIn,
               ),
               width: BaseSize.w64,
@@ -61,7 +61,7 @@ class CustomImage extends StatelessWidget {
         child: Icon(
           Icons.photo,
           size: BaseSize.customRadius(30),
-          color: context.colors.brand,
+          color: context.colors.brandInk,
         ),
       ),
     );

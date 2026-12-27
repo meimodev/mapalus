@@ -60,8 +60,10 @@ class ButtonWidget extends StatelessWidget {
                             textStyle ??
                             context.text.button.copyWith(
                               color: enable
-                                  ? textColor ?? context.colors.canvas
-                                  : context.colors.brand.withValues(alpha: .5),
+                                  ? textColor ?? context.colors.onBrand
+                                  : context.colors.brandInk.withValues(
+                                      alpha: .5,
+                                    ),
                             ),
                       ),
                 icon == null || text == null ? const SizedBox() : Gap.w8,
@@ -70,8 +72,8 @@ class ButtonWidget extends StatelessWidget {
                     : Icon(
                         icon!,
                         color: enable
-                            ? textColor ?? context.colors.canvas
-                            : context.colors.brand,
+                            ? textColor ?? context.colors.onBrand
+                            : context.colors.brandInk,
                         size: size,
                       ),
               ],

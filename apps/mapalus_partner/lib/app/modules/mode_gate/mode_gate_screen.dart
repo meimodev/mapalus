@@ -177,7 +177,7 @@ class _ModeCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(16.r),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: context.colors.brand, size: 26.sp),
+            child: Icon(icon, color: context.colors.brandInk, size: 26.sp),
           ),
           SizedBox(width: 14.w),
           Expanded(

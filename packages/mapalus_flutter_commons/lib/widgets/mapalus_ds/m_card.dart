@@ -37,11 +37,11 @@ class MCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(r),
         border: Border.all(color: borderColor ?? context.colors.border),
         boxShadow: elevated
-            ? const [
+            ? [
                 BoxShadow(
-                  color: Color(0x66000000),
+                  color: context.colors.shadow,
                   blurRadius: 18,
-                  offset: Offset(0, 6),
+                  offset: const Offset(0, 6),
                 ),
               ]
             : const [],

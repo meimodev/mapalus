@@ -333,8 +333,6 @@ class ProductDetailScreen extends ConsumerWidget {
               ),
               Switch(
                 value: state.product.customPrice,
-                activeTrackColor: context.colors.brand,
-                activeThumbColor: context.colors.canvas,
                 onChanged: (val) {
                   controller.updateField(customPrice: val);
                   if (!val) {
@@ -427,7 +425,9 @@ class ProductDetailScreen extends ConsumerWidget {
   Widget _buildSectionTitle(BuildContext context, String title) {
     return Text(
       title,
-      style: context.text.bodyMedium.w600.copyWith(color: context.colors.brand),
+      style: context.text.bodyMedium.w600.copyWith(
+        color: context.colors.brandInk,
+      ),
     );
   }
 }
@@ -518,7 +518,7 @@ class _DropdownField<T> extends StatelessWidget {
           decoration: BoxDecoration(
             color: context.colors.surface,
             borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-            border: Border.all(color: context.colors.border),
+            border: Border.all(color: context.colors.fieldBorder),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(

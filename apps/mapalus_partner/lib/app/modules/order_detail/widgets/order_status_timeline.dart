@@ -79,9 +79,11 @@ class OrderStatusTimeline extends StatelessWidget {
   }
 
   Widget _buildStep(BuildContext context, _Step step, bool isLast) {
-    final dotColor = step.done ? context.colors.brand : context.colors.border;
+    final dotColor = step.done
+        ? context.colors.brandInk
+        : context.colors.border;
     final lineColor = step.done
-        ? context.colors.brand.withAlpha(60)
+        ? context.colors.brandInk.withAlpha(60)
         : context.colors.border;
     final fmt = DateFormat('HH:mm, dd MMM');
 

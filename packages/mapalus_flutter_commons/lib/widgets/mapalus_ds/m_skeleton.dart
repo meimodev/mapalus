@@ -33,7 +33,7 @@ class MSkeleton extends StatelessWidget {
         size: Size.infinite,
         painter: _BlockPainter(
           now,
-          block: context.colors.surface,
+          block: context.colors.skeleton,
           light: Color.lerp(
             context.colors.surfaceHi,
             context.colors.brand,
