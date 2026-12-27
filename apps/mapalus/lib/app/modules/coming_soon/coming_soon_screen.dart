@@ -77,7 +77,7 @@ class ComingSoonScreen extends StatelessWidget {
                       child: Icon(
                         service.icon,
                         size: 176.r,
-                        color: context.colors.brandInk,
+                        color: context.colors.brand,
                       ),
                     ),
                   ),
@@ -88,7 +88,7 @@ class ComingSoonScreen extends StatelessWidget {
                       children: [
                         TextSpan(
                           text: 'segera hadir.',
-                          style: TextStyle(color: context.colors.brandInk),
+                          style: TextStyle(color: context.colors.brand),
                         ),
                       ],
                     ),

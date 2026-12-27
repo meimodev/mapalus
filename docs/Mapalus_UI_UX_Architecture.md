@@ -18,23 +18,24 @@ open screen follows the mode. Never write a color value in a screen.
 
 | Token | Dark | Light | For |
 |---|---|---|---|
-| `canvas` | `#1A1B1F` | `#F4F4F2` | Page |
+| `canvas` | `#1A1B1F` | `#FAF8F5` | Page |
 | `surface` | `#2C2E33` | `#FFFFFF` | Card |
-| `surfaceAlt`, `surfaceHi` | `#34363C`, `#3D4046` | `#ECECE9`, `#E2E2DE` | Something on a card, in two steps |
+| `surfaceAlt`, `surfaceHi` | `#34363C`, `#3D4046` | `#F2EEE8`, `#E9E4DC` | Something on a card, in two steps |
 | `sheet` | `#34363C` | `#FFFFFF` | Dialog, bottom sheet, menu |
 | `paper`, `onPaper` | `#F5F2EC`, `#1A1B1F` | `#FFFFFF`, `#1A1B1F` | The order slip and its text |
-| `border`, `borderStrong` | `#3A3D44`, `#4A4E57` | `#DDDCD7`, `#8F8C84` | Lines and edges |
-| `inkHi`, `ink`, `inkLo` | `#F5F2EC`, `#D7D3CB`, `#9A968D` | `#1C1B19`, `#45433E`, `#65625B` | Text: main, normal, quiet |
-| `inkDim` | `#6A675F` | `#8F8C84` | Disabled text only |
-| `brand`, `onBrand` | `#F59500`, `#1A1206` | the same | Amber **fills**, and the text on them |
-| `brandInk` | `#F59500` | `#8F5200` | Amber **text, icons, switches, focus borders** |
+| `border`, `borderStrong` | `#3A3D44`, `#4A4E57` | `#E5E0D8`, `#8F8A82` | Lines and edges |
+| `inkHi`, `ink`, `inkLo` | `#F5F2EC`, `#D7D3CB`, `#9A968D` | `#1C1B19`, `#45433E`, `#66615A` | Text: main, normal, quiet |
+| `inkDim` | `#6A675F` | `#8F8A82` | Disabled text only |
+| `brand`, `onBrand` | `#F59500`, `#1A1206` | the same | Amber **shapes**: fills, icons, dots, switches, borders; and what lies on a fill |
+| `brandInk` | `#F59500` | `#1C1B19` | Accent in **small text**, and an icon that is a button without a label |
 | `success` | `#46C28C` | `#0F6843` | Done, active |
-| `warning` | `#F0B429` | `#7D5700` | Waiting |
+| `warning` | `#F0B429` | `#6B4700` | Waiting |
 | `danger` | `#E5484D` | `#B3242A` | Refused, canceled, delete |
 | `info` | `#7AA2F7` | `#2C57B8` | Note |
 
-- Amber is the only accent. Use `brand` to fill a shape and `brandInk` for everything else: amber text on
-  white is only 2.3:1.
+- Amber is the only accent, and the same `#F59500` in both modes. On white it is only 2.3:1, so what must be read
+  or found takes `brandInk`, which is dark in light mode. An icon in `brand` has its label beside it.
+- The one exception is a few words at display size, such as the name on Beranda: those are `brand`.
 - `successSoft`, `brandSoft` and the like are the tint behind text or an icon of the same color. Do not
   put them on `surfaceHi`.
 - `fieldBorder` goes around a field, `skeleton` fills what is still loading.

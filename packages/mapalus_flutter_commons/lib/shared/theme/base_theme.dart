@@ -15,8 +15,6 @@ final ThemeData appLightTheme = _theme(AppColors.light);
 ThemeData _theme(AppColors c) {
   final light = c.brightness == Brightness.light;
   final base = light ? ThemeData.light() : ThemeData.dark();
-  // On a control filled with [AppColors.brandInk], which is dark in light mode.
-  final onBrandInk = light ? Colors.white : c.onBrand;
   // Of the icons in the bars of the phone.
   final icons = light ? Brightness.dark : Brightness.light;
   return base.copyWith(
@@ -32,12 +30,12 @@ ThemeData _theme(AppColors c) {
     hoverColor: c.surfaceHi,
     focusColor: c.brandRing,
     colorScheme: base.colorScheme.copyWith(
-      primary: c.brandInk,
-      onPrimary: onBrandInk,
+      primary: c.brand,
+      onPrimary: c.onBrand,
       primaryContainer: c.brand,
       onPrimaryContainer: c.onBrand,
-      secondary: c.brandInk,
-      onSecondary: onBrandInk,
+      secondary: c.brand,
+      onSecondary: c.onBrand,
       surface: c.surface,
       onSurface: c.inkHi,
       surfaceContainerHighest: c.surfaceHi,
@@ -70,7 +68,7 @@ ThemeData _theme(AppColors c) {
     ),
     bottomNavigationBarTheme: BottomNavigationBarThemeData(
       backgroundColor: c.surface,
-      selectedItemColor: c.brandInk,
+      selectedItemColor: c.brand,
       unselectedItemColor: c.inkLo,
       type: BottomNavigationBarType.fixed,
       showSelectedLabels: true,
@@ -91,7 +89,7 @@ ThemeData _theme(AppColors c) {
       }),
       iconTheme: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return IconThemeData(color: c.brandInk, size: 22);
+          return IconThemeData(color: c.brand, size: 22);
         }
         return IconThemeData(color: c.inkLo, size: 22);
       }),
@@ -128,7 +126,7 @@ ThemeData _theme(AppColors c) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.r),
-        borderSide: BorderSide(color: c.brandInk, width: 1.5),
+        borderSide: BorderSide(color: c.brand, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12.r),
@@ -244,46 +242,46 @@ ThemeData _theme(AppColors c) {
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return onBrandInk;
+        if (states.contains(WidgetState.selected)) return c.onBrand;
         return c.inkLo;
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return c.brandInk;
+        if (states.contains(WidgetState.selected)) return c.brand;
         return c.surfaceHi;
       }),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
     checkboxTheme: CheckboxThemeData(
       fillColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return c.brandInk;
+        if (states.contains(WidgetState.selected)) return c.brand;
         return c.surfaceAlt;
       }),
-      checkColor: WidgetStateProperty.all(onBrandInk),
+      checkColor: WidgetStateProperty.all(c.onBrand),
       side: BorderSide(color: c.borderStrong, width: 1.5),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6.r)),
     ),
     radioTheme: RadioThemeData(
       fillColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.selected)) return c.brandInk;
+        if (states.contains(WidgetState.selected)) return c.brand;
         return c.inkLo;
       }),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
-      color: c.brandInk,
+      color: c.brand,
       linearTrackColor: c.surfaceAlt,
       circularTrackColor: c.surfaceAlt,
     ),
     textSelectionTheme: TextSelectionThemeData(
-      cursorColor: c.brandInk,
+      cursorColor: c.brand,
       selectionColor: c.brandSoft,
-      selectionHandleColor: c.brandInk,
+      selectionHandleColor: c.brand,
     ),
     tabBarTheme: TabBarThemeData(
       labelColor: c.brandInk,
       unselectedLabelColor: c.inkLo,
       labelStyle: c.text.bodyStrong,
       unselectedLabelStyle: c.text.body,
-      indicatorColor: c.brandInk,
+      indicatorColor: c.brand,
       indicatorSize: TabBarIndicatorSize.label,
       dividerColor: c.border,
     ),

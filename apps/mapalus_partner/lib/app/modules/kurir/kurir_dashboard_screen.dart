@@ -308,7 +308,7 @@ class _ActiveCard extends ConsumerWidget {
 
     return MCard(
       background: context.colors.brandSoft,
-      borderColor: context.colors.brandInk,
+      borderColor: context.colors.brand,
       // Customer, address and items.
       onTap: () => context.pushNamed('order-detail', extra: order.id),
       child: Column(
@@ -350,7 +350,7 @@ class _ActiveCard extends ConsumerWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: context.colors.brandInk,
+                color: context.colors.brand,
               ),
             ],
           ),

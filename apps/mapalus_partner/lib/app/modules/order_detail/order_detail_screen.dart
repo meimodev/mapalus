@@ -477,11 +477,7 @@ class _AddressRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.location_on_outlined,
-          size: 18,
-          color: context.colors.brandInk,
-        ),
+        Icon(Icons.location_on_outlined, size: 18, color: context.colors.brand),
         Gap.w4,
         Expanded(
           child: Column(
@@ -605,7 +601,7 @@ class _DeliverySection extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: context.colors.brandInk),
+          Icon(icon, size: 12, color: context.colors.brand),
           Gap.w4,
           Text(
             text,
@@ -653,7 +649,7 @@ class _RatingSection extends StatelessWidget {
                 i < rating.rate.round()
                     ? Icons.star_rounded
                     : Icons.star_border_rounded,
-                color: context.colors.brandInk,
+                color: context.colors.brand,
                 size: 22,
               );
             }),

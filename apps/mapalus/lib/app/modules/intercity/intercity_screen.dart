@@ -104,7 +104,7 @@ class _IntercityScreenState extends State<IntercityScreen> {
                       child: MCard(
                         onTap: () => setState(() => _vehicle = i),
                         background: active ? context.colors.brandSoft : null,
-                        borderColor: active ? context.colors.brandInk : null,
+                        borderColor: active ? context.colors.brand : null,
                         child: Row(
                           children: [
                             Container(
@@ -218,7 +218,7 @@ class _RouteCard extends StatelessWidget {
       child: Column(
         children: [
           point(
-            color: context.colors.brandInk,
+            color: context.colors.brand,
             square: false,
             label: 'Dari',
             place: 'Megamas, Manado',
@@ -263,7 +263,7 @@ class _InfoCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: context.colors.brandInk),
+              Icon(icon, size: 16, color: context.colors.brand),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(

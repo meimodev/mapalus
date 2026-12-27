@@ -136,7 +136,7 @@ class AdminTextField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: BorderSide(color: context.colors.brandInk),
+              borderSide: BorderSide(color: context.colors.brand),
             ),
           ),
         ),

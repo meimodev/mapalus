@@ -353,7 +353,7 @@ class FoundShop extends StatelessWidget {
         Icon(
           Icons.arrow_forward_rounded,
           size: 18.sp,
-          color: context.colors.brandInk,
+          color: context.colors.brand,
         ),
       ],
     ),
@@ -689,7 +689,7 @@ class EmptyPlate extends StatelessWidget {
           child: Icon(
             Icons.restaurant_rounded,
             size: 30.w,
-            color: context.colors.brandInk,
+            color: context.colors.brand,
           ),
         ),
         SizedBox(height: 28.h),

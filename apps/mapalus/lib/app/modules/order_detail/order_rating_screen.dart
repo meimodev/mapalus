@@ -285,7 +285,7 @@ class _Stars extends StatelessWidget {
                   i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
                   size: size.sp,
                   color: i <= value
-                      ? context.colors.brandInk
+                      ? context.colors.brand
                       : context.colors.borderStrong,
                 ),
               ),

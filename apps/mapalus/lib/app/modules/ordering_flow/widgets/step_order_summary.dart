@@ -238,7 +238,7 @@ class DeliveryLocationRow extends ConsumerWidget {
                     Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20.sp,
-                      color: context.colors.brandInk,
+                      color: context.colors.brand,
                     ),
                   ],
                 ),
@@ -697,7 +697,7 @@ class _ChoiceRow extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 20.sp,
-                  color: muted ? context.colors.inkLo : context.colors.brandInk,
+                  color: muted ? context.colors.inkLo : context.colors.brand,
                 ),
               ),
               SizedBox(width: 12.w),
@@ -727,9 +727,7 @@ class _ChoiceRow extends StatelessWidget {
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_off_rounded,
                   size: 22.sp,
-                  color: chosen
-                      ? context.colors.brandInk
-                      : context.colors.inkLo,
+                  color: chosen ? context.colors.brand : context.colors.inkLo,
                 ),
             ],
           ),

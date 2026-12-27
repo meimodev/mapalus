@@ -134,7 +134,7 @@ class _NotificationItem extends ConsumerWidget {
 
   Color _colorForType(BuildContext context, NotificationType type) =>
       switch (type) {
-        NotificationType.orderUpdate => context.colors.brandInk,
+        NotificationType.orderUpdate => context.colors.brand,
         NotificationType.promo => context.colors.success,
         NotificationType.system => context.colors.inkLo,
       };
@@ -245,7 +245,7 @@ class _NotificationItem extends ConsumerWidget {
                   width: 7.w,
                   height: 7.w,
                   decoration: BoxDecoration(
-                    color: context.colors.brandInk,
+                    color: context.colors.brand,
                     shape: BoxShape.circle,
                   ),
                 ),

@@ -37,7 +37,7 @@ class SettingsScreen extends ConsumerWidget {
                 children: [
                   Icon(
                     Icons.contrast_rounded,
-                    color: context.colors.brandInk,
+                    color: context.colors.brand,
                     size: 20,
                   ),
                   Gap.w12,
@@ -504,7 +504,7 @@ class _MerchantProfileSectionState
             child: Icon(
               Icons.location_on_rounded,
               size: 20,
-              color: context.colors.brandInk,
+              color: context.colors.brand,
             ),
           ),
           Gap.w12,

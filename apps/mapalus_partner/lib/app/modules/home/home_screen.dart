@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   selectedIcon: Icon(
                     Icons.dashboard_rounded,
-                    color: context.colors.brandInk,
+                    color: context.colors.brand,
                   ),
                   label: 'Dashboard',
                 ),
@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   selectedIcon: Icon(
                     Icons.receipt_rounded,
-                    color: context.colors.brandInk,
+                    color: context.colors.brand,
                   ),
                   label: 'Pesanan',
                 ),
@@ -86,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   selectedIcon: Icon(
                     Icons.inventory_2_rounded,
-                    color: context.colors.brandInk,
+                    color: context.colors.brand,
                   ),
                   label: 'Produk',
                 ),
