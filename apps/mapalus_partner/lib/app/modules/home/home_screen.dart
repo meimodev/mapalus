@@ -43,41 +43,50 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           Container(
-            decoration: const BoxDecoration(
-              color: BaseColor.surface,
+            decoration: BoxDecoration(
+              color: context.colors.surface,
               border: Border(
-                top: BorderSide(color: BaseColor.border, width: 1),
+                top: BorderSide(color: context.colors.border, width: 1),
               ),
             ),
             child: NavigationBar(
               labelBehavior:
                   NavigationDestinationLabelBehavior.onlyShowSelected,
               onDestinationSelected: _onNavTap,
-              backgroundColor: BaseColor.surface,
-              indicatorColor: BaseColor.accentSubtle,
+              backgroundColor: context.colors.surface,
+              indicatorColor: context.colors.brandSoft,
               selectedIndex: _currentIndex,
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.dashboard_rounded, color: BaseColor.muted),
+                  icon: Icon(
+                    Icons.dashboard_rounded,
+                    color: context.colors.inkLo,
+                  ),
                   selectedIcon: Icon(
                     Icons.dashboard_rounded,
-                    color: BaseColor.accent,
+                    color: context.colors.brand,
                   ),
                   label: 'Dashboard',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.receipt_rounded, color: BaseColor.muted),
+                  icon: Icon(
+                    Icons.receipt_rounded,
+                    color: context.colors.inkLo,
+                  ),
                   selectedIcon: Icon(
                     Icons.receipt_rounded,
-                    color: BaseColor.accent,
+                    color: context.colors.brand,
                   ),
                   label: 'Pesanan',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.inventory_2_rounded, color: BaseColor.muted),
+                  icon: Icon(
+                    Icons.inventory_2_rounded,
+                    color: context.colors.inkLo,
+                  ),
                   selectedIcon: Icon(
                     Icons.inventory_2_rounded,
-                    color: BaseColor.accent,
+                    color: context.colors.brand,
                   ),
                   label: 'Produk',
                 ),

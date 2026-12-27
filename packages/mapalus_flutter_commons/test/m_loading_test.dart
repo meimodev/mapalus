@@ -8,6 +8,7 @@ void main() {
         ScreenUtilInit(
           designSize: const Size(360, 800),
           builder: (_, _) => MaterialApp(
+            theme: appDarkTheme,
             home: MediaQuery(
               data: MediaQueryData(
                 size: const Size(360, 800),

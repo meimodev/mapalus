@@ -47,12 +47,12 @@ class DriverDashboardScreen extends ConsumerWidget {
                     children: [
                       Text(
                         'Halo, Roy',
-                        style: BaseTypography.small.copyWith(
-                          color: BaseColor.inkLo,
+                        style: context.text.small.copyWith(
+                          color: context.colors.inkLo,
                         ),
                       ),
                       Gap.h4,
-                      Text('Jadwal hari ini', style: BaseTypography.displayMd),
+                      Text('Jadwal hari ini', style: context.text.displayMd),
                     ],
                   ),
                 ),
@@ -62,9 +62,9 @@ class DriverDashboardScreen extends ConsumerWidget {
                     vertical: BaseSize.h6,
                   ),
                   decoration: BoxDecoration(
-                    color: BaseColor.successSoft,
+                    color: context.colors.successSoft,
                     borderRadius: BorderRadius.circular(BaseSize.radiusPill),
-                    border: Border.all(color: BaseColor.success),
+                    border: Border.all(color: context.colors.success),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -72,16 +72,16 @@ class DriverDashboardScreen extends ConsumerWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: BaseColor.success,
+                          color: context.colors.success,
                         ),
                       ),
                       Gap.w4,
                       Text(
                         'Aktif',
-                        style: BaseTypography.tab.w600.copyWith(
-                          color: BaseColor.success,
+                        style: context.text.tab.w600.copyWith(
+                          color: context.colors.success,
                         ),
                       ),
                     ],
@@ -94,7 +94,7 @@ class DriverDashboardScreen extends ConsumerWidget {
             Gap.h16,
             const _EarningsCard(),
             Gap.h16,
-            Text('Trip terjadwal', style: BaseTypography.bodyStrong),
+            Text('Trip terjadwal', style: context.text.bodyStrong),
             Gap.h8,
             ...trips.map(
               (t) => Padding(
@@ -140,34 +140,34 @@ class _EarningsCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(BaseSize.w16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [BaseColor.surface, BaseColor.surfaceHi],
+          colors: [context.colors.surface, context.colors.surfaceHi],
         ),
         borderRadius: BorderRadius.circular(BaseSize.radiusLg),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'PENDAPATAN HARI INI',
-            style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
+            style: context.text.overline.copyWith(color: context.colors.inkLo),
           ),
           Gap.h8,
-          Text('Rp 245.000', style: BaseTypography.displayMd.tabular),
+          Text('Rp 245.000', style: context.text.displayMd.tabular),
           Gap.h12,
           Row(
             children: [
               Text(
                 '3 trip selesai',
-                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                style: context.text.small.copyWith(color: context.colors.inkLo),
               ),
               Gap.w16,
               Text(
                 '5 jam aktif',
-                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                style: context.text.small.copyWith(color: context.colors.inkLo),
               ),
             ],
           ),
@@ -187,8 +187,8 @@ class _TripCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return MCard(
       onTap: onTap,
-      background: trip.active ? BaseColor.brandSoft : null,
-      borderColor: trip.active ? BaseColor.brand : null,
+      background: trip.active ? context.colors.brandSoft : null,
+      borderColor: trip.active ? context.colors.brand : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -197,12 +197,14 @@ class _TripCard extends StatelessWidget {
             children: [
               Text(
                 trip.time,
-                style: BaseTypography.h3.copyWith(color: BaseColor.inkHi),
+                style: context.text.h3.copyWith(color: context.colors.inkHi),
               ),
               Text(
                 trip.status,
-                style: BaseTypography.small.copyWith(
-                  color: trip.active ? BaseColor.brand : BaseColor.inkLo,
+                style: context.text.small.copyWith(
+                  color: trip.active
+                      ? context.colors.brand
+                      : context.colors.inkLo,
                 ),
               ),
             ],
@@ -216,17 +218,17 @@ class _TripCard extends StatelessWidget {
                   Container(
                     width: 8,
                     height: 8,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: BaseColor.brand,
+                      color: context.colors.brand,
                     ),
                   ),
                   Container(
                     width: 2,
                     height: 24,
-                    color: BaseColor.borderStrong,
+                    color: context.colors.borderStrong,
                   ),
-                  Container(width: 8, height: 8, color: BaseColor.danger),
+                  Container(width: 8, height: 8, color: context.colors.danger),
                 ],
               ),
               Gap.w12,
@@ -236,15 +238,15 @@ class _TripCard extends StatelessWidget {
                   children: [
                     Text(
                       trip.from,
-                      style: BaseTypography.bodyMedium.copyWith(
-                        color: BaseColor.inkHi,
+                      style: context.text.bodyMedium.copyWith(
+                        color: context.colors.inkHi,
                       ),
                     ),
                     Gap.h12,
                     Text(
                       trip.to,
-                      style: BaseTypography.bodyMedium.copyWith(
-                        color: BaseColor.inkHi,
+                      style: context.text.bodyMedium.copyWith(
+                        color: context.colors.inkHi,
                       ),
                     ),
                   ],
@@ -252,7 +254,7 @@ class _TripCard extends StatelessWidget {
               ),
               Text(
                 trip.pax,
-                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                style: context.text.small.copyWith(color: context.colors.inkLo),
               ),
             ],
           ),

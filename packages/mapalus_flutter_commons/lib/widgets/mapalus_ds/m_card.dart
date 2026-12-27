@@ -33,9 +33,9 @@ class MCard extends StatelessWidget {
     final body = Container(
       padding: padding ?? EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: background ?? BaseColor.surface,
+        color: background ?? context.colors.surface,
         borderRadius: BorderRadius.circular(r),
-        border: Border.all(color: borderColor ?? BaseColor.border),
+        border: Border.all(color: borderColor ?? context.colors.border),
         boxShadow: elevated
             ? const [
                 BoxShadow(
@@ -51,7 +51,7 @@ class MCard extends StatelessWidget {
 
     if (onTap == null) return body;
     return Material(
-      color: BaseColor.transparent,
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(r),
       child: InkWell(
         onTap: onTap,

@@ -15,9 +15,9 @@ class AdminCard extends StatelessWidget {
     return Container(
       padding: padding ?? const EdgeInsets.all(AdminSpace.x5),
       decoration: BoxDecoration(
-        color: BaseColor.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(AdminRadius.lg),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: child,
     );
@@ -43,20 +43,24 @@ class AdminButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border) = switch (variant) {
-      AdminButtonVariant.primary => (BaseColor.brand, BaseColor.onBrand, null),
+      AdminButtonVariant.primary => (
+        context.colors.brand,
+        context.colors.onBrand,
+        null,
+      ),
       AdminButtonVariant.secondary => (
-        BaseColor.surfaceAlt,
-        BaseColor.inkHi,
-        BaseColor.border,
+        context.colors.surfaceAlt,
+        context.colors.inkHi,
+        context.colors.border,
       ),
       AdminButtonVariant.danger => (
-        BaseColor.dangerSoft,
-        BaseColor.danger,
+        context.colors.dangerSoft,
+        context.colors.danger,
         null,
       ),
     };
     return Material(
-      color: onPressed == null ? BaseColor.surfaceAlt : bg,
+      color: onPressed == null ? context.colors.surfaceAlt : bg,
       borderRadius: BorderRadius.circular(AdminRadius.md),
       child: InkWell(
         borderRadius: BorderRadius.circular(AdminRadius.md),
@@ -78,8 +82,8 @@ class AdminButton extends StatelessWidget {
               ],
               Text(
                 label,
-                style: AdminType.bodyStrong.copyWith(
-                  color: onPressed == null ? BaseColor.inkDim : fg,
+                style: context.adminText.bodyStrong.copyWith(
+                  color: onPressed == null ? context.colors.inkDim : fg,
                 ),
               ),
             ],
@@ -111,28 +115,28 @@ class AdminTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AdminType.label),
+        Text(label, style: context.adminText.label),
         const SizedBox(height: AdminSpace.x2),
         TextField(
           controller: controller,
           obscureText: obscure,
           keyboardType: keyboardType,
           onSubmitted: onSubmitted,
-          style: AdminType.body,
+          style: context.adminText.body,
           decoration: InputDecoration(
             filled: true,
-            fillColor: BaseColor.surfaceAlt,
+            fillColor: context.colors.surfaceAlt,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AdminSpace.x4,
               vertical: AdminSpace.x3,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: const BorderSide(color: BaseColor.border),
+              borderSide: BorderSide(color: context.colors.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: const BorderSide(color: BaseColor.brand),
+              borderSide: BorderSide(color: context.colors.brand),
             ),
           ),
         ),
@@ -150,7 +154,7 @@ class AdminSegment {
 }
 
 /// Pill segmented control — the console's view switcher (e.g. Antrean | Riwayat).
-/// Active segment is filled with [BaseColor.brandSoft]; per `nav-state-active`
+/// Active segment is filled with [context.colors.brandSoft]; per `nav-state-active`
 /// the selection is carried by colour *and* weight, not colour alone.
 class AdminSegmented extends StatelessWidget {
   const AdminSegmented({
@@ -169,9 +173,9 @@ class AdminSegmented extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AdminSpace.x1),
       decoration: BoxDecoration(
-        color: BaseColor.surfaceAlt,
+        color: context.colors.surfaceAlt,
         borderRadius: BorderRadius.circular(AdminRadius.md),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -202,7 +206,7 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: active ? BaseColor.brandSoft : BaseColor.transparent,
+      color: active ? context.colors.brandSoft : Colors.transparent,
       borderRadius: BorderRadius.circular(AdminRadius.sm),
       child: InkWell(
         borderRadius: BorderRadius.circular(AdminRadius.sm),
@@ -217,8 +221,8 @@ class _Segment extends StatelessWidget {
             children: [
               Text(
                 segment.label,
-                style: AdminType.bodyStrong.copyWith(
-                  color: active ? BaseColor.brand : BaseColor.inkLo,
+                style: context.adminText.bodyStrong.copyWith(
+                  color: active ? context.colors.brand : context.colors.inkLo,
                 ),
               ),
               if (segment.count != null) ...[
@@ -229,13 +233,17 @@ class _Segment extends StatelessWidget {
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: active ? BaseColor.brand : BaseColor.surfaceHi,
+                    color: active
+                        ? context.colors.brand
+                        : context.colors.surfaceHi,
                     borderRadius: BorderRadius.circular(AdminRadius.sm),
                   ),
                   child: Text(
                     '${segment.count}',
-                    style: AdminType.label.copyWith(
-                      color: active ? BaseColor.onBrand : BaseColor.inkLo,
+                    style: context.adminText.label.copyWith(
+                      color: active
+                          ? context.colors.onBrand
+                          : context.colors.inkLo,
                     ),
                   ),
                 ),
@@ -280,7 +288,7 @@ class AdminStatusBadge extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: AdminSpace.x2),
-          Text(label, style: AdminType.label.copyWith(color: color)),
+          Text(label, style: context.adminText.label.copyWith(color: color)),
         ],
       ),
     );
@@ -300,9 +308,15 @@ class AdminField extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 120, child: Text(label, style: AdminType.label)),
+          SizedBox(
+            width: 120,
+            child: Text(label, style: context.adminText.label),
+          ),
           Expanded(
-            child: Text(value.isEmpty ? '—' : value, style: AdminType.body),
+            child: Text(
+              value.isEmpty ? '—' : value,
+              style: context.adminText.body,
+            ),
           ),
         ],
       ),
@@ -345,18 +359,18 @@ class AdminTable extends StatelessWidget {
                 for (final col in columns)
                   Expanded(
                     flex: col.flex,
-                    child: Text(col.label, style: AdminType.label),
+                    child: Text(col.label, style: context.adminText.label),
                   ),
               ],
             ),
           ),
-          const Divider(height: 1, color: BaseColor.border),
+          Divider(height: 1, color: context.colors.border),
           // Body
           Expanded(
             child: ListView.separated(
               itemCount: rows.length,
               separatorBuilder: (_, _) =>
-                  const Divider(height: 1, color: BaseColor.border),
+                  Divider(height: 1, color: context.colors.border),
               itemBuilder: (_, r) =>
                   _TableRow(cells: rows[r], columns: columns),
             ),
@@ -385,7 +399,7 @@ class _TableRowState extends State<_TableRow> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: Container(
-        color: _hover ? BaseColor.surfaceAlt : BaseColor.transparent,
+        color: _hover ? context.colors.surfaceAlt : Colors.transparent,
         padding: const EdgeInsets.symmetric(
           horizontal: AdminSpace.x4,
           vertical: AdminSpace.x3,
@@ -421,14 +435,14 @@ class AdminEmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 40, color: BaseColor.inkDim),
+          Icon(icon, size: 40, color: context.colors.inkDim),
           const SizedBox(height: AdminSpace.x3),
-          Text(title, style: AdminType.h2),
+          Text(title, style: context.adminText.h2),
           if (subtitle != null) ...[
             const SizedBox(height: AdminSpace.x2),
             Text(
               subtitle!,
-              style: AdminType.small,
+              style: context.adminText.small,
               textAlign: TextAlign.center,
             ),
           ],

@@ -147,23 +147,25 @@ class _CameraGuideScreenState extends State<CameraGuideScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.camera_alt_outlined,
               size: 48,
-              color: BaseColor.muted,
+              color: context.colors.inkLo,
             ),
             const SizedBox(height: 16),
             Text(
               _errorMessage!,
               textAlign: TextAlign.center,
-              style: BaseTypography.body.copyWith(color: BaseColor.muted),
+              style: context.text.body.copyWith(color: context.colors.inkLo),
             ),
             const SizedBox(height: 24),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(
                 'Kembali',
-                style: BaseTypography.button.copyWith(color: BaseColor.accent),
+                style: context.text.button.copyWith(
+                  color: context.colors.brand,
+                ),
               ),
             ),
           ],
@@ -233,8 +235,8 @@ class _CameraGuideScreenState extends State<CameraGuideScreen>
         child: Container(
           decoration: BoxDecoration(
             color: _isCapturing
-                ? BaseColor.accent.withAlpha(120)
-                : BaseColor.accent,
+                ? context.colors.brand.withAlpha(120)
+                : context.colors.brand,
             shape: BoxShape.circle,
           ),
           child: _isCapturing
@@ -291,7 +293,7 @@ class _GuideOverlay extends StatelessWidget {
                 height: guideRect.height,
                 decoration: BoxDecoration(
                   border: Border.all(
-                    color: BaseColor.accent.withAlpha(180),
+                    color: context.colors.brand.withAlpha(180),
                     width: 2,
                   ),
                   borderRadius: BorderRadius.circular(12),
@@ -300,7 +302,7 @@ class _GuideOverlay extends StatelessWidget {
             ),
 
             // Corner accents
-            ..._buildCornerAccents(guideRect),
+            ..._buildCornerAccents(context, guideRect),
 
             // Label text
             Positioned(
@@ -310,7 +312,7 @@ class _GuideOverlay extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: BaseTypography.small.copyWith(
+                style: context.text.small.copyWith(
                   color: Colors.white.withAlpha(200),
                   fontSize: 13,
                 ),
@@ -322,17 +324,17 @@ class _GuideOverlay extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildCornerAccents(Rect rect) {
+  List<Widget> _buildCornerAccents(BuildContext context, Rect rect) {
     const size = 20.0;
     const thickness = 3.0;
-    const color = BaseColor.accent;
+    final color = context.colors.brand;
 
     return [
       // Top-left
       Positioned(
         left: rect.left - 1,
         top: rect.top - 1,
-        child: const _CornerAccent(
+        child: _CornerAccent(
           size: size,
           thickness: thickness,
           color: color,
@@ -358,7 +360,7 @@ class _GuideOverlay extends StatelessWidget {
             rect.right -
             1,
         top: rect.top - 1,
-        child: const _CornerAccent(
+        child: _CornerAccent(
           size: size,
           thickness: thickness,
           color: color,
@@ -384,7 +386,7 @@ class _GuideOverlay extends StatelessWidget {
                     .devicePixelRatio) -
             rect.bottom -
             1,
-        child: const _CornerAccent(
+        child: _CornerAccent(
           size: size,
           thickness: thickness,
           color: color,
@@ -425,7 +427,7 @@ class _GuideOverlay extends StatelessWidget {
                     .devicePixelRatio) -
             rect.bottom -
             1,
-        child: const _CornerAccent(
+        child: _CornerAccent(
           size: size,
           thickness: thickness,
           color: color,

@@ -48,18 +48,18 @@ class SettingsScreen extends ConsumerWidget {
             width: BaseSize.w40,
             height: BaseSize.w40,
             decoration: BoxDecoration(
-              color: BaseColor.surface,
+              color: context.colors.surface,
               borderRadius: BorderRadius.circular(BaseSize.radiusSm),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.arrow_back_rounded,
-              color: BaseColor.foreground,
+              color: context.colors.inkHi,
               size: 20,
             ),
           ),
         ),
         Gap.w12,
-        Text('Pengaturan Partner', style: BaseTypography.heading),
+        Text('Pengaturan Partner', style: context.text.h3),
       ],
     );
   }
@@ -174,15 +174,15 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
       children: [
         ButtonWidget(
           text: 'Ganti Layanan',
-          backgroundColor: BaseColor.surface,
-          textColor: BaseColor.foreground,
+          backgroundColor: context.colors.surface,
+          textColor: context.colors.inkHi,
           onPressed: _onSwitchMode,
         ),
         Gap.h12,
         ButtonWidget(
           text: 'Keluar',
-          backgroundColor: BaseColor.danger.withAlpha(20),
-          textColor: BaseColor.danger,
+          backgroundColor: context.colors.danger.withAlpha(20),
+          textColor: context.colors.danger,
           onPressed: () =>
               tryOrTell(context, ref.read(userRepoProvider).signOut),
         ),
@@ -330,15 +330,15 @@ class _MerchantProfileSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Profil', style: BaseTypography.label),
+        Text('Profil', style: context.text.overline),
         Gap.h12,
         _buildProfileSection(state),
         Gap.h24,
-        Text('Jam Operasional', style: BaseTypography.label),
+        Text('Jam Operasional', style: context.text.overline),
         Gap.h12,
         _buildHoursSection(),
         Gap.h24,
-        Text('Lokasi', style: BaseTypography.label),
+        Text('Lokasi', style: context.text.overline),
         Gap.h12,
         _buildLocationSection(),
         Gap.h24,
@@ -362,9 +362,9 @@ class _MerchantProfileSectionState
     return Container(
       padding: EdgeInsets.all(BaseSize.w16),
       decoration: BoxDecoration(
-        color: BaseColor.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         children: [
@@ -377,9 +377,9 @@ class _MerchantProfileSectionState
             width: BaseSize.w64,
             height: BaseSize.w64,
             enabled: !state.isUploadingImage,
-            placeholder: const Icon(
+            placeholder: Icon(
               Icons.store_rounded,
-              color: BaseColor.muted,
+              color: context.colors.inkLo,
               size: 32,
             ),
           ),
@@ -388,7 +388,12 @@ class _MerchantProfileSectionState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Nama Toko', style: BaseTypography.small.toMuted),
+                Text(
+                  'Nama Toko',
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
+                ),
                 Gap.h4,
                 Container(
                   padding: EdgeInsets.symmetric(
@@ -396,13 +401,13 @@ class _MerchantProfileSectionState
                     vertical: BaseSize.h8,
                   ),
                   decoration: BoxDecoration(
-                    color: BaseColor.background,
+                    color: context.colors.canvas,
                     borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                    border: Border.all(color: BaseColor.border),
+                    border: Border.all(color: context.colors.border),
                   ),
                   child: TextField(
                     controller: _nameController,
-                    style: BaseTypography.bodyMedium,
+                    style: context.text.bodyMedium,
                     decoration: const InputDecoration(
                       border: InputBorder.none,
                       isDense: true,
@@ -422,9 +427,9 @@ class _MerchantProfileSectionState
     return Container(
       padding: EdgeInsets.all(BaseSize.w16),
       decoration: BoxDecoration(
-        color: BaseColor.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Column(
         children: [
@@ -450,9 +455,9 @@ class _MerchantProfileSectionState
     return Container(
       padding: EdgeInsets.all(BaseSize.w16),
       decoration: BoxDecoration(
-        color: BaseColor.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -461,13 +466,13 @@ class _MerchantProfileSectionState
             width: BaseSize.w40,
             height: BaseSize.w40,
             decoration: BoxDecoration(
-              color: BaseColor.accent.withAlpha(30),
+              color: context.colors.brand.withAlpha(30),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.location_on_rounded,
               size: 20,
-              color: BaseColor.accent,
+              color: context.colors.brand,
             ),
           ),
           Gap.w12,
@@ -475,21 +480,23 @@ class _MerchantProfileSectionState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Alamat Toko', style: BaseTypography.bodyMedium),
+                Text('Alamat Toko', style: context.text.bodyMedium),
                 Gap.h8,
                 TextField(
                   controller: _placeController,
-                  style: BaseTypography.small,
+                  style: context.text.small,
                   maxLines: 2,
                   decoration: InputDecoration(
                     hintText: 'Masukkan alamat toko',
-                    hintStyle: BaseTypography.small.toMuted,
+                    hintStyle: context.text.small.copyWith(
+                      color: context.colors.inkLo,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(BaseSize.radiusSm),
                       borderSide: BorderSide.none,
                     ),
                     filled: true,
-                    fillColor: BaseColor.background,
+                    fillColor: context.colors.canvas,
                     isDense: true,
                     contentPadding: EdgeInsets.all(BaseSize.w12),
                   ),
@@ -513,15 +520,15 @@ class _MerchantProfileSectionState
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Titik lokasi (ongkir)', style: BaseTypography.bodyMedium),
+              Text('Titik lokasi (ongkir)', style: context.text.bodyMedium),
               Gap.h4,
               Text(
                 _hasPoint
                     ? '${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}'
                     : 'Belum diatur',
                 style: _hasPoint
-                    ? BaseTypography.small
-                    : BaseTypography.small.toMuted,
+                    ? context.text.small
+                    : context.text.small.copyWith(color: context.colors.inkLo),
               ),
             ],
           ),
@@ -531,7 +538,7 @@ class _MerchantProfileSectionState
           onPressed: _pickPoint,
           icon: const Icon(Icons.map_outlined, size: 18),
           label: Text(_hasPoint ? 'Ubah' : 'Pilih di peta'),
-          style: TextButton.styleFrom(foregroundColor: BaseColor.accent),
+          style: TextButton.styleFrom(foregroundColor: context.colors.brand),
         ),
       ],
     );
@@ -541,20 +548,20 @@ class _MerchantProfileSectionState
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(
+        Icon(
           Icons.error_outline_rounded,
           size: 48,
-          color: BaseColor.danger,
+          color: context.colors.danger,
         ),
         Gap.h16,
         Text(
           'Gagal memuat data',
-          style: BaseTypography.bodyMedium.copyWith(color: BaseColor.danger),
+          style: context.text.bodyMedium.copyWith(color: context.colors.danger),
         ),
         Gap.h8,
         Text(
           AppException.messageOf(error),
-          style: BaseTypography.small.toMuted,
+          style: context.text.small.copyWith(color: context.colors.inkLo),
         ),
         Gap.h16,
         ButtonWidget(
@@ -569,18 +576,23 @@ class _MerchantProfileSectionState
     return Container(
       padding: EdgeInsets.all(BaseSize.w12),
       decoration: BoxDecoration(
-        color: BaseColor.danger.withAlpha(30),
+        color: context.colors.danger.withAlpha(30),
         borderRadius: BorderRadius.circular(BaseSize.radiusSm),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
-            color: BaseColor.danger,
+            color: context.colors.danger,
             size: 18,
           ),
           Gap.w8,
-          Expanded(child: Text(message, style: BaseTypography.small.toDanger)),
+          Expanded(
+            child: Text(
+              message,
+              style: context.text.small.copyWith(color: context.colors.danger),
+            ),
+          ),
         ],
       ),
     );

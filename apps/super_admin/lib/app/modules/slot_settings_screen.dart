@@ -62,7 +62,7 @@ class _SlotSettingsScreenState extends ConsumerState<SlotSettingsScreen> {
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_error!, style: AdminType.body),
+                  Text(_error!, style: context.adminText.body),
                   const SizedBox(height: AdminSpace.x4),
                   AdminButton(label: 'Coba lagi', onPressed: _load),
                 ],
@@ -79,12 +79,12 @@ class _SlotSettingsScreenState extends ConsumerState<SlotSettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Slot pengantaran', style: AdminType.h2),
+                Text('Slot pengantaran', style: context.adminText.h2),
                 const SizedBox(height: AdminSpace.x1),
                 Text(
                   'Matikan untuk menonaktifkan slot. Slot nonaktif tidak '
                   'pernah ditawarkan ke konsumen.',
-                  style: AdminType.small,
+                  style: context.adminText.small,
                 ),
                 const SizedBox(height: AdminSpace.x4),
                 for (final slot in config.slots) ...[
@@ -95,7 +95,7 @@ class _SlotSettingsScreenState extends ConsumerState<SlotSettingsScreen> {
                     onChanged: (v) => _toggle(slot, v),
                   ),
                   if (slot != config.slots.last)
-                    const Divider(height: 1, color: BaseColor.border),
+                    Divider(height: 1, color: context.colors.border),
                 ],
               ],
             ),
@@ -128,15 +128,15 @@ class _SlotRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: AdminType.body.copyWith(
-                color: enabled ? BaseColor.inkHi : BaseColor.inkLo,
+              style: context.adminText.body.copyWith(
+                color: enabled ? context.colors.inkHi : context.colors.inkLo,
               ),
             ),
           ),
           Text(
             enabled ? 'Aktif' : 'Nonaktif',
-            style: AdminType.small.copyWith(
-              color: enabled ? BaseColor.success : BaseColor.inkLo,
+            style: context.adminText.small.copyWith(
+              color: enabled ? context.colors.success : context.colors.inkLo,
             ),
           ),
           const SizedBox(width: AdminSpace.x3),
@@ -149,7 +149,7 @@ class _SlotRow extends StatelessWidget {
           else
             Switch(
               value: enabled,
-              activeThumbColor: BaseColor.brand,
+              activeThumbColor: context.colors.brand,
               onChanged: onChanged,
             ),
         ],

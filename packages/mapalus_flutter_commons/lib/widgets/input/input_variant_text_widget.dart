@@ -32,7 +32,7 @@ class InputVariantTextWidget extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: BaseSize.w12),
       decoration: BoxDecoration(
-        color: backgroundColor ?? BaseColor.surface,
+        color: backgroundColor ?? context.colors.surface,
         border: Border.all(color: borderColor ?? Colors.transparent),
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       ),
@@ -40,14 +40,14 @@ class InputVariantTextWidget extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           _buildSideIcon(true, startIcon),
-          Expanded(child: _buildTextFormFiled()),
+          Expanded(child: _buildTextFormFiled(context)),
           _buildSideIcon(false, endIcon),
         ],
       ),
     );
   }
 
-  Widget _buildTextFormFiled() {
+  Widget _buildTextFormFiled(BuildContext context) {
     return TextFormField(
       controller: controller,
       onChanged: onChanged,
@@ -61,7 +61,7 @@ class InputVariantTextWidget extends StatelessWidget {
         focusedBorder: InputBorder.none,
         errorBorder: InputBorder.none,
         disabledBorder: InputBorder.none,
-        fillColor: BaseColor.surface,
+        fillColor: context.colors.surface,
       ),
     );
   }

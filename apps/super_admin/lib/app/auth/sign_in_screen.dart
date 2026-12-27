@@ -76,9 +76,9 @@ class _AdminSignInScreenState extends ConsumerState<AdminSignInScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Mapalus', style: AdminType.display),
+                  Text('Mapalus', style: context.adminText.display),
                   const SizedBox(height: AdminSpace.x1),
-                  Text('Konsol Super Admin', style: AdminType.small),
+                  Text('Konsol Super Admin', style: context.adminText.small),
                   const SizedBox(height: AdminSpace.x6),
                   if (state.session.account != null)
                     ..._access()
@@ -169,13 +169,13 @@ class _AdminSignInScreenState extends ConsumerState<AdminSignInScreen> {
       const SizedBox(height: AdminSpace.x3),
       TextButton(
         onPressed: state.busy ? null : _resetPassword,
-        child: Text('Lupa kata sandi?', style: AdminType.small),
+        child: Text('Lupa kata sandi?', style: context.adminText.small),
       ),
     ],
   ];
 
   List<Widget> _codeStep(SignInState state) => [
-    Text('Kode dikirim ke ${state.phone}', style: AdminType.small),
+    Text('Kode dikirim ke ${state.phone}', style: context.adminText.small),
     const SizedBox(height: AdminSpace.x4),
     AdminTextField(
       controller: _code,
@@ -200,10 +200,12 @@ class _AdminSignInScreenState extends ConsumerState<AdminSignInScreen> {
     ),
     TextButton(
       onPressed: state.busy ? null : _controller.startOver,
-      child: Text('Ganti cara masuk', style: AdminType.small),
+      child: Text('Ganti cara masuk', style: context.adminText.small),
     ),
   ];
 
-  Widget _error(String message) =>
-      Text(message, style: AdminType.small.copyWith(color: BaseColor.danger));
+  Widget _error(String message) => Text(
+    message,
+    style: context.adminText.small.copyWith(color: context.colors.danger),
+  );
 }

@@ -245,7 +245,7 @@ void main() {
           designSize: kGoldenSurface,
           builder: (_, _) => Consumer(
             builder: (_, ref, _) => MaterialApp.router(
-              theme: appThemeData,
+              theme: appDarkTheme,
               routerConfig: ref.watch(appRouterProvider),
             ),
           ),

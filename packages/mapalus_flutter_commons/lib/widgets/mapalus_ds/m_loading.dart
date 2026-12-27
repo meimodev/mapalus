@@ -9,11 +9,13 @@ import '../../shared/shared.dart';
 /// Mapalus DS — Something is on its way: a light runs over the two peaks of the logo, slow
 /// on the climb and fast on the way down. For any place that waits, from a button to a page.
 class MLoading extends StatelessWidget {
-  const MLoading({super.key, this.size, this.color = BaseColor.brand});
+  const MLoading({super.key, this.size, this.color});
 
   /// How wide it is. 48 when not given.
   final double? size;
-  final Color color;
+
+  /// Amber when not given.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +25,7 @@ class MLoading extends StatelessWidget {
       child: LoadingClock(
         builder: (_, now) => CustomPaint(
           size: Size(width, width * 0.66),
-          painter: _PeaksPainter(now, color),
+          painter: _PeaksPainter(now, color ?? context.colors.brand),
         ),
       ),
     );

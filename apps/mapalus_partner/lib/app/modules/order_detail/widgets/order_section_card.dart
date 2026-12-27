@@ -24,10 +24,10 @@ class OrderSectionCard extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 14, color: BaseColor.inkLo),
+                Icon(icon, size: 14, color: context.colors.inkLo),
                 Gap.w4,
               ],
-              Expanded(child: Text(label, style: BaseTypography.overline)),
+              Expanded(child: Text(label, style: context.text.overline)),
             ],
           ),
           Gap.h8,

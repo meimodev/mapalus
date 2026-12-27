@@ -87,7 +87,7 @@ class OrderDetailScreen extends ConsumerWidget {
 
   Widget _buildShell(BuildContext context, {required Widget body}) {
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Detail Pesanan', center: true),
       body: body,
     );
@@ -126,9 +126,9 @@ class _HeaderSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   '#${order.id.length > 8 ? order.id.substring(0, 8) : order.id}',
-                  style: BaseTypography.mono.copyWith(
+                  style: context.text.mono.copyWith(
                     fontSize: 14,
-                    color: BaseColor.foreground,
+                    color: context.colors.inkHi,
                   ),
                 ),
               ),
@@ -138,7 +138,7 @@ class _HeaderSection extends StatelessWidget {
           Gap.h4,
           Text(
             fmt.format(order.createdAt),
-            style: BaseTypography.small.toMuted,
+            style: context.text.small.copyWith(color: context.colors.inkLo),
           ),
         ],
       ),
@@ -162,8 +162,8 @@ class _CustomerSection extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: const BoxDecoration(
-              color: BaseColor.accentSubtle,
+            decoration: BoxDecoration(
+              color: context.colors.brandSoft,
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -171,7 +171,7 @@ class _CustomerSection extends StatelessWidget {
                 order.orderBy.name.isNotEmpty
                     ? order.orderBy.name[0].toUpperCase()
                     : '?',
-                style: BaseTypography.heading.toAccent,
+                style: context.text.h3.copyWith(color: context.colors.brand),
               ),
             ),
           ),
@@ -180,8 +180,13 @@ class _CustomerSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(order.orderBy.name, style: BaseTypography.bodyMedium),
-                Text(order.orderBy.phone, style: BaseTypography.small.toMuted),
+                Text(order.orderBy.name, style: context.text.bodyMedium),
+                Text(
+                  order.orderBy.phone,
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
+                ),
               ],
             ),
           ),
@@ -189,23 +194,23 @@ class _CustomerSection extends StatelessWidget {
             onTap: () {
               Clipboard.setData(ClipboardData(text: order.orderBy.phone));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Nomor disalin'),
-                  backgroundColor: BaseColor.surface,
-                  duration: Duration(seconds: 1),
+                SnackBar(
+                  content: const Text('Nomor disalin'),
+                  backgroundColor: context.colors.surface,
+                  duration: const Duration(seconds: 1),
                 ),
               );
             },
             child: Container(
               padding: EdgeInsets.all(BaseSize.w8),
               decoration: BoxDecoration(
-                color: BaseColor.accentSubtle,
+                color: context.colors.brandSoft,
                 borderRadius: BorderRadius.circular(BaseSize.radiusSm),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.copy_rounded,
                 size: 16,
-                color: BaseColor.accent,
+                color: context.colors.brand,
               ),
             ),
           ),
@@ -238,13 +243,15 @@ class _ProductListSection extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: BaseColor.accentSubtle,
+                    color: context.colors.brandSoft,
                     borderRadius: BorderRadius.circular(BaseSize.radiusSm),
                   ),
                   child: Center(
                     child: Text(
                       '${po.quantity.toStringWithoutPointZeroTrail()}x',
-                      style: BaseTypography.small.toAccent.w600,
+                      style: context.text.small
+                          .copyWith(color: context.colors.brand)
+                          .w600,
                     ),
                   ),
                 ),
@@ -253,17 +260,22 @@ class _ProductListSection extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(po.product.name, style: BaseTypography.bodyMedium),
+                      Text(po.product.name, style: context.text.bodyMedium),
                       Text(
                         'Rp ${fmt.format(po.product.price.toInt())} / item',
-                        style: BaseTypography.small.toMuted,
+                        style: context.text.small.copyWith(
+                          color: context.colors.inkLo,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 Text(
                   'Rp ${fmt.format(po.totalPrice.toInt())}',
-                  style: BaseTypography.body.toAccent.w600.tabular,
+                  style: context.text.body
+                      .copyWith(color: context.colors.brand)
+                      .w600
+                      .tabular,
                 ),
               ],
             ),
@@ -292,36 +304,40 @@ class _OrderSummarySection extends ConsumerWidget {
       icon: Icons.receipt_outlined,
       child: Column(
         children: [
-          _summaryRow('Subtotal', rp(order.foodPrice)),
+          _summaryRow(context, 'Subtotal', rp(order.foodPrice)),
           if (kurir) ...[
             if (order.deliveryFee > 0)
-              _summaryRow('Ongkos Kirim', rp(order.deliveryFee)),
+              _summaryRow(context, 'Ongkos Kirim', rp(order.deliveryFee)),
             if (order.serviceFee > 0)
-              _summaryRow('Biaya layanan', rp(order.serviceFee)),
+              _summaryRow(context, 'Biaya layanan', rp(order.serviceFee)),
             if (order.discount > 0)
               _summaryRow(
+                context,
                 'Diskon Voucher',
                 '- ${rp(order.discount)}',
-                valueColor: BaseColor.success,
+                valueColor: context.colors.success,
               ),
           ] else if (order.commission > 0)
             _summaryRow(
+              context,
               'Komisi Mapalus (${formatPercent(order.commissionRate)}%)',
               '- ${rp(order.commission)}',
             ),
-          Divider(color: BaseColor.border, height: BaseSize.h16),
+          Divider(color: context.colors.border, height: BaseSize.h16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
                 child: Text(
                   kurir ? 'Total' : 'Pendapatan toko',
-                  style: BaseTypography.bodyMedium.w600,
+                  style: context.text.bodyMedium.w600,
                 ),
               ),
               Text(
                 rp(kurir ? order.totalAmount : order.shopIncome),
-                style: BaseTypography.heading.toAccent.tabular,
+                style: context.text.h3
+                    .copyWith(color: context.colors.brand)
+                    .tabular,
               ),
             ],
           ),
@@ -330,17 +346,27 @@ class _OrderSummarySection extends ConsumerWidget {
     );
   }
 
-  Widget _summaryRow(String label, String value, {Color? valueColor}) {
+  Widget _summaryRow(
+    BuildContext context,
+    String label,
+    String value, {
+    Color? valueColor,
+  }) {
     return Padding(
       padding: EdgeInsets.only(bottom: BaseSize.h4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Flexible(child: Text(label, style: BaseTypography.body.toMuted)),
+          Flexible(
+            child: Text(
+              label,
+              style: context.text.body.copyWith(color: context.colors.inkLo),
+            ),
+          ),
           Text(
             value,
-            style: BaseTypography.body.tabular.copyWith(
-              color: valueColor ?? BaseColor.foreground,
+            style: context.text.body.tabular.copyWith(
+              color: valueColor ?? context.colors.inkHi,
             ),
           ),
         ],
@@ -384,7 +410,10 @@ class _PaymentSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Metode', style: BaseTypography.body.toMuted),
+              Text(
+                'Metode',
+                style: context.text.body.copyWith(color: context.colors.inkLo),
+              ),
               Gap.w12,
               Flexible(
                 child: Row(
@@ -395,11 +424,11 @@ class _PaymentSection extends StatelessWidget {
                           ? Icons.money_rounded
                           : Icons.account_balance_rounded,
                       size: 16,
-                      color: BaseColor.foreground,
+                      color: context.colors.inkHi,
                     ),
                     Gap.w4,
                     Flexible(
-                      child: Text(_methodLabel, style: BaseTypography.body),
+                      child: Text(_methodLabel, style: context.text.body),
                     ),
                   ],
                 ),
@@ -410,7 +439,10 @@ class _PaymentSection extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Status', style: BaseTypography.body.toMuted),
+              Text(
+                'Status',
+                style: context.text.body.copyWith(color: context.colors.inkLo),
+              ),
               MBadge(label: _statusLabel, tone: _statusTone, dense: true),
             ],
           ),
@@ -419,8 +451,13 @@ class _PaymentSection extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Ref', style: BaseTypography.body.toMuted),
-                Text(order.payment.transactionRef, style: BaseTypography.mono),
+                Text(
+                  'Ref',
+                  style: context.text.body.copyWith(
+                    color: context.colors.inkLo,
+                  ),
+                ),
+                Text(order.payment.transactionRef, style: context.text.mono),
               ],
             ),
           ],
@@ -440,19 +477,20 @@ class _AddressRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
-          Icons.location_on_outlined,
-          size: 18,
-          color: BaseColor.accent,
-        ),
+        Icon(Icons.location_on_outlined, size: 18, color: context.colors.brand),
         Gap.w4,
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(location.place, style: BaseTypography.bodyMedium),
+              Text(location.place, style: context.text.bodyMedium),
               if (location.detail.isNotEmpty)
-                Text(location.detail, style: BaseTypography.small.toMuted),
+                Text(
+                  location.detail,
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
+                ),
             ],
           ),
         ),
@@ -469,10 +507,7 @@ class _AddressRow extends StatelessWidget {
               }),
               mode: LaunchMode.externalApplication,
             ),
-            icon: const Icon(
-              Icons.directions_outlined,
-              color: BaseColor.accent,
-            ),
+            icon: Icon(Icons.directions_outlined, color: context.colors.brand),
           ),
       ],
     );
@@ -496,7 +531,7 @@ class _PickupSection extends ConsumerWidget {
           ? _AddressRow(location)
           : Text(
               shop.isLoading ? 'Memuat alamat…' : 'Alamat toko belum tersedia.',
-              style: BaseTypography.body.toMuted,
+              style: context.text.body.copyWith(color: context.colors.inkLo),
             ),
     );
   }
@@ -522,21 +557,29 @@ class _DeliverySection extends StatelessWidget {
           Row(
             children: [
               _infoChip(
+                context,
                 Icons.straighten_rounded,
                 '${delivery.distance.toStringAsFixed(1)} km',
               ),
               Gap.w8,
-              _infoChip(Icons.schedule_rounded, delivery.deliveryTimeShort),
+              _infoChip(
+                context,
+                Icons.schedule_rounded,
+                delivery.deliveryTimeShort,
+              ),
             ],
           ),
           Gap.h4,
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Ongkir', style: BaseTypography.body.toMuted),
+              Text(
+                'Ongkir',
+                style: context.text.body.copyWith(color: context.colors.inkLo),
+              ),
               Text(
                 'Rp ${fmt.format(delivery.price.toInt())}',
-                style: BaseTypography.body.tabular,
+                style: context.text.body.tabular,
               ),
             ],
           ),
@@ -545,21 +588,21 @@ class _DeliverySection extends StatelessWidget {
     );
   }
 
-  Widget _infoChip(IconData icon, String text) {
+  Widget _infoChip(BuildContext context, IconData icon, String text) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: BaseSize.w8, vertical: 3),
       decoration: BoxDecoration(
-        color: BaseColor.accentSubtle,
+        color: context.colors.brandSoft,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: BaseColor.accent),
+          Icon(icon, size: 12, color: context.colors.brand),
           Gap.w4,
           Text(
             text,
-            style: BaseTypography.small.copyWith(color: BaseColor.accent),
+            style: context.text.small.copyWith(color: context.colors.brand),
           ),
         ],
       ),
@@ -578,7 +621,7 @@ class _NoteSection extends StatelessWidget {
     return OrderSectionCard(
       label: 'CATATAN',
       icon: Icons.sticky_note_2_outlined,
-      child: Text(note, style: BaseTypography.body),
+      child: Text(note, style: context.text.body),
     );
   }
 }
@@ -603,14 +646,14 @@ class _RatingSection extends StatelessWidget {
                 i < rating.rate.round()
                     ? Icons.star_rounded
                     : Icons.star_border_rounded,
-                color: BaseColor.accent,
+                color: context.colors.brand,
                 size: 22,
               );
             }),
           ),
           if (rating.message.isNotEmpty) ...[
             Gap.h4,
-            Text(rating.message, style: BaseTypography.body),
+            Text(rating.message, style: context.text.body),
           ],
         ],
       ),
@@ -635,21 +678,21 @@ class _VoucherSection extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: BaseSize.w8, vertical: 3),
             decoration: BoxDecoration(
-              color: BaseColor.success.withAlpha(25),
+              color: context.colors.success.withAlpha(25),
               borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-              border: Border.all(color: BaseColor.success.withAlpha(60)),
+              border: Border.all(color: context.colors.success.withAlpha(60)),
             ),
             child: Text(
               voucher.code,
-              style: BaseTypography.mono.w600.copyWith(
-                color: BaseColor.success,
+              style: context.text.mono.w600.copyWith(
+                color: context.colors.success,
               ),
             ),
           ),
           Gap.w12,
           Text(
             '- Rp ${fmt.format(voucher.discount.toInt())}',
-            style: BaseTypography.body.copyWith(color: BaseColor.success),
+            style: context.text.body.copyWith(color: context.colors.success),
           ),
         ],
       ),

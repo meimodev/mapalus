@@ -20,9 +20,9 @@ class MChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = active ? BaseColor.onBrand : BaseColor.ink;
-    final bg = active ? BaseColor.brand : BaseColor.surfaceAlt;
-    final border = active ? BaseColor.brand : BaseColor.border;
+    final fg = active ? context.colors.onBrand : context.colors.ink;
+    final bg = active ? context.colors.brand : context.colors.surfaceAlt;
+    final border = active ? context.colors.brand : context.colors.border;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -45,7 +45,7 @@ class MChip extends StatelessWidget {
               ),
               SizedBox(width: 6.w),
             ],
-            Text(label, style: BaseTypography.caption.w600.copyWith(color: fg)),
+            Text(label, style: context.text.caption.w600.copyWith(color: fg)),
           ],
         ),
       ),

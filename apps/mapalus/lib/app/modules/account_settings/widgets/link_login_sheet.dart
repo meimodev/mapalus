@@ -104,7 +104,7 @@ class _LinkLoginSheetState extends ConsumerState<LinkLoginSheet> {
                 ? 'Setelah ini kamu juga bisa masuk dengan kode SMS.'
                 : 'Setelah ini kamu juga bisa masuk dengan email. Kami kirim '
                       'tautan untuk memastikan alamat ini milikmu.',
-            style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+            style: context.text.body.copyWith(color: context.colors.inkLo),
           ),
           SizedBox(height: 16.h),
           MField(

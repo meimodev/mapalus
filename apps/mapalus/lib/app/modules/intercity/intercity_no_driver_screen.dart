@@ -9,7 +9,7 @@ class IntercityNoDriverScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -23,20 +23,20 @@ class IntercityNoDriverScreen extends StatelessWidget {
                     Container(
                       width: 96.w,
                       height: 96.w,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: BaseColor.warningSoft,
+                        color: context.colors.warningSoft,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.error_outline_rounded,
                         size: 40,
-                        color: BaseColor.warning,
+                        color: context.colors.warning,
                       ),
                     ),
                     SizedBox(height: 24.h),
                     Text(
                       'Belum ada driver tersedia',
-                      style: BaseTypography.displayMd,
+                      style: context.text.displayMd,
                       textAlign: TextAlign.center,
                     ),
                     SizedBox(height: 10.h),
@@ -44,8 +44,8 @@ class IntercityNoDriverScreen extends StatelessWidget {
                       'Maaf, saat ini semua driver sedang sibuk. Coba '
                       'jadwalkan ulang untuk waktu lain — kamu tidak akan '
                       'dikenakan biaya.',
-                      style: BaseTypography.body.copyWith(
-                        color: BaseColor.inkLo,
+                      style: context.text.body.copyWith(
+                        color: context.colors.inkLo,
                       ),
                       textAlign: TextAlign.center,
                     ),

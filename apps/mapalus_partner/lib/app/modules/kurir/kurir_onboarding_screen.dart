@@ -56,7 +56,7 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Daftar kurir'),
       body: SafeArea(
         child: ListView(
@@ -65,7 +65,7 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
             Text(
               'Lengkapi data kamu. Akun akan ditinjau admin sebelum bisa '
               'mengambil pesanan.',
-              style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+              style: context.text.body.copyWith(color: context.colors.inkLo),
             ),
             SizedBox(height: 20.h),
             MField(

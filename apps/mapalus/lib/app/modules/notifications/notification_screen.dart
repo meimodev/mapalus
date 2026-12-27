@@ -16,7 +16,7 @@ class NotificationScreen extends ConsumerWidget {
     final hasUnread = notifications.any((n) => !n.isRead);
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: MAppBar(
         title: 'Notifikasi',
         center: true,
@@ -29,8 +29,8 @@ class NotificationScreen extends ConsumerWidget {
               ),
               child: Text(
                 'Tandai semua',
-                style: BaseTypography.caption.w600.copyWith(
-                  color: BaseColor.brand,
+                style: context.text.caption.w600.copyWith(
+                  color: context.colors.brand,
                 ),
               ),
             ),
@@ -76,7 +76,7 @@ class _NotificationList extends StatelessWidget {
         for (final entry in grouped.entries) ...[
           Padding(
             padding: EdgeInsets.fromLTRB(4.w, 12.h, 4.w, 8.h),
-            child: Text(entry.key, style: BaseTypography.overline),
+            child: Text(entry.key, style: context.text.overline),
           ),
           for (final notification in entry.value)
             Padding(
@@ -132,11 +132,12 @@ class _NotificationItem extends ConsumerWidget {
     NotificationType.system => Icons.info_outline_rounded,
   };
 
-  Color _colorForType(NotificationType type) => switch (type) {
-    NotificationType.orderUpdate => BaseColor.brand,
-    NotificationType.promo => BaseColor.success,
-    NotificationType.system => BaseColor.inkLo,
-  };
+  Color _colorForType(BuildContext context, NotificationType type) =>
+      switch (type) {
+        NotificationType.orderUpdate => context.colors.brand,
+        NotificationType.promo => context.colors.success,
+        NotificationType.system => context.colors.inkLo,
+      };
 
   String _timeAgo(DateTime timestamp) {
     final diff = DateTime.now().difference(timestamp);
@@ -148,7 +149,7 @@ class _NotificationItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final typeColor = _colorForType(notification.type);
+    final typeColor = _colorForType(context, notification.type);
 
     return Dismissible(
       key: Key(notification.id),
@@ -157,13 +158,10 @@ class _NotificationItem extends ConsumerWidget {
         alignment: Alignment.centerRight,
         padding: EdgeInsets.only(right: 20.w),
         decoration: BoxDecoration(
-          color: BaseColor.dangerSoft,
+          color: context.colors.dangerSoft,
           borderRadius: BorderRadius.circular(16.r),
         ),
-        child: const Icon(
-          Icons.delete_outline_rounded,
-          color: BaseColor.danger,
-        ),
+        child: Icon(Icons.delete_outline_rounded, color: context.colors.danger),
       ),
       onDismissed: (_) {
         final notifier = ref.read(notificationsProvider.notifier);
@@ -171,8 +169,8 @@ class _NotificationItem extends ConsumerWidget {
       },
       child: MCard(
         background: notification.isRead
-            ? BaseColor.surface
-            : BaseColor.surfaceAlt,
+            ? context.colors.surface
+            : context.colors.surfaceAlt,
         onTap: notification.isRead
             ? null
             : () => tryOrTell(
@@ -209,11 +207,11 @@ class _NotificationItem extends ConsumerWidget {
                         child: Text(
                           notification.title,
                           style: notification.isRead
-                              ? BaseTypography.body.copyWith(
-                                  color: BaseColor.inkHi,
+                              ? context.text.body.copyWith(
+                                  color: context.colors.inkHi,
                                 )
-                              : BaseTypography.bodyStrong.copyWith(
-                                  color: BaseColor.inkHi,
+                              : context.text.bodyStrong.copyWith(
+                                  color: context.colors.inkHi,
                                 ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -222,8 +220,8 @@ class _NotificationItem extends ConsumerWidget {
                       SizedBox(width: 8.w),
                       Text(
                         _timeAgo(notification.timestamp),
-                        style: BaseTypography.caption.copyWith(
-                          color: BaseColor.inkLo,
+                        style: context.text.caption.copyWith(
+                          color: context.colors.inkLo,
                         ),
                       ),
                     ],
@@ -231,8 +229,8 @@ class _NotificationItem extends ConsumerWidget {
                   SizedBox(height: 4.h),
                   Text(
                     notification.body,
-                    style: BaseTypography.caption.copyWith(
-                      color: BaseColor.inkLo,
+                    style: context.text.caption.copyWith(
+                      color: context.colors.inkLo,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -246,8 +244,8 @@ class _NotificationItem extends ConsumerWidget {
                 child: Container(
                   width: 7.w,
                   height: 7.w,
-                  decoration: const BoxDecoration(
-                    color: BaseColor.brand,
+                  decoration: BoxDecoration(
+                    color: context.colors.brand,
                     shape: BoxShape.circle,
                   ),
                 ),

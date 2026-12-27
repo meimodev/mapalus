@@ -49,13 +49,13 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             20.w,
             2.h,
           ),
-          child: Text('Pesanan', style: BaseTypography.displayMd),
+          child: Text('Pesanan', style: context.text.displayMd),
         ),
         Padding(
           padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 12.h),
           child: Text(
             dateFmt.format(DateTime.now()),
-            style: BaseTypography.caption.copyWith(color: BaseColor.inkLo),
+            style: context.text.caption.copyWith(color: context.colors.inkLo),
           ),
         ),
         Padding(
@@ -130,9 +130,9 @@ class _Segment extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 10.h),
         decoration: BoxDecoration(
-          color: active ? BaseColor.surface : BaseColor.transparent,
+          color: active ? context.colors.surface : Colors.transparent,
           border: Border.all(
-            color: active ? BaseColor.border : BaseColor.transparent,
+            color: active ? context.colors.border : Colors.transparent,
           ),
           borderRadius: BorderRadius.circular(12.r),
         ),
@@ -144,19 +144,19 @@ class _Segment extends StatelessWidget {
               Text(
                 label,
                 style:
-                    (active
-                            ? BaseTypography.caption.w600
-                            : BaseTypography.caption)
+                    (active ? context.text.caption.w600 : context.text.caption)
                         .copyWith(
-                          color: active ? BaseColor.inkHi : BaseColor.inkLo,
+                          color: active
+                              ? context.colors.inkHi
+                              : context.colors.inkLo,
                         ),
               ),
               if (count != null && count! > 0) ...[
                 SizedBox(width: 3.w),
                 Text(
                   '·$count',
-                  style: BaseTypography.caption.w600.copyWith(
-                    color: BaseColor.brand,
+                  style: context.text.caption.w600.copyWith(
+                    color: context.colors.brand,
                   ),
                 ),
               ],
@@ -200,19 +200,23 @@ class _OrderCard extends ConsumerWidget {
               const Spacer(),
               Text(
                 order.createdAt.EddMMMHHmm,
-                style: BaseTypography.caption.copyWith(color: BaseColor.inkLo),
+                style: context.text.caption.copyWith(
+                  color: context.colors.inkLo,
+                ),
               ),
             ],
           ),
           SizedBox(height: 10.h),
           Text(
             order.orderBy.name,
-            style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
+            style: context.text.bodyStrong.copyWith(
+              color: context.colors.inkHi,
+            ),
           ),
           SizedBox(height: 2.h),
           Text(
             items,
-            style: BaseTypography.caption.copyWith(color: BaseColor.inkLo),
+            style: context.text.caption.copyWith(color: context.colors.inkLo),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -222,8 +226,8 @@ class _OrderCard extends ConsumerWidget {
             children: [
               Text(
                 'Rp ${numFmt.format(order.shopIncome.toInt())}',
-                style: BaseTypography.bodyStrong.tabular.copyWith(
-                  color: BaseColor.brand,
+                style: context.text.bodyStrong.tabular.copyWith(
+                  color: context.colors.brand,
                 ),
               ),
               if (order.status == OrderStatus.placed)

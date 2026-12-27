@@ -66,7 +66,7 @@ class _MyAppState extends ConsumerState<MyApp> {
       splitScreenMode: false,
       builder: (context, _) => MaterialApp.router(
         title: 'Mapalus Partner',
-        theme: appThemeData,
+        theme: appDarkTheme,
         debugShowCheckedModeBanner: false,
         routerConfig: router,
         // Larger than this, the layouts no longer fit.

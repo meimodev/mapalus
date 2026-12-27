@@ -134,8 +134,8 @@ class _OrderList extends StatelessWidget {
           final o = orders[i];
           return Material(
             color: o.id == selectedId
-                ? BaseColor.brandSoft
-                : BaseColor.transparent,
+                ? context.colors.brandSoft
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(AdminRadius.md),
             child: InkWell(
               borderRadius: BorderRadius.circular(AdminRadius.md),
@@ -148,11 +148,14 @@ class _OrderList extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_shopName(o), style: AdminType.bodyStrong),
+                          Text(
+                            _shopName(o),
+                            style: context.adminText.bodyStrong,
+                          ),
                           const SizedBox(height: 2),
                           Text(
                             '${o.orderBy.name} · ${_time(o.createdAt)}',
-                            style: AdminType.small,
+                            style: context.adminText.small,
                           ),
                         ],
                       ),
@@ -193,7 +196,9 @@ class _OrderDetail extends ConsumerWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(_shopName(order), style: AdminType.h1)),
+                  Expanded(
+                    child: Text(_shopName(order), style: context.adminText.h1),
+                  ),
                   _StatusBadge(status: order.status),
                 ],
               ),
@@ -227,7 +232,7 @@ class _OrderDetail extends ConsumerWidget {
                           '${delivery.selectedTime.name.translate} · '
                           '${delivery.selectedTime.window}',
               ),
-              const Divider(height: AdminSpace.x6, color: BaseColor.border),
+              Divider(height: AdminSpace.x6, color: context.colors.border),
               for (final item in order.products)
                 AdminField(
                   label: '${item.quantity.toStringWithoutPointZeroTrail()}x',
@@ -266,7 +271,7 @@ class _OrderDetail extends ConsumerWidget {
                       PaymentMethod.transfer => 'Transfer',
                     }}',
               ),
-              const Divider(height: AdminSpace.x6, color: BaseColor.border),
+              Divider(height: AdminSpace.x6, color: context.colors.border),
               for (final (label, time) in [
                 ('Dibuat', order.createdAt),
                 ('Dikonfirmasi', order.confirmedAt),
@@ -307,23 +312,23 @@ class _StatusBadge extends StatelessWidget {
     final (icon, color, soft) = switch (status) {
       OrderStatus.placed => (
         Icons.schedule,
-        BaseColor.warning,
-        BaseColor.warningSoft,
+        context.colors.warning,
+        context.colors.warningSoft,
       ),
       OrderStatus.rejected || OrderStatus.canceled => (
         Icons.cancel_outlined,
-        BaseColor.danger,
-        BaseColor.dangerSoft,
+        context.colors.danger,
+        context.colors.dangerSoft,
       ),
       OrderStatus.finished => (
         Icons.check_circle_outline,
-        BaseColor.success,
-        BaseColor.successSoft,
+        context.colors.success,
+        context.colors.successSoft,
       ),
       _ => (
         Icons.local_shipping_outlined,
-        BaseColor.brand,
-        BaseColor.brandSoft,
+        context.colors.brand,
+        context.colors.brandSoft,
       ),
     };
     return AdminStatusBadge(

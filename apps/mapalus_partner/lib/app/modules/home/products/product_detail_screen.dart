@@ -52,7 +52,7 @@ class ProductDetailScreen extends ConsumerWidget {
                 children: [
                   _buildImageSection(context, ref, state),
 
-                  _buildSectionTitle('Informasi Dasar'),
+                  _buildSectionTitle(context, 'Informasi Dasar'),
                   Gap.h16,
                   _Field(
                     label: 'Nama Produk',
@@ -73,7 +73,7 @@ class ProductDetailScreen extends ConsumerWidget {
                   ),
                   Gap.h24,
 
-                  _buildSectionTitle('Harga & Stok'),
+                  _buildSectionTitle(context, 'Harga & Stok'),
                   Gap.h16,
                   _Field(
                     label: 'Harga (Rp)',
@@ -87,7 +87,12 @@ class ProductDetailScreen extends ConsumerWidget {
                     ),
                   ),
                   Gap.h16,
-                  _buildCustomPriceToggle(state, controller, isViewMode),
+                  _buildCustomPriceToggle(
+                    context,
+                    state,
+                    controller,
+                    isViewMode,
+                  ),
                   if (state.product.customPrice) ...[
                     Gap.h16,
                     _Field(
@@ -128,7 +133,7 @@ class ProductDetailScreen extends ConsumerWidget {
                   ),
                   Gap.h24,
 
-                  _buildSectionTitle('Pengaturan'),
+                  _buildSectionTitle(context, 'Pengaturan'),
                   Gap.h16,
                   if (isViewMode) ...[
                     _ReadOnlyText(
@@ -173,7 +178,7 @@ class ProductDetailScreen extends ConsumerWidget {
 
                   if (state.errorMessage != null) ...[
                     Gap.h16,
-                    _buildErrorBanner(state.errorMessage!),
+                    _buildErrorBanner(context, state.errorMessage!),
                   ],
 
                   if (!isViewMode) ...[
@@ -261,7 +266,7 @@ class ProductDetailScreen extends ConsumerWidget {
           showEditBadge: !isViewMode,
           placeholder: Icon(
             _typeIcon(state.product.type),
-            color: BaseColor.muted,
+            color: context.colors.inkLo,
             size: 48,
           ),
         ),
@@ -291,6 +296,7 @@ class ProductDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildCustomPriceToggle(
+    BuildContext context,
     ProductDetailState state,
     ProductDetail controller,
     bool isViewMode,
@@ -305,27 +311,30 @@ class ProductDetailScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Harga Kustom', style: BaseTypography.small.toMuted),
+        Text(
+          'Harga Kustom',
+          style: context.text.small.copyWith(color: context.colors.inkLo),
+        ),
         Gap.h8,
         Container(
           padding: EdgeInsets.symmetric(horizontal: BaseSize.w16),
           decoration: BoxDecoration(
-            color: BaseColor.surface,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-            border: Border.all(color: BaseColor.border),
+            border: Border.all(color: context.colors.border),
           ),
           child: Row(
             children: [
               Expanded(
                 child: Text(
                   state.product.customPrice ? 'Ya' : 'Tidak',
-                  style: BaseTypography.body,
+                  style: context.text.body,
                 ),
               ),
               Switch(
                 value: state.product.customPrice,
-                activeTrackColor: BaseColor.accent,
-                activeThumbColor: BaseColor.background,
+                activeTrackColor: context.colors.brand,
+                activeThumbColor: context.colors.canvas,
                 onChanged: (val) {
                   controller.updateField(customPrice: val);
                   if (!val) {
@@ -358,20 +367,22 @@ class ProductDetailScreen extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
             size: 48,
-            color: BaseColor.danger,
+            color: context.colors.danger,
           ),
           Gap.h16,
           Text(
             'Gagal memuat data',
-            style: BaseTypography.bodyMedium.copyWith(color: BaseColor.danger),
+            style: context.text.bodyMedium.copyWith(
+              color: context.colors.danger,
+            ),
           ),
           Gap.h8,
           Text(
             AppException.messageOf(error),
-            style: BaseTypography.small.toMuted,
+            style: context.text.small.copyWith(color: context.colors.inkLo),
             textAlign: TextAlign.center,
           ),
           Gap.h16,
@@ -384,22 +395,27 @@ class ProductDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildErrorBanner(String message) {
+  Widget _buildErrorBanner(BuildContext context, String message) {
     return Container(
       padding: EdgeInsets.all(BaseSize.w12),
       decoration: BoxDecoration(
-        color: BaseColor.danger.withAlpha(30),
+        color: context.colors.danger.withAlpha(30),
         borderRadius: BorderRadius.circular(BaseSize.radiusSm),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
-            color: BaseColor.danger,
+            color: context.colors.danger,
             size: 18,
           ),
           Gap.w8,
-          Expanded(child: Text(message, style: BaseTypography.small.toDanger)),
+          Expanded(
+            child: Text(
+              message,
+              style: context.text.small.copyWith(color: context.colors.danger),
+            ),
+          ),
         ],
       ),
     );
@@ -408,8 +424,11 @@ class ProductDetailScreen extends ConsumerWidget {
   String _price(double price, bool isViewMode) =>
       isViewMode ? price.toFormatThousand : price.toInt().toString();
 
-  Widget _buildSectionTitle(String title) {
-    return Text(title, style: BaseTypography.bodyMedium.w600.toAccent);
+  Widget _buildSectionTitle(BuildContext context, String title) {
+    return Text(
+      title,
+      style: context.text.bodyMedium.w600.copyWith(color: context.colors.brand),
+    );
   }
 }
 
@@ -489,28 +508,31 @@ class _DropdownField<T> extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: BaseTypography.small.toMuted),
+        Text(
+          label,
+          style: context.text.small.copyWith(color: context.colors.inkLo),
+        ),
         Gap.h8,
         Container(
           padding: EdgeInsets.symmetric(horizontal: BaseSize.w16),
           decoration: BoxDecoration(
-            color: BaseColor.surface,
+            color: context.colors.surface,
             borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-            border: Border.all(color: BaseColor.border),
+            border: Border.all(color: context.colors.border),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
               value: items.contains(value) ? value : null,
               isExpanded: true,
-              dropdownColor: BaseColor.surface,
-              icon: const Icon(
+              dropdownColor: context.colors.surface,
+              icon: Icon(
                 Icons.expand_more_rounded,
-                color: BaseColor.muted,
+                color: context.colors.inkLo,
               ),
               items: items.map((T item) {
                 return DropdownMenuItem<T>(
                   value: item,
-                  child: Text(itemLabel(item), style: BaseTypography.body),
+                  child: Text(itemLabel(item), style: context.text.body),
                 );
               }).toList(),
               onChanged: onChanged,
@@ -533,9 +555,12 @@ class _ReadOnlyText extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: BaseTypography.small.toMuted),
+        Text(
+          label,
+          style: context.text.small.copyWith(color: context.colors.inkLo),
+        ),
         Gap.h4,
-        Text(value, style: BaseTypography.bodyMedium),
+        Text(value, style: context.text.bodyMedium),
       ],
     );
   }

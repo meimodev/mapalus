@@ -33,17 +33,17 @@ class MStatusTimeline extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (int i = 0; i < steps.length; i++)
-          _row(steps[i], i, i == steps.length - 1),
+          _row(context, steps[i], i, i == steps.length - 1),
       ],
     );
   }
 
-  Widget _row(MTimelineStep step, int i, bool last) {
+  Widget _row(BuildContext context, MTimelineStep step, int i, bool last) {
     final completed = i < activeIndex;
     final active = i == activeIndex;
     final color = completed || active
-        ? BaseColor.brand
-        : BaseColor.borderStrong;
+        ? context.colors.brand
+        : context.colors.borderStrong;
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,8 +55,8 @@ class MStatusTimeline extends StatelessWidget {
                 height: 28.w,
                 decoration: BoxDecoration(
                   color: completed || active
-                      ? BaseColor.brand
-                      : BaseColor.surfaceAlt,
+                      ? context.colors.brand
+                      : context.colors.surfaceAlt,
                   shape: BoxShape.circle,
                   border: Border.all(color: color, width: 1.5),
                 ),
@@ -66,15 +66,17 @@ class MStatusTimeline extends StatelessWidget {
                       (completed ? Icons.check_rounded : Icons.circle_outlined),
                   size: 14.sp,
                   color: completed || active
-                      ? BaseColor.onBrand
-                      : BaseColor.inkLo,
+                      ? context.colors.onBrand
+                      : context.colors.inkLo,
                 ),
               ),
               if (!last)
                 Expanded(
                   child: Container(
                     width: 1.5,
-                    color: completed ? BaseColor.brand : BaseColor.border,
+                    color: completed
+                        ? context.colors.brand
+                        : context.colors.border,
                   ),
                 ),
             ],
@@ -88,24 +90,24 @@ class MStatusTimeline extends StatelessWidget {
                 children: [
                   Text(
                     step.title,
-                    style: BaseTypography.bodyStrong.copyWith(
+                    style: context.text.bodyStrong.copyWith(
                       color: completed || active
-                          ? BaseColor.inkHi
-                          : BaseColor.inkLo,
+                          ? context.colors.inkHi
+                          : context.colors.inkLo,
                     ),
                   ),
                   if (step.subtitle != null) ...[
                     SizedBox(height: 2.h),
                     Text(
                       step.subtitle!,
-                      style: BaseTypography.caption.copyWith(
-                        color: BaseColor.inkLo,
+                      style: context.text.caption.copyWith(
+                        color: context.colors.inkLo,
                       ),
                     ),
                   ],
                   if (step.timestamp != null) ...[
                     SizedBox(height: 4.h),
-                    Text(step.timestamp!, style: BaseTypography.caption),
+                    Text(step.timestamp!, style: context.text.caption),
                   ],
                 ],
               ),

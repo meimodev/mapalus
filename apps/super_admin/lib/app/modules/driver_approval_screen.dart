@@ -138,7 +138,7 @@ class _PendingList extends StatelessWidget {
           final d = drivers[i];
           final active = d.id == selectedId;
           return Material(
-            color: active ? BaseColor.brandSoft : BaseColor.transparent,
+            color: active ? context.colors.brandSoft : Colors.transparent,
             borderRadius: BorderRadius.circular(AdminRadius.md),
             child: InkWell(
               borderRadius: BorderRadius.circular(AdminRadius.md),
@@ -148,9 +148,9 @@ class _PendingList extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(d.name, style: AdminType.bodyStrong),
+                    Text(d.name, style: context.adminText.bodyStrong),
                     const SizedBox(height: 2),
-                    Text(d.phone, style: AdminType.small),
+                    Text(d.phone, style: context.adminText.small),
                   ],
                 ),
               ),
@@ -178,7 +178,7 @@ class _DriverDetail extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(driver.name, style: AdminType.h1),
+          Text(driver.name, style: context.adminText.h1),
           const SizedBox(height: AdminSpace.x2),
           AdminField(label: 'Telepon', value: driver.phone),
           AdminField(label: 'Kendaraan', value: driver.vehicle),
@@ -264,7 +264,7 @@ class _RiwayatView extends ConsumerWidget {
                           d.vehicle,
                           d.plate,
                         ].where((s) => s.isNotEmpty).join(' · '),
-                  style: AdminType.body,
+                  style: context.adminText.body,
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -272,13 +272,13 @@ class _RiwayatView extends ConsumerWidget {
                 ),
                 Text(
                   _formatDecidedAt(d.decidedAt),
-                  style: AdminType.small.copyWith(
+                  style: context.adminText.small.copyWith(
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Text(
                   d.decidedBy.isEmpty ? '—' : d.decidedBy,
-                  style: AdminType.small,
+                  style: context.adminText.small,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -299,10 +299,10 @@ class _NameCell extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(name, style: AdminType.bodyStrong),
+        Text(name, style: context.adminText.bodyStrong),
         if (phone.isNotEmpty) ...[
           const SizedBox(height: 2),
-          Text(phone, style: AdminType.small),
+          Text(phone, style: context.adminText.small),
         ],
       ],
     );
@@ -316,23 +316,23 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return switch (status) {
-      DriverStatus.approved => const AdminStatusBadge(
+      DriverStatus.approved => AdminStatusBadge(
         label: 'Disetujui',
         icon: Icons.check_circle_outline,
-        color: BaseColor.success,
-        soft: BaseColor.successSoft,
+        color: context.colors.success,
+        soft: context.colors.successSoft,
       ),
-      DriverStatus.suspended => const AdminStatusBadge(
+      DriverStatus.suspended => AdminStatusBadge(
         label: 'Ditolak',
         icon: Icons.cancel_outlined,
-        color: BaseColor.danger,
-        soft: BaseColor.dangerSoft,
+        color: context.colors.danger,
+        soft: context.colors.dangerSoft,
       ),
-      DriverStatus.pending => const AdminStatusBadge(
+      DriverStatus.pending => AdminStatusBadge(
         label: 'Menunggu',
         icon: Icons.schedule,
-        color: BaseColor.warning,
-        soft: BaseColor.warningSoft,
+        color: context.colors.warning,
+        soft: context.colors.warningSoft,
       ),
     };
   }

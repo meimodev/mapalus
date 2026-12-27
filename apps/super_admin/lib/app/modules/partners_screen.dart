@@ -148,28 +148,30 @@ class _PartnerList extends StatelessWidget {
         const SizedBox(height: AdminSpace.x3),
         TextField(
           onChanged: onSearch,
-          style: AdminType.body,
+          style: context.adminText.body,
           decoration: InputDecoration(
             hintText: 'Cari nama atau telepon',
-            hintStyle: AdminType.body.copyWith(color: BaseColor.inkDim),
-            prefixIcon: const Icon(
+            hintStyle: context.adminText.body.copyWith(
+              color: context.colors.inkDim,
+            ),
+            prefixIcon: Icon(
               Icons.search,
               size: 18,
-              color: BaseColor.inkDim,
+              color: context.colors.inkDim,
             ),
             filled: true,
-            fillColor: BaseColor.surfaceAlt,
+            fillColor: context.colors.surfaceAlt,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: AdminSpace.x4,
               vertical: AdminSpace.x3,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: const BorderSide(color: BaseColor.border),
+              borderSide: BorderSide(color: context.colors.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: const BorderSide(color: BaseColor.brand),
+              borderSide: BorderSide(color: context.colors.brand),
             ),
           ),
         ),
@@ -189,8 +191,8 @@ class _PartnerList extends StatelessWidget {
                       final active = p.id == selectedId;
                       return Material(
                         color: active
-                            ? BaseColor.brandSoft
-                            : BaseColor.transparent,
+                            ? context.colors.brandSoft
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(AdminRadius.md),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(AdminRadius.md),
@@ -206,13 +208,13 @@ class _PartnerList extends StatelessWidget {
                                     children: [
                                       Text(
                                         p.name,
-                                        style: AdminType.bodyStrong,
+                                        style: context.adminText.bodyStrong,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
                                         p.phone.isEmpty ? '—' : p.phone,
-                                        style: AdminType.small,
+                                        style: context.adminText.small,
                                       ),
                                     ],
                                   ),
@@ -240,17 +242,17 @@ class _ActiveBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return active
-        ? const AdminStatusBadge(
+        ? AdminStatusBadge(
             label: 'Aktif',
             icon: Icons.check_circle_outline,
-            color: BaseColor.success,
-            soft: BaseColor.successSoft,
+            color: context.colors.success,
+            soft: context.colors.successSoft,
           )
-        : const AdminStatusBadge(
+        : AdminStatusBadge(
             label: 'Nonaktif',
             icon: Icons.pause_circle_outline,
-            color: BaseColor.inkLo,
-            soft: BaseColor.surfaceHi,
+            color: context.colors.inkLo,
+            soft: context.colors.surfaceHi,
           );
   }
 }
@@ -398,23 +400,23 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
   Future<bool?> _confirmDeactivate(String name) => showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      backgroundColor: BaseColor.surface,
-      title: Text('Nonaktifkan mitra?', style: AdminType.h2),
+      backgroundColor: ctx.colors.surface,
+      title: Text('Nonaktifkan mitra?', style: ctx.adminText.h2),
       content: Text(
         '$name akan disembunyikan dari konsumen. Pesanan dan produk lama tetap '
         'utuh, dan mitra bisa diaktifkan kembali kapan saja.',
-        style: AdminType.body,
+        style: ctx.adminText.body,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: Text('Batal', style: AdminType.bodyStrong),
+          child: Text('Batal', style: ctx.adminText.bodyStrong),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           child: Text(
             'Nonaktifkan',
-            style: AdminType.bodyStrong.copyWith(color: BaseColor.danger),
+            style: ctx.adminText.bodyStrong.copyWith(color: ctx.colors.danger),
           ),
         ),
       ],
@@ -439,7 +441,7 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
                 Expanded(
                   child: Text(
                     _isCreate ? 'Mitra baru' : p!.name,
-                    style: AdminType.h1,
+                    style: context.adminText.h1,
                   ),
                 ),
                 if (!_isCreate) _ActiveBadge(active: p!.isActive),
@@ -451,7 +453,7 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
             if (_isCreate) ...[
               Text(
                 'Mitra masuk dengan salah satu kontak ini.',
-                style: AdminType.small,
+                style: context.adminText.small,
               ),
               const SizedBox(height: AdminSpace.x3),
               AdminTextField(
@@ -493,7 +495,9 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
             if (_error != null) ...[
               Text(
                 _error!,
-                style: AdminType.small.copyWith(color: BaseColor.danger),
+                style: context.adminText.small.copyWith(
+                  color: context.colors.danger,
+                ),
               ),
               const SizedBox(height: AdminSpace.x4),
             ],
@@ -531,7 +535,7 @@ class _ReadOnlyField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AdminType.label),
+        Text(label, style: context.adminText.label),
         const SizedBox(height: AdminSpace.x2),
         Container(
           width: double.infinity,
@@ -540,13 +544,13 @@ class _ReadOnlyField extends StatelessWidget {
             vertical: AdminSpace.x3 + 2,
           ),
           decoration: BoxDecoration(
-            color: BaseColor.surfaceHi,
+            color: context.colors.surfaceHi,
             borderRadius: BorderRadius.circular(AdminRadius.md),
-            border: Border.all(color: BaseColor.border),
+            border: Border.all(color: context.colors.border),
           ),
           child: Text(
             value.isEmpty ? '—' : value,
-            style: AdminType.body.copyWith(color: BaseColor.inkLo),
+            style: context.adminText.body.copyWith(color: context.colors.inkLo),
           ),
         ),
       ],

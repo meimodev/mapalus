@@ -140,20 +140,20 @@ class _ApprovedDashboard extends ConsumerWidget {
           Gap.h16,
           Text(
             'Halo, ${driver.name}',
-            style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+            style: context.text.small.copyWith(color: context.colors.inkLo),
           ),
           Gap.h4,
-          Text('Dashboard kurir', style: BaseTypography.displayMd),
+          Text('Dashboard kurir', style: context.text.displayMd),
           Gap.h16,
           const BalanceCard(),
           _EarningsCard(amount: earnings, completed: done.length),
           Gap.h16,
-          Text('Trip aktif', style: BaseTypography.bodyStrong),
+          Text('Trip aktif', style: context.text.bodyStrong),
           Gap.h8,
           if (active.isEmpty)
             Text(
               _emptyText(ordersAsync, 'Belum ada trip aktif.'),
-              style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+              style: context.text.small.copyWith(color: context.colors.inkLo),
             )
           else
             ...active.map(
@@ -163,12 +163,12 @@ class _ApprovedDashboard extends ConsumerWidget {
               ),
             ),
           Gap.h24,
-          Text('Pesanan tersedia', style: BaseTypography.bodyStrong),
+          Text('Pesanan tersedia', style: context.text.bodyStrong),
           Gap.h8,
           if (pool.isEmpty)
             Text(
               _emptyText(poolAsync, 'Belum ada pesanan di antrean.'),
-              style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+              style: context.text.small.copyWith(color: context.colors.inkLo),
             )
           else
             ...pool.map(
@@ -202,30 +202,30 @@ class _EarningsCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(BaseSize.w16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [BaseColor.surface, BaseColor.surfaceHi],
+          colors: [context.colors.surface, context.colors.surfaceHi],
         ),
         borderRadius: BorderRadius.circular(BaseSize.radiusLg),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'PENDAPATAN',
-            style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
+            style: context.text.overline.copyWith(color: context.colors.inkLo),
           ),
           Gap.h8,
           Text(
             amount.formatNumberToCurrency(),
-            style: BaseTypography.displayMd.tabular,
+            style: context.text.displayMd.tabular,
           ),
           Gap.h12,
           Text(
             '$completed pengantaran selesai',
-            style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+            style: context.text.small.copyWith(color: context.colors.inkLo),
           ),
         ],
       ),
@@ -248,7 +248,7 @@ class _PoolCard extends ConsumerWidget {
         children: [
           Text(
             order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
-            style: BaseTypography.h3,
+            style: context.text.h3,
           ),
           Gap.h4,
           Text(
@@ -257,14 +257,14 @@ class _PoolCard extends ConsumerWidget {
               if (order.amount > 0)
                 'Dipotong dari saldo ${order.amount.formatNumberToCurrency()}',
             ].join('\n'),
-            style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+            style: context.text.small.copyWith(color: context.colors.inkLo),
           ),
           Gap.h12,
           if (order.amount > 0 && short > 0) ...[
             Text(
               'Saldo kurang ${short.formatNumberToCurrency()}',
-              style: BaseTypography.bodyStrong.copyWith(
-                color: BaseColor.danger,
+              style: context.text.bodyStrong.copyWith(
+                color: context.colors.danger,
               ),
             ),
             Gap.h8,
@@ -307,8 +307,8 @@ class _ActiveCard extends ConsumerWidget {
         : null;
 
     return MCard(
-      background: BaseColor.brandSoft,
-      borderColor: BaseColor.brand,
+      background: context.colors.brandSoft,
+      borderColor: context.colors.brand,
       // Customer, address and items.
       onTap: () => context.pushNamed('order-detail', extra: order.id),
       child: Column(
@@ -316,11 +316,11 @@ class _ActiveCard extends ConsumerWidget {
         children: [
           Text(
             order.status.translate,
-            style: BaseTypography.small.copyWith(color: BaseColor.brand),
+            style: context.text.small.copyWith(color: context.colors.brand),
           ),
           Text(
             order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
-            style: BaseTypography.h3,
+            style: context.text.h3,
           ),
           Gap.h4,
           Text(
@@ -336,19 +336,19 @@ class _ActiveCard extends ConsumerWidget {
                 'Tagih ${order.totalAmount.formatNumberToCurrency()} (tunai atau transfer)',
               'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
             ].join('\n'),
-            style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+            style: context.text.small.copyWith(color: context.colors.inkLo),
           ),
           Gap.h8,
           Row(
             children: [
               Text(
                 'Lihat alamat & peta',
-                style: BaseTypography.small.copyWith(color: BaseColor.brand),
+                style: context.text.small.copyWith(color: context.colors.brand),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
                 size: 18,
-                color: BaseColor.brand,
+                color: context.colors.brand,
               ),
             ],
           ),

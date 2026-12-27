@@ -49,7 +49,7 @@ GoRouter appRouter(Ref ref) {
         name: 'home',
         // Driver mode gets its own dashboard; merchants get the bottom-nav home.
         builder: (_, _) => Consumer(
-          builder: (_, ref, _) {
+          builder: (context, ref, _) {
             final mode = ref.watch(partnerModeProvider);
             switch (mode) {
               case PartnerMode.driver:
@@ -60,7 +60,7 @@ GoRouter appRouter(Ref ref) {
               case PartnerMode.laundry:
                 return const HomeScreen();
               case null: // for a frame, until the redirect above
-                return const Scaffold(backgroundColor: BaseColor.canvas);
+                return Scaffold(backgroundColor: context.colors.canvas);
             }
           },
         ),

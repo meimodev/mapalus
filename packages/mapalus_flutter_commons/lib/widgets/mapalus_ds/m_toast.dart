@@ -22,24 +22,24 @@ class MToast extends StatelessWidget {
   final IconData? icon;
   final VoidCallback? onClose;
 
-  ({Color fg, Color bg}) _palette() {
+  ({Color fg, Color bg}) _palette(BuildContext context) {
     switch (tone) {
       case MToastTone.success:
-        return (fg: BaseColor.success, bg: BaseColor.successSoft);
+        return (fg: context.colors.success, bg: context.colors.successSoft);
       case MToastTone.warning:
-        return (fg: BaseColor.warning, bg: BaseColor.warningSoft);
+        return (fg: context.colors.warning, bg: context.colors.warningSoft);
       case MToastTone.danger:
-        return (fg: BaseColor.danger, bg: BaseColor.dangerSoft);
+        return (fg: context.colors.danger, bg: context.colors.dangerSoft);
       case MToastTone.info:
-        return (fg: BaseColor.info, bg: BaseColor.infoSoft);
+        return (fg: context.colors.info, bg: context.colors.infoSoft);
       case MToastTone.neutral:
-        return (fg: BaseColor.ink, bg: BaseColor.surfaceAlt);
+        return (fg: context.colors.ink, bg: context.colors.surfaceAlt);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = _palette();
+    final p = _palette(context);
     return Container(
       padding: EdgeInsets.fromLTRB(14.w, 12.h, 8.w, 12.h),
       decoration: BoxDecoration(
@@ -58,12 +58,12 @@ class MToast extends StatelessWidget {
                 if (title != null)
                   Text(
                     title!,
-                    style: BaseTypography.bodyStrong.copyWith(color: p.fg),
+                    style: context.text.bodyStrong.copyWith(color: p.fg),
                   ),
                 if (title != null) SizedBox(height: 2.h),
                 Text(
                   message,
-                  style: BaseTypography.body.copyWith(color: BaseColor.ink),
+                  style: context.text.body.copyWith(color: context.colors.ink),
                 ),
               ],
             ),
@@ -71,7 +71,7 @@ class MToast extends StatelessWidget {
           if (onClose != null)
             IconButton(
               icon: Icon(Icons.close_rounded, size: 16.sp),
-              color: BaseColor.inkLo,
+              color: context.colors.inkLo,
               onPressed: onClose,
             ),
         ],

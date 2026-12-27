@@ -51,36 +51,37 @@ mixin _Deciding<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
   }
 
-  Widget layout(
-    String title,
-    String subtitle,
-    List<Widget> children,
-  ) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        MSheetHeader(title: title, subtitle: subtitle),
-        Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ...children,
-              if (error case final error?) ...[
-                SizedBox(height: 12.h),
-                Text(
-                  error,
-                  textAlign: TextAlign.center,
-                  style: BaseTypography.small.copyWith(color: BaseColor.danger),
-                ),
-              ],
-            ],
-          ),
+  Widget layout(String title, String subtitle, List<Widget> children) =>
+      Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-      ],
-    ),
-  );
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MSheetHeader(title: title, subtitle: subtitle),
+            Padding(
+              padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...children,
+                  if (error case final error?) ...[
+                    SizedBox(height: 12.h),
+                    Text(
+                      error,
+                      textAlign: TextAlign.center,
+                      style: context.text.small.copyWith(
+                        color: context.colors.danger,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 class _AcceptSheet extends ConsumerStatefulWidget {

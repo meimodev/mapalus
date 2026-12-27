@@ -23,7 +23,7 @@ class NotifikasiPengaturanScreen extends ConsumerWidget {
           );
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Notifikasi'),
       body: ListView(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
@@ -75,15 +75,15 @@ class _ToggleRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: BaseTypography.body.w500.copyWith(
-                    color: BaseColor.inkHi,
+                  style: context.text.body.w500.copyWith(
+                    color: context.colors.inkHi,
                   ),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   sub,
-                  style: BaseTypography.caption.copyWith(
-                    color: BaseColor.inkLo,
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkLo,
                   ),
                 ),
               ],

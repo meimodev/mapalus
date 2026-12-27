@@ -10,7 +10,7 @@ class DriverActiveScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -31,12 +31,12 @@ class DriverActiveScreen extends ConsumerWidget {
                       tone: MBadgeTone.brand,
                     ),
                     Gap.h12,
-                    Text('Roy, ETA 6 menit', style: BaseTypography.displayMd),
+                    Text('Roy, ETA 6 menit', style: context.text.displayMd),
                     Gap.h6,
                     Text(
                       'Trip #MPL-T-882 · Megamas → Tomohon',
-                      style: BaseTypography.small.copyWith(
-                        color: BaseColor.inkLo,
+                      style: context.text.small.copyWith(
+                        color: context.colors.inkLo,
                       ),
                     ),
                     Gap.h16,
@@ -46,22 +46,22 @@ class DriverActiveScreen extends ConsumerWidget {
                         children: [
                           Text(
                             'JEMPUT PENUMPANG',
-                            style: BaseTypography.overline.copyWith(
-                              color: BaseColor.brand,
+                            style: context.text.overline.copyWith(
+                              color: context.colors.brand,
                             ),
                           ),
                           Gap.h8,
                           Text(
                             'Jl. Piere Tendean, Megamas Blok B-12',
-                            style: BaseTypography.h3.copyWith(
-                              color: BaseColor.inkHi,
+                            style: context.text.h3.copyWith(
+                              color: context.colors.inkHi,
                             ),
                           ),
                           Gap.h6,
                           Text(
                             'Patokan: depan minimarket, lt. 2',
-                            style: BaseTypography.bodyMedium.copyWith(
-                              color: BaseColor.inkLo,
+                            style: context.text.bodyMedium.copyWith(
+                              color: context.colors.inkLo,
                             ),
                           ),
                         ],
@@ -74,15 +74,15 @@ class DriverActiveScreen extends ConsumerWidget {
                           Container(
                             width: 44,
                             height: 44,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: BaseColor.surfaceHi,
+                              color: context.colors.surfaceHi,
                             ),
                             alignment: Alignment.center,
                             child: Text(
                               'RP',
-                              style: BaseTypography.bodyStrong.copyWith(
-                                color: BaseColor.inkHi,
+                              style: context.text.bodyStrong.copyWith(
+                                color: context.colors.inkHi,
                               ),
                             ),
                           ),
@@ -93,15 +93,15 @@ class DriverActiveScreen extends ConsumerWidget {
                               children: [
                                 Text(
                                   'Reza Pratama · 2 pax',
-                                  style: BaseTypography.bodyStrong.copyWith(
-                                    color: BaseColor.inkHi,
+                                  style: context.text.bodyStrong.copyWith(
+                                    color: context.colors.inkHi,
                                   ),
                                 ),
                                 Gap.h4,
                                 Text(
                                   'Rp 145.000 · Tunai',
-                                  style: BaseTypography.small.copyWith(
-                                    color: BaseColor.inkLo,
+                                  style: context.text.small.copyWith(
+                                    color: context.colors.inkLo,
                                   ),
                                 ),
                               ],
@@ -110,14 +110,14 @@ class DriverActiveScreen extends ConsumerWidget {
                           Container(
                             width: 40,
                             height: 40,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: BaseColor.brand,
+                              color: context.colors.brand,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.phone_rounded,
                               size: 18,
-                              color: BaseColor.onBrand,
+                              color: context.colors.onBrand,
                             ),
                           ),
                         ],
@@ -170,9 +170,9 @@ class _Card extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(BaseSize.w16),
       decoration: BoxDecoration(
-        color: BaseColor.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(BaseSize.radiusLg),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: child,
     );

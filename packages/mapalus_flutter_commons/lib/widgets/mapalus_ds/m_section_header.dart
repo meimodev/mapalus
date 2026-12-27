@@ -25,8 +25,8 @@ class MSectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               label.toUpperCase(),
-              style: BaseTypography.overline.copyWith(
-                color: BaseColor.inkLo,
+              style: context.text.overline.copyWith(
+                color: context.colors.inkLo,
                 letterSpacing: 0.6,
               ),
             ),

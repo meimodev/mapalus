@@ -1,5 +1,5 @@
-export 'base_color.dart';
+export 'app_colors.dart';
+export 'app_text.dart';
 export 'base_size.dart';
 export 'base_theme.dart';
-export 'base_typography.dart';
 export 'gap.dart';

@@ -22,13 +22,13 @@ class SettingsGearButton extends StatelessWidget {
         height: 40,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: BaseColor.surface,
-          border: Border.all(color: BaseColor.border),
+          color: context.colors.surface,
+          border: Border.all(color: context.colors.border),
         ),
-        child: const Icon(
+        child: Icon(
           Icons.settings_outlined,
           size: 18,
-          color: BaseColor.inkHi,
+          color: context.colors.inkHi,
         ),
       ),
     );

@@ -12,7 +12,8 @@ void main() {
     await tester.pumpWidget(
       ScreenUtilInit(
         designSize: const Size(360, 800),
-        child: MaterialApp(
+        builder: (_, _) => MaterialApp(
+          theme: appDarkTheme,
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () => showMSheet<void>(

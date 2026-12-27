@@ -222,7 +222,7 @@ class _Outcome extends StatelessWidget {
                   liveRegion: true,
                   child: Text(
                     title,
-                    style: BaseTypography.displayMd.copyWith(
+                    style: context.text.displayMd.copyWith(
                       fontSize: 24.sp,
                       height: 1.25,
                       letterSpacing: -0.4,
@@ -233,7 +233,7 @@ class _Outcome extends StatelessWidget {
                 SizedBox(height: 8.h),
                 Text(
                   message,
-                  style: BaseTypography.body,
+                  style: context.text.body,
                   textAlign: TextAlign.center,
                 ),
                 if (slip case final slip?) ...[SizedBox(height: 24.h), slip],
@@ -254,40 +254,45 @@ class _Outcome extends StatelessWidget {
 /// The plate of the dish cards, with a sign on it instead of an initial. Without one it is
 /// still being served.
 class _Plate extends StatelessWidget {
-  const _Plate(this.icon, {this.color = BaseColor.brandLo});
+  const _Plate(this.icon, {this.color});
 
   final IconData? icon;
-  final Color color;
+
+  /// Deep amber when not given.
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 112.w,
-    child: Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          width: 96.w,
-          height: 96.w,
-          padding: EdgeInsets.all(12.w),
-          decoration: const BoxDecoration(
-            color: BaseColor.inkHi,
-            shape: BoxShape.circle,
-          ),
-          child: DecoratedBox(
+  Widget build(BuildContext context) {
+    final color = this.color ?? context.colors.brandLo;
+    return SizedBox.square(
+      dimension: 112.w,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 96.w,
+            height: 96.w,
+            padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
+              color: context.colors.inkHi,
               shape: BoxShape.circle,
-              border: Border.all(color: color.withValues(alpha: 0.35)),
             ),
-            child: Center(
-              child: icon == null
-                  ? MLoading(color: color)
-                  : Icon(icon, size: 36.w, color: color),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: color.withValues(alpha: 0.35)),
+              ),
+              child: Center(
+                child: icon == null
+                    ? MLoading(color: color)
+                    : Icon(icon, size: 36.w, color: color),
+              ),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 /// The order as a paper slip.
@@ -303,23 +308,29 @@ class _Slip extends StatelessWidget {
       clipper: const _TornEdge(),
       child: Container(
         width: double.infinity,
-        color: BaseColor.inkHi,
+        color: context.colors.inkHi,
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
         child: Column(
           children: [
             // As the shop sees it, so both can name the same order.
-            _line('Kode', '#${id.length > 8 ? id.substring(0, 8) : id}'),
             _line(
+              context,
+              'Kode',
+              '#${id.length > 8 ? id.substring(0, 8) : id}',
+            ),
+            _line(
+              context,
               'Pesanan',
               order.products.map((item) => item.product.name).join(', '),
             ),
             if (order.delivery case final delivery?)
-              _line('Diantar', delivery.deliveryTimeLabel),
+              _line(context, 'Diantar', delivery.deliveryTimeLabel),
             Divider(
               height: 17.h,
-              color: BaseColor.canvas.withValues(alpha: 0.2),
+              color: context.colors.canvas.withValues(alpha: 0.2),
             ),
             _line(
+              context,
               'Total',
               order.totalAmount.formatNumberToCurrency(),
               strong: true,
@@ -330,22 +341,26 @@ class _Slip extends StatelessWidget {
     );
   }
 
-  Widget _line(String label, String value, {bool strong = false}) => Padding(
+  Widget _line(
+    BuildContext context,
+    String label,
+    String value, {
+    bool strong = false,
+  }) => Padding(
     padding: EdgeInsets.symmetric(vertical: 4.h),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: BaseTypography.body.copyWith(color: BaseColor.surfaceHi),
+          style: context.text.body.copyWith(color: context.colors.surfaceHi),
         ),
         SizedBox(width: 16.w),
         Expanded(
           child: Text(
             value,
-            style:
-                (strong ? BaseTypography.h3.tabular : BaseTypography.bodyStrong)
-                    .copyWith(color: BaseColor.canvas),
+            style: (strong ? context.text.h3.tabular : context.text.bodyStrong)
+                .copyWith(color: context.colors.canvas),
             textAlign: TextAlign.end,
           ),
         ),

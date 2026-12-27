@@ -32,14 +32,14 @@ class DishCard extends StatelessWidget {
           SizedBox(height: 10.h),
           Text(
             food.name,
-            style: _name(17),
+            style: _name(context, 17),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           SizedBox(height: 2.h),
           Text(
             shopName,
-            style: BaseTypography.small,
+            style: context.text.small,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -94,14 +94,14 @@ class MenuRow extends StatelessWidget {
                     children: [
                       Text(
                         product.name,
-                        style: _name(16),
+                        style: _name(context, 16),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (product.description.isNotEmpty)
                         Text(
                           product.description,
-                          style: BaseTypography.small,
+                          style: context.text.small,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -160,14 +160,14 @@ class BasketRow extends StatelessWidget {
             children: [
               Text(
                 product.name,
-                style: _name(16),
+                style: _name(context, 16),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               Text(
                 '${product.price.formatNumberToCurrency()} / '
                 '${product.unit?.translate ?? 'item'}',
-                style: BaseTypography.small,
+                style: context.text.small,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -191,7 +191,7 @@ class BasketRow extends StatelessWidget {
                   child: Icon(
                     Icons.delete_outline_rounded,
                     size: 18.sp,
-                    color: BaseColor.inkLo,
+                    color: context.colors.inkLo,
                   ),
                 ),
               ),
@@ -216,7 +216,7 @@ class ShopHeader extends StatelessWidget {
     children: [
       Text(
         shop.name,
-        style: _name(24),
+        style: _name(context, 24),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -287,13 +287,13 @@ class FoundMenu extends ConsumerWidget {
                 Icon(
                   Icons.storefront_rounded,
                   size: 16.sp,
-                  color: BaseColor.inkLo,
+                  color: context.colors.inkLo,
                 ),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
                     shop.name,
-                    style: BaseTypography.bodyStrong,
+                    style: context.text.bodyStrong,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -305,7 +305,7 @@ class FoundMenu extends ConsumerWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 18.sp,
-                  color: BaseColor.inkLo,
+                  color: context.colors.inkLo,
                 ),
               ],
             ),
@@ -350,7 +350,11 @@ class FoundShop extends StatelessWidget {
         SizedBox(width: 12.w),
         Expanded(child: _ShopText(shop, menu)),
         SizedBox(width: 8.w),
-        Icon(Icons.arrow_forward_rounded, size: 18.sp, color: BaseColor.brand),
+        Icon(
+          Icons.arrow_forward_rounded,
+          size: 18.sp,
+          color: context.colors.brand,
+        ),
       ],
     ),
   );
@@ -368,7 +372,7 @@ class _ShopText extends StatelessWidget {
     children: [
       Text(
         shop.name,
-        style: _name(16),
+        style: _name(context, 16),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -380,11 +384,8 @@ class _ShopText extends StatelessWidget {
   );
 }
 
-TextStyle _name(double size) => BaseTypography.displayMd.copyWith(
-  fontSize: size.sp,
-  height: 1.25,
-  letterSpacing: -0.3,
-);
+TextStyle _name(BuildContext context, double size) => context.text.displayMd
+    .copyWith(fontSize: size.sp, height: 1.25, letterSpacing: -0.3);
 
 class _Price extends StatelessWidget {
   const _Price(this.price);
@@ -394,7 +395,9 @@ class _Price extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     price.formatNumberToCurrency(),
-    style: BaseTypography.small.w600.tabular.copyWith(color: BaseColor.brand),
+    style: context.text.small.w600.tabular.copyWith(
+      color: context.colors.brand,
+    ),
     maxLines: 1,
   );
 }
@@ -407,7 +410,7 @@ class _MenuLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     menu.join(', '),
-    style: BaseTypography.small.copyWith(color: BaseColor.ink),
+    style: context.text.small.copyWith(color: context.colors.ink),
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
   );
@@ -427,10 +430,7 @@ class _ShopFacts extends ConsumerWidget {
       MRating(shop.rating),
       if (_kmTo(shop, ref) case final km?) _Distance(km),
       if (shop.openHour.isNotEmpty && shop.closeHour.isNotEmpty)
-        Text(
-          '${shop.openHour} – ${shop.closeHour}',
-          style: BaseTypography.small,
-        ),
+        Text('${shop.openHour} – ${shop.closeHour}', style: context.text.small),
     ],
   );
 }
@@ -453,9 +453,9 @@ class _Distance extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(Icons.place_outlined, size: 14.sp, color: BaseColor.inkLo),
+      Icon(Icons.place_outlined, size: 14.sp, color: context.colors.inkLo),
       SizedBox(width: 3.w),
-      Text(Utils.formatDistance(km), style: BaseTypography.small),
+      Text(Utils.formatDistance(km), style: context.text.small),
     ],
   );
 }
@@ -481,7 +481,7 @@ class _PressableState extends State<_Pressable> {
       onTap: widget.onTap,
       onHighlightChanged: (down) => setState(() => _down = down),
       splashFactory: NoSplash.splashFactory,
-      highlightColor: BaseColor.transparent,
+      highlightColor: Colors.transparent,
       borderRadius: BorderRadius.circular(16.r),
       child: AnimatedScale(
         scale: _down && !still ? 0.97 : 1,
@@ -507,7 +507,7 @@ class _Photo extends StatelessWidget {
       : CachedNetworkImage(
           imageUrl: url,
           fit: BoxFit.cover,
-          placeholder: (_, _) => const ColoredBox(color: BaseColor.surface),
+          placeholder: (_, _) => ColoredBox(color: context.colors.surface),
           errorWidget: (_, _, _) => fallback,
         );
 }
@@ -541,7 +541,11 @@ class _ProductThumb extends StatelessWidget {
         : ColoredBox(
             color: _clothOf(product.name),
             child: Center(
-              child: _Initial(product.name, size: 28.w, color: BaseColor.inkHi),
+              child: _Initial(
+                product.name,
+                size: 28.w,
+                color: context.colors.inkHi,
+              ),
             ),
           ),
   );
@@ -586,7 +590,7 @@ class _Initial extends StatelessWidget {
           .toString()
           .toUpperCase(),
       textScaler: TextScaler.noScaling,
-      style: BaseTypography.displayMd.copyWith(
+      style: context.text.displayMd.copyWith(
         fontSize: size,
         height: 1,
         color: color,
@@ -606,7 +610,7 @@ class _Rings extends StatelessWidget {
   Widget build(BuildContext context) {
     BoxDecoration ring(double alpha) => BoxDecoration(
       shape: BoxShape.circle,
-      border: Border.all(color: BaseColor.inkHi.withValues(alpha: alpha)),
+      border: Border.all(color: context.colors.inkHi.withValues(alpha: alpha)),
     );
     return Container(
       width: size,
@@ -636,7 +640,11 @@ class _Plate extends StatelessWidget {
         return Center(
           child: _Rings(
             size: plate,
-            child: _Initial(name, size: plate * 0.36, color: BaseColor.inkHi),
+            child: _Initial(
+              name,
+              size: plate * 0.36,
+              color: context.colors.inkHi,
+            ),
           ),
         );
       },
@@ -658,7 +666,7 @@ class _ShopSign extends StatelessWidget {
         child: _Initial(
           name,
           size: box.maxHeight * 0.44,
-          color: BaseColor.inkHi,
+          color: context.colors.inkHi,
         ),
       ),
     ),
@@ -683,13 +691,13 @@ class EmptyPlate extends StatelessWidget {
           child: Icon(
             Icons.restaurant_rounded,
             size: 30.w,
-            color: BaseColor.brand,
+            color: context.colors.brand,
           ),
         ),
         SizedBox(height: 28.h),
         Text(
           title,
-          style: BaseTypography.displayMd.copyWith(
+          style: context.text.displayMd.copyWith(
             fontSize: 24.sp,
             height: 1.25,
             letterSpacing: -0.4,
@@ -699,7 +707,7 @@ class EmptyPlate extends StatelessWidget {
         SizedBox(height: 8.h),
         Text(
           subtitle,
-          style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+          style: context.text.body.copyWith(color: context.colors.inkLo),
           textAlign: TextAlign.center,
         ),
       ],

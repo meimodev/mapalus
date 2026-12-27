@@ -219,7 +219,7 @@ class DeliveryLocationRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Lokasi pengantaran', style: BaseTypography.small),
+                Text('Lokasi pengantaran', style: context.text.small),
                 Row(
                   children: [
                     if (locating) ...[
@@ -229,7 +229,7 @@ class DeliveryLocationRow extends ConsumerWidget {
                     Flexible(
                       child: Text(
                         locating ? 'Mencari lokasimu...' : label,
-                        style: BaseTypography.bodyStrong,
+                        style: context.text.bodyStrong,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -238,7 +238,7 @@ class DeliveryLocationRow extends ConsumerWidget {
                     Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: 20.sp,
-                      color: BaseColor.brand,
+                      color: context.colors.brand,
                     ),
                   ],
                 ),
@@ -442,7 +442,7 @@ class _VoucherSheetState extends ConsumerState<_VoucherSheet> {
               : list == null
               ? 'Memuat voucher...'
               : 'Belum ada voucher yang bisa dipakai.',
-          style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+          style: context.text.body.copyWith(color: context.colors.inkLo),
         ),
       );
     }
@@ -482,8 +482,8 @@ class _VoucherSheetState extends ConsumerState<_VoucherSheet> {
       trailing: usable
           ? Text(
               '-${voucher.discountOn(subtotal).formatNumberToCurrency()}',
-              style: BaseTypography.bodyStrong.tabular.copyWith(
-                color: BaseColor.brand,
+              style: context.text.bodyStrong.tabular.copyWith(
+                color: context.colors.brand,
               ),
             )
           : null,
@@ -503,18 +503,20 @@ class _DeliveryToggle extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: BaseColor.surfaceAlt,
+        color: context.colors.surfaceAlt,
         borderRadius: BorderRadius.circular(999.r),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         children: [
           _seg(
+            context,
             label: 'Antar sekarang',
             active: mode == 0,
             onTap: () => onChanged(0),
           ),
           _seg(
+            context,
             label: 'Antar nanti',
             active: mode == 1,
             onTap: () => onChanged(1),
@@ -524,7 +526,8 @@ class _DeliveryToggle extends StatelessWidget {
     );
   }
 
-  Widget _seg({
+  Widget _seg(
+    BuildContext context, {
     required String label,
     required bool active,
     required VoidCallback onTap,
@@ -541,7 +544,7 @@ class _DeliveryToggle extends StatelessWidget {
             height: 36.h,
             padding: EdgeInsets.symmetric(horizontal: 12.w),
             decoration: BoxDecoration(
-              color: active ? BaseColor.brand : BaseColor.transparent,
+              color: active ? context.colors.brand : Colors.transparent,
               borderRadius: BorderRadius.circular(999.r),
             ),
             alignment: Alignment.center,
@@ -549,8 +552,8 @@ class _DeliveryToggle extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 label,
-                style: BaseTypography.bodyStrong.copyWith(
-                  color: active ? BaseColor.onBrand : BaseColor.ink,
+                style: context.text.bodyStrong.copyWith(
+                  color: active ? context.colors.onBrand : context.colors.ink,
                   fontSize: 13.sp,
                 ),
               ),
@@ -637,8 +640,11 @@ class _Chevron extends StatelessWidget {
   const _Chevron();
 
   @override
-  Widget build(BuildContext context) =>
-      Icon(Icons.chevron_right_rounded, size: 20.sp, color: BaseColor.inkLo);
+  Widget build(BuildContext context) => Icon(
+    Icons.chevron_right_rounded,
+    size: 20.sp,
+    color: context.colors.inkLo,
+  );
 }
 
 /// Something to choose: an icon, what it is, and whether it is chosen.
@@ -682,14 +688,16 @@ class _ChoiceRow extends StatelessWidget {
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: chosen ? BaseColor.brandSoft : BaseColor.surface,
+                  color: chosen
+                      ? context.colors.brandSoft
+                      : context.colors.surface,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   icon,
                   size: 20.sp,
-                  color: muted ? BaseColor.inkLo : BaseColor.brand,
+                  color: muted ? context.colors.inkLo : context.colors.brand,
                 ),
               ),
               SizedBox(width: 12.w),
@@ -699,12 +707,14 @@ class _ChoiceRow extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: BaseTypography.bodyMedium.copyWith(
-                        color: muted ? BaseColor.inkLo : BaseColor.inkHi,
+                      style: context.text.bodyMedium.copyWith(
+                        color: muted
+                            ? context.colors.inkLo
+                            : context.colors.inkHi,
                       ),
                     ),
                     if (detail case final text?)
-                      Text(text, style: BaseTypography.small),
+                      Text(text, style: context.text.small),
                   ],
                 ),
               ),
@@ -717,7 +727,7 @@ class _ChoiceRow extends StatelessWidget {
                       ? Icons.check_circle_rounded
                       : Icons.radio_button_off_rounded,
                   size: 22.sp,
-                  color: chosen ? BaseColor.brand : BaseColor.inkLo,
+                  color: chosen ? context.colors.brand : context.colors.inkLo,
                 ),
             ],
           ),
@@ -748,20 +758,20 @@ class _PriceRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: BaseTypography.body.copyWith(
-              color: muted ? BaseColor.inkLo : BaseColor.ink,
+            style: context.text.body.copyWith(
+              color: muted ? context.colors.inkLo : context.colors.ink,
             ),
           ),
         ),
         SizedBox(width: 8.w),
         Text(
           value,
-          style: BaseTypography.bodyStrong.tabular.copyWith(
+          style: context.text.bodyStrong.tabular.copyWith(
             color: brandTone
-                ? BaseColor.brand
+                ? context.colors.brand
                 : muted
-                ? BaseColor.inkLo
-                : BaseColor.inkHi,
+                ? context.colors.inkLo
+                : context.colors.inkHi,
           ),
         ),
       ],

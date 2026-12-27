@@ -34,8 +34,8 @@ class ButtonWidget extends StatelessWidget {
     return Material(
       borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       color: enable
-          ? backgroundColor ?? BaseColor.accent
-          : BaseColor.muted.withValues(alpha: .5),
+          ? backgroundColor ?? context.colors.brand
+          : context.colors.inkLo.withValues(alpha: .5),
       clipBehavior: Clip.hardEdge,
       child: InkWell(
         onTap: onPressed,
@@ -58,10 +58,10 @@ class ButtonWidget extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style:
                             textStyle ??
-                            BaseTypography.button.copyWith(
+                            context.text.button.copyWith(
                               color: enable
-                                  ? textColor ?? BaseColor.background
-                                  : BaseColor.accent.withValues(alpha: .5),
+                                  ? textColor ?? context.colors.canvas
+                                  : context.colors.brand.withValues(alpha: .5),
                             ),
                       ),
                 icon == null || text == null ? const SizedBox() : Gap.w8,
@@ -70,8 +70,8 @@ class ButtonWidget extends StatelessWidget {
                     : Icon(
                         icon!,
                         color: enable
-                            ? textColor ?? BaseColor.background
-                            : BaseColor.accent,
+                            ? textColor ?? context.colors.canvas
+                            : context.colors.brand,
                         size: size,
                       ),
               ],

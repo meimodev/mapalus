@@ -18,9 +18,9 @@ class OrderActionBar extends ConsumerWidget {
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-      decoration: const BoxDecoration(
-        color: BaseColor.surface,
-        border: Border(top: BorderSide(color: BaseColor.border)),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        border: Border(top: BorderSide(color: context.colors.border)),
       ),
       child: SafeArea(top: false, child: Row(children: actions)),
     );

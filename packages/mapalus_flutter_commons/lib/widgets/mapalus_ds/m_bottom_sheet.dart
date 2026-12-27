@@ -12,8 +12,7 @@ Future<T?> showMSheet<T>({
 }) {
   return showModalBottomSheet<T>(
     context: context,
-    backgroundColor: BaseColor.surfaceAlt,
-    barrierColor: BaseColor.overlay,
+    barrierColor: context.colors.overlay,
     isScrollControlled: isScrollControlled,
     useSafeArea: useSafeArea,
     showDragHandle: true,
@@ -47,17 +46,17 @@ class MSheetHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: BaseTypography.h2),
+                Text(title, style: context.text.h2),
                 if (subtitle != null) ...[
                   SizedBox(height: 4.h),
-                  Text(subtitle!, style: BaseTypography.caption),
+                  Text(subtitle!, style: context.text.caption),
                 ],
               ],
             ),
           ),
           IconButton(
             icon: const Icon(Icons.close_rounded),
-            color: BaseColor.inkLo,
+            color: context.colors.inkLo,
             onPressed: onClose ?? () => Navigator.of(context).pop(),
           ),
         ],

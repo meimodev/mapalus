@@ -37,9 +37,9 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
         return Container(
           height: widget.height.h,
           decoration: BoxDecoration(
-            color: BaseColor.surfaceAlt,
+            color: context.colors.surfaceAlt,
             borderRadius: BorderRadius.circular(widget.height.r),
-            border: Border.all(color: BaseColor.border),
+            border: Border.all(color: context.colors.border),
           ),
           child: Stack(
             children: [
@@ -50,7 +50,7 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
                     alignment: Alignment.centerLeft,
                     child: FractionallySizedBox(
                       widthFactor: progress.clamp(0.0, 1.0),
-                      child: Container(color: BaseColor.brandSoft),
+                      child: Container(color: context.colors.brandSoft),
                     ),
                   ),
                 ),
@@ -60,8 +60,10 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
                   _confirmed
                       ? (widget.confirmedLabel ?? widget.label)
                       : widget.label,
-                  style: BaseTypography.button.copyWith(
-                    color: _confirmed ? BaseColor.brand : BaseColor.ink,
+                  style: context.text.button.copyWith(
+                    color: _confirmed
+                        ? context.colors.brand
+                        : context.colors.ink,
                   ),
                 ),
               ),
@@ -88,10 +90,10 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
                   },
                   child: Container(
                     width: widget.height.w - 8,
-                    decoration: const BoxDecoration(
-                      color: BaseColor.brand,
+                    decoration: BoxDecoration(
+                      color: context.colors.brand,
                       shape: BoxShape.circle,
-                      boxShadow: [
+                      boxShadow: const [
                         BoxShadow(
                           color: Color(0x33F59500),
                           blurRadius: 12,
@@ -102,7 +104,7 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
                     alignment: Alignment.center,
                     child: Icon(
                       widget.icon ?? Icons.arrow_forward_rounded,
-                      color: BaseColor.onBrand,
+                      color: context.colors.onBrand,
                       size: 22.sp,
                     ),
                   ),

@@ -51,7 +51,7 @@ class OnboardingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 24.w),
@@ -63,11 +63,11 @@ class OnboardingScreen extends ConsumerWidget {
                 width: 72.w,
                 height: 72.w,
                 decoration: BoxDecoration(
-                  color: BaseColor.brand,
+                  color: context.colors.brand,
                   borderRadius: BorderRadius.circular(20.r),
                   boxShadow: [
                     BoxShadow(
-                      color: BaseColor.brand.withValues(alpha: 0.35),
+                      color: context.colors.brand.withValues(alpha: 0.35),
                       blurRadius: 32,
                       offset: const Offset(0, 12),
                     ),
@@ -76,18 +76,18 @@ class OnboardingScreen extends ConsumerWidget {
                 alignment: Alignment.center,
                 child: Text(
                   'M',
-                  style: BaseTypography.displayMd.copyWith(
-                    color: BaseColor.onBrand,
+                  style: context.text.displayMd.copyWith(
+                    color: context.colors.onBrand,
                   ),
                 ),
               ),
               SizedBox(height: 32.h),
-              Text('Halo, Manado.', style: BaseTypography.displayLg),
+              Text('Halo, Manado.', style: context.text.displayLg),
               SizedBox(height: 14.h),
               Text(
                 'Pesan makanan dari warung di sekitar kamu. Belanja, laundry, '
                 'dan antar kota segera hadir.',
-                style: BaseTypography.bodyLg.copyWith(color: BaseColor.ink),
+                style: context.text.bodyLg.copyWith(color: context.colors.ink),
               ),
               const Spacer(),
               MButton(

@@ -35,7 +35,7 @@ class _IntercityScreenState extends State<IntercityScreen> {
     final result = await showModalBottomSheet<({String date, String time})>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: BaseColor.surface,
+      backgroundColor: context.colors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -52,7 +52,7 @@ class _IntercityScreenState extends State<IntercityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: SafeArea(
         child: Column(
           children: [
@@ -61,11 +61,13 @@ class _IntercityScreenState extends State<IntercityScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 16.h),
                 children: [
-                  Text('Mau ke mana?', style: BaseTypography.displayMd),
+                  Text('Mau ke mana?', style: context.text.displayMd),
                   SizedBox(height: 6.h),
                   Text(
                     'Atur perjalanan antar kota di Sulawesi Utara.',
-                    style: BaseTypography.body.copyWith(color: BaseColor.inkLo),
+                    style: context.text.body.copyWith(
+                      color: context.colors.inkLo,
+                    ),
                   ),
                   SizedBox(height: 20.h),
                   const _RouteCard(),
@@ -93,7 +95,7 @@ class _IntercityScreenState extends State<IntercityScreen> {
                     ],
                   ),
                   SizedBox(height: 20.h),
-                  Text('Pilih kendaraan', style: BaseTypography.bodyStrong),
+                  Text('Pilih kendaraan', style: context.text.bodyStrong),
                   SizedBox(height: 10.h),
                   ...List.generate(_vehicles.length, (i) {
                     final v = _vehicles[i];
@@ -102,21 +104,21 @@ class _IntercityScreenState extends State<IntercityScreen> {
                       padding: EdgeInsets.only(bottom: 10.h),
                       child: MCard(
                         onTap: () => setState(() => _vehicle = i),
-                        background: active ? BaseColor.brandSoft : null,
-                        borderColor: active ? BaseColor.brand : null,
+                        background: active ? context.colors.brandSoft : null,
+                        borderColor: active ? context.colors.brand : null,
                         child: Row(
                           children: [
                             Container(
                               width: 48.w,
                               height: 36.w,
                               decoration: BoxDecoration(
-                                color: BaseColor.surfaceAlt,
+                                color: context.colors.surfaceAlt,
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.directions_car_rounded,
                                 size: 22,
-                                color: BaseColor.inkHi,
+                                color: context.colors.inkHi,
                               ),
                             ),
                             SizedBox(width: 12.w),
@@ -126,15 +128,15 @@ class _IntercityScreenState extends State<IntercityScreen> {
                                 children: [
                                   Text(
                                     v.name,
-                                    style: BaseTypography.bodyStrong.copyWith(
-                                      color: BaseColor.inkHi,
+                                    style: context.text.bodyStrong.copyWith(
+                                      color: context.colors.inkHi,
                                     ),
                                   ),
                                   SizedBox(height: 2.h),
                                   Text(
                                     v.detail,
-                                    style: BaseTypography.small.copyWith(
-                                      color: BaseColor.inkLo,
+                                    style: context.text.small.copyWith(
+                                      color: context.colors.inkLo,
                                     ),
                                   ),
                                 ],
@@ -143,8 +145,8 @@ class _IntercityScreenState extends State<IntercityScreen> {
                             SizedBox(width: 8.w),
                             Text(
                               v.price.toDouble().formatNumberToCurrency(),
-                              style: BaseTypography.bodyStrong.tabular.copyWith(
-                                color: BaseColor.inkHi,
+                              style: context.text.bodyStrong.tabular.copyWith(
+                                color: context.colors.inkHi,
                               ),
                             ),
                           ],
@@ -199,12 +201,12 @@ class _RouteCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+                style: context.text.small.copyWith(color: context.colors.inkLo),
               ),
               Text(
                 place,
-                style: BaseTypography.bodyStrong.copyWith(
-                  color: BaseColor.inkHi,
+                style: context.text.bodyStrong.copyWith(
+                  color: context.colors.inkHi,
                 ),
               ),
             ],
@@ -217,17 +219,17 @@ class _RouteCard extends StatelessWidget {
       child: Column(
         children: [
           point(
-            color: BaseColor.brand,
+            color: context.colors.brand,
             square: false,
             label: 'Dari',
             place: 'Megamas, Manado',
           ),
           Padding(
             padding: EdgeInsets.symmetric(vertical: 8.h),
-            child: const Divider(height: 1, color: BaseColor.border),
+            child: Divider(height: 1, color: context.colors.border),
           ),
           point(
-            color: BaseColor.danger,
+            color: context.colors.danger,
             square: true,
             label: 'Ke',
             place: 'Tomohon, Pasar Beriman',
@@ -262,13 +264,13 @@ class _InfoCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: BaseColor.brand),
+              Icon(icon, size: 16, color: context.colors.brand),
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
                   label.toUpperCase(),
-                  style: BaseTypography.overline.copyWith(
-                    color: BaseColor.inkLo,
+                  style: context.text.overline.copyWith(
+                    color: context.colors.inkLo,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -279,11 +281,13 @@ class _InfoCard extends StatelessWidget {
           SizedBox(height: 8.h),
           Text(
             value,
-            style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
+            style: context.text.bodyStrong.copyWith(
+              color: context.colors.inkHi,
+            ),
           ),
           Text(
             sub,
-            style: BaseTypography.small.copyWith(color: BaseColor.inkLo),
+            style: context.text.small.copyWith(color: context.colors.inkLo),
           ),
         ],
       ),
@@ -333,14 +337,14 @@ class _DatePickerSheetState extends State<_DatePickerSheet> {
               height: 4,
               margin: EdgeInsets.only(bottom: 14.h),
               decoration: BoxDecoration(
-                color: BaseColor.borderStrong,
+                color: context.colors.borderStrong,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
-          Text('Pilih tanggal & jam', style: BaseTypography.h3),
+          Text('Pilih tanggal & jam', style: context.text.h3),
           SizedBox(height: 14.h),
-          Text('Mei 2026', style: BaseTypography.bodyStrong),
+          Text('Mei 2026', style: context.text.bodyStrong),
           SizedBox(height: 8.h),
           GridView.count(
             crossAxisCount: 7,
@@ -351,8 +355,8 @@ class _DatePickerSheetState extends State<_DatePickerSheet> {
                 (d) => Center(
                   child: Text(
                     d,
-                    style: BaseTypography.small.copyWith(
-                      color: BaseColor.inkLo,
+                    style: context.text.small.copyWith(
+                      color: context.colors.inkLo,
                     ),
                   ),
                 ),
@@ -366,13 +370,15 @@ class _DatePickerSheetState extends State<_DatePickerSheet> {
                     margin: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: selected ? BaseColor.brand : null,
+                      color: selected ? context.colors.brand : null,
                     ),
                     child: Center(
                       child: Text(
                         '$day',
-                        style: BaseTypography.small.copyWith(
-                          color: selected ? BaseColor.onBrand : BaseColor.inkHi,
+                        style: context.text.small.copyWith(
+                          color: selected
+                              ? context.colors.onBrand
+                              : context.colors.inkHi,
                         ),
                       ),
                     ),
@@ -384,7 +390,7 @@ class _DatePickerSheetState extends State<_DatePickerSheet> {
           SizedBox(height: 14.h),
           Text(
             'JAM KEBERANGKATAN',
-            style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
+            style: context.text.overline.copyWith(color: context.colors.inkLo),
           ),
           SizedBox(height: 8.h),
           Wrap(

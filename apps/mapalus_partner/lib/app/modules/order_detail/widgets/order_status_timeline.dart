@@ -16,42 +16,42 @@ class OrderStatusTimeline extends StatelessWidget {
     ];
 
     if (order.status == OrderStatus.rejected) {
-      return _buildRejected();
+      return _buildRejected(context);
     }
 
     return Container(
       padding: EdgeInsets.all(BaseSize.w12),
       decoration: BoxDecoration(
-        color: BaseColor.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('STATUS PESANAN', style: BaseTypography.label),
+          Text('STATUS PESANAN', style: context.text.overline),
           Gap.h12,
           ...List.generate(steps.length, (i) {
             final step = steps[i];
             final isLast = i == steps.length - 1;
-            return _buildStep(step, isLast);
+            return _buildStep(context, step, isLast);
           }),
         ],
       ),
     );
   }
 
-  Widget _buildRejected() {
+  Widget _buildRejected(BuildContext context) {
     return Container(
       padding: EdgeInsets.all(BaseSize.w12),
       decoration: BoxDecoration(
-        color: BaseColor.danger.withAlpha(20),
+        color: context.colors.danger.withAlpha(20),
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.danger.withAlpha(60)),
+        border: Border.all(color: context.colors.danger.withAlpha(60)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.cancel_rounded, color: BaseColor.danger, size: 24),
+          Icon(Icons.cancel_rounded, color: context.colors.danger, size: 24),
           Gap.w12,
           Expanded(
             child: Column(
@@ -59,15 +59,15 @@ class OrderStatusTimeline extends StatelessWidget {
               children: [
                 Text(
                   'Pesanan Ditolak',
-                  style: BaseTypography.bodyMedium.w600.copyWith(
-                    color: BaseColor.danger,
+                  style: context.text.bodyMedium.w600.copyWith(
+                    color: context.colors.danger,
                   ),
                 ),
                 if (order.cancelReason.isNotEmpty)
                   Text(
                     order.cancelReason,
-                    style: BaseTypography.small.copyWith(
-                      color: BaseColor.danger.withAlpha(180),
+                    style: context.text.small.copyWith(
+                      color: context.colors.danger.withAlpha(180),
                     ),
                   ),
               ],
@@ -78,11 +78,11 @@ class OrderStatusTimeline extends StatelessWidget {
     );
   }
 
-  Widget _buildStep(_Step step, bool isLast) {
-    final dotColor = step.done ? BaseColor.accent : BaseColor.border;
+  Widget _buildStep(BuildContext context, _Step step, bool isLast) {
+    final dotColor = step.done ? context.colors.brand : context.colors.border;
     final lineColor = step.done
-        ? BaseColor.accent.withAlpha(60)
-        : BaseColor.border;
+        ? context.colors.brand.withAlpha(60)
+        : context.colors.border;
     final fmt = DateFormat('HH:mm, dd MMM');
 
     return IntrinsicHeight(
@@ -116,13 +116,17 @@ class OrderStatusTimeline extends StatelessWidget {
                   Text(
                     step.label,
                     style: step.done
-                        ? BaseTypography.bodyMedium
-                        : BaseTypography.bodyMedium.toMuted,
+                        ? context.text.bodyMedium
+                        : context.text.bodyMedium.copyWith(
+                            color: context.colors.inkLo,
+                          ),
                   ),
                   if (step.time != null)
                     Text(
                       fmt.format(step.time!),
-                      style: BaseTypography.small.toMuted,
+                      style: context.text.small.copyWith(
+                        color: context.colors.inkLo,
+                      ),
                     ),
                 ],
               ),

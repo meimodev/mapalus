@@ -29,7 +29,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     return LoadingWrapper(
       loading: state.isLoading,
       child: Scaffold(
-        backgroundColor: BaseColor.canvas,
+        backgroundColor: context.colors.canvas,
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -40,7 +40,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 20.w,
                 12.h,
               ),
-              child: Text('Pesanan', style: BaseTypography.displayMd),
+              child: Text('Pesanan', style: context.text.displayMd),
             ),
             Padding(
               padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.h),
@@ -125,9 +125,9 @@ class _Segment extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 10.h),
           decoration: BoxDecoration(
-            color: active ? BaseColor.surface : BaseColor.transparent,
+            color: active ? context.colors.surface : Colors.transparent,
             border: Border.all(
-              color: active ? BaseColor.border : BaseColor.transparent,
+              color: active ? context.colors.border : Colors.transparent,
             ),
             borderRadius: BorderRadius.circular(12.r),
           ),
@@ -138,19 +138,19 @@ class _Segment extends StatelessWidget {
               Text(
                 label,
                 style:
-                    (active
-                            ? BaseTypography.body.w600
-                            : BaseTypography.body.w500)
+                    (active ? context.text.body.w600 : context.text.body.w500)
                         .copyWith(
-                          color: active ? BaseColor.inkHi : BaseColor.inkLo,
+                          color: active
+                              ? context.colors.inkHi
+                              : context.colors.inkLo,
                         ),
               ),
               if (count != null && count! > 0) ...[
                 SizedBox(width: 4.w),
                 Text(
                   '·$count',
-                  style: BaseTypography.body.w600.copyWith(
-                    color: BaseColor.brand,
+                  style: context.text.body.w600.copyWith(
+                    color: context.colors.brand,
                   ),
                 ),
               ],
@@ -201,8 +201,8 @@ class _OrderCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   order.createdAt.EddMMMHHmm,
-                  style: BaseTypography.caption.copyWith(
-                    color: BaseColor.inkLo,
+                  style: context.text.caption.copyWith(
+                    color: context.colors.inkLo,
                   ),
                   textAlign: TextAlign.right,
                   maxLines: 1,
@@ -214,12 +214,14 @@ class _OrderCard extends StatelessWidget {
           SizedBox(height: 10.h),
           Text(
             order.partnerName.isNotEmpty ? order.partnerName : order.partnerId,
-            style: BaseTypography.bodyStrong.copyWith(color: BaseColor.inkHi),
+            style: context.text.bodyStrong.copyWith(
+              color: context.colors.inkHi,
+            ),
           ),
           SizedBox(height: 2.h),
           Text(
             _itemsSummary,
-            style: BaseTypography.caption.copyWith(color: BaseColor.inkLo),
+            style: context.text.caption.copyWith(color: context.colors.inkLo),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -229,14 +231,14 @@ class _OrderCard extends StatelessWidget {
             children: [
               Text(
                 order.payment.amount.formatNumberToCurrency(),
-                style: BaseTypography.bodyStrong.tabular.copyWith(
-                  color: BaseColor.brand,
+                style: context.text.bodyStrong.tabular.copyWith(
+                  color: context.colors.brand,
                 ),
               ),
               Icon(
                 Icons.chevron_right_rounded,
                 size: 18.sp,
-                color: BaseColor.inkLo,
+                color: context.colors.inkLo,
               ),
             ],
           ),

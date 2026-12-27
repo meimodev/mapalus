@@ -47,14 +47,14 @@ class _StepCartReviewState extends ConsumerState<StepCartReview> {
         SnackBar(
           content: Text(
             '${po.product.name} dihapus',
-            style: BaseTypography.small.copyWith(color: BaseColor.inkHi),
+            style: context.text.small.copyWith(color: context.colors.inkHi),
           ),
           // With an action it would stay for good, on top of "Lanjutkan".
           persist: false,
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
             label: 'Urungkan',
-            textColor: BaseColor.brand,
+            textColor: context.colors.brand,
             onPressed: () => notifier.insertProductAt(
               po,
               index,

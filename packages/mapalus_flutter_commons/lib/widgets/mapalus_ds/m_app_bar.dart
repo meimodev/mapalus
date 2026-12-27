@@ -44,7 +44,7 @@ class MAppBar extends StatelessWidget implements PreferredSizeWidget {
         leading != null || (showBack && Navigator.of(context).canPop());
 
     return Material(
-      color: background ?? BaseColor.canvas,
+      color: background ?? context.colors.canvas,
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -75,9 +75,9 @@ class MAppBar extends StatelessWidget implements PreferredSizeWidget {
                         ? CrossAxisAlignment.center
                         : CrossAxisAlignment.start,
                     children: [
-                      Text(title!, style: BaseTypography.h3),
+                      Text(title!, style: context.text.h3),
                       if (subtitle != null)
-                        Text(subtitle!, style: BaseTypography.caption),
+                        Text(subtitle!, style: context.text.caption),
                     ],
                   ),
                 ),
@@ -105,7 +105,7 @@ class MAppBar extends StatelessWidget implements PreferredSizeWidget {
           padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 0),
           child: Text(
             title ?? '',
-            style: BaseTypography.displayMd.copyWith(
+            style: context.text.displayMd.copyWith(
               fontSize: 26.sp,
               height: 32 / 26,
             ),
@@ -118,7 +118,7 @@ class MAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget _backButton(BuildContext context) {
     return IconButton(
       icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
-      color: BaseColor.inkHi,
+      color: context.colors.inkHi,
       onPressed: onBack ?? () => Navigator.of(context).maybePop(),
     );
   }
@@ -140,15 +140,15 @@ class MCircleBack extends StatelessWidget {
         width: 40.w,
         height: 40.w,
         decoration: BoxDecoration(
-          color: BaseColor.surface,
+          color: context.colors.surface,
           shape: BoxShape.circle,
-          border: Border.all(color: BaseColor.border),
+          border: Border.all(color: context.colors.border),
         ),
         alignment: Alignment.center,
         child: Icon(
           icon ?? Icons.arrow_back_ios_new_rounded,
           size: 16.sp,
-          color: BaseColor.inkHi,
+          color: context.colors.inkHi,
         ),
       ),
     );

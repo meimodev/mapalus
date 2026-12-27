@@ -18,11 +18,11 @@ class CardPartnerStatusWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: BaseColor.surface,
+      color: context.colors.surface,
       clipBehavior: Clip.hardEdge,
       borderOnForeground: false,
       shape: ContinuousRectangleBorder(
-        side: BorderSide(color: color ?? BaseColor.border, width: 3),
+        side: BorderSide(color: color ?? context.colors.border, width: 3),
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
       ),
       child: InkWell(
@@ -34,12 +34,15 @@ class CardPartnerStatusWidget extends StatelessWidget {
           ),
           child: Column(
             children: [
-              Text(title, style: BaseTypography.small.toMuted),
+              Text(
+                title,
+                style: context.text.small.copyWith(color: context.colors.inkLo),
+              ),
               Gap.h4,
               Text(
                 value,
-                style: BaseTypography.heading.copyWith(
-                  color: color ?? BaseColor.foreground,
+                style: context.text.h3.copyWith(
+                  color: color ?? context.colors.inkHi,
                 ),
               ),
             ],

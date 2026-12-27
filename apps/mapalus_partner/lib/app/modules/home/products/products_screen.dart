@@ -33,7 +33,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           Row(
             children: [
               Expanded(
-                child: Text('Produk', style: BaseTypography.display.toAccent),
+                child: Text(
+                  'Produk',
+                  style: context.text.displayMd.copyWith(
+                    color: context.colors.brand,
+                  ),
+                ),
               ),
               GestureDetector(
                 onTap: () {
@@ -42,12 +47,12 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 child: Container(
                   padding: EdgeInsets.all(BaseSize.w8),
                   decoration: BoxDecoration(
-                    color: BaseColor.accentPill,
+                    color: context.colors.brandSoft,
                     borderRadius: BorderRadius.circular(BaseSize.radiusSm),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.add_rounded,
-                    color: BaseColor.accent,
+                    color: context.colors.brand,
                     size: 20,
                   ),
                 ),
@@ -77,21 +82,23 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         vertical: BaseSize.h8,
       ),
       decoration: BoxDecoration(
-        color: BaseColor.surface,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         children: [
-          const Icon(Icons.search_rounded, color: BaseColor.muted, size: 18),
+          Icon(Icons.search_rounded, color: context.colors.inkLo, size: 18),
           Gap.w8,
           Expanded(
             child: TextField(
               controller: _searchController,
-              style: BaseTypography.body,
+              style: context.text.body,
               decoration: InputDecoration(
                 hintText: 'Cari produk...',
-                hintStyle: BaseTypography.body.toMuted,
+                hintStyle: context.text.body.copyWith(
+                  color: context.colors.inkLo,
+                ),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
@@ -102,9 +109,9 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
           if (_searchController.text.isNotEmpty)
             GestureDetector(
               onTap: () => setState(_searchController.clear),
-              child: const Icon(
+              child: Icon(
                 Icons.close_rounded,
-                color: BaseColor.muted,
+                color: context.colors.inkLo,
                 size: 18,
               ),
             ),
@@ -123,23 +130,25 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.inventory_2_outlined,
               size: 48,
-              color: BaseColor.muted,
+              color: context.colors.inkLo,
             ),
             Gap.h16,
             Text(
               _searchController.text.isNotEmpty
                   ? 'Tidak ada produk yang cocok'
                   : 'Belum ada produk',
-              style: BaseTypography.bodyMedium.toMuted,
+              style: context.text.bodyMedium.copyWith(
+                color: context.colors.inkLo,
+              ),
             ),
             if (_searchController.text.isEmpty) ...[
               Gap.h8,
               Text(
                 'Tekan + untuk menambahkan produk',
-                style: BaseTypography.small.toMuted,
+                style: context.text.small.copyWith(color: context.colors.inkLo),
               ),
             ],
           ],
@@ -160,20 +169,22 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.error_outline_rounded,
             size: 48,
-            color: BaseColor.danger,
+            color: context.colors.danger,
           ),
           Gap.h16,
           Text(
             'Gagal memuat produk',
-            style: BaseTypography.bodyMedium.copyWith(color: BaseColor.danger),
+            style: context.text.bodyMedium.copyWith(
+              color: context.colors.danger,
+            ),
           ),
           Gap.h8,
           Text(
             AppException.messageOf(error),
-            style: BaseTypography.small.toMuted,
+            style: context.text.small.copyWith(color: context.colors.inkLo),
             textAlign: TextAlign.center,
           ),
           Gap.h16,
@@ -216,12 +227,12 @@ class _ProductCard extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.all(BaseSize.w12),
         decoration: BoxDecoration(
-          color: BaseColor.surface,
+          color: context.colors.surface,
           borderRadius: BorderRadius.circular(BaseSize.radiusMd),
           border: Border.all(
             color: isAvailable
-                ? BaseColor.border
-                : BaseColor.danger.withAlpha(80),
+                ? context.colors.border
+                : context.colors.danger.withAlpha(80),
           ),
         ),
         child: Row(
@@ -230,7 +241,7 @@ class _ProductCard extends StatelessWidget {
               width: BaseSize.w48,
               height: BaseSize.w48,
               decoration: BoxDecoration(
-                color: BaseColor.background,
+                color: context.colors.canvas,
                 borderRadius: BorderRadius.circular(BaseSize.radiusSm),
               ),
               clipBehavior: Clip.hardEdge,
@@ -238,7 +249,9 @@ class _ProductCard extends StatelessWidget {
                   ? CustomImage(imageUrl: product.image)
                   : Icon(
                       _typeIcon(),
-                      color: isAvailable ? BaseColor.accent : BaseColor.muted,
+                      color: isAvailable
+                          ? context.colors.brand
+                          : context.colors.inkLo,
                       size: 24,
                     ),
             ),
@@ -247,9 +260,14 @@ class _ProductCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.name, style: BaseTypography.bodyMedium.w600),
+                  Text(product.name, style: context.text.bodyMedium.w600),
                   Gap.h4,
-                  Text(product.category, style: BaseTypography.small.toMuted),
+                  Text(
+                    product.category,
+                    style: context.text.small.copyWith(
+                      color: context.colors.inkLo,
+                    ),
+                  ),
                   Gap.h4,
                   Wrap(
                     spacing: BaseSize.w8,
@@ -257,7 +275,9 @@ class _ProductCard extends StatelessWidget {
                     children: [
                       Text(
                         formattedPrice,
-                        style: BaseTypography.small.toAccent.tabular,
+                        style: context.text.small
+                            .copyWith(color: context.colors.brand)
+                            .tabular,
                       ),
                       MRating(product.rating),
                       Container(
@@ -267,8 +287,8 @@ class _ProductCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: isAvailable
-                              ? BaseColor.successPill
-                              : BaseColor.danger.withAlpha(30),
+                              ? context.colors.successSoft
+                              : context.colors.danger.withAlpha(30),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -277,10 +297,10 @@ class _ProductCard extends StatelessWidget {
                               : product.stock == null
                               ? 'Tersedia'
                               : 'Stok: ${product.stock}',
-                          style: BaseTypography.tab.copyWith(
+                          style: context.text.tab.copyWith(
                             color: isAvailable
-                                ? BaseColor.success
-                                : BaseColor.danger,
+                                ? context.colors.success
+                                : context.colors.danger,
                           ),
                         ),
                       ),
@@ -289,7 +309,7 @@ class _ProductCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: BaseColor.muted),
+            Icon(Icons.chevron_right_rounded, color: context.colors.inkLo),
           ],
         ),
       ),

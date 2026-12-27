@@ -29,10 +29,10 @@ class MTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: BaseColor.surface,
+      color: context.colors.surface,
       child: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: BaseColor.border)),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: context.colors.border)),
         ),
         child: SafeArea(
           top: false,
@@ -42,12 +42,14 @@ class MTabBar extends StatelessWidget {
               children: List.generate(items.length, (i) {
                 final item = items[i];
                 final active = i == currentIndex;
-                final color = active ? BaseColor.brand : BaseColor.inkLo;
+                final color = active
+                    ? context.colors.brand
+                    : context.colors.inkLo;
                 return Expanded(
                   child: InkWell(
                     onTap: () => onTap(i),
-                    splashColor: BaseColor.brandSoft,
-                    highlightColor: BaseColor.brandSoft,
+                    splashColor: context.colors.brandSoft,
+                    highlightColor: context.colors.brandSoft,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -59,7 +61,7 @@ class MTabBar extends StatelessWidget {
                         SizedBox(height: 4.h),
                         Text(
                           item.label,
-                          style: BaseTypography.tab.copyWith(color: color),
+                          style: context.text.tab.copyWith(color: color),
                         ),
                       ],
                     ),

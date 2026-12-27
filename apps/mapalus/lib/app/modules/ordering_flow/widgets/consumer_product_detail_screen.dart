@@ -58,7 +58,7 @@ class _ConsumerProductDetailScreenState
     final total = p.price * _qty;
 
     return Scaffold(
-      backgroundColor: BaseColor.canvas,
+      backgroundColor: context.colors.canvas,
       body: Stack(
         children: [
           ListView(
@@ -67,24 +67,24 @@ class _ConsumerProductDetailScreenState
               AspectRatio(
                 aspectRatio: 1,
                 child: Container(
-                  color: BaseColor.surfaceAlt,
+                  color: context.colors.surfaceAlt,
                   child: p.image.isNotEmpty
                       ? CachedNetworkImage(
                           imageUrl: p.image,
                           fit: BoxFit.cover,
-                          errorWidget: (_, _, _) => const Center(
+                          errorWidget: (_, _, _) => Center(
                             child: Icon(
                               Icons.image_not_supported_outlined,
                               size: 40,
-                              color: BaseColor.inkLo,
+                              color: context.colors.inkLo,
                             ),
                           ),
                         )
-                      : const Center(
+                      : Center(
                           child: Icon(
                             Icons.restaurant_rounded,
                             size: 40,
-                            color: BaseColor.inkLo,
+                            color: context.colors.inkLo,
                           ),
                         ),
                 ),
@@ -94,7 +94,7 @@ class _ConsumerProductDetailScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.name, style: BaseTypography.h2),
+                    Text(p.name, style: context.text.h2),
                     SizedBox(height: 6.h),
                     Wrap(
                       spacing: 12.w,
@@ -102,8 +102,8 @@ class _ConsumerProductDetailScreenState
                       children: [
                         Text(
                           p.price.formatNumberToCurrency(),
-                          style: BaseTypography.h2.tabular.copyWith(
-                            color: BaseColor.brand,
+                          style: context.text.h2.tabular.copyWith(
+                            color: context.colors.brand,
                           ),
                         ),
                         MRating(p.rating),
@@ -113,20 +113,20 @@ class _ConsumerProductDetailScreenState
                       SizedBox(height: 12.h),
                       Text(
                         p.description,
-                        style: BaseTypography.body.copyWith(
-                          color: BaseColor.ink,
+                        style: context.text.body.copyWith(
+                          color: context.colors.ink,
                         ),
                       ),
                     ],
                   ],
                 ),
               ),
-              Container(height: 1, color: BaseColor.border),
+              Container(height: 1, color: context.colors.border),
               Padding(
                 padding: EdgeInsets.fromLTRB(20.w, 18.h, 20.w, 12.h),
                 child: Text(
                   'Catatan untuk penjual',
-                  style: BaseTypography.bodyStrong,
+                  style: context.text.bodyStrong,
                 ),
               ),
               Padding(
@@ -151,9 +151,9 @@ class _ConsumerProductDetailScreenState
             bottom: 0,
             child: Container(
               padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 16.h),
-              decoration: const BoxDecoration(
-                color: BaseColor.canvas,
-                border: Border(top: BorderSide(color: BaseColor.border)),
+              decoration: BoxDecoration(
+                color: context.colors.canvas,
+                border: Border(top: BorderSide(color: context.colors.border)),
               ),
               child: SafeArea(
                 top: false,
@@ -219,9 +219,9 @@ class _StepperPill extends StatelessWidget {
       height: 56.h,
       padding: EdgeInsets.symmetric(horizontal: 8.w),
       decoration: BoxDecoration(
-        color: BaseColor.surfaceAlt,
+        color: context.colors.surfaceAlt,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: BaseColor.border),
+        border: Border.all(color: context.colors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -229,20 +229,20 @@ class _StepperPill extends StatelessWidget {
           IconButton(
             onPressed: onSub,
             icon: const Icon(Icons.remove_rounded),
-            color: BaseColor.inkHi,
+            color: context.colors.inkHi,
           ),
           SizedBox(
             width: 28.w,
             child: Text(
               '$qty',
               textAlign: TextAlign.center,
-              style: BaseTypography.bodyStrong.copyWith(fontSize: 16.sp),
+              style: context.text.bodyStrong.copyWith(fontSize: 16.sp),
             ),
           ),
           IconButton(
             onPressed: onAdd,
             icon: const Icon(Icons.add_rounded),
-            color: BaseColor.brand,
+            color: context.colors.brand,
           ),
         ],
       ),
