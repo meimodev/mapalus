@@ -23,9 +23,8 @@ class IntercityNoDriverScreen extends StatelessWidget {
                     Container(
                       width: 96.w,
                       height: 96.w,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: context.colors.warningSoft,
+                      decoration: context.colors.tile(
+                        fill: context.colors.warningSoft,
                       ),
                       child: Icon(
                         Icons.error_outline_rounded,

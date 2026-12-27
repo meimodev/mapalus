@@ -63,7 +63,6 @@ class ProfilRow extends StatelessWidget {
     this.onTap,
     this.trailing,
     this.iconColor,
-    this.iconBackground,
     this.showChevron = true,
   });
 
@@ -75,7 +74,6 @@ class ProfilRow extends StatelessWidget {
 
   /// Amber on a raised tile when not given.
   final Color? iconColor;
-  final Color? iconBackground;
   final bool showChevron;
 
   @override
@@ -89,9 +87,9 @@ class ProfilRow extends StatelessWidget {
             Container(
               width: 32.w,
               height: 32.w,
-              decoration: BoxDecoration(
-                color: iconBackground ?? context.colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(8.r),
+              decoration: context.colors.tile(
+                radius: 8.r,
+                fill: context.colors.surfaceAlt,
               ),
               alignment: Alignment.center,
               child: Icon(

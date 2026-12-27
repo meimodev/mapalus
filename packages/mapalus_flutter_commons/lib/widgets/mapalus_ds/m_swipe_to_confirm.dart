@@ -93,13 +93,7 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
                     decoration: BoxDecoration(
                       color: context.colors.brand,
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: context.colors.glow,
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+                      boxShadow: context.colors.glow(12, 4),
                     ),
                     alignment: Alignment.center,
                     child: Icon(

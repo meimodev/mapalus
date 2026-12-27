@@ -122,10 +122,10 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
               height: 96.w,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [context.colors.brand, context.colors.brandLo],
+                color: context.colors.brand,
+                gradient: context.colors.fade(
+                  context.colors.brand,
+                  context.colors.brandLo,
                 ),
               ),
               alignment: Alignment.center,

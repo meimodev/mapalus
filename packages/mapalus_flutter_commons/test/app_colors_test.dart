@@ -74,6 +74,7 @@ void main() {
       check('ink on surfaceHi', c.ink, c.surfaceHi);
       check('inkLo on surfaceHi', c.inkLo, c.surfaceHi);
       check('onBrand on brand', c.onBrand, c.brand);
+      check('brand on brandTile', c.brand, c.brandTile);
       check('onPaper on paper', c.onPaper, c.paper);
     }
     expect(weak.keys.toSet(), known, reason: '$weak');

@@ -497,10 +497,7 @@ class _MerchantProfileSectionState
           Container(
             width: BaseSize.w40,
             height: BaseSize.w40,
-            decoration: BoxDecoration(
-              color: context.colors.brand.withAlpha(30),
-              borderRadius: BorderRadius.circular(10),
-            ),
+            decoration: context.colors.tile(radius: 10),
             child: Icon(
               Icons.location_on_rounded,
               size: 20,

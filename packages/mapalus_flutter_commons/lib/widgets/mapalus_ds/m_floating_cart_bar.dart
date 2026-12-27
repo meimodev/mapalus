@@ -42,13 +42,7 @@ class MFloatingCartBar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: context.colors.brand,
                 borderRadius: BorderRadius.circular(16.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: context.colors.glow,
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
+                boxShadow: context.colors.glow(24, 8),
               ),
               child: Row(
                 children: [

@@ -687,11 +687,8 @@ class _ChoiceRow extends StatelessWidget {
               Container(
                 width: 40.w,
                 height: 40.w,
-                decoration: BoxDecoration(
-                  color: chosen
-                      ? context.colors.brandSoft
-                      : context.colors.surface,
-                  shape: BoxShape.circle,
+                decoration: context.colors.tile(
+                  fill: chosen ? null : context.colors.surface,
                 ),
                 alignment: Alignment.center,
                 child: Icon(

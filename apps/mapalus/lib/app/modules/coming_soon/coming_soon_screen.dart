@@ -61,10 +61,7 @@ class ComingSoonScreen extends StatelessWidget {
                 children: [
                   Container(
                     height: 300.h,
-                    decoration: BoxDecoration(
-                      color: context.colors.brandSoft,
-                      borderRadius: BorderRadius.circular(28.r),
-                    ),
+                    decoration: context.colors.tile(radius: 28.r),
                     alignment: Alignment.center,
                     child: TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0.8, end: 1),

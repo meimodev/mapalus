@@ -172,10 +172,7 @@ class _ModeCard extends StatelessWidget {
           Container(
             width: 56.w,
             height: 56.w,
-            decoration: BoxDecoration(
-              color: context.colors.brandSoft,
-              borderRadius: BorderRadius.circular(16.r),
-            ),
+            decoration: context.colors.tile(radius: 16.r),
             alignment: Alignment.center,
             child: Icon(icon, color: context.colors.brand, size: 26.sp),
           ),

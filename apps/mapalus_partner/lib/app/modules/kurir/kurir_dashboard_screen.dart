@@ -202,10 +202,10 @@ class _EarningsCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(BaseSize.w16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [context.colors.surface, context.colors.surfaceHi],
+        color: context.colors.surface,
+        gradient: context.colors.fade(
+          context.colors.surface,
+          context.colors.surfaceHi,
         ),
         borderRadius: BorderRadius.circular(BaseSize.radiusLg),
         border: Border.all(color: context.colors.border),

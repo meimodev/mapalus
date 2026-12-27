@@ -162,16 +162,13 @@ class _CustomerSection extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(
-              color: context.colors.brandSoft,
-              shape: BoxShape.circle,
-            ),
+            decoration: context.colors.tile(),
             child: Center(
               child: Text(
                 order.orderBy.name.isNotEmpty
                     ? order.orderBy.name[0].toUpperCase()
                     : '?',
-                style: context.text.h3.copyWith(color: context.colors.brandInk),
+                style: context.text.h3.copyWith(color: context.colors.brand),
               ),
             ),
           ),
@@ -203,14 +200,11 @@ class _CustomerSection extends StatelessWidget {
             },
             child: Container(
               padding: EdgeInsets.all(BaseSize.w8),
-              decoration: BoxDecoration(
-                color: context.colors.brandSoft,
-                borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-              ),
+              decoration: context.colors.tile(radius: BaseSize.radiusSm),
               child: Icon(
                 Icons.copy_rounded,
                 size: 16,
-                color: context.colors.brandInk,
+                color: context.colors.brand,
               ),
             ),
           ),
@@ -242,15 +236,12 @@ class _ProductListSection extends StatelessWidget {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(
-                    color: context.colors.brandSoft,
-                    borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                  ),
+                  decoration: context.colors.tile(radius: BaseSize.radiusSm),
                   child: Center(
                     child: Text(
                       '${po.quantity.toStringWithoutPointZeroTrail()}x',
                       style: context.text.small
-                          .copyWith(color: context.colors.brandInk)
+                          .copyWith(color: context.colors.brand)
                           .w600,
                     ),
                   ),

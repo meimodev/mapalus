@@ -340,10 +340,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             width: 56.w,
             height: 56.w,
             margin: EdgeInsets.only(bottom: 16.h),
-            decoration: BoxDecoration(
-              color: context.colors.brandSoft,
-              borderRadius: BorderRadius.circular(16.r),
-            ),
+            decoration: context.colors.tile(radius: 16.r),
             child: Icon(widget.icon, color: context.colors.brand, size: 28.sp),
           ),
         );
