@@ -1,6 +1,6 @@
 # Courier balance plan
 
-Status: **built 2026-12-26, switched off.** It is not on the hosted database yet. How it was built: [ADR-0014](adr/0014-courier-and-shop-balances.md).
+Status: **built 2026-12-26, switched off.** On the hosted database since 2026-12-27. How it was built: [ADR-0014](adr/0014-courier-and-shop-balances.md).
 
 ## The idea
 
@@ -121,7 +121,7 @@ bank account and records it in the console, with the bank reference. The same re
 
 ## Turning it on
 
-1. Merge, then apply the two migrations of 2026-12-26 to the hosted database. Nothing changes for users yet.
+1. Done 2026-12-27: the two migrations of 2026-12-26 are on the hosted database. Shops can no longer deliver; no money moves yet.
 2. Publish the new terms and privacy text, and release the new customer and partner apps.
 3. Wait until customers have the new app. An older one is refused with "price changed" once the fee is on.
 4. Record the first couriers' top-ups in the console (Saldo → Kurir).
