@@ -24,7 +24,7 @@ change that finishes it.
 - The customer pays the courier on arrival, in cash or by transfer (stored as `CASH`). Balances, the
   15% from shops and the Rp 3,000 service fee are built but **switched off** (ADR-0014).
 - Only couriers deliver (ADR-0013, 2026-12-26). The migrations `20261226120000_only_couriers_deliver.sql` and
-  `20261226130000_balances.sql` are not applied to the hosted database yet.
+  `20261226130000_balances.sql` are on the hosted database since 2026-12-27.
 
 ## A. Code work, done 2026-12-25
 
