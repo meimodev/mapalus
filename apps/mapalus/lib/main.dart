@@ -77,6 +77,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    final themeMode = ref.watch(currentThemeModeProvider);
 
     return ScreenUtilInit(
       designSize: const Size(360, 800),
@@ -84,14 +85,12 @@ class _MyAppState extends ConsumerState<MyApp> {
       splitScreenMode: false,
       builder: (context, _) => MaterialApp.router(
         title: 'Mapalus',
-        theme: appDarkTheme,
+        theme: appLightTheme,
+        darkTheme: appDarkTheme,
+        themeMode: themeMode,
         debugShowCheckedModeBanner: false,
         routerConfig: router,
-        // Larger than this, the layouts no longer fit.
-        builder: (_, child) => MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: child!,
-        ),
+        builder: phoneAppBuilder,
       ),
     );
   }

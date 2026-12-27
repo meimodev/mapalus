@@ -126,13 +126,16 @@ class _CameraGuideScreenState extends State<CameraGuideScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: _errorMessage != null
-          ? _buildError()
-          : _isInitialized
-          ? _buildCameraView()
-          : _buildLoading(),
+    return AnnotatedRegion(
+      value: Theme.of(context).appBarTheme.systemOverlayStyle!,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: _errorMessage != null
+            ? _buildError()
+            : _isInitialized
+            ? _buildCameraView()
+            : _buildLoading(),
+      ),
     );
   }
 

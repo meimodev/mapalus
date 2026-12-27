@@ -62,3 +62,5 @@ flutter:
 flutter_native_splash:
   color: "#2B2E33"
   image: assets/images/splash-mobile-primary-900x900.png
+  android_12:
+    color: "#2B2E33"

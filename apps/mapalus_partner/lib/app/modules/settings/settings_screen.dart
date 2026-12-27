@@ -31,6 +31,35 @@ class SettingsScreen extends ConsumerWidget {
             _buildHeader(context),
             Gap.h24,
             if (isMerchant) ...[const _MerchantProfileSection(), Gap.h24],
+            MCard(
+              onTap: () => showThemeModeSheet(context),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.contrast_rounded,
+                    color: context.colors.brandInk,
+                    size: 20,
+                  ),
+                  Gap.w12,
+                  Expanded(
+                    child: Text('Tampilan', style: context.text.bodyMedium),
+                  ),
+                  Text(
+                    ref.watch(currentThemeModeProvider).label,
+                    style: context.text.small.copyWith(
+                      color: context.colors.inkLo,
+                    ),
+                  ),
+                  Gap.w4,
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: context.colors.inkLo,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+            Gap.h12,
             const _ModeFooter(),
             Gap.h24,
           ],

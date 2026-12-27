@@ -278,6 +278,7 @@ Future<void> _pumpCase(WidgetTester tester, _Case c) async {
       overrides: [
         currentSessionProvider.overrideWith(() => _Session(c.user)),
         authRepoProvider.overrideWithValue(_Auth()),
+        currentThemeModeProvider.overrideWithBuild((_, _) => ThemeMode.system),
         userRepoProvider.overrideWithValue(_Users()),
         orderRepoProvider.overrideWithValue(_Orders()),
         balanceRepoProvider.overrideWithValue(_Balances()),
@@ -323,6 +324,7 @@ void main() {
     'new product': _as(_merchant, const ProductDetailScreen()),
     'settings, merchant': _as(_merchant, const SettingsScreen()),
     'settings, courier': _as(_courier, const SettingsScreen()),
+    'light or dark': _as(_courier, const SettingsScreen(), tap: 'Tampilan'),
     'order, placed': _as(_merchant, placed),
     'order, accept': _as(_merchant, placed, tap: 'Terima Pesanan'),
     'order, reject': _as(_merchant, placed, tap: 'Tolak'),

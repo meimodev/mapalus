@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
@@ -199,7 +200,7 @@ class FakeToken extends Fake implements IdTokenResult {
   DateTime get expirationTime => issuedAtTime.add(const Duration(hours: 1));
 }
 
-/// The saved user, without Hive.
+/// The saved user and theme, without Hive.
 class FakeLocalStorage extends Fake implements LocalStorageService {
   UserApp? user;
 
@@ -209,6 +210,13 @@ class FakeLocalStorage extends Fake implements LocalStorageService {
   void saveUser(UserApp user) => this.user = user;
   @override
   Future<void> deleteUser() async => user = null;
+
+  ThemeMode themeMode = ThemeMode.system;
+
+  @override
+  ThemeMode readThemeMode() => themeMode;
+  @override
+  Future<void> saveThemeMode(ThemeMode mode) async => themeMode = mode;
 }
 
 /// A profile as the database returns it.

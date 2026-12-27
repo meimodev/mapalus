@@ -265,7 +265,7 @@ ThemeData _theme(AppColors c) {
     radioTheme: RadioThemeData(
       fillColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) return c.brandInk;
-        return c.borderStrong;
+        return c.inkLo;
       }),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
