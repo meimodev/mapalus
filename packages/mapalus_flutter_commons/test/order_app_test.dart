@@ -72,6 +72,10 @@ void main() {
   });
 
   test('money and percentages read right', () {
+    // A whole number, which is also what 2.0 looks like on the web.
+    expect(2.toStringWithoutPointZeroTrail(), '2');
+    expect(2.0.toStringWithoutPointZeroTrail(), '2');
+    expect(1.5.toStringWithoutPointZeroTrail(), '1.5');
     expect((-5000).formatBalance(), '-Rp. 5.000');
     expect(5000.formatBalance(plus: true), '+Rp. 5.000');
     expect(0.formatBalance(), 'Rp. 0');

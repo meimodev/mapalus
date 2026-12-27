@@ -10,12 +10,8 @@ extension ExtensionDouble on num {
   }
 
   String toStringWithoutPointZeroTrail() {
-    final str = toString();
-    final isContainPointZeroTrail = str.substring(str.length - 2) == ".0";
-    if (isContainPointZeroTrail) {
-      return str.substring(0, str.length - 2);
-    }
-    return str;
+    final str = toString(); // on the web 2.0 is already "2"
+    return str.endsWith('.0') ? str.substring(0, str.length - 2) : str;
   }
 
   String toKilogram({bool accurate = false}) => accurate

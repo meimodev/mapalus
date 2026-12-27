@@ -284,6 +284,10 @@ void main() {
     expect(find.textContaining('Rp. 42.500'), findsOneWidget);
     expect(find.text('Kurir Baru'), findsNothing);
 
+    // Nobody is chosen for the admin, because the list reorders as money moves.
+    expect(find.text('Pilih kurir'), findsOneWidget);
+    await tester.tap(find.text('Kiki'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Catat isi saldo'));
     await tester.pumpAndSettle();
     final fields = find.descendant(
@@ -311,6 +315,9 @@ void main() {
 
     // A correction can take off, and a shop has no top-up.
     await tester.tap(find.text('Toko'));
+    await tester.pumpAndSettle();
+    expect(find.text('Koreksi'), findsNothing);
+    await tester.tap(find.text('Warung Satu'));
     await tester.pumpAndSettle();
     expect(find.text('Catat isi saldo'), findsNothing);
     await tester.tap(find.text('Koreksi'));
@@ -368,6 +375,7 @@ void main() {
     await tester.ensureVisible(find.text('Pelanggan tidak membayar'));
     await tester.tap(find.text('Pelanggan tidak membayar'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('membayar · Warung Tiga'), findsOneWidget);
     expect(find.textContaining('menerima Rp. 34.000'), findsOneWidget);
     await tester.tap(find.text('Tutup order'));
     await tester.pumpAndSettle();

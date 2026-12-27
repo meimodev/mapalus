@@ -118,9 +118,8 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
     final owed = sums.values
         .where((a) => a > 0)
         .fold<double>(0, (a, b) => a + b);
-    final selected =
-        accounts.where((a) => a.owner == _selected).firstOrNull ??
-        accounts.firstOrNull;
+    // Never picked for the admin: the list reorders as money moves, so that would switch accounts.
+    final selected = accounts.where((a) => a.owner == _selected).firstOrNull;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,7 +131,7 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
         ),
         const SizedBox(height: AdminSpace.x4),
         Expanded(
-          child: selected == null
+          child: accounts.isEmpty
               ? const AdminEmptyState(
                   icon: Icons.account_balance_wallet_outlined,
                   title: 'Belum ada data',
@@ -144,12 +143,19 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
                       width: 360,
                       child: _AccountList(
                         accounts: accounts,
-                        selected: selected.owner,
+                        selected: selected?.owner,
                         onSelect: (a) => setState(() => _selected = a.owner),
                       ),
                     ),
                     const SizedBox(width: AdminSpace.x5),
-                    Expanded(child: _AccountDetail(account: selected)),
+                    Expanded(
+                      child: selected == null
+                          ? AdminEmptyState(
+                              icon: Icons.account_balance_wallet_outlined,
+                              title: _tab == 0 ? 'Pilih kurir' : 'Pilih toko',
+                            )
+                          : _AccountDetail(account: selected),
+                    ),
                   ],
                 ),
         ),
@@ -166,7 +172,7 @@ class _AccountList extends StatelessWidget {
   });
 
   final List<_Account> accounts;
-  final BalanceOwner selected;
+  final BalanceOwner? selected;
   final ValueChanged<_Account> onSelect;
 
   @override
@@ -195,6 +201,8 @@ class _AccountList extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(a.name, style: AdminType.bodyStrong),
+                          if (a.phone.isNotEmpty) // two can share a name
+                            Text(a.phone, style: AdminType.small),
                           if (a.owner.partnerId != null &&
                               a.amount >= _minimumPayout)
                             Text('Siap ditransfer', style: AdminType.small),
@@ -448,7 +456,7 @@ class _CloseUnpaidDialogState extends ConsumerState<CloseUnpaidDialog> {
     final order = widget.order;
     final cut = order.courierCut;
     return _FormDialog(
-      title: 'Pelanggan tidak membayar',
+      title: 'Pelanggan tidak membayar · ${order.partnerName}',
       confirm: 'Tutup order',
       onConfirm: () =>
           ref.read(orderRepoProvider).closeUnpaid(order.id, _reason.text),
