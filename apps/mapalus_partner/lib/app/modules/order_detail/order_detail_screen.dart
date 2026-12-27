@@ -244,7 +244,7 @@ class _ProductListSection extends StatelessWidget {
                   child: Center(
                     child: Text(
                       '${po.quantity.toStringWithoutPointZeroTrail()}x',
-                      style: BaseTypography.small.toAccent.bold,
+                      style: BaseTypography.small.toAccent.w600,
                     ),
                   ),
                 ),
@@ -263,7 +263,7 @@ class _ProductListSection extends StatelessWidget {
                 ),
                 Text(
                   'Rp ${fmt.format(po.totalPrice.toInt())}',
-                  style: BaseTypography.body.toAccent.bold,
+                  style: BaseTypography.body.toAccent.w600.tabular,
                 ),
               ],
             ),
@@ -316,12 +316,12 @@ class _OrderSummarySection extends ConsumerWidget {
               Flexible(
                 child: Text(
                   kurir ? 'Total' : 'Pendapatan toko',
-                  style: BaseTypography.bodyMedium.bold,
+                  style: BaseTypography.bodyMedium.w600,
                 ),
               ),
               Text(
                 rp(kurir ? order.totalAmount : order.shopIncome),
-                style: BaseTypography.heading.toAccent,
+                style: BaseTypography.heading.toAccent.tabular,
               ),
             ],
           ),
@@ -339,7 +339,7 @@ class _OrderSummarySection extends ConsumerWidget {
           Flexible(child: Text(label, style: BaseTypography.body.toMuted)),
           Text(
             value,
-            style: BaseTypography.body.copyWith(
+            style: BaseTypography.body.tabular.copyWith(
               color: valueColor ?? BaseColor.foreground,
             ),
           ),
@@ -536,7 +536,7 @@ class _DeliverySection extends StatelessWidget {
               Text('Ongkir', style: BaseTypography.body.toMuted),
               Text(
                 'Rp ${fmt.format(delivery.price.toInt())}',
-                style: BaseTypography.body,
+                style: BaseTypography.body.tabular,
               ),
             ],
           ),
@@ -641,9 +641,8 @@ class _VoucherSection extends StatelessWidget {
             ),
             child: Text(
               voucher.code,
-              style: BaseTypography.mono.copyWith(
+              style: BaseTypography.mono.w600.copyWith(
                 color: BaseColor.success,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),

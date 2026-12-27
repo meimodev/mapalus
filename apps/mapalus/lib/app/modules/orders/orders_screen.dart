@@ -137,18 +137,20 @@ class _Segment extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: BaseTypography.body.copyWith(
-                  color: active ? BaseColor.inkHi : BaseColor.inkLo,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                ),
+                style:
+                    (active
+                            ? BaseTypography.body.w600
+                            : BaseTypography.body.w500)
+                        .copyWith(
+                          color: active ? BaseColor.inkHi : BaseColor.inkLo,
+                        ),
               ),
               if (count != null && count! > 0) ...[
                 SizedBox(width: 4.w),
                 Text(
                   '·$count',
-                  style: BaseTypography.body.copyWith(
+                  style: BaseTypography.body.w600.copyWith(
                     color: BaseColor.brand,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -227,7 +229,7 @@ class _OrderCard extends StatelessWidget {
             children: [
               Text(
                 order.payment.amount.formatNumberToCurrency(),
-                style: BaseTypography.bodyStrong.copyWith(
+                style: BaseTypography.bodyStrong.tabular.copyWith(
                   color: BaseColor.brand,
                 ),
               ),

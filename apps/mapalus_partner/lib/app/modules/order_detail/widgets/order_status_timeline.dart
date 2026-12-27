@@ -59,9 +59,8 @@ class OrderStatusTimeline extends StatelessWidget {
               children: [
                 Text(
                   'Pesanan Ditolak',
-                  style: BaseTypography.bodyMedium.copyWith(
+                  style: BaseTypography.bodyMedium.w600.copyWith(
                     color: BaseColor.danger,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (order.cancelReason.isNotEmpty)

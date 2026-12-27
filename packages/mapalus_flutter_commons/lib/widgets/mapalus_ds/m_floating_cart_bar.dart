@@ -103,7 +103,7 @@ class MFloatingCartBar extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         totalLabel,
-                        style: BaseTypography.button.copyWith(
+                        style: BaseTypography.button.tabular.copyWith(
                           color: BaseColor.onBrand,
                         ),
                       ),

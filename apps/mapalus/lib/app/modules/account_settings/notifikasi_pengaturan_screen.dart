@@ -75,9 +75,8 @@ class _ToggleRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: BaseTypography.body.copyWith(
+                  style: BaseTypography.body.w500.copyWith(
                     color: BaseColor.inkHi,
-                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 SizedBox(height: 2.h),

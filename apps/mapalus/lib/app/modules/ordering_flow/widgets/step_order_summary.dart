@@ -482,7 +482,9 @@ class _VoucherSheetState extends ConsumerState<_VoucherSheet> {
       trailing: usable
           ? Text(
               '-${voucher.discountOn(subtotal).formatNumberToCurrency()}',
-              style: BaseTypography.bodyStrong.copyWith(color: BaseColor.brand),
+              style: BaseTypography.bodyStrong.tabular.copyWith(
+                color: BaseColor.brand,
+              ),
             )
           : null,
       onTap: usable ? () => _apply(voucher.code) : null,
@@ -754,7 +756,7 @@ class _PriceRow extends StatelessWidget {
         SizedBox(width: 8.w),
         Text(
           value,
-          style: BaseTypography.bodyStrong.copyWith(
+          style: BaseTypography.bodyStrong.tabular.copyWith(
             color: brandTone
                 ? BaseColor.brand
                 : muted

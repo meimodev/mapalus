@@ -409,7 +409,7 @@ class ProductDetailScreen extends ConsumerWidget {
       isViewMode ? price.toFormatThousand : price.toInt().toString();
 
   Widget _buildSectionTitle(String title) {
-    return Text(title, style: BaseTypography.bodyMedium.bold.toAccent);
+    return Text(title, style: BaseTypography.bodyMedium.w600.toAccent);
   }
 }
 

@@ -343,8 +343,9 @@ class _Slip extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            style: (strong ? BaseTypography.h3 : BaseTypography.bodyStrong)
-                .copyWith(color: BaseColor.canvas),
+            style:
+                (strong ? BaseTypography.h3.tabular : BaseTypography.bodyStrong)
+                    .copyWith(color: BaseColor.canvas),
             textAlign: TextAlign.end,
           ),
         ),

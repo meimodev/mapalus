@@ -38,7 +38,7 @@ class CardPartnerStatusWidget extends StatelessWidget {
               Gap.h4,
               Text(
                 value,
-                style: BaseTypography.heading.bold.copyWith(
+                style: BaseTypography.heading.copyWith(
                   color: color ?? BaseColor.foreground,
                 ),
               ),

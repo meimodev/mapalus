@@ -327,14 +327,15 @@ class _StepIndicator extends StatelessWidget {
                                 )
                               : Text(
                                   '${index + 1}',
-                                  style: BaseTypography.tab.copyWith(
-                                    color: active
-                                        ? BaseColor.background
-                                        : BaseColor.muted,
-                                    fontWeight: active
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
+                                  style:
+                                      (active
+                                              ? BaseTypography.tab.w600
+                                              : BaseTypography.tab)
+                                          .copyWith(
+                                            color: active
+                                                ? BaseColor.background
+                                                : BaseColor.muted,
+                                          ),
                                 ),
                         ),
                       ),
@@ -357,12 +358,15 @@ class _StepIndicator extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         labels[index],
-                        style: BaseTypography.tab.copyWith(
-                          color: active ? BaseColor.accent : BaseColor.muted,
-                          fontWeight: active
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                        ),
+                        style:
+                            (active
+                                    ? BaseTypography.tab.w600
+                                    : BaseTypography.tab.w400)
+                                .copyWith(
+                                  color: active
+                                      ? BaseColor.accent
+                                      : BaseColor.muted,
+                                ),
                       ),
                     ),
                   ),

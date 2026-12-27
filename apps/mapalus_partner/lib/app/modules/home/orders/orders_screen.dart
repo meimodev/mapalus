@@ -143,18 +143,20 @@ class _Segment extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: BaseTypography.caption.copyWith(
-                  color: active ? BaseColor.inkHi : BaseColor.inkLo,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                ),
+                style:
+                    (active
+                            ? BaseTypography.caption.w600
+                            : BaseTypography.caption)
+                        .copyWith(
+                          color: active ? BaseColor.inkHi : BaseColor.inkLo,
+                        ),
               ),
               if (count != null && count! > 0) ...[
                 SizedBox(width: 3.w),
                 Text(
                   '·$count',
-                  style: BaseTypography.caption.copyWith(
+                  style: BaseTypography.caption.w600.copyWith(
                     color: BaseColor.brand,
-                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -220,7 +222,7 @@ class _OrderCard extends ConsumerWidget {
             children: [
               Text(
                 'Rp ${numFmt.format(order.shopIncome.toInt())}',
-                style: BaseTypography.bodyStrong.copyWith(
+                style: BaseTypography.bodyStrong.tabular.copyWith(
                   color: BaseColor.brand,
                 ),
               ),

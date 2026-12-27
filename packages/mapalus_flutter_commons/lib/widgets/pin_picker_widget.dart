@@ -34,7 +34,7 @@ class PinPickerWidget extends StatelessWidget {
           autofocus: true,
           keyboardType: TextInputType.number,
           defaultPinTheme: PinTheme(
-            textStyle: BaseTypography.bodyMedium.bold,
+            textStyle: BaseTypography.bodyMedium.w600,
             padding: EdgeInsets.symmetric(
               vertical: BaseSize.h12,
               horizontal: BaseSize.w12,

@@ -102,7 +102,7 @@ class _ConsumerProductDetailScreenState
                       children: [
                         Text(
                           p.price.formatNumberToCurrency(),
-                          style: BaseTypography.h2.copyWith(
+                          style: BaseTypography.h2.tabular.copyWith(
                             color: BaseColor.brand,
                           ),
                         ),

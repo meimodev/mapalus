@@ -80,9 +80,8 @@ class DriverDashboardScreen extends ConsumerWidget {
                       Gap.w4,
                       Text(
                         'Aktif',
-                        style: BaseTypography.tab.copyWith(
+                        style: BaseTypography.tab.w600.copyWith(
                           color: BaseColor.success,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],
@@ -157,7 +156,7 @@ class _EarningsCard extends StatelessWidget {
             style: BaseTypography.overline.copyWith(color: BaseColor.inkLo),
           ),
           Gap.h8,
-          Text('Rp 245.000', style: BaseTypography.displayMd),
+          Text('Rp 245.000', style: BaseTypography.displayMd.tabular),
           Gap.h12,
           Row(
             children: [

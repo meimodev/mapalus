@@ -10,7 +10,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 ///
 /// Layout:
 /// - Header: notification bell.
-/// - Editorial greeting (Fraunces 300, brand-coloured first name).
+/// - Large greeting, brand-coloured first name.
 /// - Four service cards: Makanan opens the ordering flow, the others a [ComingSoonScreen].
 /// - The last order, once there is one.
 class HomeScreen extends ConsumerWidget {
@@ -48,7 +48,6 @@ class HomeScreen extends ConsumerWidget {
                   style: BaseTypography.displayLg.copyWith(
                     fontSize: 32.sp,
                     height: 36 / 32,
-                    letterSpacing: -1.2,
                   ),
                   children: [
                     TextSpan(text: '$greeting,\n'),

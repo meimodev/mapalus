@@ -287,7 +287,7 @@ class OrderDetailScreen extends ConsumerWidget {
                             Text(
                               order.products[i].totalPrice
                                   .formatNumberToCurrency(),
-                              style: BaseTypography.bodyStrong,
+                              style: BaseTypography.bodyStrong.tabular,
                             ),
                           ],
                         ),
@@ -389,7 +389,7 @@ class OrderDetailScreen extends ConsumerWidget {
         ),
         Text(
           v,
-          style: (bold ? BaseTypography.h3 : BaseTypography.bodyStrong)
+          style: (bold ? BaseTypography.h3 : BaseTypography.bodyStrong).tabular
               .copyWith(color: valueColor ?? BaseColor.inkHi),
         ),
       ],

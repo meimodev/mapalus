@@ -4,7 +4,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 /// Big-screen theme for the super-admin console.
 ///
 /// Per ADR-0007 ("tokens, not component sizing"): this reuses the shared
-/// [BaseColor] palette and the Plus Jakarta Sans / Fraunces families, but does
+/// [BaseColor] palette and the Gabarito / Figtree families, but does
 /// NOT reuse `mapalus_ds` widgets or `BaseTypography` — those are calibrated to
 /// a 360x800 phone via flutter_screenutil. The console runs without
 /// ScreenUtilInit and sizes everything in fixed logical pixels.
@@ -27,40 +27,40 @@ abstract final class AdminRadius {
 /// Web type scale in logical px — the screenutil-free counterpart to
 /// `BaseTypography`. Same families, desktop-appropriate sizes.
 abstract final class AdminType {
-  static TextStyle get display => GoogleFonts.fraunces(
+  static TextStyle get display => GoogleFonts.gabarito(
     fontSize: 32,
-    fontWeight: FontWeight.w300,
+    fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
     height: 1.1,
   );
 
-  static TextStyle get h1 => GoogleFonts.plusJakartaSans(
+  static TextStyle get h1 => GoogleFonts.figtree(
     fontSize: 24,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
   );
 
-  static TextStyle get h2 => GoogleFonts.plusJakartaSans(
+  static TextStyle get h2 => GoogleFonts.figtree(
     fontSize: 18,
     fontWeight: FontWeight.w600,
     color: BaseColor.inkHi,
   );
 
-  static TextStyle get body => GoogleFonts.plusJakartaSans(
+  static TextStyle get body => GoogleFonts.figtree(
     fontSize: 15,
     fontWeight: FontWeight.w400,
     color: BaseColor.ink,
   );
 
-  static TextStyle get bodyStrong => body.copyWith(fontWeight: FontWeight.w600);
+  static TextStyle get bodyStrong => body.w600;
 
-  static TextStyle get small => GoogleFonts.plusJakartaSans(
+  static TextStyle get small => GoogleFonts.figtree(
     fontSize: 13,
     fontWeight: FontWeight.w400,
     color: BaseColor.inkLo,
   );
 
-  static TextStyle get label => GoogleFonts.plusJakartaSans(
+  static TextStyle get label => GoogleFonts.figtree(
     fontSize: 12,
     fontWeight: FontWeight.w600,
     color: BaseColor.inkLo,
@@ -85,10 +85,8 @@ ThemeData buildAdminTheme() {
       onPrimary: BaseColor.onBrand,
       error: BaseColor.danger,
     ),
-    textTheme: base.textTheme.apply(
-      bodyColor: BaseColor.ink,
-      displayColor: BaseColor.inkHi,
-      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-    ),
+    textTheme: GoogleFonts.figtreeTextTheme(
+      base.textTheme,
+    ).apply(bodyColor: BaseColor.ink, displayColor: BaseColor.inkHi),
   );
 }

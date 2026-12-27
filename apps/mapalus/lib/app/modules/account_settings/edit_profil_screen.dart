@@ -131,10 +131,7 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
               alignment: Alignment.center,
               child: Text(
                 _initials(user?.name),
-                style: BaseTypography.h2.copyWith(
-                  color: BaseColor.onBrand,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: BaseTypography.h2.copyWith(color: BaseColor.onBrand),
               ),
             ),
           ),

@@ -35,7 +35,10 @@ class BalanceCard extends ConsumerWidget {
                   Gap.h4,
                   Text(
                     balance.amount.formatBalance(),
-                    style: BaseTypography.h2.copyWith(
+                    style: BaseTypography.displayMd.tabular.copyWith(
+                      fontSize: 20.sp,
+                      height: 26 / 20,
+                      letterSpacing: 0,
                       color: balance.amount < 0 ? BaseColor.danger : null,
                     ),
                   ),
@@ -80,7 +83,7 @@ class BalanceScreen extends ConsumerWidget {
               children: [
                 Text(
                   balance.amount.formatBalance(),
-                  style: BaseTypography.displayMd.copyWith(
+                  style: BaseTypography.displayMd.tabular.copyWith(
                     color: balance.amount < 0 ? BaseColor.danger : null,
                   ),
                 ),
@@ -160,7 +163,7 @@ class _EntryRow extends StatelessWidget {
           Gap.w12,
           Text(
             entry.amount.formatBalance(plus: true),
-            style: BaseTypography.bodyStrong.copyWith(
+            style: BaseTypography.bodyStrong.tabular.copyWith(
               color: entry.amount > 0 ? BaseColor.success : BaseColor.inkHi,
             ),
           ),

@@ -8,7 +8,7 @@ import '../../shared/shared.dart';
 /// Mapalus DS — App bar.
 ///
 /// Flat against canvas, optional back leading, optional trailing actions,
-/// optional large-title mode (Fraunces display).
+/// optional large-title mode (display type).
 class MAppBar extends StatelessWidget implements PreferredSizeWidget {
   const MAppBar({
     super.key,

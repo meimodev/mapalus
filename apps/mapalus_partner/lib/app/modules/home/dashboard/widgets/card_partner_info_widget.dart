@@ -52,7 +52,7 @@ class CardPartnerInfoWidget extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: BaseTypography.bodyMedium.bold),
+                    Text(name, style: BaseTypography.bodyMedium.w600),
                     Text(location, style: BaseTypography.small.toMuted),
                   ],
                 ),

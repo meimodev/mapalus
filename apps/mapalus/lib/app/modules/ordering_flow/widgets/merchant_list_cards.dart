@@ -382,7 +382,6 @@ class _ShopText extends StatelessWidget {
 
 TextStyle _name(double size) => BaseTypography.displayMd.copyWith(
   fontSize: size.sp,
-  fontWeight: FontWeight.w400,
   height: 1.25,
   letterSpacing: -0.3,
 );
@@ -395,10 +394,7 @@ class _Price extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     price.formatNumberToCurrency(),
-    style: BaseTypography.small.copyWith(
-      color: BaseColor.brand,
-      fontWeight: FontWeight.w700,
-    ),
+    style: BaseTypography.small.w600.tabular.copyWith(color: BaseColor.brand),
     maxLines: 1,
   );
 }

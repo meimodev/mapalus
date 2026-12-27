@@ -48,9 +48,8 @@ class MServiceCard extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: BaseTypography.bodyLg.copyWith(
+                  style: BaseTypography.bodyLg.w600.copyWith(
                     fontSize: 16.sp,
-                    fontWeight: FontWeight.w600,
                     height: 20 / 16,
                     letterSpacing: -0.2,
                   ),
