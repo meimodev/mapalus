@@ -46,13 +46,10 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
                 },
                 child: Container(
                   padding: EdgeInsets.all(BaseSize.w8),
-                  decoration: BoxDecoration(
-                    color: context.colors.brandSoft,
-                    borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                  ),
+                  decoration: context.colors.tile(radius: BaseSize.radiusSm),
                   child: Icon(
                     Icons.add_rounded,
-                    color: context.colors.brandInk,
+                    color: context.colors.brand,
                     size: 20,
                   ),
                 ),

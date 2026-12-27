@@ -34,10 +34,7 @@ class MServiceCard extends StatelessWidget {
           Container(
             width: 48.w,
             height: 48.w,
-            decoration: BoxDecoration(
-              color: context.colors.brandSoft,
-              borderRadius: BorderRadius.circular(14.r),
-            ),
+            decoration: context.colors.tile(radius: 14.r),
             alignment: Alignment.center,
             child: Icon(
               icon,

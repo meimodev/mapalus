@@ -38,6 +38,11 @@ open screen follows the mode. Never write a color value in a screen.
 - The one exception is a few words at display size, such as the name on Beranda: those are `brand`.
 - `successSoft`, `brandSoft` and the like are the tint behind text or an icon of the same color. Do not
   put them on `surfaceHi`.
+- An amber icon stands on a dark brown square in both modes; in light that is `brandTile`, `#2A2118`. A quiet one, as in
+  the list on Profil, has a thin line around it in light. `tile` in `AppColors` makes both.
+- Light is flat: no gradient, and no glow under a button. Dark has them, through `fade` and `glow`. A tint in light is
+  only for what has a meaning: a status, or what is chosen. Two gradients stay in both, because they do a job: the
+  light over what is loading, and the edge above the map.
 - `fieldBorder` goes around a field, `skeleton` fills what is still loading.
 - In light, text reaches at least 4.5:1, except `inkDim`. Check a new pair in both modes.
 - A status never depends on color alone: it also has a word, and an icon where there is room.

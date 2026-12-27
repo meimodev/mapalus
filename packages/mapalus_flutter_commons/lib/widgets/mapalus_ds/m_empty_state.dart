@@ -32,10 +32,7 @@ class MEmptyState extends StatelessWidget {
           Container(
             width: 64.w,
             height: 64.w,
-            decoration: BoxDecoration(
-              color: context.colors.surfaceAlt,
-              shape: BoxShape.circle,
-            ),
+            decoration: context.colors.tile(fill: context.colors.surfaceAlt),
             alignment: Alignment.center,
             child: Icon(
               icon ?? Icons.inbox_outlined,

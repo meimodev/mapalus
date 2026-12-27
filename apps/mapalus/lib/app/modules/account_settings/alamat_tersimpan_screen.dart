@@ -95,10 +95,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                     Container(
                       width: 36.w,
                       height: 36.w,
-                      decoration: BoxDecoration(
-                        color: context.colors.brandSoft,
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
+                      decoration: context.colors.tile(radius: 10.r),
                       alignment: Alignment.center,
                       child: Icon(
                         Icons.location_on_rounded,

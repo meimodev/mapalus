@@ -33,13 +33,7 @@ class MQtyStepper extends StatelessWidget {
         size: 32.w,
         icon: Icons.add_rounded,
         iconSize: 18.sp,
-        shadow: [
-          BoxShadow(
-            color: context.colors.glow.withAlpha(0x4D),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        shadow: context.colors.glow(8, 2, alpha: 0x4D),
       );
     }
 

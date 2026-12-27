@@ -185,9 +185,9 @@ class _NotificationItem extends ConsumerWidget {
             Container(
               width: 36.w,
               height: 36.w,
-              decoration: BoxDecoration(
-                color: typeColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10.r),
+              decoration: context.colors.tile(
+                radius: 10.r,
+                fill: typeColor.withValues(alpha: 0.12),
               ),
               child: Icon(
                 _iconForType(notification.type),

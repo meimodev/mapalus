@@ -89,13 +89,7 @@ class _MButtonState extends State<MButton> {
           fg: context.colors.onBrand,
           hover: context.colors.brandHi,
           border: Colors.transparent,
-          shadow: [
-            BoxShadow(
-              color: context.colors.glow,
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          shadow: context.colors.glow(18, 6),
         );
       case MButtonVariant.secondary:
         return (

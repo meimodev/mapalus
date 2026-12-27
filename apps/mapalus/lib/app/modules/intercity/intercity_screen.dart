@@ -110,9 +110,9 @@ class _IntercityScreenState extends State<IntercityScreen> {
                             Container(
                               width: 48.w,
                               height: 36.w,
-                              decoration: BoxDecoration(
-                                color: context.colors.surfaceAlt,
-                                borderRadius: BorderRadius.circular(8.r),
+                              decoration: context.colors.tile(
+                                radius: 8.r,
+                                fill: context.colors.surfaceAlt,
                               ),
                               child: Icon(
                                 Icons.directions_car_rounded,

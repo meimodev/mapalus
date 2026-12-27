@@ -105,9 +105,9 @@ class OrderDetailScreen extends ConsumerWidget {
                     Container(
                       width: 40.w,
                       height: 40.w,
-                      decoration: BoxDecoration(
-                        color: context.colors.surfaceAlt,
-                        borderRadius: BorderRadius.circular(10.r),
+                      decoration: context.colors.tile(
+                        radius: 10.r,
+                        fill: context.colors.surfaceAlt,
                       ),
                       alignment: Alignment.center,
                       child: Icon(
@@ -136,10 +136,7 @@ class OrderDetailScreen extends ConsumerWidget {
                       Container(
                         width: 40.w,
                         height: 40.w,
-                        decoration: BoxDecoration(
-                          color: context.colors.brandSoft,
-                          borderRadius: BorderRadius.circular(10.r),
-                        ),
+                        decoration: context.colors.tile(radius: 10.r),
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.delivery_dining_rounded,
@@ -182,10 +179,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         Container(
                           width: 40.w,
                           height: 40.w,
-                          decoration: BoxDecoration(
-                            color: context.colors.brandSoft,
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
+                          decoration: context.colors.tile(radius: 10.r),
                           alignment: Alignment.center,
                           child: Icon(
                             Icons.location_on_outlined,
@@ -219,10 +213,7 @@ class OrderDetailScreen extends ConsumerWidget {
                           Container(
                             width: 40.w,
                             height: 40.w,
-                            decoration: BoxDecoration(
-                              color: context.colors.brandSoft,
-                              borderRadius: BorderRadius.circular(10.r),
-                            ),
+                            decoration: context.colors.tile(radius: 10.r),
                             alignment: Alignment.center,
                             child: Icon(
                               Icons.access_time_rounded,

@@ -65,13 +65,7 @@ class OnboardingScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: context.colors.brand,
                   borderRadius: BorderRadius.circular(20.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.colors.brand.withValues(alpha: 0.35),
-                      blurRadius: 32,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
+                  boxShadow: context.colors.glow(32, 12, alpha: 0x59),
                 ),
                 alignment: Alignment.center,
                 child: Text(

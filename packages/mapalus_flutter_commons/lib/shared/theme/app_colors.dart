@@ -130,8 +130,10 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color brandLo = const Color(0xFFC77700);
   final Color brandSoft = const Color(0x24F59500); // 14%
   final Color brandRing = const Color(0x52F59500); // 32%
-  final Color glow = const Color(0x33F59500); // 20%, under something amber
   final Color onBrand = const Color(0xFF1A1206);
+
+  /// Under amber in light mode. Use [tile].
+  final Color brandTile = const Color(0xFF2A2118);
 
   // ── Semantic ────────────────────────────────────────────────────────
   final Color success;
@@ -147,6 +149,35 @@ class AppColors extends ThemeExtension<AppColors> {
 
   Color _soft(Color color) =>
       color.withAlpha(_isLight ? 0x1F : 0x24); // 12%, 14%
+
+  /// The square behind something in [brand], round without a [radius]: dark brown in both modes.
+  /// With a [fill] it is a quiet one, and in light that is a thin line instead.
+  BoxDecoration tile({double? radius, Color? fill}) => BoxDecoration(
+    color: _isLight ? (fill == null ? brandTile : surface) : fill ?? brandSoft,
+    border: _isLight && fill != null ? Border.all(color: border) : null,
+    shape: radius == null ? BoxShape.circle : BoxShape.rectangle,
+    borderRadius: radius == null ? null : BorderRadius.circular(radius),
+  );
+
+  /// From one color into the other in dark. Light is flat, so give the box a color too.
+  Gradient? fade(Color from, Color to) => _isLight
+      ? null
+      : LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [from, to],
+        );
+
+  /// The light around something amber. Only in dark.
+  List<BoxShadow> glow(double blur, double down, {int alpha = 0x33}) => _isLight
+      ? const []
+      : [
+          BoxShadow(
+            color: brand.withAlpha(alpha),
+            blurRadius: blur,
+            offset: Offset(0, down),
+          ),
+        ];
 
   /// The text styles, in these colors.
   late final AppText text = AppText(this);
