@@ -198,9 +198,7 @@ class _RailTile extends StatelessWidget {
                   child: Icon(
                     item.icon,
                     size: 20,
-                    color: active
-                        ? context.colors.brandInk
-                        : context.colors.inkLo,
+                    color: active ? context.colors.brand : context.colors.inkLo,
                   ),
                 ),
                 if (expanded)

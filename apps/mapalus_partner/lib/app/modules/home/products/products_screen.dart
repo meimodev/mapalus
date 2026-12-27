@@ -253,7 +253,7 @@ class _ProductCard extends StatelessWidget {
                   : Icon(
                       _typeIcon(),
                       color: isAvailable
-                          ? context.colors.brandInk
+                          ? context.colors.brand
                           : context.colors.inkLo,
                       size: 24,
                     ),

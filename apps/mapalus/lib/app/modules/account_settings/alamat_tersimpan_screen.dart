@@ -87,7 +87,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
               final a = addresses[i];
               return MCard(
                 borderColor: a.isPrimary
-                    ? context.colors.brandInk
+                    ? context.colors.brand
                     : context.colors.border,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,7 +103,7 @@ class AlamatTersimpanScreen extends ConsumerWidget {
                       child: Icon(
                         Icons.location_on_rounded,
                         size: 16.sp,
-                        color: context.colors.brandInk,
+                        color: context.colors.brand,
                       ),
                     ),
                     SizedBox(width: 12.w),

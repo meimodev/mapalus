@@ -138,7 +138,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                     offset: const Offset(0, -40 * 5 / 12),
                     child: Icon(
                       Icons.location_on_rounded,
-                      color: context.colors.brandInk,
+                      color: context.colors.brand,
                       size: 40,
                     ),
                   ),

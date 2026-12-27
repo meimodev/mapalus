@@ -41,7 +41,7 @@ class MServiceCard extends StatelessWidget {
             alignment: Alignment.center,
             child: Icon(
               icon,
-              color: iconColor ?? context.colors.brandInk,
+              color: iconColor ?? context.colors.brand,
               size: 24.sp,
             ),
           ),

@@ -286,7 +286,7 @@ class _PickerOption extends StatelessWidget {
                 color: context.colors.brandSoft,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: context.colors.brandInk, size: 22),
+              child: Icon(icon, color: context.colors.brand, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(

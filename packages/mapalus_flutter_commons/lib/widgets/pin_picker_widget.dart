@@ -41,7 +41,7 @@ class PinPickerWidget extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: context.colors.surface,
-              border: Border.all(color: context.colors.brandInk),
+              border: Border.all(color: context.colors.brand),
               borderRadius: BorderRadius.circular(BaseSize.radiusMd),
             ),
           ),

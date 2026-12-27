@@ -10,8 +10,8 @@ sans faces and two modes, in all three apps. The steps are in `docs/DESIGN_REFRE
   nothing is downloaded at runtime. No weight above SemiBold.
 - **Colors come from the theme**, `context.colors.x` and `context.text.x`, held by a `ThemeExtension`. The fixed
   `BaseColor` and `BaseTypography` are gone, so a color that ignores the mode is hard to write.
-- **Amber has two tokens.** `brand` fills shapes and is the same in both modes. `brandInk` is for text, icons and controls,
-  and is darker in light, where the bright amber is only 2.3:1.
+- **Amber has two tokens.** `brand` is for shapes and is the same in both modes. `brandInk` is for small text and for an
+  icon that is a button without a label. In light it is the dark ink, because the amber is only 2.3:1 on white.
 - **The user chooses Ikuti sistem, Terang or Gelap.** It starts as Ikuti sistem. The choice belongs to the phone or
   browser, not the account: it has its own Hive box, so signing out keeps it.
 - **Each image test compares both modes.**
@@ -20,6 +20,9 @@ sans faces and two modes, in all three apps. The steps are in `docs/DESIGN_REFRE
 
 - Swapping one global palette under the old names. It is a smaller change, but `const` widgets do not rebuild when it
   changes, so parts of an open screen would keep the old colors with no error.
+
+- A darker amber (`#8F5200`) for every icon, border and text in light. It was the first version: it reads well, but it is
+  brown, and next to an amber button it looked like another brand.
 
 ## Consequences
 

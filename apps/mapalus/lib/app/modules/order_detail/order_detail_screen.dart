@@ -143,7 +143,7 @@ class OrderDetailScreen extends ConsumerWidget {
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.delivery_dining_rounded,
-                          color: context.colors.brandInk,
+                          color: context.colors.brand,
                           size: 20,
                         ),
                       ),
@@ -189,7 +189,7 @@ class OrderDetailScreen extends ConsumerWidget {
                           alignment: Alignment.center,
                           child: Icon(
                             Icons.location_on_outlined,
-                            color: context.colors.brandInk,
+                            color: context.colors.brand,
                             size: 20,
                           ),
                         ),
@@ -226,7 +226,7 @@ class OrderDetailScreen extends ConsumerWidget {
                             alignment: Alignment.center,
                             child: Icon(
                               Icons.access_time_rounded,
-                              color: context.colors.brandInk,
+                              color: context.colors.brand,
                               size: 20,
                             ),
                           ),

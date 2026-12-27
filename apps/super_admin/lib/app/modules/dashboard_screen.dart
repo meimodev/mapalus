@@ -165,9 +165,7 @@ class _StatCard extends StatelessWidget {
                 Icon(
                   icon,
                   size: 20,
-                  color: accent
-                      ? context.colors.brandInk
-                      : context.colors.inkLo,
+                  color: accent ? context.colors.brand : context.colors.inkLo,
                 ),
                 const SizedBox(width: AdminSpace.x2),
                 Expanded(child: Text(label, style: context.adminText.label)),

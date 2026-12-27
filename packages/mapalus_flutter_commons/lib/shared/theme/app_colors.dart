@@ -23,11 +23,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.warning,
     required this.danger,
     required this.info,
+    required this.warningSoft,
     required this.brandInk,
     required this.sheet,
     required this.paper,
     required this.shadow,
-    required this.glow,
   });
 
   /// Warm charcoal canvas, amber accent.
@@ -46,38 +46,38 @@ class AppColors extends ThemeExtension<AppColors> {
     inkDim: const Color(0xFF6A675F),
     success: const Color(0xFF46C28C),
     warning: const Color(0xFFF0B429),
+    warningSoft: const Color(0x24F0B429), // 14%
     danger: const Color(0xFFE5484D),
     info: const Color(0xFF7AA2F7),
     brandInk: const Color(0xFFF59500),
     sheet: const Color(0xFF34363C),
     paper: const Color(0xFFF5F2EC),
     shadow: const Color(0x66000000), // 40%
-    glow: const Color(0x33F59500), // 20%
   );
 
-  /// Off-white canvas under white cards, and the same amber.
+  /// Warm off-white canvas under white cards, and the same amber.
   static final light = AppColors._(
     brightness: Brightness.light,
-    canvas: const Color(0xFFF4F4F2),
+    canvas: const Color(0xFFFAF8F5),
     surface: const Color(0xFFFFFFFF),
-    surfaceAlt: const Color(0xFFECECE9),
-    surfaceHi: const Color(0xFFE2E2DE),
-    border: const Color(0xFFDDDCD7),
-    borderStrong: const Color(0xFF8F8C84),
+    surfaceAlt: const Color(0xFFF2EEE8),
+    surfaceHi: const Color(0xFFE9E4DC),
+    border: const Color(0xFFE5E0D8),
+    borderStrong: const Color(0xFF8F8A82),
     overlay: const Color(0x66000000), // 40%
     inkHi: const Color(0xFF1C1B19),
     ink: const Color(0xFF45433E),
-    inkLo: const Color(0xFF65625B),
-    inkDim: const Color(0xFF8F8C84),
+    inkLo: const Color(0xFF66615A),
+    inkDim: const Color(0xFF8F8A82),
     success: const Color(0xFF0F6843),
-    warning: const Color(0xFF7D5700),
+    warning: const Color(0xFF6B4700),
+    warningSoft: const Color(0xFFFFE9A8),
     danger: const Color(0xFFB3242A),
     info: const Color(0xFF2C57B8),
-    brandInk: const Color(0xFF8F5200),
+    brandInk: const Color(0xFF1C1B19),
     sheet: const Color(0xFFFFFFFF),
     paper: const Color(0xFFFFFFFF),
     shadow: const Color(0x1F1C1B19), // 12%
-    glow: const Color(0x298F5200), // 16%
   );
 
   final Brightness brightness;
@@ -107,9 +107,8 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Holds the place of what is loading. White would not show on the light canvas.
   Color get skeleton => _isLight ? surfaceAlt : surface;
 
-  /// Under a raised card, and under something amber.
+  /// Under a raised card.
   final Color shadow;
-  final Color glow;
 
   // ── Ink (text) ──────────────────────────────────────────────────────
   final Color inkHi;
@@ -120,15 +119,18 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color inkDim;
 
   // ── Brand ───────────────────────────────────────────────────────────
-  /// Amber for anything that is not a fill: text, icons, switches, focus borders, dots.
+  /// The accent in small text, and in an icon that is a button without a label. Dark in light mode:
+  /// amber is too faint to read on white (2.3:1).
   final Color brandInk;
 
-  /// Fills only, the same in every mode. As text it is far too faint on white.
+  /// Every shape, the same in every mode: fills, icons, dots, switches, borders. Also a few words at
+  /// display size.
   final Color brand = const Color(0xFFF59500);
   final Color brandHi = const Color(0xFFFFAD33);
   final Color brandLo = const Color(0xFFC77700);
   final Color brandSoft = const Color(0x24F59500); // 14%
   final Color brandRing = const Color(0x52F59500); // 32%
+  final Color glow = const Color(0x33F59500); // 20%, under something amber
   final Color onBrand = const Color(0xFF1A1206);
 
   // ── Semantic ────────────────────────────────────────────────────────
@@ -139,7 +141,7 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// The tint behind text or an icon of the same color.
   late final Color successSoft = _soft(success);
-  late final Color warningSoft = _soft(warning);
+  final Color warningSoft;
   late final Color dangerSoft = _soft(danger);
   late final Color infoSoft = _soft(info);
 

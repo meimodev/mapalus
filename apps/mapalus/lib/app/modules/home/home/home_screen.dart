@@ -53,7 +53,7 @@ class HomeScreen extends ConsumerWidget {
                     TextSpan(text: '$greeting,\n'),
                     TextSpan(
                       text: '$firstName.',
-                      style: TextStyle(color: context.colors.brandInk),
+                      style: TextStyle(color: context.colors.brand),
                     ),
                   ],
                 ),
@@ -156,7 +156,7 @@ class _NotificationBell extends ConsumerWidget {
                   width: 8.w,
                   height: 8.w,
                   decoration: BoxDecoration(
-                    color: context.colors.brandInk,
+                    color: context.colors.brand,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -240,11 +240,7 @@ class _SignInRow extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
       child: Row(
         children: [
-          Icon(
-            Icons.login_rounded,
-            color: context.colors.brandInk,
-            size: 20.sp,
-          ),
+          Icon(Icons.login_rounded, color: context.colors.brand, size: 20.sp),
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
@@ -256,7 +252,7 @@ class _SignInRow extends StatelessWidget {
           ),
           Icon(
             Icons.arrow_forward_rounded,
-            color: context.colors.brandInk,
+            color: context.colors.brand,
             size: 16.sp,
           ),
         ],

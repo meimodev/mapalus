@@ -42,9 +42,6 @@ class MTabBar extends StatelessWidget {
               children: List.generate(items.length, (i) {
                 final item = items[i];
                 final active = i == currentIndex;
-                final color = active
-                    ? context.colors.brandInk
-                    : context.colors.inkLo;
                 return Expanded(
                   child: InkWell(
                     onTap: () => onTap(i),
@@ -56,12 +53,18 @@ class MTabBar extends StatelessWidget {
                         Icon(
                           active ? (item.activeIcon ?? item.icon) : item.icon,
                           size: 22.sp,
-                          color: color,
+                          color: active
+                              ? context.colors.brand
+                              : context.colors.inkLo,
                         ),
                         SizedBox(height: 4.h),
                         Text(
                           item.label,
-                          style: context.text.tab.copyWith(color: color),
+                          style: context.text.tab.copyWith(
+                            color: active
+                                ? context.colors.brandInk
+                                : context.colors.inkLo,
+                          ),
                         ),
                       ],
                     ),

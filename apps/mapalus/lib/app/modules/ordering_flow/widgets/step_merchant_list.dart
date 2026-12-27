@@ -426,7 +426,7 @@ class _Tab extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? context.colors.brandInk : Colors.transparent,
+              color: active ? context.colors.brand : Colors.transparent,
               width: 2,
             ),
           ),

@@ -42,7 +42,7 @@ class MSearch extends StatelessWidget {
               autofocus: autofocus,
               onChanged: onChanged,
               onSubmitted: onSubmitted,
-              cursorColor: context.colors.brandInk,
+              cursorColor: context.colors.brand,
               style: context.text.body.copyWith(color: context.colors.inkHi),
               decoration: InputDecoration(
                 isCollapsed: true,

@@ -162,7 +162,7 @@ class _ServiceCard extends StatelessWidget {
     return MCard(
       onTap: onTap,
       background: active ? context.colors.brandSoft : null,
-      borderColor: active ? context.colors.brandInk : null,
+      borderColor: active ? context.colors.brand : null,
       child: Row(
         children: [
           Container(

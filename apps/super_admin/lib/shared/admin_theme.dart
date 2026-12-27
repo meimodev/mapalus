@@ -94,8 +94,8 @@ ThemeData _theme(AppColors c) {
     scaffoldBackgroundColor: c.canvas,
     // Every color that a Material widget here reads; its own defaults are violet.
     colorScheme: base.colorScheme.copyWith(
-      primary: c.brandInk,
-      onPrimary: light ? Colors.white : c.onBrand,
+      primary: c.brand,
+      onPrimary: c.onBrand,
       surface: c.surface,
       onSurface: c.inkHi,
       onSurfaceVariant: c.inkLo,
@@ -105,6 +105,9 @@ ThemeData _theme(AppColors c) {
       error: c.danger,
       inverseSurface: c.inkHi,
       onInverseSurface: c.canvas,
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: c.brandInk),
     ),
     textTheme: GoogleFonts.figtreeTextTheme(
       base.textTheme,
