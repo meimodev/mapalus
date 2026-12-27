@@ -1,6 +1,9 @@
 # Super admin is a separate token-sharing web console
 
 > **Decision 2 is superseded by [ADR-0012](0012-firebase-login-supabase-data.md)** (2026-12-24): the console has the shared login, and only accounts in the `admins` table get in.
+>
+> **The names in decision 3 changed with [ADR-0015](0015-all-sans-fonts-and-light-mode.md)** (2026-12-27): the console reads
+> `context.colors`, in light and dark, and uses Gabarito and Figtree. The decision itself stands.
 
 The super-admin powers (kurir vetting, slot kill-switch) previously lived inside
 the `mapalus_partner` mobile app, gated by a hardcoded `kAdminPhones` allowlist

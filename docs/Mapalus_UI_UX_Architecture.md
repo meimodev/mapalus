@@ -1,0 +1,122 @@
+# Mapalus UI and UX
+
+How the three apps look and behave. Read it before building or changing a screen. The words used for
+orders, shops and couriers are in `CONTEXT.md`; the reasons behind the fonts and the two modes are in
+[ADR-0015](adr/0015-all-sans-fonts-and-light-mode.md).
+
+The code has the last word on a value: `app_colors.dart`, `app_text.dart` and `base_size.dart` in
+`packages/mapalus_flutter_commons/lib/shared/theme/`, and `admin_theme.dart` for the console. The
+mock-ups in `design/` (apart from `type-and-light-preview.html`) show the look before December 2026.
+
+## 1. Design tokens
+
+### Color
+
+Every app has a dark and a light version. The user chooses **Ikuti sistem** (the default), **Terang**
+or **Gelap** under "Tampilan". Read a color through the context, `context.colors.surface`, so that an
+open screen follows the mode. Never write a color value in a screen.
+
+| Token | Dark | Light | For |
+|---|---|---|---|
+| `canvas` | `#1A1B1F` | `#F4F4F2` | Page |
+| `surface` | `#2C2E33` | `#FFFFFF` | Card |
+| `surfaceAlt`, `surfaceHi` | `#34363C`, `#3D4046` | `#ECECE9`, `#E2E2DE` | Something on a card, in two steps |
+| `sheet` | `#34363C` | `#FFFFFF` | Dialog, bottom sheet, menu |
+| `paper`, `onPaper` | `#F5F2EC`, `#1A1B1F` | `#FFFFFF`, `#1A1B1F` | The order slip and its text |
+| `border`, `borderStrong` | `#3A3D44`, `#4A4E57` | `#DDDCD7`, `#8F8C84` | Lines and edges |
+| `inkHi`, `ink`, `inkLo` | `#F5F2EC`, `#D7D3CB`, `#9A968D` | `#1C1B19`, `#45433E`, `#65625B` | Text: main, normal, quiet |
+| `inkDim` | `#6A675F` | `#8F8C84` | Disabled text only |
+| `brand`, `onBrand` | `#F59500`, `#1A1206` | the same | Amber **fills**, and the text on them |
+| `brandInk` | `#F59500` | `#8F5200` | Amber **text, icons, switches, focus borders** |
+| `success` | `#46C28C` | `#0F6843` | Done, active |
+| `warning` | `#F0B429` | `#7D5700` | Waiting |
+| `danger` | `#E5484D` | `#B3242A` | Refused, canceled, delete |
+| `info` | `#7AA2F7` | `#2C57B8` | Note |
+
+- Amber is the only accent. Use `brand` to fill a shape and `brandInk` for everything else: amber text on
+  white is only 2.3:1.
+- `successSoft`, `brandSoft` and the like are the tint behind text or an icon of the same color. Do not
+  put them on `surfaceHi`.
+- `fieldBorder` goes around a field, `skeleton` fills what is still loading.
+- In light, text reaches at least 4.5:1, except `inkDim`. Check a new pair in both modes.
+- A status never depends on color alone: it also has a word, and an icon where there is room.
+
+### Type
+
+Two faces, each with one job, and never a third. No serif.
+
+| Style (`context.text.`) | Face | Size / line, weight | For |
+|---|---|---|---|
+| `displayLg`, `displayMd` | Gabarito | 36/40, 28/32, SemiBold | Greeting, big titles, dish and shop names, balance, earnings |
+| `h1`, `h2`, `h3` | Figtree | 24/30, 20/26, 17/22, SemiBold | Headings, app bar |
+| `bodyLg`, `body` | Figtree | 16/24, 14/20, Regular | Text |
+| `bodyStrong`, `bodyMedium` | Figtree | 14/20 SemiBold, 15/20 Medium | Row and card titles |
+| `caption`, `small` | Figtree | 12/16, Medium and Regular | Times, details |
+| `overline` | Figtree | 11/14, SemiBold | Labels above a section, in capitals |
+| `button`, `tab` | Figtree | 15/20 SemiBold, 11/14 Medium | Buttons, bottom tabs |
+| `mono` | Figtree | 12, Medium, tabular figures | Amounts in a row |
+
+- Only four font files are bundled. For another weight use `.w400`, `.w500` or `.w600`.
+  `copyWith(fontWeight:)` does not load the right file.
+- Amounts that stand under each other use tabular figures.
+- The phone apps follow the text size of the phone up to 1.3 times. Every new screen joins
+  `large_text_test.dart`.
+
+### Space and shape
+
+- 8pt rhythm, with 4pt steps for small gaps.
+- Radius: 8 small, 12 fields, 16 cards and buttons, 20 dialogs, 28 the top of a sheet.
+- A card has a border. Only something that floats above the page has a shadow.
+
+### The admin console
+
+The console uses the same colors and faces with its own sizes in plain pixels (`context.adminText`,
+`AdminSpace`, `AdminRadius`) and its own widgets, because the phone sizes scale with the width of the
+screen. See [ADR-0007](adr/0007-super-admin-web-console.md).
+
+## 2. Navigation
+
+| App | Main navigation |
+|---|---|
+| Customer | Bottom tabs: Beranda, Pesanan, Profil |
+| Partner, shop | Bottom tabs: Dashboard, Pesanan, Produk |
+| Partner, courier | One dashboard |
+| Console | Side rail that opens on hover |
+
+- A guest may browse and fill the cart. Pesanan, Profil and checkout ask to sign in, and then go on to
+  where the guest was going.
+- A partner chooses a service (shop or courier) at the first start and changes it in Settings under
+  "Ganti Layanan".
+
+## 3. Customer app
+
+- **Beranda**: greeting, notification bell, four service cards, last order. Makanan can be ordered.
+  Belanja, Laundry and Antar Kota open a page that says what is coming.
+- **Ordering**: shop, dishes, cart, "Pengiriman & Bayar". The bar with the cart total appears once
+  something is in the cart.
+- **Pengiriman & Bayar**: a saved address or a point on the map, "Antar sekarang" or a slot later, a
+  voucher, and every part of the price. The customer pays the courier, in cash or by transfer, so there
+  is no payment to choose.
+- **Detail pesanan**: a timeline of the status, the shop, the courier with a call button, the address,
+  the items and the price. "Lacak di peta" opens Google Maps.
+
+## 4. Partner app
+
+Used in a kitchen and on the road: high contrast, large targets, one main action per card.
+
+- **Shop**: new orders come first, with "Tolak" and "Terima". The order then waits for a courier; a shop
+  never delivers ([ADR-0013](adr/0013-only-couriers-deliver.md)). A product can be marked "Habis".
+- **Courier**: earnings, the orders to take, and the active ones with the amount to collect and the
+  address. Steps: "Ambil", "Sudah diambil", "Tandai Diantar". Where balances are switched on, the card
+  says what is taken from the balance ([ADR-0014](adr/0014-courier-and-shop-balances.md)).
+
+## 5. States every screen needs
+
+1. **Loading**: `MSkeleton` in the shape of the content for a list, otherwise `MLoading`.
+2. **Empty**: `MEmptyState` with an icon, what is missing and what to do next.
+3. **Failed**: a short sentence in Indonesian and "Coba lagi". Never an empty list or a zero that is not
+   true.
+4. **Busy**: the button shows that it is working and cannot be tapped twice.
+5. **Light and dark**: look at a new screen in both. `expectGoldens` compares an image of each.
+
+Use the widgets in `mapalus_ds/` before making a new one. All text for users is in Indonesian.
