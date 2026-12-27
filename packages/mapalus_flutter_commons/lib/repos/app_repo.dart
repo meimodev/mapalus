@@ -76,6 +76,16 @@ class AppRepo {
     return 'v${packageInfo.version}';
   }
 
+  /// The service fee and the commission. Nothing is charged while they are missing.
+  Future<BalanceSettings> getBalanceSettings() async {
+    final value = await _db.config('balance');
+    if (value == null) return const BalanceSettings();
+    return BalanceSettings.fromJson(value as Map<String, dynamic>);
+  }
+
+  Future<void> setBalanceSettings(BalanceSettings settings) =>
+      _db.setConfig('balance', settings.toJson());
+
   /// Ongkir settings, or null while the admin has not set them (nobody can order then).
   Future<DeliveryModifiers?> getDeliveryModifiers() async {
     final value = await _db.config('delivery_fee');

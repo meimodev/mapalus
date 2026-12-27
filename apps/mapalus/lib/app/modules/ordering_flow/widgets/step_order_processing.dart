@@ -78,6 +78,7 @@ class StepOrderProcessingState extends ConsumerState<StepOrderProcessing> {
       createdAt: now,
       totalAmount: state.total(cart),
       deliveryFee: state.effectiveDeliveryFee(cart),
+      serviceFee: state.serviceFee,
       note: cart.note,
       orderBy:
           ref.read(currentUserProvider) ??

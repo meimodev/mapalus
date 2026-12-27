@@ -82,6 +82,11 @@ GoRouter appRouter(Ref ref) {
             OrderDetailScreen(orderId: state.extra as String),
       ),
       GoRoute(
+        path: '/balance',
+        name: 'balance',
+        builder: (_, _) => const BalanceScreen(),
+      ),
+      GoRoute(
         path: '/signing',
         name: 'signing',
         builder: (_, _) => const SignInScreen(

@@ -34,12 +34,14 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
         ? null
         : await partnerRepo.fetchPartner(partnerId);
     final modifiers = await appRepo.getDeliveryModifiers();
+    final balance = await appRepo.getBalanceSettings();
     final deliveryTimes = await appRepo.getDeliveryTimes();
 
     return OrderSummaryState(
       partner: partner,
       deliveryLocation: ref.read(deliveryLocationProvider),
       modifiers: modifiers,
+      serviceFee: balance.chargedServiceFee,
       deliveryTimes: deliveryTimes,
       deliveryTime: _nowSlot(deliveryTimes),
       // The only one offered, whatever the account saved as preferred before.

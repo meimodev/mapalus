@@ -62,6 +62,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
     final deliveryFee = state?.deliveryFee(cart) ?? 0;
     final deliveryDiscount = state?.deliveryDiscount(cart) ?? 0;
     final discountedValue = cart.voucherDiscount;
+    final serviceFee = state?.serviceFee ?? 0;
     final total = state != null ? state.total(cart) : productPrice;
     final hasLocation = state?.deliveryLocation != null;
     final hasDeliveryTime = state?.deliveryTime != null;
@@ -109,7 +110,8 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                   SizedBox(height: 4.h),
                   _ChoiceRow(
                     icon: Icons.payments_outlined,
-                    label: 'Tunai (bayar di tempat)',
+                    label: 'Bayar ke kurir',
+                    detail: 'Tunai atau transfer',
                     selected: state?.paymentMethod == PaymentMethod.cash,
                     onTap: () =>
                         notifier.onSelectedPayment(PaymentMethod.cash, 'Cash'),
@@ -150,6 +152,11 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                       label: 'Diskon waktu antar',
                       value: '-${deliveryDiscount.formatNumberToCurrency()}',
                       brandTone: true,
+                    ),
+                  if (serviceFee > 0)
+                    _PriceRow(
+                      label: 'Biaya layanan',
+                      value: serviceFee.formatNumberToCurrency(),
                     ),
                   if (discountedValue > 0)
                     _PriceRow(
@@ -578,7 +585,7 @@ class _DeliveryTimeBlock extends StatelessWidget {
       return _ChoiceRow(
         icon: Icons.bolt_rounded,
         label: available
-            ? 'Driver akan dikirim segera'
+            ? 'Kurir akan dikirim segera'
             : 'Belum tersedia saat ini',
         muted: !available,
         selected: available && selected?.id == nowSlot?.id,

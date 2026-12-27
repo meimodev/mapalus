@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
-/// Profil — Metode pembayaran: what an order can be paid with. Transfer is hidden, here and at
-/// checkout, until the app can show the customer an account to pay to.
+/// Profil — Metode pembayaran: how an order is paid: to the courier, in cash or by transfer. The app
+/// itself takes no payment.
 class MetodePembayaranScreen extends StatelessWidget {
   const MetodePembayaranScreen({super.key});
 
@@ -20,8 +20,8 @@ class MetodePembayaranScreen extends StatelessWidget {
               ProfilRow(
                 icon: Icons.payments_outlined,
                 iconColor: BaseColor.inkHi,
-                label: 'Tunai',
-                detail: 'Bayar saat pesanan tiba',
+                label: 'Bayar ke kurir',
+                detail: 'Tunai atau transfer, saat pesanan tiba',
               ),
             ],
           ),

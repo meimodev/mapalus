@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../app/auth/admin_auth.dart';
 import '../app/auth/sign_in_screen.dart';
+import '../app/modules/balances_screen.dart';
 import '../app/modules/dashboard_screen.dart';
 import '../app/modules/driver_approval_screen.dart';
 import '../app/modules/orders_screen.dart';
@@ -49,6 +50,7 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(path: '/partners', builder: (_, _) => const PartnersScreen()),
           GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
+          GoRoute(path: '/balances', builder: (_, _) => const BalancesScreen()),
         ],
       ),
     ],

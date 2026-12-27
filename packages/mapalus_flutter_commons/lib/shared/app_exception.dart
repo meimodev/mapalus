@@ -1,6 +1,8 @@
+import 'package:mapalus_flutter_commons/shared/extensions/extensions.dart';
+
 /// A failure the user can be told about. [code] is the name raised by the database, or a Firebase
-/// Auth code; [detail] is extra data, such as the new total for `price_changed` or the product for
-/// `out_of_stock`.
+/// Auth code; [detail] is extra data, such as the new total for `price_changed`, the product for
+/// `out_of_stock` or what is missing for `balance_too_low`.
 class AppException implements Exception {
   const AppException(this.code, {this.detail});
 
@@ -8,9 +10,12 @@ class AppException implements Exception {
   final String? detail;
 
   /// Ready to show to the user.
-  String get message => code == 'out_of_stock' && detail != null
-      ? 'Stok tidak cukup: $detail'
-      : _messages[code] ?? 'Terjadi kesalahan, silakan coba lagi';
+  String get message => switch ((code, detail)) {
+    ('out_of_stock', final detail?) => 'Stok tidak cukup: $detail',
+    ('balance_too_low', final detail?) =>
+      'Saldo kurang ${double.parse(detail).formatNumberToCurrency()}',
+    _ => _messages[code] ?? 'Terjadi kesalahan, silakan coba lagi',
+  };
 
   /// For any caught [error], including ones that are not an [AppException].
   static String messageOf(Object error) =>
@@ -34,6 +39,9 @@ class AppException implements Exception {
     'name_required': 'Nama wajib diisi',
     'active_order':
         'Masih ada pesanan yang berjalan. Selesaikan dulu sebelum menghapus akun',
+    'balance_left':
+        'Saldo Anda belum nol. Hubungi admin untuk menyelesaikannya sebelum '
+        'menghapus akun',
     'login_not_removed':
         'Data akun sudah dihapus, tetapi login belum. Untuk menghapusnya, masuk '
         'dan daftar lagi, lalu pilih Hapus akun',
@@ -59,6 +67,17 @@ class AppException implements Exception {
     'voucher_invalid': 'Voucher tidak berlaku',
     'voucher_used': 'Voucher ini sudah pernah Anda pakai',
     'order_not_available': 'Status pesanan ini sudah berubah',
+    'balance_too_low': 'Saldo tidak cukup',
+
+    // Balances, for the admin
+    'balance_amount_invalid':
+        'Jumlah tidak valid. Isi saldo: Rp 50.000 sampai Rp 1.000.000',
+    'balance_entry_invalid': 'Kurir atau mitra ini tidak ditemukan',
+    'reason_required': 'Tulis alasannya',
+    'reference_required': 'Isi nomor referensi bank',
+    'reference_used': 'Nomor referensi ini sudah pernah dicatat',
+    'already_recorded':
+        'Sudah tercatat sebelumnya dengan isi lain. Periksa riwayat saldo',
     'rate_invalid': 'Pilih penilaian terlebih dahulu',
 
     // Firebase Auth

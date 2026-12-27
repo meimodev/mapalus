@@ -12,6 +12,9 @@ abstract class PoolOrder with _$PoolOrder {
     required String id,
     required String partnerName,
     required double deliveryFee,
+
+    /// What claiming it takes from the kurir's balance.
+    @Default(0) double amount,
   }) = _PoolOrder;
 
   factory PoolOrder.fromJson(Map<String, Object?> json) =>

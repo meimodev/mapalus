@@ -24,6 +24,7 @@ abstract class OrderSummaryState with _$OrderSummaryState {
     String? paymentMethodText,
     @Default(false) bool enableMainButton,
     DeliveryModifiers? modifiers,
+    @Default(0) double serviceFee,
     @Default([]) List<DeliveryTime> deliveryTimes,
   }) = _OrderSummaryState;
 }
@@ -55,7 +56,10 @@ extension OrderSummaryStateX on OrderSummaryState {
             ) ??
             0;
 
-  /// Grand total: basket subtotal + effective ongkir − voucher discount.
+  /// Grand total: basket subtotal + effective ongkir + service fee − voucher discount.
   double total(CartState cart) =>
-      cart.productPrice + effectiveDeliveryFee(cart) - cart.voucherDiscount;
+      cart.productPrice +
+      effectiveDeliveryFee(cart) +
+      serviceFee -
+      cart.voucherDiscount;
 }

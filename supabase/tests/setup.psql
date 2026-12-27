@@ -43,18 +43,20 @@ insert into public.products (id, partner_id, name, price, weight, status, type, 
 insert into public.app_config values
   ('delivery_fee', '{"distance_price": 2000, "distance_unit": 1, "weight_price": 1000, "weight_unit": 1}')
   on conflict (key) do update set value = excluded.value;
+-- Off, whatever seed.sql says. 10_balance_test.sql turns it on.
+update public.app_config set value = jsonb_set(value, '{active}', 'false') where key = 'balance';
 insert into public.vouchers (code, discount, minimum_order, maximum_discount, is_active, expires_at) values
   ('TEN', 0.10, 0, 0, true, null), ('CAPPED', 0.50, 20000, 5000, true, null),
   ('OFF', 0.10, 0, 0, false, null), ('OLD', 0.10, 0, 0, true, now() - interval '1 day');
 
 -- An order for Shop A by `consumer`, already in the given state.
-create function tests.order(p_status text, p_fulfillment text default 'SELF_DELIVER', p_id uuid default gen_random_uuid())
+create function tests.order(p_status text, p_fulfillment text default 'NEEDS_DRIVER', p_id uuid default gen_random_uuid())
 returns uuid language sql as $$
   insert into public.orders (id, consumer_id, partner_id, partner_name, total_amount, delivery_fee, products,
     order_by, payment, delivery, status, fulfillment, driver_id, driver_name, claimed_at, delivered_at)
   select p_id, 'consumer', 'a0000000-0000-0000-0000-000000000000', 'Shop A', 25000, 5000,
     -- None of it, so that hundreds of test orders do not use up the stock.
-    '[{"product": {"id": "a1000000-0000-0000-0000-000000000000", "name": "Nasi"}, "quantity": 0}]',
+    '[{"product": {"id": "a1000000-0000-0000-0000-000000000000", "name": "Nasi"}, "quantity": 0, "total_price": 20000}]',
     '{"id": "consumer", "name": "Consumer", "phone": "+6281100000001"}', '{}',
     '{"destination": {"latitude": 1.5, "longitude": 124.8, "place": "Rumah", "detail": "Pagar biru"}}',
     p_status, p_fulfillment, d.id, coalesce(d.name, ''),
@@ -69,8 +71,9 @@ create table tests.actors (actor text primary key);
 insert into tests.actors values ('guest'), ('consumer'), ('stranger'), ('merchant-a'), ('merchant-b'),
   ('courier'), ('courier-2'), ('courier-new'), ('admin');
 create table tests.states (status text, fulfillment text);
-insert into tests.states values ('PLACED', 'SELF_DELIVER'), ('REJECTED', 'SELF_DELIVER'), ('CANCELED', 'SELF_DELIVER'),
-  ('ACCEPTED', 'SELF_DELIVER'), ('DELIVERED', 'SELF_DELIVER'), ('FINISHED', 'SELF_DELIVER'),
+-- The self-delivered ones are from before ADR-0013.
+insert into tests.states values ('DELIVERED', 'SELF_DELIVER'), ('FINISHED', 'SELF_DELIVER'),
+  ('PLACED', 'NEEDS_DRIVER'), ('REJECTED', 'NEEDS_DRIVER'), ('CANCELED', 'NEEDS_DRIVER'),
   ('ACCEPTED', 'NEEDS_DRIVER'), ('CLAIMED', 'NEEDS_DRIVER'), ('IN_TRANSIT', 'NEEDS_DRIVER'),
   ('DELIVERED', 'NEEDS_DRIVER'), ('FINISHED', 'NEEDS_DRIVER');
 

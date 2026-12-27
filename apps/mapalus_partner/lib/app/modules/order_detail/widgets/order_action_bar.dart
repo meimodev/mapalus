@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/order_detail/widgets/order_decision_sheets.dart';
-import 'package:mapalus_partner/app/widgets/widgets.dart';
 
 /// Bottom action bar for the partner order detail. DS-widget rebuild (Iter 8):
 /// MButton actions + MBottomSheet flows. Only for the order's own merchant; a kurir acts from their
@@ -52,37 +51,24 @@ class OrderActionBar extends ConsumerWidget {
           ),
         ),
       ],
-      // A self-deliver order is still merchant-carried (Tandai Diantar). A
-      // needs-driver order leaves the merchant's hands: a kurir claims and
-      // delivers it, so the merchant can only cancel, until a kurir has it.
-      OrderStatus.accepted =>
-        order.fulfillment == FulfillmentType.needsDriver
-            ? [
-                const Expanded(
-                  child: MToast(
-                    tone: MToastTone.info,
-                    title: 'Menunggu kurir',
-                    message: 'Pesanan ada di antrean kurir.',
-                    icon: Icons.local_shipping_outlined,
-                  ),
-                ),
-                SizedBox(width: 12.w),
-                MButton(
-                  label: 'Batalkan',
-                  size: MButtonSize.sm,
-                  variant: MButtonVariant.secondary,
-                  onPressed: () => showCancelSheet(context, order),
-                ),
-              ]
-            : [
-                Expanded(
-                  child: AsyncButton(
-                    label: 'Tandai Diantar',
-                    action: () =>
-                        ref.read(orderRepoProvider).markDelivered(order.id),
-                  ),
-                ),
-              ],
+      // A kurir claims and delivers it, so the merchant can only cancel, until a kurir has it.
+      OrderStatus.accepted => [
+        const Expanded(
+          child: MToast(
+            tone: MToastTone.info,
+            title: 'Menunggu kurir',
+            message: 'Pesanan ada di antrean kurir.',
+            icon: Icons.local_shipping_outlined,
+          ),
+        ),
+        SizedBox(width: 12.w),
+        MButton(
+          label: 'Batalkan',
+          size: MButtonSize.sm,
+          variant: MButtonVariant.secondary,
+          onPressed: () => showCancelSheet(context, order),
+        ),
+      ],
       // delivered has no partner action: the consumer's rating finishes the
       // order (ADR-0005), with a 24h auto-finish backstop. The merchant must
       // not close the consumer's confirmation window.

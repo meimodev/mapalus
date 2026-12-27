@@ -20,7 +20,7 @@ end $$;
 delete from realtime.messages;
 
 select tests.order('PLACED', p_id => 'f1000000-0000-0000-0000-000000000000');
-select is((select body from public.notifications), 'Rp 25.000 - 1 produk', 'the new-order text');
+select is((select body from public.notifications), 'Rp 20.000 - 1 produk', 'the new-order text says the price of the food');
 select is(tests.told(), 'partner merchant-a: Pesanan baru', 'placed: the merchant');
 select is(tests.pings(), null, 'placed: no courier ping');
 
@@ -116,7 +116,6 @@ delete from public.orders;
 select tests.order('ACCEPTED', 'NEEDS_DRIVER', 'f4000000-0000-0000-0000-000000000000'); -- too late
 select tests.order('ACCEPTED', 'NEEDS_DRIVER', 'f5000000-0000-0000-0000-000000000000'); -- not yet
 select tests.order('ACCEPTED', 'NEEDS_DRIVER', 'f6000000-0000-0000-0000-000000000000'); -- slot is later
-select tests.order('ACCEPTED', 'SELF_DELIVER', 'f7000000-0000-0000-0000-000000000000');
 select tests.order('CLAIMED', 'NEEDS_DRIVER', 'f8000000-0000-0000-0000-000000000000');
 update public.orders set confirmed_at = now() - interval '181 minutes'; -- last_update is now, as after a release
 update public.orders set confirmed_at = now() - interval '179 minutes' where id = 'f5000000-0000-0000-0000-000000000000';
@@ -125,7 +124,7 @@ select tests.told();
 select private.cancel_unclaimed_orders();
 select results_eq($$ select id::text, status, cancel_reason from public.orders where status = 'CANCELED' $$,
   $$ values ('f4000000-0000-0000-0000-000000000000', 'CANCELED', 'Belum ada kurir yang tersedia') $$,
-  'only the unclaimed order past 3 hours is canceled: not an earlier one, a later slot, a self-delivery or a claimed one');
+  'only the unclaimed order past 3 hours is canceled: not an earlier one, a later slot or a claimed one');
 select is(tests.told(), 'consumer consumer: Pesanan dibatalkan, partner merchant-a: Pesanan dibatalkan', 'both sides are told');
 
 -- ── Who may listen to which channel ──
@@ -140,7 +139,7 @@ select is(tests.attempt('courier', $$ insert into realtime.messages (topic, exte
 select results_eq($$ select jobname::text collate "default", schedule::text collate "default" from cron.job order by 1 $$,
   $$ values ('finish-delivered-orders', '0 * * * *'), ('release-stale-claims', '*/15 * * * *'), ('unclaimed-orders', '*/10 * * * *') $$, 'the timers are scheduled');
 select results_eq($$ select tablename::text collate "default" from pg_publication_tables where pubname = 'supabase_realtime' order by 1 $$,
-  $$ values ('drivers'), ('notifications'), ('orders'), ('partners'), ('products') $$, 'live updates cover exactly these tables');
+  $$ values ('balance_entries'), ('drivers'), ('notifications'), ('orders'), ('partners'), ('products') $$, 'live updates cover exactly these tables');
 
 select * from finish();
 rollback;

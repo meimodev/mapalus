@@ -26,7 +26,6 @@ const _merchant = UserApp(
 OrderApp _order(
   String id,
   OrderStatus status, {
-  FulfillmentType fulfillment = FulfillmentType.needsDriver,
   String partnerId = 'warung',
   DateTime? createdAt,
 }) => OrderApp(
@@ -35,7 +34,6 @@ OrderApp _order(
   partnerId: partnerId,
   partnerName: 'Toko Warung',
   status: status,
-  fulfillment: fulfillment,
   deliveryFee: 5000,
   lastUpdate: DateTime.now(),
   createdAt: createdAt ?? DateTime.now(),
@@ -100,12 +98,40 @@ class _Orders extends Fake implements OrderRepo {
   }
 
   @override
-  Future<OrderApp> acceptOrder(String id, FulfillmentType by) =>
-      _call('accept $id ${by.name}');
+  Future<OrderApp> acceptOrder(String id) => _call('accept $id');
   @override
   Future<OrderApp> cancelOrder(String id, [String reason = '']) =>
       _call('cancel $id $reason');
 }
+
+class _App extends Fake implements AppRepo {
+  @override
+  Future<BalanceSettings> getBalanceSettings() async =>
+      const BalanceSettings(active: true);
+}
+
+class _Balances extends Fake implements BalanceRepo {
+  final asked = <BalanceOwner>[];
+  final entries = <BalanceEntry>[];
+
+  @override
+  Stream<BalanceView> watch(BalanceOwner owner) {
+    asked.add(owner);
+    return Stream.value((
+      amount: entries.fold<double>(0, (sum, e) => sum + e.amount),
+      entries: entries,
+    ));
+  }
+}
+
+BalanceEntry _entry(BalanceKind kind, double amount, {String note = ''}) =>
+    BalanceEntry(
+      id: '$kind$amount',
+      kind: kind,
+      amount: amount,
+      note: note,
+      createdAt: DateTime.now(),
+    );
 
 class _Products extends Fake implements ProductRepo {
   final stockWritten = <bool>[];
@@ -180,6 +206,7 @@ void main() {
   useOfflineHttp();
   late _Drivers drivers;
   late _Orders orders;
+  late _Balances balances;
   late _Session session;
   late _Users users;
   late ProviderContainer container;
@@ -188,6 +215,7 @@ void main() {
     WidgetTester tester,
     UserApp who, [
     PartnerMode? mode,
+    List<BalanceEntry> entries = const [],
   ]) async {
     await setGoldenSurface(tester);
     final box = await Hive.openBox<String>(
@@ -198,6 +226,7 @@ void main() {
     if (mode != null) await box.put(who.id, mode.name);
     drivers = _Drivers();
     orders = _Orders();
+    balances = _Balances()..entries.addAll(entries);
     session = _Session(who);
     users = _Users(session);
     await tester.pumpWidget(
@@ -207,6 +236,8 @@ void main() {
           currentSessionProvider.overrideWith(() => session),
           driverRepoProvider.overrideWithValue(drivers),
           orderRepoProvider.overrideWithValue(orders),
+          balanceRepoProvider.overrideWithValue(balances),
+          appRepoProvider.overrideWithValue(_App()),
           userRepoProvider.overrideWithValue(users),
           partnerRepoProvider.overrideWithValue(_Shops()),
         ],
@@ -225,6 +256,14 @@ void main() {
     container = ProviderScope.containerOf(
       tester.element(find.byType(Scaffold).first),
     );
+  }
+
+  Future<void> openOrder(WidgetTester tester, OrderApp order) async {
+    orders.detail = order;
+    unawaited(
+      container.read(appRouterProvider).push('/order-detail', extra: order.id),
+    );
+    await tester.pumpAndSettle();
   }
 
   testWidgets('without a shop: sign up as courier, then take an order', (
@@ -271,6 +310,89 @@ void main() {
     await tester.pumpAndSettle();
     expect(orders.calls, ['claim taken']);
     expect(find.text('Pesanan sudah diambil kurir lain.'), findsOneWidget);
+  });
+
+  testWidgets('a courier claims only what the balance covers', (tester) async {
+    await Jiffy.setLocale('id');
+    await start(tester, _courier, PartnerMode.kurir, [
+      _entry(BalanceKind.topUp, 50000),
+      _entry(BalanceKind.claim, -33000),
+    ]);
+    drivers.live.add(
+      Driver(
+        id: 'kiki',
+        name: 'Kiki',
+        status: DriverStatus.approved,
+        createdAt: DateTime.now(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    orders.mine.add([]);
+    orders.pool.add([
+      const PoolOrder(
+        id: 'mahal',
+        partnerName: 'Toko Mahal',
+        deliveryFee: 5000,
+        amount: 33000,
+      ),
+      const PoolOrder(
+        id: 'pas',
+        partnerName: 'Toko Pas',
+        deliveryFee: 5000,
+        amount: 17000,
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Rp. 17.000'), findsOneWidget);
+    expect(find.text('Saldo kurang Rp. 16.000'), findsOneWidget);
+    await tester.ensureVisible(find.text('Ambil'));
+    await tester.tap(find.text('Ambil'));
+    await tester.pumpAndSettle();
+    expect(orders.calls, ['claim pas']);
+
+    await tester.ensureVisible(find.text('Isi saldo'));
+    await tester.tap(find.text('Isi saldo'));
+    await tester.pumpAndSettle();
+    expect(find.text('+Rp. 50.000'), findsOneWidget);
+    expect(find.text('-Rp. 33.000'), findsOneWidget);
+    expect(find.text('Isi saldo lewat WhatsApp'), findsOneWidget);
+    expect(balances.asked.toSet(), {(driverId: 'kiki', partnerId: null)});
+  });
+
+  testWidgets('a shop sees what it earns, not what the customer pays', (
+    tester,
+  ) async {
+    await start(tester, _merchant, PartnerMode.foodGroceries, [
+      _entry(BalanceKind.correction, -5000, note: 'Refund'),
+    ]);
+    final order = _order('sale', OrderStatus.delivered).copyWith(
+      products: const [
+        ProductOrder(
+          product: Product(id: 'n', name: 'Nasi', price: 15000),
+          quantity: 2,
+          totalPrice: 30000,
+        ),
+      ],
+      serviceFee: 3000,
+      commissionRate: 0.15,
+      totalAmount: 38000,
+    );
+    await openOrder(tester, order);
+    await tester.scrollUntilVisible(
+      find.text('Pendapatan toko'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('Komisi Mapalus (15%)'), findsOneWidget);
+    expect(find.text('- Rp 4.500'), findsOneWidget);
+    expect(find.text('Rp 25.500'), findsOneWidget);
+    expect(find.text('Rp 38.000'), findsNothing);
+
+    unawaited(container.read(appRouterProvider).push('/balance'));
+    await tester.pumpAndSettle();
+    expect(find.text('-Rp. 5.000'), findsNWidgets(2)); // a debt is not "-"
+    expect(find.textContaining('setiap Senin'), findsOneWidget);
+    expect(balances.asked.toSet(), {(driverId: null, partnerId: 'warung')});
   });
 
   testWidgets('every place that says to contact Mapalus opens WhatsApp', (
@@ -323,14 +445,6 @@ void main() {
     expect(find.text('Driver Antar Kota'), findsNothing);
   });
 
-  Future<void> openOrder(WidgetTester tester, OrderApp order) async {
-    orders.detail = order;
-    unawaited(
-      container.read(appRouterProvider).push('/order-detail', extra: order.id),
-    );
-    await tester.pumpAndSettle();
-  }
-
   testWidgets('a tap on a dashboard order opens it', (tester) async {
     await Jiffy.setLocale('id');
     await start(tester, _merchant, PartnerMode.foodGroceries);
@@ -368,10 +482,11 @@ void main() {
     await openOrder(tester, _order('a', OrderStatus.placed));
     await tester.tap(find.text('Terima Pesanan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pakai kurir'));
+    expect(find.text('Antar sendiri'), findsNothing);
+    await tester.tap(find.text('Terima & panggil kurir'));
     await tester.pumpAndSettle();
-    expect(orders.calls, ['accept a needsDriver']);
-    expect(find.text('Pakai kurir'), findsNothing);
+    expect(orders.calls, ['accept a']);
+    expect(find.text('Terima & panggil kurir'), findsNothing);
 
     await openOrder(tester, _order('b', OrderStatus.accepted));
     await tester.tap(find.text('Batalkan').last);
@@ -534,7 +649,10 @@ void main() {
       find.textContaining('Antar ke 1.3020, 124.9031 · Pagar biru'),
       findsOneWidget,
     );
-    expect(find.textContaining('Tagih tunai Rp. 36.500'), findsOneWidget);
+    expect(
+      find.textContaining('Tagih Rp. 36.500 (tunai atau transfer)'),
+      findsOneWidget,
+    );
 
     orders.detail = order;
     await tester.tap(find.text('Lihat alamat & peta'));

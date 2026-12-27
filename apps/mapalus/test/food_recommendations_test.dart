@@ -83,6 +83,8 @@ class _SlowPartners extends Fake implements PartnerRepo {
 
 class _App extends Fake implements AppRepo {
   @override
+  Future<BalanceSettings> getBalanceSettings() async => const BalanceSettings();
+  @override
   Future<DeliveryModifiers?> getDeliveryModifiers() async => null;
   @override
   Future<List<DeliveryTime>> getDeliveryTimes() async => const [];

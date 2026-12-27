@@ -19,7 +19,7 @@ select is_empty('select * from tests.queued()', 'not set up yet: nothing is sent
 select vault.create_secret('http://push.test', 'push_url'), vault.create_secret('s3cret', 'push_secret');
 select tests.order('PLACED', p_id => 'f1000000-0000-0000-0000-000000000000');
 select results_eq('select * from tests.queued()', $$ values ('merchant-1', jsonb_build_array(jsonb_build_object(
-  'token', 'merchant-1', 'title', 'Pesanan baru', 'body', 'Rp 25.000 - 1 produk',
+  'token', 'merchant-1', 'title', 'Pesanan baru', 'body', 'Rp 20.000 - 1 produk',
   'data', '{"type": "new_order", "order_id": "f1000000-0000-0000-0000-000000000000"}'::jsonb)), 's3cret') $$,
   'a new order: the shop, with the text, the order and the secret');
 

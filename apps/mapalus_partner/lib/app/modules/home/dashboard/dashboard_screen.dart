@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/balance/balance.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_controller.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_state.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
@@ -113,6 +114,7 @@ class _DashboardContentState extends ConsumerState<_DashboardContent> {
             ),
           ),
           Gap.h16,
+          const BalanceCard(),
           Row(
             children: [
               _Tab(

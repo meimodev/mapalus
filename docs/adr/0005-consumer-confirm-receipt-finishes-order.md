@@ -15,6 +15,8 @@ dead code. CONTEXT.md simultaneously claimed "the consumer only observes" and
 "leaving a Penilaian is what stamps the order `finished`". A canonical actor
 had to be picked.
 
+Since ADR-0013 the courier, not the merchant, does *Tandai Diantar*. The rest stands.
+
 ## Decision
 
 - **The consumer is the actor for delivered→finished.** Leaving a Penilaian is
