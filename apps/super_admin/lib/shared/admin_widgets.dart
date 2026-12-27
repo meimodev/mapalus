@@ -132,11 +132,11 @@ class AdminTextField extends StatelessWidget {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: BorderSide(color: context.colors.border),
+              borderSide: BorderSide(color: context.colors.fieldBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: BorderSide(color: context.colors.brand),
+              borderSide: BorderSide(color: context.colors.brandInk),
             ),
           ),
         ),
@@ -222,7 +222,9 @@ class _Segment extends StatelessWidget {
               Text(
                 segment.label,
                 style: context.adminText.bodyStrong.copyWith(
-                  color: active ? context.colors.brand : context.colors.inkLo,
+                  color: active
+                      ? context.colors.brandInk
+                      : context.colors.inkLo,
                 ),
               ),
               if (segment.count != null) ...[

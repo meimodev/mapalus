@@ -1,6 +1,6 @@
 # Design refresh: all-sans type and light mode
 
-Status: agreed, 2026-12-27. Phases 1 to 5 are done.
+Status: agreed, 2026-12-27. Phases 1 to 6 are done.
 Preview: open `design/type-and-light-preview.html` in a browser (needs internet for the fonts).
 
 ## Goal
@@ -188,7 +188,7 @@ Checked so far: the customer app on an iPhone simulator (signed in, with a sheet
 restart); both apps on an Android 15 emulator up to the first screen, in both modes, with the splash.
 Still open: real phones, the partner app signed in, and outdoors.
 
-### 6. Admin console
+### 6. Admin console (done)
 
 - Light and dark versions of `buildAdminTheme`, with a choice above "Keluar" in the side rail.
 - Check the Orders, Dashboard and courier verification pages first. Their status badges carry the

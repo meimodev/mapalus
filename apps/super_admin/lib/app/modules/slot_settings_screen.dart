@@ -147,11 +147,7 @@ class _SlotRow extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           else
-            Switch(
-              value: enabled,
-              activeThumbColor: context.colors.brand,
-              onChanged: onChanged,
-            ),
+            Switch(value: enabled, onChanged: onChanged),
         ],
       ),
     );

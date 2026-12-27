@@ -683,7 +683,6 @@ class _SettingsState extends ConsumerState<_Settings> {
                     ),
                     Switch(
                       value: _active,
-                      activeThumbColor: context.colors.brand,
                       onChanged: (v) => setState(() => _active = v),
                     ),
                   ],

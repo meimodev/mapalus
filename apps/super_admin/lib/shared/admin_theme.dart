@@ -83,20 +83,31 @@ abstract final class AdminBreak {
   static const double contentMax = 1180;
 }
 
-ThemeData buildAdminTheme() {
-  final colors = AppColors.dark;
-  final base = ThemeData.dark(useMaterial3: true);
+final ThemeData adminDarkTheme = _theme(AppColors.dark);
+final ThemeData adminLightTheme = _theme(AppColors.light);
+
+ThemeData _theme(AppColors c) {
+  final light = c.brightness == Brightness.light;
+  final base = light ? ThemeData.light() : ThemeData.dark();
   return base.copyWith(
-    extensions: [colors],
-    scaffoldBackgroundColor: colors.canvas,
+    extensions: [c],
+    scaffoldBackgroundColor: c.canvas,
+    // Every color that a Material widget here reads; its own defaults are violet.
     colorScheme: base.colorScheme.copyWith(
-      surface: colors.surface,
-      primary: colors.brand,
-      onPrimary: colors.onBrand,
-      error: colors.danger,
+      primary: c.brandInk,
+      onPrimary: light ? Colors.white : c.onBrand,
+      surface: c.surface,
+      onSurface: c.inkHi,
+      onSurfaceVariant: c.inkLo,
+      surfaceContainer: c.sheet,
+      surfaceContainerHighest: c.surfaceHi,
+      outline: c.inkLo,
+      error: c.danger,
+      inverseSurface: c.inkHi,
+      onInverseSurface: c.canvas,
     ),
     textTheme: GoogleFonts.figtreeTextTheme(
       base.textTheme,
-    ).apply(bodyColor: colors.ink, displayColor: colors.inkHi),
+    ).apply(bodyColor: c.ink, displayColor: c.inkHi),
   );
 }
