@@ -1,6 +1,6 @@
 # Design refresh: all-sans type and light mode
 
-Status: agreed, 2026-12-27. Phases 1 to 6 are done.
+Status: agreed, 2026-12-27. All 7 phases are done.
 Preview: open `design/type-and-light-preview.html` in a browser (needs internet for the fonts).
 
 ## Goal
@@ -195,7 +195,7 @@ Still open: real phones, the partner app signed in, and outdoors.
   most color.
 - Set the page background in `web/index.html` so that loading does not flash.
 
-### 7. Documents
+### 7. Documents (done)
 
 - Move `design/uploads/Mapalus_UI_UX_Architecture.md` to `docs/`, where `CLAUDE.md` already says it is,
   and correct it: it still names Inter.
@@ -210,7 +210,9 @@ Still open: real phones, the partner app signed in, and outdoors.
 - **Existing weak contrast in dark:** danger text on cards is 3.5:1 and muted text on raised cards is
   4.1:1. This plan leaves them alone.
 
-## Not verified
+## Not verified when this plan was agreed
+
+The pull request of each phase says what was checked since.
 
 - The fonts were measured in Chrome, not in Flutter.
 - Screens were audited by reading code. No light screen has been run yet.

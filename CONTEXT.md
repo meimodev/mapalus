@@ -167,17 +167,14 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 
 ## Revamp execution
 
-- **Cascade-only** — a screen that picks up the new look *only* because the legacy
-  token aliases (`BaseColor.background/foreground/accent/muted`,
-  `BaseTypography.heading/bodyMedium/small/label`) point at the new palette, while
-  the screen itself is still raw Flutter widgets (`AppBar`, `Container`,
+- **Cascade-only** — a screen that picks up a new look *only* because the tokens
+  changed under it, while the screen itself is still raw Flutter widgets (`AppBar`, `Container`,
   `AlertDialog`) never rebuilt on the `mapalus_ds` kit. **Cascade-only is not
   "done."**
 - **DS-widget rebuild** — making a cascade-only screen done: swap raw widgets for
   `mapalus_ds` components (`MAppBar`, `MCircleBack`, `MCard`, `MBadge`, `MButton`,
   `MField`, `MEmptyState`, `MBottomSheet`, `MTabBar`). A token *rename* alone is a
-  visual no-op — the legacy aliases are exact (`background == canvas`,
-  `foreground == inkHi`, `accent == brand`, `muted == inkLo`).
+  visual no-op.
 - **PartnerMode** — the partner persona, set at the mode-gate and remembered on the
   phone **per account**, so the next person on a shared phone picks their own. The
   merchant modes need a shop; without one only the delivery courier is offered. Four

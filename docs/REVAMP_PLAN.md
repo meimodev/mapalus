@@ -9,6 +9,8 @@ This file lists the work and the order it shipped in. Each iteration is sized to
 > **History since 2026-12-25.** The revamp is done. Open work is in [REMAINING_WORK.md](REMAINING_WORK.md). The iterations
 > below describe each step as it shipped; the backend has since moved from Firestore to Supabase
 > ([SUPABASE_MIGRATION_PLAN.md](SUPABASE_MIGRATION_PLAN.md)), and later changes are noted where they matter.
+> The fonts, the token names and the dark-only look below were replaced by
+> [ADR-0015](adr/0015-all-sans-fonts-and-light-mode.md); use [Mapalus_UI_UX_Architecture.md](Mapalus_UI_UX_Architecture.md).
 
 ## Status at a glance (2026-12-25)
 
