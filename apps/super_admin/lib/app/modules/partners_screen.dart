@@ -152,12 +152,12 @@ class _PartnerList extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Cari nama atau telepon',
             hintStyle: context.adminText.body.copyWith(
-              color: context.colors.inkDim,
+              color: context.colors.inkLo,
             ),
             prefixIcon: Icon(
               Icons.search,
               size: 18,
-              color: context.colors.inkDim,
+              color: context.colors.inkLo,
             ),
             filled: true,
             fillColor: context.colors.surfaceAlt,
@@ -167,11 +167,11 @@ class _PartnerList extends StatelessWidget {
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: BorderSide(color: context.colors.border),
+              borderSide: BorderSide(color: context.colors.fieldBorder),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: BorderSide(color: context.colors.brand),
+              borderSide: BorderSide(color: context.colors.brandInk),
             ),
           ),
         ),

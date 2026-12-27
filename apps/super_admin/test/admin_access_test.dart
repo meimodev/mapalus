@@ -32,6 +32,14 @@ class _Users extends Fake implements UserRepo {
 
 class _Auth extends Fake implements AuthRepo {}
 
+class _Storage extends Fake implements LocalStorageService {
+  var mode = ThemeMode.dark;
+  @override
+  ThemeMode readThemeMode() => mode;
+  @override
+  Future<void> saveThemeMode(ThemeMode value) async => mode = value;
+}
+
 class _Partners extends Fake implements PartnerRepo {
   final created = <(Partner, String?, String?)>[];
   var opened = 0;
@@ -144,7 +152,7 @@ OrderApp _order(String id, String shop, OrderStatus status) => OrderApp(
 Future<void> _loadFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;
-  buildAdminTheme();
+  adminDarkTheme;
   final text = AdminText(AppColors.dark);
   [text.display, text.body, text.bodyStrong];
   await GoogleFonts.pendingFonts();
@@ -160,6 +168,7 @@ void main() {
   late _Balances balances;
   late _App app;
   late _Orders orders;
+  late _Storage storage;
 
   Future<void> start(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1400, 1000);
@@ -171,6 +180,7 @@ void main() {
     balances = _Balances();
     app = _App();
     orders = _Orders();
+    storage = _Storage();
     await tester.pumpWidget(
       ProviderScope(
         retry: retryNetwork,
@@ -180,6 +190,7 @@ void main() {
           authRepoProvider.overrideWithValue(_Auth()),
           partnerRepoProvider.overrideWithValue(partners),
           orderRepoProvider.overrideWithValue(orders),
+          localStorageServiceProvider.overrideWithValue(storage),
           balanceRepoProvider.overrideWithValue(balances),
           appRepoProvider.overrideWithValue(app),
           allDriversProvider.overrideWith(
@@ -429,7 +440,7 @@ void main() {
     expect(find.text('Tidak ada order'), findsOneWidget);
   });
 
-  testWidgets('orders as an image', (tester) async {
+  testWidgets('orders as an image, in dark and then in light', (tester) async {
     await start(tester);
     await signedIn(tester, true);
     await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
@@ -439,6 +450,16 @@ void main() {
     await expectLater(
       find.byType(AdminApp),
       matchesGoldenFile('goldens/orders_screen.png'),
+    );
+
+    await tester.tap(find.byIcon(Icons.contrast));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terang'));
+    await tester.pumpAndSettle();
+    expect(storage.mode, ThemeMode.light);
+    await expectLater(
+      find.byType(AdminApp),
+      matchesGoldenFile('goldens/orders_screen_light.png'),
     );
   });
 }

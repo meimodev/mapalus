@@ -327,7 +327,7 @@ class _StatusBadge extends StatelessWidget {
       ),
       _ => (
         Icons.local_shipping_outlined,
-        context.colors.brand,
+        context.colors.brandInk,
         context.colors.brandSoft,
       ),
     };

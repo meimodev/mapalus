@@ -28,7 +28,9 @@ class AdminApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Mapalus Super Admin',
       debugShowCheckedModeBanner: false,
-      theme: buildAdminTheme(),
+      theme: adminLightTheme,
+      darkTheme: adminDarkTheme,
+      themeMode: ref.watch(currentThemeModeProvider),
       routerConfig: router,
     );
   }

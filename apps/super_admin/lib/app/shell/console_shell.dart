@@ -97,7 +97,7 @@ class _ConsoleShellState extends ConsumerState<ConsoleShell> {
   }
 }
 
-class _RailContent extends StatelessWidget {
+class _RailContent extends ConsumerWidget {
   const _RailContent({
     required this.expanded,
     required this.activePath,
@@ -109,7 +109,7 @@ class _RailContent extends StatelessWidget {
   final VoidCallback onSignOut;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -133,6 +133,24 @@ class _RailContent extends StatelessWidget {
           ),
         const Spacer(),
         Divider(height: 1, color: context.colors.border),
+        MenuAnchor(
+          menuChildren: [
+            for (final mode in ThemeMode.values)
+              RadioMenuButton(
+                value: mode,
+                groupValue: ref.watch(currentThemeModeProvider),
+                onChanged: (mode) =>
+                    ref.read(currentThemeModeProvider.notifier).choose(mode!),
+                child: Text(mode.label),
+              ),
+          ],
+          builder: (_, menu, _) => _RailTile(
+            item: const AdminNavItem('', Icons.contrast, 'Tampilan'),
+            expanded: expanded,
+            active: false,
+            onTap: () => menu.isOpen ? menu.close() : menu.open(),
+          ),
+        ),
         _RailTile(
           item: const AdminNavItem('', Icons.logout, 'Keluar'),
           expanded: expanded,
@@ -180,7 +198,9 @@ class _RailTile extends StatelessWidget {
                   child: Icon(
                     item.icon,
                     size: 20,
-                    color: active ? context.colors.brand : context.colors.inkLo,
+                    color: active
+                        ? context.colors.brandInk
+                        : context.colors.inkLo,
                   ),
                 ),
                 if (expanded)
