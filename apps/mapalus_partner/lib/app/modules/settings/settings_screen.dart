@@ -245,7 +245,7 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
   }
 }
 
-/// Merchant-only profile editor — name, hours, location, image. Watches
+/// Merchant-only profile editor — name, location, image. Watches
 /// [settingsControllerProvider], which requires a Partner doc; only mounted for
 /// `foodGroceries`/`laundry`.
 class _MerchantProfileSection extends ConsumerStatefulWidget {
@@ -260,9 +260,6 @@ class _MerchantProfileSectionState
     extends ConsumerState<_MerchantProfileSection> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _placeController = TextEditingController();
-
-  String _openTime = "08:00";
-  String _closeTime = "22:00";
 
   /// The store's map point (ongkir origin). `null` ⇒ "Belum diatur".
   /// See docs/adr/0010-partner-map-point-ongkir-origin.md.
@@ -285,8 +282,6 @@ class _MerchantProfileSectionState
 
     _nameController.text = partner.name;
     _placeController.text = partner.location?.place ?? '';
-    _openTime = partner.openHour.isNotEmpty ? partner.openHour : "08:00";
-    _closeTime = partner.closeHour.isNotEmpty ? partner.closeHour : "22:00";
     final loc = partner.location;
     // Treat (0,0) as unset so the row reads "Belum diatur" and save is blocked.
     if (loc != null && !(loc.latitude == 0 && loc.longitude == 0)) {
@@ -323,8 +318,6 @@ class _MerchantProfileSectionState
     final controller = ref.read(settingsControllerProvider.notifier);
     await controller.save(
       name: _nameController.text.trim(),
-      openHour: _openTime,
-      closeHour: _closeTime,
       place: _placeController.text.trim(),
       latitude: _latitude ?? 0,
       longitude: _longitude ?? 0,
@@ -362,10 +355,6 @@ class _MerchantProfileSectionState
         Text('Profil', style: context.text.overline),
         Gap.h12,
         _buildProfileSection(state),
-        Gap.h24,
-        Text('Jam Operasional', style: context.text.overline),
-        Gap.h12,
-        _buildHoursSection(),
         Gap.h24,
         Text('Lokasi', style: context.text.overline),
         Gap.h12,
@@ -449,34 +438,6 @@ class _MerchantProfileSectionState
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHoursSection() {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w16),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: context.colors.border),
-      ),
-      child: Column(
-        children: [
-          InputWidget.timePicker(
-            label: 'Jam Buka',
-            hint: 'Pilih jam buka',
-            currentInputValue: _openTime,
-            onChanged: (val) => setState(() => _openTime = val),
-          ),
-          Gap.h12,
-          InputWidget.timePicker(
-            label: 'Jam Tutup',
-            hint: 'Pilih jam tutup',
-            currentInputValue: _closeTime,
-            onChanged: (val) => setState(() => _closeTime = val),
           ),
         ],
       ),

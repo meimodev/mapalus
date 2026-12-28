@@ -1,0 +1,78 @@
+// The partner app on the local database, already signed in as one of the accounts of
+// supabase/demo_partner.sql (load that first). Close and reopen the app to choose another account.
+//   cd apps/mapalus_partner && fvm flutter run -t integration_test/local_app.dart
+// On an Android device first: adb reverse tcp:56321 tcp:56321
+
+import 'package:flutter/material.dart';
+import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+import 'package:mapalus_partner/main.dart';
+
+import '../../../packages/mapalus_flutter_commons/test/support/fake_login.dart';
+import '../../../packages/mapalus_flutter_commons/test/support/local_phone.dart';
+
+const _url = String.fromEnvironment(
+  'SUPABASE_LOCAL',
+  defaultValue: 'http://127.0.0.1:56321',
+);
+
+const _accounts = [
+  ('demo-toko', '+628120000001', 'Toko ramai: semua status pesanan'),
+  ('demo-toko-baru', '+628120000002', 'Toko baru: kosong dan tutup'),
+  ('demo-laundry', '+628120000003', 'Laundry: pesanan per kilogram'),
+  ('demo-kurir', '+628130000001', 'Kurir: trip aktif dan antrean'),
+  ('demo-kurir-minus', '+628130000002', 'Kurir: saldo minus'),
+  ('demo-kurir-menunggu', '+628130000003', 'Kurir: menunggu verifikasi'),
+  ('demo-kurir-stop', '+628130000004', 'Kurir: ditangguhkan'),
+  ('demo-kurir-belum', '+628130000005', 'Kurir: belum terdaftar'),
+  ('demo-baru', '+628130000006', 'Akun baru: belum punya profil'),
+];
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  GoogleFonts.config.allowRuntimeFetching = false;
+  await HiveService().init();
+  await Hive.openBox<String>(partnerModeBox);
+  await Jiffy.setLocale('id');
+  runApp(const _ChooseAccount());
+}
+
+class _ChooseAccount extends StatefulWidget {
+  const _ChooseAccount();
+
+  @override
+  State<_ChooseAccount> createState() => _ChooseAccountState();
+}
+
+class _ChooseAccountState extends State<_ChooseAccount> {
+  FakeFirebaseUser? _owner;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_owner case final owner?) {
+      return LocalPhone(
+        url: _url,
+        owner: owner,
+        app: const MyApp(),
+        signedIn: true,
+      );
+    }
+    return MaterialApp(
+      home: Scaffold(
+        appBar: AppBar(title: const Text('Pilih akun (database lokal)')),
+        body: ListView(
+          children: [
+            for (final (uid, phone, label) in _accounts)
+              ListTile(
+                title: Text(label),
+                subtitle: Text('$uid · $phone'),
+                onTap: () => setState(
+                  () => _owner = FakeFirebaseUser(uid, phoneNumber: phone),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

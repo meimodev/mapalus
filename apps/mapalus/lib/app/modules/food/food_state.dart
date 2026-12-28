@@ -16,25 +16,47 @@ abstract class FoodState with _$FoodState {
 }
 
 extension XFoodState on FoodState {
-  /// Shops that sell something of [type], best rated first. Unrated shops come last, by name.
+  Set<String> get openShopIds {
+    final now = DateTime.now();
+    return {
+      for (final shop in partners)
+        if (shop.isOpenAt(now)) shop.id,
+    };
+  }
+
+  /// Shops that sell something of [type], best rated first. Unrated shops come last, by name, and
+  /// closed ones after every open one.
   List<Partner> shopsFor(ProductType type) {
     final sellers = {
       for (final product in products)
         if (product.type == type) product.partnerId,
     };
+    final open = openShopIds;
     return partners.where((shop) => sellers.contains(shop.id)).toList()
       ..sort((a, b) {
+        final (aOpen, bOpen) = (open.contains(a.id), open.contains(b.id));
+        if (aOpen != bOpen) return aOpen ? -1 : 1;
         final byRating = b.rating.compareTo(a.rating);
         return byRating != 0 ? byRating : a.name.compareTo(b.name);
       });
   }
 
   /// Food on sale: one from every shop, best rated shop first, then a second one from each, so that
-  /// no shop fills the list. Within a shop, food with a photo comes first.
+  /// no shop fills the list. Closed shops only follow after all of that. Within a shop, food with a
+  /// photo comes first.
   // ponytail: only a shop's rating counts; rank by the food's own once most food has one.
   List<Product> get foods {
+    final open = openShopIds;
+    final shops = shopsFor(ProductType.food);
+    return [
+      ..._inTurns(shops.where((shop) => open.contains(shop.id))),
+      ..._inTurns(shops.where((shop) => !open.contains(shop.id))),
+    ];
+  }
+
+  List<Product> _inTurns(Iterable<Partner> shops) {
     final menus = [
-      for (final shop in shopsFor(ProductType.food))
+      for (final shop in shops)
         products
             .where((p) => p.type == ProductType.food && p.partnerId == shop.id)
             .toList()

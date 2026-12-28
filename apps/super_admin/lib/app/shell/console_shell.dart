@@ -184,7 +184,7 @@ class _RailTile extends StatelessWidget {
         vertical: 2,
       ),
       child: Material(
-        color: active ? context.colors.brandSoft : Colors.transparent,
+        color: active ? context.colors.brandTile : Colors.transparent,
         borderRadius: BorderRadius.circular(AdminRadius.md),
         child: InkWell(
           borderRadius: BorderRadius.circular(AdminRadius.md),
@@ -208,7 +208,7 @@ class _RailTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.adminText.bodyStrong.copyWith(
                         color: active
-                            ? context.colors.inkHi
+                            ? context.colors.brand
                             : context.colors.ink,
                       ),
                     ),

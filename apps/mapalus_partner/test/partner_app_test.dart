@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
+import 'package:mapalus_partner/app/modules/home/orders/orders_export_sheet.dart';
+import 'package:mapalus_partner/app/modules/home/orders/orders_screen.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_controller.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_screen.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
@@ -74,6 +76,8 @@ class _Orders extends Fake implements OrderRepo {
   final mine = StreamController<List<OrderApp>>();
   final queue = StreamController<List<OrderApp>>.broadcast();
   OrderApp? detail;
+  List<OrderApp> past = [];
+  GetOrdersRequest? asked;
   final calls = <String>[];
   Object? refuse;
 
@@ -90,6 +94,12 @@ class _Orders extends Fake implements OrderRepo {
   @override
   Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) => queue.stream;
   @override
+  Future<List<OrderApp>> readOrders(GetOrdersRequest req) async {
+    asked = req;
+    return past;
+  }
+
+  @override
   Stream<OrderApp> readOrderDetailStream(String id) => Stream.value(detail!);
   @override
   Future<bool> claimOrder(String id) async {
@@ -100,8 +110,18 @@ class _Orders extends Fake implements OrderRepo {
   @override
   Future<OrderApp> acceptOrder(String id) => _call('accept $id');
   @override
+  Future<OrderApp> rejectOrder(String id, String reason) =>
+      _call('reject $id $reason');
+  @override
   Future<OrderApp> cancelOrder(String id, [String reason = '']) =>
       _call('cancel $id $reason');
+}
+
+class _Output extends Fake implements ReportOutput {
+  final shared = <String>[];
+
+  @override
+  Future<void> share(Uint8List file, String name) async => shared.add(name);
 }
 
 class _App extends Fake implements AppRepo {
@@ -134,24 +154,53 @@ BalanceEntry _entry(BalanceKind kind, double amount, {String note = ''}) =>
     );
 
 class _Products extends Fake implements ProductRepo {
-  final stockWritten = <bool>[];
+  /// What the stock was changed from at each save, or null where it was left alone.
+  final seenStocks = <int?>[];
+  Product? saved;
+
+  /// In the database, where orders lower it.
+  int stock = 5;
 
   @override
   Future<List<String>> getCategories() async => [];
   @override
-  Future<Product?> readProduct(String id) async =>
-      Product(id: id, name: 'Nasi', price: 1228000, stockCount: 5);
+  Future<Product?> readProduct(String id) async => Product(
+    id: id,
+    name: 'Nasi',
+    price: 1228000,
+    stockCount: stock,
+    weight: 400,
+    unit: ProductUnit.serve,
+    status: ProductStatus.available,
+  );
   @override
-  Future<Product> updateProduct(
-    Product product, {
-    bool setStock = false,
-  }) async {
-    stockWritten.add(setStock);
-    return product;
+  Future<Product> updateProduct(Product product, {int? seenStock}) async {
+    seenStocks.add(seenStock);
+    if (seenStock != null) {
+      await setStock(product, product.stockCount, seenStock);
+    }
+    return saved = product.copyWith(stockCount: stock);
+  }
+
+  @override
+  Future<Product> setStock(Product seen, int stockCount, [int? from]) async {
+    if ((from ?? seen.stockCount) != stock) {
+      throw AppException('stock_changed', detail: '$stock');
+    }
+    stock = stockCount;
+    return seen.copyWith(stockCount: stockCount);
   }
 }
 
 class _Shops extends Fake implements PartnerRepo {
+  final saved = <Partner>[];
+
+  @override
+  Future<Partner> setHours(Partner shop) async {
+    saved.add(shop);
+    return shop;
+  }
+
   @override
   Stream<Partner?> watchPartner(String id) => fetchPartner(id).asStream();
 
@@ -209,6 +258,8 @@ void main() {
   late _Balances balances;
   late _Session session;
   late _Users users;
+  late _Shops shops;
+  late _Output output;
   late ProviderContainer container;
 
   Future<void> start(
@@ -229,6 +280,8 @@ void main() {
     balances = _Balances()..entries.addAll(entries);
     session = _Session(who);
     users = _Users(session);
+    shops = _Shops();
+    output = _Output();
     await tester.pumpWidget(
       ProviderScope(
         retry: retryNetwork,
@@ -242,7 +295,8 @@ void main() {
           balanceRepoProvider.overrideWithValue(balances),
           appRepoProvider.overrideWithValue(_App()),
           userRepoProvider.overrideWithValue(users),
-          partnerRepoProvider.overrideWithValue(_Shops()),
+          partnerRepoProvider.overrideWithValue(shops),
+          reportOutputProvider.overrideWithValue(output),
         ],
         child: ScreenUtilInit(
           designSize: kGoldenSurface,
@@ -366,7 +420,11 @@ void main() {
     tester,
   ) async {
     await start(tester, _merchant, PartnerMode.foodGroceries, [
-      _entry(BalanceKind.correction, -5000, note: 'Refund'),
+      _entry(
+        BalanceKind.correction,
+        -5000,
+        note: 'Refund',
+      ).copyWith(orderNumber: 656231),
     ]);
     final order = _order('sale', OrderStatus.delivered).copyWith(
       products: const [
@@ -378,9 +436,12 @@ void main() {
       ],
       serviceFee: 3000,
       commissionRate: 0.15,
-      totalAmount: 38000,
+      number: 656231,
+      voucher: const Voucher(id: 'v', code: 'HEMAT10', discount: 0.1),
+      totalAmount: 35000,
     );
     await openOrder(tester, order);
+    expect(find.text('#656231'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Pendapatan toko'),
       200,
@@ -389,11 +450,18 @@ void main() {
     expect(find.text('Komisi Mapalus (15%)'), findsOneWidget);
     expect(find.text('- Rp 4.500'), findsOneWidget);
     expect(find.text('Rp 25.500'), findsOneWidget);
-    expect(find.text('Rp 38.000'), findsNothing);
+    expect(find.text('Rp 35.000'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('HEMAT10'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(find.text('- Rp 3.000'), findsOneWidget); // not the rate, 0.1
 
     unawaited(container.read(appRouterProvider).push('/balance'));
     await tester.pumpAndSettle();
     expect(find.text('-Rp. 5.000'), findsNWidgets(2)); // a debt is not "-"
+    expect(find.textContaining('#656231 · Refund'), findsOneWidget);
     expect(find.textContaining('setiap Senin'), findsOneWidget);
     expect(balances.asked.toSet(), {(driverId: null, partnerId: 'warung')});
   });
@@ -448,29 +516,141 @@ void main() {
     expect(find.text('Driver Antar Kota'), findsNothing);
   });
 
-  testWidgets('a tap on a dashboard order opens it', (tester) async {
+  testWidgets('the dashboard counts the new orders and leads to them', (
+    tester,
+  ) async {
     await Jiffy.setLocale('id');
     await start(tester, _merchant, PartnerMode.foodGroceries);
-    // The first is drawn as an alert, the second as a plain row.
-    final queue = [
-      _order('a', OrderStatus.placed),
-      _order('b', OrderStatus.placed),
-    ];
-    // Once for the numbers, once for the queue, which only then starts to listen.
-    orders.queue.add(queue);
-    await tester.pump();
-    await tester.pump();
-    orders.queue.add(queue);
+    orders.queue.add([]);
     await tester.pumpAndSettle();
-    for (final (i, order) in queue.indexed) {
-      orders.detail = order;
-      await tester.tap(find.textContaining('0 item').at(i));
-      await tester.pumpAndSettle();
-      expect(find.byType(OrderActionBar), findsOneWidget);
-      container.read(appRouterProvider).pop();
-      await tester.pumpAndSettle();
-    }
-    expect(orders.calls, isEmpty);
+    expect(find.text('Belum ada pesanan baru'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget); // today's orders, no badge
+
+    orders.queue.add([
+      // Newest first, as the repo gives them.
+      _order('a', OrderStatus.placed),
+      _order('b', OrderStatus.placed).copyWith(
+        orderBy: const UserApp(id: 'ani', name: 'Ani', phone: ''),
+      ),
+      _order('c', OrderStatus.accepted),
+    ]);
+    await tester.pumpAndSettle();
+    final badge = find.descendant(
+      of: find.byType(NavigationBar),
+      matching: find.text('2'),
+    );
+    expect(badge, findsOneWidget);
+    expect(find.text('2 pesanan baru'), findsOneWidget);
+    expect(find.text('Terima'), findsNothing);
+
+    await tester.tap(find.text('Lihat pesanan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Terima'), findsNWidgets(2));
+    expect(badge, findsOneWidget);
+    final tabBadge = find.descendant(
+      of: find.byType(OrdersScreen),
+      matching: find.widgetWithText(Badge, '2'),
+    );
+    expect(tabBadge, findsOneWidget);
+    // The longest wait on top.
+    expect(
+      tester.getTopLeft(find.text('Ani')).dy,
+      lessThan(tester.getTopLeft(find.text('Budi')).dy),
+    );
+
+    orders.queue.add([_order('c', OrderStatus.accepted)]);
+    await tester.pumpAndSettle();
+    expect(badge, findsNothing);
+    expect(tabBadge, findsNothing);
+  });
+
+  testWidgets('an order card says what to cook, and later where it is', (
+    tester,
+  ) async {
+    await Jiffy.setLocale('id');
+    await start(tester, _merchant, PartnerMode.foodGroceries);
+    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.pump(); // still loading
+    OrderApp order(String id, OrderStatus status) =>
+        _order(id, status).copyWith(
+          products: const [
+            ProductOrder(
+              product: Product(id: 'nasi', name: 'Nasi Cakalang', price: 20000),
+              quantity: 3,
+              totalPrice: 60000,
+            ),
+          ],
+          note: 'Tanpa kemangi',
+          driverName: status == OrderStatus.claimed ? 'Kiki' : '',
+          cancelReason: 'Salah alamat',
+        );
+    orders.queue.add([
+      order('a', OrderStatus.placed),
+      order('b', OrderStatus.claimed),
+      order('c', OrderStatus.canceled),
+      order('d', OrderStatus.canceled).copyWith(pickedUpAt: DateTime.now()),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('3×'), findsOneWidget);
+    expect(find.text('Tanpa kemangi'), findsOneWidget);
+    expect(find.text('Rp 60.000'), findsOneWidget);
+
+    await tester.tap(find.text('Diproses 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('3×'), findsOneWidget);
+    expect(find.text('Kiki menuju toko'), findsOneWidget);
+
+    await tester.tap(find.text('Selesai'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dibatalkan · Salah alamat'), findsNWidgets(2));
+    // Paid only for the one that a courier had picked up.
+    expect(find.text('Rp 60.000'), findsOneWidget);
+  });
+
+  testWidgets('orders of chosen days and status go out as one PDF', (
+    tester,
+  ) async {
+    await Jiffy.setLocale('id');
+    await start(tester, _merchant, PartnerMode.foodGroceries);
+    await tester.tap(find.byType(NavigationDestination).at(1));
+    await tester.pump(); // still loading
+    orders.queue.add([]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ekspor'));
+    await tester.pumpAndSettle();
+    Future<void> share() => tester.runAsync(() async {
+      await tester.tap(find.text('Bagikan PDF'));
+      // Made in its own isolate, in real time.
+      for (var i = 0; i < 100 && output.shared.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+        if (find.textContaining('Tidak ada pesanan').evaluate().isNotEmpty) {
+          return;
+        }
+      }
+    });
+
+    orders.past = [_order('a', OrderStatus.rejected)];
+    await tester.tap(find.text('Hari ini'));
+    await tester.tap(find.text('Sampai & selesai'));
+    await tester.pumpAndSettle();
+    await share();
+    expect(
+      find.text('Tidak ada pesanan untuk periode dan status ini.'),
+      findsOneWidget,
+    );
+    expect(output.shared, isEmpty);
+    expect(orders.asked!.partnerId, _merchant.partnerId);
+    expect(
+      DateUtils.isSameDay(orders.asked!.dateRange!.start, DateTime.now()),
+      isTrue,
+    );
+
+    orders.past = [_order('b', OrderStatus.finished), ...orders.past];
+    await share();
+    await tester.pumpAndSettle();
+    expect(output.shared.single, startsWith('Pesanan Toko Warung '));
+    expect(find.textContaining('Tidak ada pesanan untuk'), findsNothing);
   });
 
   testWidgets('merchant accepts, and cancels what no courier has taken', (
@@ -503,6 +683,42 @@ void main() {
     expect(find.text('Status pesanan ini sudah berubah'), findsOneWidget);
   });
 
+  testWidgets('merchant rejects with a reason from the list, or writes one', (
+    tester,
+  ) async {
+    await Jiffy.setLocale('id');
+    await start(tester, _merchant, PartnerMode.kurir);
+    final reject = find.widgetWithText(MButton, 'Tolak pesanan');
+    bool canReject() => tester.widget<MButton>(reject).onPressed != null;
+
+    await openOrder(tester, _order('a', OrderStatus.placed));
+    await tester.tap(find.text('Tolak'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    expect(canReject(), isFalse);
+    await tester.tap(find.text('Stok habis'));
+    await tester.pumpAndSettle();
+    await tester.tap(reject);
+    await tester.pumpAndSettle();
+    expect(orders.calls, ['reject a Stok habis']);
+    expect(reject, findsNothing);
+
+    await tester.tap(find.text('Tolak'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 320 * tester.view.devicePixelRatio, // the keyboard
+    );
+    addTearDown(tester.view.resetViewInsets);
+    await tester.tap(find.text('Lainnya'));
+    await tester.pumpAndSettle();
+    expect(canReject(), isFalse);
+    await tester.enterText(find.byType(TextField), ' Listrik padam ');
+    await tester.pumpAndSettle();
+    await tester.tap(reject);
+    await tester.pumpAndSettle();
+    expect(orders.calls.last, 'reject a Listrik padam');
+  });
+
   test('only a changed stock is saved, as orders lower it meanwhile', () async {
     final products = _Products();
     final container = ProviderContainer(
@@ -522,32 +738,228 @@ void main() {
     await form.save();
     form.updateField(price: 3);
     await form.save();
-    expect(products.stockWritten, [false, true, false]);
+    expect(products.seenStocks, [null, 5, null]);
   });
 
-  testWidgets('prices show dots, and one typed with dots is read right', (
-    tester,
-  ) async {
-    await setGoldenSurface(tester);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          currentSessionProvider.overrideWith(() => _Session(_merchant)),
-          productRepoProvider.overrideWithValue(_Products()),
-        ],
-        child: goldenApp(const ProductDetailScreen(productId: 'nasi')),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('1.228.000'), findsOneWidget);
+  group('product screen', () {
+    late _Products products;
 
-    await tester.tap(find.text('Edit'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.widgetWithText(TextField, '1228000'), '25.000');
-    final form = ProviderScope.containerOf(
-      tester.element(find.byType(ProductDetailScreen)),
-    ).read(productDetailProvider('nasi'));
-    expect(form.value?.product.price, 25000);
+    Future<void> open(WidgetTester tester, String? id) async {
+      products = _Products();
+      await setGoldenSurface(tester);
+      final box = await Hive.openBox<String>(
+        partnerModeBox,
+        bytes: Uint8List(0),
+      );
+      addTearDown(box.close);
+      await box.put(_merchant.id, PartnerMode.foodGroceries.name);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentSessionProvider.overrideWith(() => _Session(_merchant)),
+            productRepoProvider.overrideWithValue(products),
+          ],
+          child: goldenApp(ProductDetailScreen(productId: id)),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(MField, label),
+      matching: find.byType(TextField),
+    );
+
+    testWidgets('a price shows dots while typed, and saving shows it', (
+      tester,
+    ) async {
+      await open(tester, 'nasi');
+      expect(find.textContaining('Rp 1.228.000'), findsOneWidget);
+
+      await tester.tap(find.text('Ubah produk'));
+      await tester.pumpAndSettle();
+      final price = field('Harga per porsi');
+      await tester.ensureVisible(price);
+      await tester.enterText(price, '25000');
+      expect(tester.widget<TextField>(price).controller!.text, '25.000');
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+      expect(products.saved?.price, 25000);
+      expect(find.textContaining('Rp 25.000'), findsOneWidget);
+      expect(find.text('Perubahan disimpan.'), findsOneWidget);
+    });
+
+    testWidgets('a dot in the price can be deleted past', (tester) async {
+      await open(tester, 'nasi');
+      await tester.tap(find.text('Ubah produk'));
+      await tester.pumpAndSettle();
+      final price = field('Harga per porsi');
+      await tester.ensureVisible(price);
+      await tester.tap(price);
+      // Backspace right of "1.228".
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '1.22.000',
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+      );
+      await tester.pump();
+      final value = tester.widget<TextField>(price).controller!.value;
+      expect(value.text, '122.000');
+      expect(value.selection.baseOffset, 3);
+    });
+
+    testWidgets('leaving a changed form asks first and keeps nothing', (
+      tester,
+    ) async {
+      await open(tester, 'nasi');
+      await tester.tap(find.text('Ubah produk'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Nama produk'), 'Bubur');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lanjut mengisi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bubur'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nasi'), findsOneWidget);
+      expect(products.saved, isNull);
+
+      // Nothing changed: no question.
+      await tester.tap(find.text('Ubah produk'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Ubah produk'), findsOneWidget);
+      expect(find.text('Simpan perubahan'), findsNothing);
+    });
+
+    testWidgets('the switch takes a product off sale, leaving its stock', (
+      tester,
+    ) async {
+      await open(tester, 'nasi');
+      await tester.tap(find.byType(Switch));
+      await tester.pumpAndSettle();
+      expect(products.saved?.status, ProductStatus.unavailable);
+      expect(products.seenStocks, [null]);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    });
+
+    testWidgets('the stock alone changes in its sheet, not over an order', (
+      tester,
+    ) async {
+      await open(tester, 'nasi');
+      await tester.tap(find.text('Ubah stok'));
+      await tester.pumpAndSettle();
+      final save = find.widgetWithText(MButton, 'Simpan stok');
+      expect(tester.widget<MButton>(save).onPressed, isNull);
+      await tester.tap(find.byTooltip('Tambah satu'));
+      await tester.tap(find.byTooltip('Tambah satu'));
+      await tester.tap(find.byTooltip('Kurangi satu'));
+      await tester.pump();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(products.stock, 6);
+      expect(products.saved, isNull);
+      expect(find.text('Stok disimpan.'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
+
+      // Two are ordered while the shop types.
+      await tester.tap(find.text('Ubah stok'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 1),
+      );
+      await tester.enterText(find.byType(TextField), '30');
+      products.stock = 4;
+      await tester.pump();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(products.stock, 4);
+      expect(find.textContaining('Stok baru saja berubah'), findsOneWidget);
+      expect(find.text('Sekarang 4'), findsOneWidget);
+      expect(find.text('30'), findsOneWidget);
+
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(products.stock, 30);
+      expect(find.text('Simpan stok'), findsNothing);
+    });
+
+    testWidgets('the form does not save a stock over an order either', (
+      tester,
+    ) async {
+      await open(tester, 'nasi');
+      await tester.tap(find.text('Ubah produk'));
+      await tester.pumpAndSettle();
+      final stock = field('Jumlah yang bisa dijual');
+      await tester.enterText(field('Nama produk'), 'Bubur');
+      await tester.enterText(stock, '30');
+      products.stock = 4;
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+      expect(products.saved, isNull);
+      expect(products.stock, 4);
+      expect(find.textContaining('berubah jadi 4'), findsOneWidget);
+      expect(tester.widget<TextField>(stock).controller!.text, '30');
+
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+      expect(products.stock, 30);
+      expect(products.saved?.name, 'Bubur');
+
+      // The message lies over the form's button for a moment.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      // Another field alone leaves the stock to the orders.
+      await tester.tap(find.text('Ubah produk'));
+      await tester.pumpAndSettle();
+      await tester.enterText(field('Nama produk'), 'Bubur Manado');
+      products.stock = 28;
+      await tester.tap(find.text('Simpan perubahan'));
+      await tester.pumpAndSettle();
+      expect(products.seenStocks, [5, 4, null]);
+      expect(products.stock, 28);
+      expect(find.text('28'), findsOneWidget);
+    });
+
+    testWidgets('a new product says what is missing', (tester) async {
+      await open(tester, null);
+      await tester.tap(find.widgetWithText(MButton, 'Tambah produk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Isi nama produk.'), findsOneWidget);
+      expect(find.text('Isi harga produk.'), findsOneWidget);
+      expect(find.text('Isi berat produk.'), findsOneWidget);
+
+      // The weight alone still blocks it.
+      await tester.enterText(field('Nama produk'), 'Bubur');
+      await tester.enterText(field('Harga per porsi'), '15000');
+      await tester.tap(find.widgetWithText(MButton, 'Tambah produk'));
+      await tester.pumpAndSettle();
+      expect(find.text('Isi harga produk.'), findsNothing);
+      expect(find.text('Isi berat produk.'), findsOneWidget);
+      expect(find.byType(ProductDetailScreen), findsOneWidget);
+
+      // Laundry has no stock, and a kilogram needs no weight.
+      expect(field('Jumlah yang bisa dijual'), findsOneWidget);
+      await tester.ensureVisible(find.text('Laundri'));
+      await tester.tap(find.text('Laundri'));
+      final kilogram = find.text('Kilogram');
+      await tester.ensureVisible(kilogram);
+      await tester.tap(kilogram);
+      await tester.pumpAndSettle();
+      expect(field('Jumlah yang bisa dijual'), findsNothing);
+      expect(find.text('Isi berat produk.'), findsNothing);
+      expect(find.text('Harga per kilogram'), findsOneWidget);
+    });
   });
 
   testWidgets('delete account: asks first, says why not, then signs out', (
@@ -718,5 +1130,41 @@ void main() {
       isTrue,
     );
     expect(isInProgress(OrderStatus.inTransit), isTrue);
+  });
+
+  testWidgets('a time picked just before "Simpan" is saved', (tester) async {
+    await start(tester, _merchant, PartnerMode.foodGroceries);
+    orders.queue.add(const []);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Jam operasional'));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum diatur'), findsOneWidget);
+
+    await tester.tap(find.text('Jam biasa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('22:00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.keyboard_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, '02');
+    await tester.tap(find.text('Pilih'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Tutup jam 02:00 keesokan harinya.'), findsOneWidget);
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    final shop = shops.saved.single;
+    expect((shop.openHour, shop.closeHour), ('08:00', '02:00'));
+
+    // A day of its own leaves the usual hours alone.
+    await tester.ensureVisible(find.text('Minggu'));
+    await tester.tap(find.text('Minggu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch));
+    await tester.pump();
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(shops.saved.last.dayHours, {7: null});
+    expect(shops.saved.last.openHour, '');
   });
 }

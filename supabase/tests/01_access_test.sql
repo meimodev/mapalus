@@ -93,6 +93,8 @@ insert into tests.writes values
   ('consumer', 'edits a shop', '0', $$ update public.partners set name = 'X' $$),
   ('guest', 'edits a shop', 'denied', $$ update public.partners set name = 'X' $$),
   ('merchant-a', 'switches own shop on or off', 'denied', $$ update public.partners set is_active = true $$),
+  ('merchant-a', 'sets own hours', '1', $$ update public.partners set day_hours = '{"7": null}' where name = 'Shop A' $$),
+  ('merchant-a', 'sets hours of another shop', '0', $$ update public.partners set day_hours = '{"7": null}' where name = 'Shop B' $$),
   ('merchant-a', 'sets own rating', 'denied', $$ update public.partners set rating = 5 $$),
   ('merchant-a', 'sets own product rating', 'denied', $$ update public.products set rating = 5 $$),
   ('merchant-a', 'adds a product already rated', 'denied', $$ insert into public.products (partner_id, name, rating) values ('a0000000-0000-0000-0000-000000000000', 'X', 5) $$),

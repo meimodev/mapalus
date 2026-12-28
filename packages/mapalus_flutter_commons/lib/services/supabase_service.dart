@@ -104,10 +104,21 @@ class SupabaseService {
   }
 
   /// Send only columns the user may edit. Asking for the row back turns "no row you may change" into
-  /// an error; the database reports that as success otherwise.
-  Future<DbRow> update(String table, String id, DbRow values) => run(
+  /// an error; the database reports that as success otherwise. With [when], only a row that still has
+  /// those values is changed.
+  Future<DbRow> update(
+    String table,
+    String id,
+    DbRow values, {
+    Map<String, Object> when = const {},
+  }) => run(
     'update $table $id',
-    () => _client.from(table).update(values).eq('id', id).select().single(),
+    () => _client
+        .from(table)
+        .update(values)
+        .match({'id': id, ...when})
+        .select()
+        .single(),
   );
 
   Future<void> updateWhere(

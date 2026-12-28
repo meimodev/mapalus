@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
+/// Tells the customer when the shop of [product] is closed. It still takes orders for a later slot, but
+/// without one in which it is open, nothing goes into the basket. The database checks the order too.
 /// Asks before [product] pushes other products out of the basket: a basket holds one shop's
 /// products (ADR-0002), and laundry is always a basket of its own. Returns `true` if the caller
 /// may go on, at once when nothing would be lost.
@@ -11,7 +13,33 @@ Future<bool> confirmNewBasket(
   WidgetRef ref,
   Product product,
 ) async {
+  final shops = ref.read(foodProvider).value?.partners ?? const <Partner>[];
+  final seller = shops.where((s) => s.id == product.partnerId).firstOrNull;
+  final now = DateTime.now();
   final basket = ref.read(cartProvider).productOrders;
+  if (seller != null &&
+      !seller.isOpenAt(now) &&
+      // Once per basket.
+      !basket.any((order) => order.product.partnerId == seller.id)) {
+    var later = false;
+    final asked = await tryOrTell(context, () async {
+      final slots = await ref.read(appRepoProvider).getDeliveryTimes();
+      later = slots.any((slot) => seller.takesOrderFor(slot, now));
+    });
+    if (!asked || !context.mounted) return false;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            '${seller.name}: ${seller.openStatus(now)}. '
+            '${later ? 'Pesananmu diantar nanti, pilih waktunya saat bayar.' : 'Belum bisa menerima pesanan.'}',
+          ),
+        ),
+      );
+    if (!later) return false;
+  }
+
   final lost = basket.where(
     (order) =>
         order.product.partnerId != product.partnerId ||
@@ -20,7 +48,6 @@ Future<bool> confirmNewBasket(
   );
   if (lost.isEmpty) return true;
 
-  final shops = ref.read(foodProvider).value?.partners ?? const <Partner>[];
   final shop = shops
       .where((shop) => shop.id == lost.first.product.partnerId)
       .firstOrNull;

@@ -34,19 +34,22 @@ class MChip extends StatelessWidget {
           borderRadius: BorderRadius.circular(999.r),
           border: Border.all(color: border),
         ),
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (leading != null) ...[
-              IconTheme(
-                data: IconThemeData(color: fg, size: 14.sp),
-                child: leading!,
-              ),
-              SizedBox(width: 6.w),
+        // As wide as its label, also in a Wrap.
+        child: Center(
+          widthFactor: 1,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leading != null) ...[
+                IconTheme(
+                  data: IconThemeData(color: fg, size: 14.sp),
+                  child: leading!,
+                ),
+                SizedBox(width: 6.w),
+              ],
+              Text(label, style: context.text.caption.w600.copyWith(color: fg)),
             ],
-            Text(label, style: context.text.caption.w600.copyWith(color: fg)),
-          ],
+          ),
         ),
       ),
     );

@@ -74,6 +74,19 @@ class _Partners extends Fake implements PartnerRepo {
   ];
 }
 
+class _ClosedPartner extends Fake implements PartnerRepo {
+  @override
+  Future<List<Partner>> readPartnersForHome() async => [
+    _shop('Ani').copyWith(
+      openHour: '08:00',
+      closeHour: '08:00',
+      dayHours: {6: (open: '09:00', close: '15:00')},
+      openOverride: false,
+      overrideUntil: DateTime.now().add(const Duration(seconds: 30)),
+    ),
+  ];
+}
+
 /// Answers when the test says so.
 class _SlowPartners extends Fake implements PartnerRepo {
   final answer = Completer<List<Partner>>();
@@ -87,7 +100,8 @@ class _App extends Fake implements AppRepo {
   @override
   Future<DeliveryModifiers?> getDeliveryModifiers() async => null;
   @override
-  Future<List<DeliveryTime>> getDeliveryTimes() async => const [];
+  Future<List<DeliveryTime>> getDeliveryTimes() async => slots;
+  List<DeliveryTime> slots = const [];
 }
 
 void main() {
@@ -114,6 +128,67 @@ void main() {
       'Bebek',
     ]);
     expect(const FoodState().foods, isEmpty);
+  });
+
+  test('a closed shop comes last, and so does all of its food', () {
+    final state = FoodState(
+      partners: [_shop('A', 5).copyWith(openOverride: false), _shop('B')],
+      products: [_food('A', 'Ayam'), _food('B', 'Mie'), _food('B', 'Nasi')],
+    );
+    expect(state.shopsFor(ProductType.food).map((s) => s.id), ['B', 'A']);
+    expect(state.foods.map((f) => f.name), ['Mie', 'Nasi', 'Ayam']);
+  });
+
+  testWidgets('a closed shop shows its menu and week, and sells for later', (
+    tester,
+  ) async {
+    final app = _App();
+    await setGoldenSurface(tester);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(null),
+          orderRepoProvider.overrideWithValue(_Orders()),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWithValue(_ClosedPartner()),
+          appRepoProvider.overrideWithValue(app),
+          myLocationProvider.overrideWith((_) async => null),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'food')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tutup · Warung Ani'), findsWidgets);
+    await tester.tap(find.widgetWithText(OutletRow, 'Warung Ani'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Lihat jadwal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jam buka toko'), findsOneWidget);
+    expect(find.text('Buka 24 jam'), findsNWidgets(6));
+    expect(find.text('09:00 – 15:00'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Belum bisa menerima pesanan'), findsOneWidget);
+    expect(find.byType(MFloatingCartBar), findsNothing);
+
+    app.slots = [
+      DeliveryTime(
+        id: 'noon',
+        name: DeliveryTimeName.noon,
+        available: true,
+        discount: 0,
+        start: DateTime(2026),
+        end: DateTime(2026, 1, 1, 23, 59),
+      ),
+    ];
+    await tester.tap(find.byIcon(Icons.add_rounded).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pesananmu diantar nanti'), findsOneWidget);
+    expect(find.byType(MFloatingCartBar), findsOneWidget);
   });
 
   testWidgets('Makanan opens with recommendations, then searches by category '

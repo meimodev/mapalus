@@ -72,7 +72,7 @@ class OrderDetailScreen extends ConsumerWidget {
                   ],
                   if (order.voucher != null) ...[
                     Gap.h12,
-                    _VoucherSection(voucher: order.voucher!),
+                    _VoucherSection(order: order),
                   ],
                   Gap.h24,
                 ],
@@ -125,7 +125,7 @@ class _HeaderSection extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '#${order.id.length > 8 ? order.id.substring(0, 8) : order.id}',
+                  '#${order.number}',
                   style: context.text.mono.copyWith(
                     fontSize: 14,
                     color: context.colors.inkHi,
@@ -585,10 +585,7 @@ class _DeliverySection extends StatelessWidget {
   Widget _infoChip(BuildContext context, IconData icon, String text) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: BaseSize.w8, vertical: 3),
-      decoration: BoxDecoration(
-        color: context.colors.brandSoft,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: context.colors.tile(radius: 20),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -596,7 +593,7 @@ class _DeliverySection extends StatelessWidget {
           Gap.w4,
           Text(
             text,
-            style: context.text.small.copyWith(color: context.colors.brandInk),
+            style: context.text.small.copyWith(color: context.colors.brand),
           ),
         ],
       ),
@@ -658,8 +655,8 @@ class _RatingSection extends StatelessWidget {
 // ── Voucher ──────────────────────────────────────────────────────────────────
 
 class _VoucherSection extends StatelessWidget {
-  const _VoucherSection({required this.voucher});
-  final Voucher voucher;
+  const _VoucherSection({required this.order});
+  final OrderApp order;
 
   @override
   Widget build(BuildContext context) {
@@ -677,7 +674,7 @@ class _VoucherSection extends StatelessWidget {
               border: Border.all(color: context.colors.success.withAlpha(60)),
             ),
             child: Text(
-              voucher.code,
+              order.voucher!.code,
               style: context.text.mono.w600.copyWith(
                 color: context.colors.success,
               ),
@@ -685,7 +682,7 @@ class _VoucherSection extends StatelessWidget {
           ),
           Gap.w12,
           Text(
-            '- Rp ${fmt.format(voucher.discount.toInt())}',
+            '- Rp ${fmt.format(order.discount.toInt())}',
             style: context.text.body.copyWith(color: context.colors.success),
           ),
         ],

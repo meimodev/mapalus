@@ -191,7 +191,7 @@ class _PartnerList extends StatelessWidget {
                       final active = p.id == selectedId;
                       return Material(
                         color: active
-                            ? context.colors.brandSoft
+                            ? context.colors.brandTile
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(AdminRadius.md),
                         child: InkWell(
@@ -199,29 +199,32 @@ class _PartnerList extends StatelessWidget {
                           onTap: () => onSelect(p),
                           child: Padding(
                             padding: const EdgeInsets.all(AdminSpace.x3),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        p.name,
-                                        style: context.adminText.bodyStrong,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        p.phone.isEmpty ? '—' : p.phone,
-                                        style: context.adminText.small,
-                                      ),
-                                    ],
+                            child: OnBrandTile(
+                              active: active,
+                              builder: (context) => Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          p.name,
+                                          style: context.adminText.bodyStrong,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          p.phone.isEmpty ? '—' : p.phone,
+                                          style: context.adminText.small,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: AdminSpace.x2),
-                                _ActiveBadge(active: p.isActive),
-                              ],
+                                  const SizedBox(width: AdminSpace.x2),
+                                  _ActiveBadge(active: p.isActive),
+                                ],
+                              ),
                             ),
                           ),
                         ),

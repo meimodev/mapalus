@@ -11,6 +11,8 @@ abstract class OrderApp with _$OrderApp {
   @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
   const factory OrderApp({
     required String id,
+    // For people to read out. The database gives it; 0 until then.
+    @Default(0) int number,
     required List<ProductOrder> products,
     required String partnerId,
     required OrderStatus status,
@@ -77,6 +79,13 @@ extension XOrderApp on OrderApp {
 
   /// What the shop keeps.
   double get shopIncome => foodPrice - commission;
+
+  /// Whether [shopIncome] is earned by now. The shop also keeps its money for goods that a kurir took
+  /// and nobody paid for (ADR-0014).
+  bool get countsAsIncome =>
+      status == OrderStatus.delivered ||
+      status == OrderStatus.finished ||
+      (status == OrderStatus.canceled && pickedUpAt != null);
 
   /// What the voucher took off.
   double get discount => foodPrice + deliveryFee + serviceFee - totalAmount;

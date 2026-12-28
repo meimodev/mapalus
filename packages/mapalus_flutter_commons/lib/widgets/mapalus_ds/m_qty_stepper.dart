@@ -39,17 +39,14 @@ class MQtyStepper extends StatelessWidget {
 
     return Container(
       padding: EdgeInsets.all(2.w),
-      decoration: BoxDecoration(
-        color: context.colors.brandSoft,
-        borderRadius: BorderRadius.circular(999.r),
-      ),
+      decoration: context.colors.tile(radius: 999.r),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           _circle(
             onTap: onSub,
             bg: Colors.transparent,
-            fg: context.colors.brandInk,
+            fg: context.colors.brand,
             size: 28.w,
             icon: Icons.remove_rounded,
             iconSize: 14.sp,
@@ -60,7 +57,7 @@ class MQtyStepper extends StatelessWidget {
               '$qty',
               textAlign: TextAlign.center,
               style: context.text.bodyStrong.copyWith(
-                color: context.colors.brandInk,
+                color: context.colors.brand,
                 fontSize: 13.sp,
               ),
             ),

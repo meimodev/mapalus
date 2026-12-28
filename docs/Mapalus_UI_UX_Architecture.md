@@ -36,12 +36,15 @@ open screen follows the mode. Never write a color value in a screen.
 - Amber is the only accent, and the same `#F59500` in both modes. On white it is only 2.3:1, so what must be read
   or found takes `brandInk`, which is dark in light mode. An icon in `brand` has its label beside it.
 - The one exception is a few words at display size, such as the name on Beranda: those are `brand`.
-- `successSoft`, `brandSoft` and the like are the tint behind text or an icon of the same color. Do not
-  put them on `surfaceHi`.
-- An amber icon stands on a dark brown square in both modes; in light that is `brandTile`, `#2A2118`. A quiet one, as in
-  the list on Profil, has a thin line around it in light. `tile` in `AppColors` makes both.
+- `successSoft` and the like are the tint behind text or an icon of the same color. Do not put them on `surfaceHi`.
+- No background is pale amber. What stands out in the brand color is dark brown in both modes; in light that is
+  `brandTile`, `#2A2118`: behind an icon, a badge, a chip, a chosen card or row, the new order, the active
+  delivery and the sign of an open shop.
+  Its words are in `brand`; a whole card or row goes in `OnBrandTile`, which gives everything on it the dark colors. A
+  quiet icon, as in the list on Profil, has a thin line around it in light. `tile` in `AppColors` makes both boxes.
+- `brandSoft` is only what shows under a finger and over selected text.
 - Light is flat: no gradient, and no glow under a button. Dark has them, through `fade` and `glow`. A tint in light is
-  only for what has a meaning: a status, or what is chosen. Two gradients stay in both, because they do a job: the
+  only for a status. Two gradients stay in both, because they do a job: the
   light over what is loading, and the edge above the map.
 - `fieldBorder` goes around a field, `skeleton` fills what is still loading.
 - In light, text reaches at least 4.5:1, except `inkDim`. Check a new pair in both modes.
@@ -85,7 +88,7 @@ screen. See [ADR-0007](adr/0007-super-admin-web-console.md).
 | App | Main navigation |
 |---|---|
 | Customer | Bottom tabs: Beranda, Pesanan, Profil |
-| Partner, shop | Bottom tabs: Dashboard, Pesanan, Produk |
+| Partner, shop | Bottom tabs: Dashboard, Pesanan (with the number of new orders), Produk |
 | Partner, courier | One dashboard |
 | Console | Side rail that opens on hover |
 
@@ -100,6 +103,9 @@ screen. See [ADR-0007](adr/0007-super-admin-web-console.md).
   Belanja, Laundry and Antar Kota open a page that says what is coming.
 - **Ordering**: shop, dishes, cart, "Pengiriman & Bayar". The bar with the cart total appears once
   something is in the cart.
+- **Shop**: its rating, distance and whether it is open, with today's hours. "Lihat jadwal" opens the
+  whole week. A closed shop comes last in the list. It takes orders for a later slot in which it
+  is open, and the first "+" says so ([ADR-0016](adr/0016-shop-hours.md)).
 - **Pengiriman & Bayar**: a saved address or a point on the map, "Antar sekarang" or a slot later, a
   voucher, and every part of the price. The customer pays the courier, in cash or by transfer, so there
   is no payment to choose.
@@ -110,8 +116,30 @@ screen. See [ADR-0007](adr/0007-super-admin-web-console.md).
 
 Used in a kitchen and on the road: high contrast, large targets, one main action per card.
 
-- **Shop**: new orders come first, with "Tolak" and "Terima". The order then waits for a courier; a shop
-  never delivers ([ADR-0013](adr/0013-only-couriers-deliver.md)). A product can be marked "Habis".
+- **Shop dashboard**: open or closed, how many orders are new, "Jam operasional", today's numbers and
+  the balance. The orders themselves are answered on the Pesanan tab, where the one button leads.
+- **Jam operasional**: on top the sign on the door, on `brandTile` while the shop is open and a plain card
+  while it is closed, with the button that turns it. Under it one card with the week: the usual hours,
+  then each day on a line from 00 to 24, amber where the shop is open, with a mark at the time now. A
+  tap opens a sheet for those hours, and every sheet saves by itself.
+- **Shop orders**: tabs "Baru" (with the number of new orders as a red badge),
+  "Diproses", "Sampai", "Selesai". Until a courier picks it up, a card shows
+  what to prepare: each product with its quantity, the note and the delivery time. After that one line
+  says where the order is, or how it ended. No status badge: the tab and that line say it.
+  "Tolak" and "Terima", the longest wait first in "Baru". "Tolak" asks for a reason from
+  a list, with "Lainnya" to write one; the customer reads it. An accepted order waits for a courier; a
+  shop never delivers ([ADR-0013](adr/0013-only-couriers-deliver.md)).
+  "Ekspor" makes a PDF of the orders that came in on the chosen days: by status, with every detail or
+  one line each, with or without the customer's name and note. Never the phone number or address.
+- **Product**: the photo across the width, then the name, category, price and description as customers
+  see them. The switch "Bisa dipesan" saves at once; below it the stock and the weight for the ongkir.
+  "Ubah stok" opens a sheet with − and + around the number. It saves only the stock, and not over an
+  order that changed it meanwhile: it then shows the new stock and asks to check.
+  "Ubah produk" opens the form, the same as for a new product. The save button stays in reach at the
+  bottom. Name, price and weight are required, and each problem shows at its field. Leaving with
+  changes asks first. A stock changed here is not saved over an order either: nothing is saved, the
+  message tells the new stock, and saving again keeps the typed one. Laundry has no stock, and a
+  product sold per kilogram asks no weight.
 - **Courier**: earnings, the orders to take, and the active ones with the amount to collect and the
   address. Steps: "Ambil", "Sudah diambil", "Tandai Diantar". Where balances are switched on, the card
   says what is taken from the balance ([ADR-0014](adr/0014-courier-and-shop-balances.md)).

@@ -103,52 +103,55 @@ class _IntercityScreenState extends State<IntercityScreen> {
                       padding: EdgeInsets.only(bottom: 10.h),
                       child: MCard(
                         onTap: () => setState(() => _vehicle = i),
-                        background: active ? context.colors.brandSoft : null,
+                        background: active ? context.colors.brandTile : null,
                         borderColor: active ? context.colors.brand : null,
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 48.w,
-                              height: 36.w,
-                              decoration: context.colors.tile(
-                                radius: 8.r,
-                                fill: context.colors.surfaceAlt,
+                        child: OnBrandTile(
+                          active: active,
+                          builder: (context) => Row(
+                            children: [
+                              Container(
+                                width: 48.w,
+                                height: 36.w,
+                                decoration: context.colors.tile(
+                                  radius: 8.r,
+                                  fill: context.colors.surfaceAlt,
+                                ),
+                                child: Icon(
+                                  Icons.directions_car_rounded,
+                                  size: 22,
+                                  color: context.colors.inkHi,
+                                ),
                               ),
-                              child: Icon(
-                                Icons.directions_car_rounded,
-                                size: 22,
-                                color: context.colors.inkHi,
-                              ),
-                            ),
-                            SizedBox(width: 12.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    v.name,
-                                    style: context.text.bodyStrong.copyWith(
-                                      color: context.colors.inkHi,
+                              SizedBox(width: 12.w),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      v.name,
+                                      style: context.text.bodyStrong.copyWith(
+                                        color: context.colors.inkHi,
+                                      ),
                                     ),
-                                  ),
-                                  SizedBox(height: 2.h),
-                                  Text(
-                                    v.detail,
-                                    style: context.text.small.copyWith(
-                                      color: context.colors.inkLo,
+                                    SizedBox(height: 2.h),
+                                    Text(
+                                      v.detail,
+                                      style: context.text.small.copyWith(
+                                        color: context.colors.inkLo,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            SizedBox(width: 8.w),
-                            Text(
-                              v.price.toDouble().formatNumberToCurrency(),
-                              style: context.text.bodyStrong.tabular.copyWith(
-                                color: context.colors.inkHi,
+                              SizedBox(width: 8.w),
+                              Text(
+                                v.price.toDouble().formatNumberToCurrency(),
+                                style: context.text.bodyStrong.tabular.copyWith(
+                                  color: context.colors.inkHi,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );

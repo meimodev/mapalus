@@ -117,7 +117,7 @@ class _StepMerchantListState extends ConsumerState<StepMerchantList>
 
     Widget foodCard(Product food) => DishCard(
       food: food,
-      shopName: shopOf[food.partnerId]!.name,
+      shop: shopOf[food.partnerId]!,
       onTap: () => _openFood(food),
     );
 

@@ -307,90 +307,100 @@ class _ActiveCard extends ConsumerWidget {
         : null;
 
     return MCard(
-      background: context.colors.brandSoft,
+      background: context.colors.brandTile,
       borderColor: context.colors.brand,
       // Customer, address and items.
       onTap: () => context.pushNamed('order-detail', extra: order.id),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            order.status.translate,
-            style: context.text.small.copyWith(color: context.colors.brandInk),
-          ),
-          Text(
-            order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
-            style: context.text.h3,
-          ),
-          Gap.h4,
-          Text(
-            [
-              if (shop != null) 'Ambil di ${shop.place}',
-              if (order.delivery case final delivery?)
-                [
-                  'Antar ke ${delivery.destination.place}',
-                  if (delivery.destination.detail.isNotEmpty)
-                    delivery.destination.detail,
-                ].join(' · '),
-              if (order.payment.method == PaymentMethod.cash)
-                'Tagih ${order.totalAmount.formatNumberToCurrency()} (tunai atau transfer)',
-              'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
-            ].join('\n'),
-            style: context.text.small.copyWith(color: context.colors.inkLo),
-          ),
-          Gap.h8,
-          Row(
-            children: [
-              Text(
-                'Lihat alamat & peta',
-                style: context.text.small.copyWith(
-                  color: context.colors.brandInk,
-                ),
+      child: OnBrandTile(
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              order.status.translate,
+              style: context.text.small.copyWith(
+                color: context.colors.brandInk,
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 18,
-                color: context.colors.brand,
-              ),
-            ],
-          ),
-          Gap.h12,
-          if (isClaimed)
+            ),
+            Text(
+              order.partnerName.isEmpty ? 'Pesanan' : order.partnerName,
+              style: context.text.h3,
+            ),
+            Gap.h4,
+            Text(
+              [
+                if (shop != null) 'Ambil di ${shop.place}',
+                if (order.delivery case final delivery?)
+                  [
+                    'Antar ke ${delivery.destination.place}',
+                    if (delivery.destination.detail.isNotEmpty)
+                      delivery.destination.detail,
+                  ].join(' · '),
+                if (order.payment.method == PaymentMethod.cash)
+                  'Tagih ${order.totalAmount.formatNumberToCurrency()} (tunai atau transfer)',
+                'Ongkir ${order.deliveryFee.formatNumberToCurrency()}',
+              ].join('\n'),
+              style: context.text.small.copyWith(color: context.colors.inkLo),
+            ),
+            Gap.h8,
             Row(
               children: [
-                Expanded(
-                  child: AsyncButton(
-                    label: 'Lepas',
-                    variant: MButtonVariant.secondary,
-                    action: () =>
-                        ref.read(orderRepoProvider).releaseOrder(order.id),
+                Text(
+                  'Lihat alamat & peta',
+                  style: context.text.small.copyWith(
+                    color: context.colors.brandInk,
                   ),
                 ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  flex: 2,
-                  child: AsyncButton(
-                    label: 'Sudah diambil',
-                    action: () =>
-                        ref.read(orderRepoProvider).markInTransit(order.id),
-                  ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 18,
+                  color: context.colors.brand,
                 ),
               ],
-            )
-          else ...[
-            AsyncButton(
-              label: 'Tandai Diantar',
-              action: () => ref.read(orderRepoProvider).markDelivered(order.id),
             ),
-            if (order.courierCut != null)
-              const Center(
-                child: TextButton(
-                  onPressed: contactAdmin,
-                  child: Text('Pelanggan tidak membayar? Hubungi admin'),
-                ),
+            Gap.h12,
+            if (isClaimed)
+              Row(
+                children: [
+                  Expanded(
+                    child: AsyncButton(
+                      label: 'Lepas',
+                      variant: MButtonVariant.secondary,
+                      action: () =>
+                          ref.read(orderRepoProvider).releaseOrder(order.id),
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    flex: 2,
+                    child: AsyncButton(
+                      label: 'Sudah diambil',
+                      action: () =>
+                          ref.read(orderRepoProvider).markInTransit(order.id),
+                    ),
+                  ),
+                ],
+              )
+            else ...[
+              AsyncButton(
+                label: 'Tandai Diantar',
+                action: () =>
+                    ref.read(orderRepoProvider).markDelivered(order.id),
               ),
+              if (order.courierCut != null)
+                Center(
+                  child: TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: context.colors.brandInk,
+                    ),
+                    onPressed: contactAdmin,
+                    child: const Text(
+                      'Pelanggan tidak membayar? Hubungi admin',
+                    ),
+                  ),
+                ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

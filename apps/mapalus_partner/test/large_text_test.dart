@@ -10,6 +10,7 @@ import 'package:mapalus_partner/app/modules/kurir/kurir.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_screen.dart';
+import 'package:mapalus_partner/app/modules/shop_hours/shop_hours_screen.dart';
 
 import 'golden/golden_harness.dart';
 
@@ -32,7 +33,8 @@ const _courier = UserApp(
 );
 
 OrderApp _order(OrderStatus status) => OrderApp(
-  id: status.name.padRight(12, '0'),
+  id: status.name,
+  number: 656231,
   partnerId: 'warung',
   partnerName: 'Rumah Makan Tinutuan Wakeke',
   products: [
@@ -294,6 +296,8 @@ Future<void> _pumpCase(WidgetTester tester, _Case c) async {
   await loadGoldenFonts(tester, settle: false);
   await _settle(tester);
   if (c.tap case final label?) {
+    await tester.ensureVisible(find.text(label));
+    await tester.pump();
     await tester.tap(find.text(label));
     await _settle(tester);
   }
@@ -319,9 +323,17 @@ void main() {
     'mode gate, courier': _as(_courier, const PartnerModeGateScreen()),
     'home': _as(_merchant, const HomeScreen()),
     'orders': _as(_merchant, const OrdersScreen()),
+    'orders, export': _as(_merchant, const OrdersScreen(), tap: 'Ekspor'),
     'products': _as(_merchant, const ProductsScreen()),
     'product': _as(_merchant, const ProductDetailScreen(productId: 'nasi')),
+    'product, stock': _as(
+      _merchant,
+      const ProductDetailScreen(productId: 'nasi'),
+      tap: 'Ubah stok',
+    ),
     'new product': _as(_merchant, const ProductDetailScreen()),
+    'shop hours': _as(_merchant, const ShopHoursScreen()),
+    'shop hours, a day': _as(_merchant, const ShopHoursScreen(), tap: 'Senin'),
     'settings, merchant': _as(_merchant, const SettingsScreen()),
     'settings, courier': _as(_courier, const SettingsScreen()),
     'light or dark': _as(_courier, const SettingsScreen(), tap: 'Tampilan'),

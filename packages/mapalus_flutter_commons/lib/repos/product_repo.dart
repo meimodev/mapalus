@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
+import 'package:mapalus_flutter_commons/shared/app_exception.dart';
 
 class ProductRepo {
   ProductRepo(this._db, this._storage);
@@ -32,14 +33,35 @@ class ProductRepo {
     where: req.partnerId.isEmpty ? null : ('partner_id', req.partnerId),
   );
 
-  /// Orders lower the stock meanwhile, so it is only written when [setStock] says it was changed here.
-  Future<Product> updateProduct(
-    Product product, {
-    bool setStock = false,
-  }) async {
+  /// The stock is only written with [seenStock], the number it was changed from: see [setStock].
+  Future<Product> updateProduct(Product product, {int? seenStock}) {
     final values = _editable(product);
-    if (!setStock) values.remove('stock_count');
-    return Product.fromJson(await _db.update('products', product.id, values));
+    if (seenStock == null) values.remove('stock_count');
+    return _update(product.id, values, seenStock);
+  }
+
+  /// Changes only the stock, and only while it is still what [seen] says: an order may have lowered
+  /// it since, and writing over that would sell the same portion twice. Otherwise nothing is saved,
+  /// and `stock_changed` tells the new stock.
+  Future<Product> setStock(Product seen, int stockCount) =>
+      _update(seen.id, {'stock_count': stockCount}, seen.stockCount);
+
+  Future<Product> _update(String id, DbRow values, int? seenStock) async {
+    try {
+      return Product.fromJson(
+        await _db.update(
+          'products',
+          id,
+          values,
+          when: {'stock_count': ?seenStock},
+        ),
+      );
+    } on AppException catch (e) {
+      if (e.code != 'not_found' || seenStock == null) rethrow;
+      final now = await readProduct(id);
+      if (now == null || now.stockCount == seenStock) rethrow;
+      throw AppException('stock_changed', detail: '${now.stockCount}');
+    }
   }
 
   /// The caller makes the id once and keeps it when trying again, so a retry cannot add it twice.

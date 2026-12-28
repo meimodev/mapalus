@@ -1,567 +1,323 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'product_detail_controller.dart';
 import 'product_detail_state.dart';
+import 'product_form.dart';
+import 'product_stock_sheet.dart';
+import 'products_screen.dart';
 
+/// Photos are cut to this shape when they are picked.
+const productPhotoRatio = 1024 / 720;
+
+/// One of the shop's products, or the form to change it. Without [productId], the form to add one.
 class ProductDetailScreen extends ConsumerWidget {
   const ProductDetailScreen({super.key, this.productId});
   final String? productId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final asyncState = ref.watch(productDetailProvider(productId));
-
-    return ScreenWrapper(
-      child: asyncState.when(
-        data: (state) => _buildContent(context, ref, state),
-        error: (error, _) => _buildError(context, ref, error),
-        loading: () => const Center(child: MLoading()),
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(
+    productDetailProvider(productId),
+  )) {
+    AsyncData(:final value) when value.mode == ProductDetailMode.view =>
+      _ProductView(productId: productId, product: value.product),
+    AsyncData(:final value) => ProductForm(productId: productId, state: value),
+    AsyncError(:final error) => Scaffold(
+      backgroundColor: context.colors.canvas,
+      appBar: const MAppBar(title: 'Produk'),
+      body: Center(
+        child: MEmptyState(
+          icon: Icons.error_outline_rounded,
+          title: 'Gagal memuat produk',
+          subtitle: AppException.messageOf(error),
+          actionLabel: 'Coba lagi',
+          onAction: () => ref.invalidate(productDetailProvider(productId)),
+        ),
       ),
-    );
-  }
+    ),
+    _ => Scaffold(
+      backgroundColor: context.colors.canvas,
+      appBar: const MAppBar(),
+      body: const Center(child: MLoading()),
+    ),
+  };
+}
 
-  Widget _buildContent(
-    BuildContext context,
-    WidgetRef ref,
-    ProductDetailState state,
-  ) {
-    final controller = ref.read(productDetailProvider(productId).notifier);
+/// The one main action of a screen, always in reach below what scrolls.
+class ProductActionBar extends StatelessWidget {
+  const ProductActionBar({super.key, required this.child});
 
-    final isViewMode = state.mode == ProductDetailMode.view;
-    final isAddMode = state.mode == ProductDetailMode.add;
-    final title = isAddMode
-        ? 'Tambah Produk'
-        : (isViewMode ? 'Detail Produk' : 'Edit Produk');
+  final Widget child;
 
-    return LoadingWrapper(
-      loading: state.isSaving || state.isUploadingImage,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.colors.canvas,
+      border: Border(top: BorderSide(color: context.colors.border)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 16.h),
+        child: child,
+      ),
+    ),
+  );
+}
+
+/// The product as customers see it, and what only the shop needs: whether it is on sale and the stock.
+class _ProductView extends ConsumerWidget {
+  const _ProductView({required this.productId, required this.product});
+
+  final String? productId;
+  final Product product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    void edit() => ref
+        .read(productDetailProvider(productId).notifier)
+        .setMode(ProductDetailMode.edit);
+    final hasPhoto = product.image.contains('http');
+    return Scaffold(
+      backgroundColor: context.colors.canvas,
+      // Messages show above it.
+      bottomNavigationBar: ProductActionBar(
+        child: MButton(
+          label: 'Ubah produk',
+          size: MButtonSize.lg,
+          full: true,
+          onPressed: edit,
+        ),
+      ),
+      body: Stack(
         children: [
-          _buildAppBar(context, controller, title, isViewMode, state),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(BaseSize.w24),
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildImageSection(context, ref, state),
-
-                  _buildSectionTitle(context, 'Informasi Dasar'),
-                  Gap.h16,
-                  _Field(
-                    label: 'Nama Produk',
-                    value: state.product.name,
-                    isReadOnly: isViewMode,
-                    onChanged: (val) => controller.updateField(name: val),
-                  ),
-                  Gap.h16,
-                  _buildCategoryField(state, controller, isViewMode),
-                  Gap.h16,
-                  _Field(
-                    label: 'Deskripsi',
-                    value: state.product.description,
-                    isReadOnly: isViewMode,
-                    maxLines: 3,
-                    onChanged: (val) =>
-                        controller.updateField(description: val),
-                  ),
-                  Gap.h24,
-
-                  _buildSectionTitle(context, 'Harga & Stok'),
-                  Gap.h16,
-                  _Field(
-                    label: 'Harga (Rp)',
-                    value: state.product.price > 0
-                        ? _price(state.product.price, isViewMode)
-                        : '',
-                    isReadOnly: isViewMode,
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => controller.updateField(
-                      price: double.tryParse(val) ?? 0,
-                    ),
-                  ),
-                  Gap.h16,
-                  _buildCustomPriceToggle(
-                    context,
-                    state,
-                    controller,
-                    isViewMode,
-                  ),
-                  if (state.product.customPrice) ...[
-                    Gap.h16,
-                    _Field(
-                      label: 'Harga Minimum (Rp)',
-                      value: state.product.minimumPrice > 0
-                          ? _price(state.product.minimumPrice, isViewMode)
-                          : '',
-                      isReadOnly: isViewMode,
-                      keyboardType: TextInputType.number,
-                      onChanged: (val) => controller.updateField(
-                        minimumPrice: double.tryParse(val) ?? 0,
+          ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              if (hasPhoto)
+                AspectRatio(
+                  aspectRatio: productPhotoRatio,
+                  child: CustomImage(imageUrl: product.image),
+                )
+              else
+                _NoPhoto(type: product.type, onAdd: edit),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 32.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(product.name, style: context.text.displayMd),
+                    SizedBox(height: 4.h),
+                    Text(
+                      product.category.isEmpty
+                          ? product.type?.translate ?? ''
+                          : product.category,
+                      style: context.text.body.copyWith(
+                        color: context.colors.inkLo,
                       ),
                     ),
+                    SizedBox(height: 12.h),
+                    Wrap(
+                      spacing: 12.w,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text.rich(
+                          TextSpan(
+                            text: 'Rp ${product.price.toFormatThousand}',
+                            children: [
+                              if (product.unit case final unit?)
+                                TextSpan(
+                                  text: ' / ${unit.translate.toLowerCase()}',
+                                  style: context.text.body.copyWith(
+                                    color: context.colors.inkLo,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          style: context.text.h2.tabular,
+                        ),
+                        MRating(product.rating),
+                      ],
+                    ),
+                    if (product.description.isNotEmpty) ...[
+                      SizedBox(height: 16.h),
+                      Text(product.description, style: context.text.bodyLg),
+                    ],
+                    SizedBox(height: 24.h),
+                    _SaleCard(productId: productId, product: product),
                   ],
-                  Gap.h16,
-                  _Field(
-                    label: 'Stok',
-                    value: state.product.stockCount > 0
-                        ? state.product.stockCount.toString()
-                        : (isAddMode ? '' : '0'),
-                    isReadOnly: isViewMode,
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => controller.updateField(
-                      stockCount: int.tryParse(val) ?? 0,
-                    ),
-                  ),
-                  Gap.h16,
-                  _Field(
-                    label: 'Berat (gram)',
-                    value: state.product.weight > 0
-                        ? state.product.weight.toInt().toString()
-                        : '',
-                    isReadOnly: isViewMode,
-                    keyboardType: TextInputType.number,
-                    onChanged: (val) => controller.updateField(
-                      weight: double.tryParse(val) ?? 0,
-                    ),
-                  ),
-                  Gap.h24,
-
-                  _buildSectionTitle(context, 'Pengaturan'),
-                  Gap.h16,
-                  if (isViewMode) ...[
-                    _ReadOnlyText(
-                      label: 'Status',
-                      value: state.product.status?.translate ?? '-',
-                    ),
-                    Gap.h16,
-                    _ReadOnlyText(
-                      label: 'Tipe',
-                      value: state.product.type?.translate ?? '-',
-                    ),
-                    Gap.h16,
-                    _ReadOnlyText(
-                      label: 'Satuan',
-                      value: state.product.unit?.translate ?? '-',
-                    ),
-                  ] else ...[
-                    _DropdownField<ProductStatus>(
-                      label: 'Status',
-                      value: state.product.status ?? ProductStatus.available,
-                      items: ProductStatus.values,
-                      itemLabel: (v) => v.translate,
-                      onChanged: (val) => controller.updateField(status: val),
-                    ),
-                    Gap.h16,
-                    _DropdownField<ProductType>(
-                      label: 'Tipe',
-                      value: state.product.type ?? ProductType.food,
-                      items: ProductType.values,
-                      itemLabel: (v) => v.translate,
-                      onChanged: (val) => controller.updateField(type: val),
-                    ),
-                    Gap.h16,
-                    _DropdownField<ProductUnit>(
-                      label: 'Satuan',
-                      value: state.product.unit ?? ProductUnit.serve,
-                      items: ProductUnit.values,
-                      itemLabel: (v) => v.translate,
-                      onChanged: (val) => controller.updateField(unit: val),
-                    ),
-                  ],
-
-                  if (state.errorMessage != null) ...[
-                    Gap.h16,
-                    _buildErrorBanner(context, state.errorMessage!),
-                  ],
-
-                  if (!isViewMode) ...[
-                    Gap.h48,
-                    MButton(
-                      label: 'Simpan Produk',
-                      full: true,
-                      size: MButtonSize.lg,
-                      loading: state.isSaving,
-                      onPressed: state.isSaving
-                          ? null
-                          : () async {
-                              await controller.save();
-                              final updated = ref.read(
-                                productDetailProvider(productId),
-                              );
-                              if (updated.value?.isSaving == false &&
-                                  updated.value?.errorMessage == null) {
-                                if (context.mounted) {
-                                  context.pop();
-                                }
-                              }
-                            },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAppBar(
-    BuildContext context,
-    ProductDetail controller,
-    String title,
-    bool isViewMode,
-    ProductDetailState state,
-  ) {
-    return MAppBar(
-      title: title,
-      onBack: () => context.pop(),
-      actions: [
-        if (isViewMode)
-          Padding(
-            padding: EdgeInsets.only(right: BaseSize.w8),
-            child: MButton(
-              label: 'Edit',
-              size: MButtonSize.sm,
-              variant: MButtonVariant.secondary,
-              onPressed: () => controller.setMode(ProductDetailMode.edit),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildImageSection(
-    BuildContext context,
-    WidgetRef ref,
-    ProductDetailState state,
-  ) {
-    final isViewMode = state.mode == ProductDetailMode.view;
-
-    if (isViewMode && !state.product.image.contains('http')) {
-      return const SizedBox.shrink();
-    }
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: BaseSize.h24),
-      child: Center(
-        child: ImagePickerWidget(
-          currentImageUrl: isViewMode ? state.product.image : null,
-          currentImageFile: isViewMode ? null : state.imageFile,
-          onImagePicked: (file) {
-            ref
-                .read(productDetailProvider(productId).notifier)
-                .setImageFile(file);
-          },
-          width: BaseSize.w96,
-          height: BaseSize.w96,
-          enabled: !isViewMode && !state.isSaving && !state.isUploadingImage,
-          showEditBadge: !isViewMode,
-          placeholder: Icon(
-            _typeIcon(state.product.type),
-            color: context.colors.inkLo,
-            size: 48,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCategoryField(
-    ProductDetailState state,
-    ProductDetail controller,
-    bool isViewMode,
-  ) {
-    if (isViewMode) {
-      return _ReadOnlyText(
-        label: 'Kategori',
-        value: state.product.category.isEmpty ? '-' : state.product.category,
-      );
-    }
-
-    return _DropdownField<String>(
-      label: 'Kategori',
-      value: state.product.category,
-      items: state.categories,
-      itemLabel: (v) => v,
-      onChanged: (val) => controller.updateField(category: val),
-    );
-  }
-
-  Widget _buildCustomPriceToggle(
-    BuildContext context,
-    ProductDetailState state,
-    ProductDetail controller,
-    bool isViewMode,
-  ) {
-    if (isViewMode) {
-      return _ReadOnlyText(
-        label: 'Harga Kustom',
-        value: state.product.customPrice ? 'Ya' : 'Tidak',
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Harga Kustom',
-          style: context.text.small.copyWith(color: context.colors.inkLo),
-        ),
-        Gap.h8,
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: BaseSize.w16),
-          decoration: BoxDecoration(
-            color: context.colors.surface,
-            borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-            border: Border.all(color: context.colors.border),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  state.product.customPrice ? 'Ya' : 'Tidak',
-                  style: context.text.body,
                 ),
-              ),
-              Switch(
-                value: state.product.customPrice,
-                onChanged: (val) {
-                  controller.updateField(customPrice: val);
-                  if (!val) {
-                    controller.updateField(minimumPrice: 0);
-                  }
-                },
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  IconData _typeIcon(ProductType? type) {
-    switch (type) {
-      case ProductType.grocery:
-        return Icons.shopping_basket_rounded;
-      case ProductType.laundry:
-        return Icons.local_laundry_service_rounded;
-      case ProductType.food:
-      default:
-        return Icons.fastfood_rounded;
-    }
-  }
-
-  Widget _buildError(BuildContext context, WidgetRef ref, Object error) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            size: 48,
-            color: context.colors.danger,
-          ),
-          Gap.h16,
-          Text(
-            'Gagal memuat data',
-            style: context.text.bodyMedium.copyWith(
-              color: context.colors.danger,
-            ),
-          ),
-          Gap.h8,
-          Text(
-            AppException.messageOf(error),
-            style: context.text.small.copyWith(color: context.colors.inkLo),
-            textAlign: TextAlign.center,
-          ),
-          Gap.h16,
-          MButton(
-            label: 'Coba Lagi',
-            onPressed: () => ref.invalidate(productDetailProvider(productId)),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorBanner(BuildContext context, String message) {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w12),
-      decoration: BoxDecoration(
-        color: context.colors.danger.withAlpha(30),
-        borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            color: context.colors.danger,
-            size: 18,
-          ),
-          Gap.w8,
-          Expanded(
-            child: Text(
-              message,
-              style: context.text.small.copyWith(color: context.colors.danger),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            left: 16.w,
+            child: Semantics(
+              button: true,
+              label: 'Kembali',
+              child: const MCircleBack(),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  String _price(double price, bool isViewMode) =>
-      isViewMode ? price.toFormatThousand : price.toInt().toString();
-
-  Widget _buildSectionTitle(BuildContext context, String title) {
-    return Text(
-      title,
-      style: context.text.bodyMedium.w600.copyWith(
-        color: context.colors.brandInk,
       ),
     );
   }
 }
 
-class _Field extends StatefulWidget {
-  const _Field({
-    required this.label,
-    required this.value,
-    required this.isReadOnly,
-    this.maxLines = 1,
-    this.keyboardType,
-    this.onChanged,
-  });
+class _NoPhoto extends StatelessWidget {
+  const _NoPhoto({required this.type, required this.onAdd});
 
-  final String label;
-  final String value;
-  final bool isReadOnly;
-  final int maxLines;
-  final TextInputType? keyboardType;
-  final ValueChanged<String>? onChanged;
+  final ProductType? type;
+  final VoidCallback onAdd;
 
   @override
-  State<_Field> createState() => _FieldState();
-}
-
-class _FieldState extends State<_Field> {
-  late final TextEditingController _ctrl = TextEditingController(
-    text: widget.value,
+  Widget build(BuildContext context) => Container(
+    color: context.colors.surfaceAlt,
+    padding: EdgeInsets.fromLTRB(
+      20.w,
+      MediaQuery.paddingOf(context).top + 40.h,
+      20.w,
+      24.h,
+    ),
+    child: Column(
+      children: [
+        Icon(productIcon(type), size: 56.sp, color: context.colors.inkLo),
+        SizedBox(height: 16.h),
+        MButton(
+          label: 'Tambah foto',
+          size: MButtonSize.sm,
+          variant: MButtonVariant.secondary,
+          leading: Icon(Icons.add_a_photo_outlined, size: 16.sp),
+          onPressed: onAdd,
+        ),
+      ],
+    ),
   );
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.isReadOnly) {
-      return _ReadOnlyText(
-        label: widget.label,
-        value: widget.value.isEmpty ? '-' : widget.value,
-      );
-    }
-
-    return MField(
-      label: widget.label,
-      controller: _ctrl,
-      keyboardType: widget.keyboardType,
-      // "25.000" would be read as 25.
-      inputFormatters: widget.keyboardType == TextInputType.number
-          ? [FilteringTextInputFormatter.digitsOnly]
-          : null,
-      multiline: widget.maxLines > 1,
-      maxLines: widget.maxLines > 1 ? widget.maxLines : null,
-      onChanged: widget.onChanged,
-    );
-  }
 }
 
-class _DropdownField<T> extends StatelessWidget {
-  const _DropdownField({
-    required this.label,
-    required this.value,
-    required this.items,
-    required this.itemLabel,
-    this.onChanged,
-  });
+/// Takes the product off sale and back with one tap, as that happens in the middle of a busy day.
+class _SaleCard extends ConsumerStatefulWidget {
+  const _SaleCard({required this.productId, required this.product});
 
-  final String label;
-  final T value;
-  final List<T> items;
-  final String Function(T) itemLabel;
-  final ValueChanged<T?>? onChanged;
+  final String? productId;
+  final Product product;
+
+  @override
+  ConsumerState<_SaleCard> createState() => _SaleCardState();
+}
+
+class _SaleCardState extends ConsumerState<_SaleCard> {
+  bool _busy = false;
+
+  Future<void> _setAvailable(bool value) async {
+    setState(() => _busy = true);
+    await tryOrTell(
+      context,
+      () => ref
+          .read(productDetailProvider(widget.productId).notifier)
+          .setAvailable(value),
+    );
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _changeStock() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await showMSheet<bool>(
+      context: context,
+      builder: (_) => ProductStockSheet(productId: widget.productId),
+    );
+    if (saved != true) return;
+    messenger.showSnackBar(const SnackBar(content: Text('Stok disimpan.')));
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: context.text.small.copyWith(color: context.colors.inkLo),
-        ),
-        Gap.h8,
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: BaseSize.w16),
-          decoration: BoxDecoration(
-            color: context.colors.surface,
-            borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-            border: Border.all(color: context.colors.fieldBorder),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<T>(
-              value: items.contains(value) ? value : null,
-              isExpanded: true,
-              dropdownColor: context.colors.surface,
-              icon: Icon(
-                Icons.expand_more_rounded,
-                color: context.colors.inkLo,
+    final product = widget.product;
+    final onSale = product.status?.isAvailable ?? false;
+    final soldOut = product.stock == 0;
+    return MCard(
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Bisa dipesan', style: context.text.bodyStrong),
+            subtitle: Text(
+              !onSale
+                  ? 'Pelanggan tidak bisa memesan sampai kamu nyalakan lagi.'
+                  : soldOut
+                  ? 'Stok habis. Pelanggan bisa memesan lagi setelah stok ditambah.'
+                  : 'Matikan kalau sedang tidak dijual.',
+              style: context.text.small.copyWith(
+                color: onSale && soldOut
+                    ? context.colors.danger
+                    : context.colors.inkLo,
               ),
-              items: items.map((T item) {
-                return DropdownMenuItem<T>(
-                  value: item,
-                  child: Text(itemLabel(item), style: context.text.body),
-                );
-              }).toList(),
-              onChanged: onChanged,
             ),
+            value: onSale,
+            onChanged: _busy ? null : _setAvailable,
           ),
-        ),
-      ],
+          if (product.stock case final stock?) ...[
+            Divider(height: 17.h, color: context.colors.border),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 8.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _Fact(label: 'Stok', value: stock.toFormatThousand),
+                  ),
+                  // By itself, or a screen reader joins it with the text around.
+                  Semantics(
+                    container: true,
+                    button: true,
+                    child: MButton(
+                      label: 'Ubah stok',
+                      size: MButtonSize.sm,
+                      variant: MButtonVariant.secondary,
+                      onPressed: _changeStock,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (!product.isWeightKnown) ...[
+            Divider(height: 17.h, color: context.colors.border),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 8.h),
+              child: _Fact(
+                label: 'Berat untuk ongkir',
+                value: product.weight > 0
+                    ? '${product.weight.toFormatThousand} g'
+                    : 'Belum diisi',
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
 
-class _ReadOnlyText extends StatelessWidget {
-  const _ReadOnlyText({required this.label, required this.value});
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.value});
 
   final String label;
   final String value;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: context.text.small.copyWith(color: context.colors.inkLo),
-        ),
-        Gap.h4,
-        Text(value, style: context.text.bodyMedium),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: context.text.small.copyWith(color: context.colors.inkLo),
+      ),
+      SizedBox(height: 2.h),
+      Text(value, style: context.text.h3.tabular),
+    ],
+  );
 }

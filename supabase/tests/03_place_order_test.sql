@@ -22,11 +22,22 @@ select results_eq($$ select status, consumer_id, partner_name, total_amount::int
 -- ── Retry ──
 select is((tests.place(1, p_id => 'e1000000-0000-0000-0000-000000000000')).total_amount::int, 31000, 'the same id returns the same order');
 select is((select count(*)::int from public.orders), 1, '… and makes no second one');
+create temp table numbered as select number from public.orders;
+select is((tests.place(1, p_id => 'e1000000-0000-0000-0000-000000000000')).number, (select number from numbered), '… with the same number');
 select tests.login('stranger');
 select throws_ok($$ select tests.place(31000, p_id => 'e1000000-0000-0000-0000-000000000000') $$, 'P0001', 'order_id_taken', 'someone else never gets that order back');
 
 -- ── The JSON must load into the Dart models: every required key, no more personal data than needed ──
 reset role;
+select ok((select number from numbered) between 100001 and 999999, 'an order gets a number of six digits');
+-- A restart is rolled back with the test, unlike setval and nextval on the real sequence.
+alter sequence private.order_numbers restart;
+select results_eq($$ select count(distinct n)::int, min(n) >= 100001, max(n) <= 999999
+    from (select private.next_order_number() as n from generate_series(1, 5000)) numbers $$,
+  $$ values (5000, true, true) $$, 'no two orders get the same one');
+alter sequence private.order_numbers restart with 899999;
+select results_eq($$ select private.next_order_number() from generate_series(1, 3) $$,
+  $$ values (100000 + 899999 * 556231::bigint % 900000), (1000000), (1000001) $$, 'it counts on when six digits are used up');
 create function tests.keys(p jsonb) returns text language sql as $$ select string_agg(k, ' ' order by k collate "C") from jsonb_object_keys(p) k $$;
 select is(tests.keys(order_by), 'id name phone', 'order_by holds only id, name and phone') from public.orders;
 select is(tests.keys(payment), 'amount created_at id last_update method order_id status', 'payment') from public.orders;

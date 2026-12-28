@@ -130,6 +130,7 @@ class _Orders extends Fake implements OrderRepo {
 
 OrderApp _order(String id, String shop, OrderStatus status) => OrderApp(
   id: id,
+  number: 656231 + id.codeUnitAt(0),
   products: const [],
   partnerId: id,
   partnerName: shop,

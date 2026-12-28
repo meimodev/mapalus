@@ -81,6 +81,8 @@ select is(tests.shop(), 0, 'the shop waits for the pickup');
 select is(tests.step('courier', 'claim_order', 'e1'), 'order_not_available', 'a retry');
 select is(tests.step('courier', 'release_order', 'e1'), 'ok', 'released');
 select is(tests.left_of('courier'), 50000, 'gives all of it back');
+select results_eq($$ select kind, order_number from public.balance_entries where order_id = tests.id('e1') order by amount $$,
+  $$ select kind, number from public.orders, (values ('CLAIM'), ('RELEASE')) k(kind) where id = tests.id('e1') $$, 'both lines name the order');
 select is(tests.step('courier', 'release_order', 'e1'), 'order_not_available', 'a retry');
 select is(tests.step('courier', 'claim_order', 'e1'), 'ok', 'claimed again');
 select is(tests.left_of('courier'), 17000, 'and cut again');

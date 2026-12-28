@@ -29,7 +29,7 @@ class PartnerRepo {
     where: ('id', partnerId),
   );
 
-  /// Shops that take orders.
+  /// Shops that are switched on. Some may be closed now: see [XPartner.isOpenAt].
   Future<List<Partner>> readPartnersForHome() => _partners({'is_active': true});
 
   /// Admin: every partner, switched off ones too.
@@ -69,7 +69,23 @@ class PartnerRepo {
     return Partner.fromJson(row as Map<String, dynamic>);
   }
 
-  /// Saves everything the shop or an admin may edit; use [setActive] to switch it on or off.
+  /// Saves only the hours, so a screen that shows the rest of the shop cannot put old ones back.
+  Future<Partner> setHours(Partner partner) async => Partner.fromJson(
+    await _db.update('partners', partner.id, {
+      'open_hour': partner.openHour,
+      'close_hour': partner.closeHour,
+      'day_hours': partner.toJson()['day_hours'],
+    }),
+  );
+
+  /// The shop closes or opens now, whatever its hours say, until it next opens by its hours.
+  Future<Partner> setOpen(bool open) async {
+    final row = await _db.rpc('set_shop_open', {'p_open': open});
+    return Partner.fromJson(row as Map<String, dynamic>);
+  }
+
+  /// Saves what the shop or an admin may edit, except the days of the week and the switches: see
+  /// [setHours], [setActive] and [setOpen].
   Future<Partner> updatePartner(UpdatePartnerRequest req) async {
     final partner = req.partner;
     final updated = Partner.fromJson(

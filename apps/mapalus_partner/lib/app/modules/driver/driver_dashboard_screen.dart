@@ -187,78 +187,87 @@ class _TripCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return MCard(
       onTap: onTap,
-      background: trip.active ? context.colors.brandSoft : null,
+      background: trip.active ? context.colors.brandTile : null,
       borderColor: trip.active ? context.colors.brand : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                trip.time,
-                style: context.text.h3.copyWith(color: context.colors.inkHi),
-              ),
-              Text(
-                trip.status,
-                style: context.text.small.copyWith(
-                  color: trip.active
-                      ? context.colors.brandInk
-                      : context.colors.inkLo,
+      child: OnBrandTile(
+        active: trip.active,
+        builder: (context) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  trip.time,
+                  style: context.text.h3.copyWith(color: context.colors.inkHi),
                 ),
-              ),
-            ],
-          ),
-          Gap.h12,
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: context.colors.brand,
-                    ),
+                Text(
+                  trip.status,
+                  style: context.text.small.copyWith(
+                    color: trip.active
+                        ? context.colors.brandInk
+                        : context.colors.inkLo,
                   ),
-                  Container(
-                    width: 2,
-                    height: 24,
-                    color: context.colors.borderStrong,
-                  ),
-                  Container(width: 8, height: 8, color: context.colors.danger),
-                ],
-              ),
-              Gap.w12,
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+              ],
+            ),
+            Gap.h12,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Column(
                   children: [
-                    Text(
-                      trip.from,
-                      style: context.text.bodyMedium.copyWith(
-                        color: context.colors.inkHi,
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: context.colors.brand,
                       ),
                     ),
-                    Gap.h12,
-                    Text(
-                      trip.to,
-                      style: context.text.bodyMedium.copyWith(
-                        color: context.colors.inkHi,
-                      ),
+                    Container(
+                      width: 2,
+                      height: 24,
+                      color: context.colors.borderStrong,
+                    ),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      color: context.colors.danger,
                     ),
                   ],
                 ),
-              ),
-              Text(
-                trip.pax,
-                style: context.text.small.copyWith(color: context.colors.inkLo),
-              ),
-            ],
-          ),
-        ],
+                Gap.w12,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        trip.from,
+                        style: context.text.bodyMedium.copyWith(
+                          color: context.colors.inkHi,
+                        ),
+                      ),
+                      Gap.h12,
+                      Text(
+                        trip.to,
+                        style: context.text.bodyMedium.copyWith(
+                          color: context.colors.inkHi,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  trip.pax,
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

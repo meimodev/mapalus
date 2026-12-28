@@ -55,8 +55,19 @@ bool isInQueue(OrderApp order) =>
 bool isToday(DateTime time) =>
     DateUtils.isSameDay(time.toLocal(), DateTime.now());
 
+/// "Baru": waits for the shop to accept or reject it.
+bool isNew(OrderApp order) => order.status == OrderStatus.placed;
+
 /// "Diproses": accepted, also once a kurir has it.
 bool isInProgress(OrderStatus status) =>
     status == OrderStatus.accepted ||
     status == OrderStatus.claimed ||
     status == OrderStatus.inTransit;
+
+String timeAgo(DateTime t) {
+  final d = DateTime.now().difference(t);
+  if (d.inMinutes < 1) return 'baru saja';
+  if (d.inMinutes < 60) return '${d.inMinutes} mnt lalu';
+  if (d.inHours < 24) return '${d.inHours} jam lalu';
+  return '${d.inDays} hr lalu';
+}

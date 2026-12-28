@@ -154,7 +154,7 @@ class _EntryRow extends StatelessWidget {
                 Text(
                   [
                     entry.createdAt.EddMMMHHmm,
-                    if (entry.orderId case final id?) '#${id.substring(0, 8)}',
+                    if (entry.orderNumber case final number?) '#$number',
                     if (entry.note.isNotEmpty) entry.note,
                   ].join(' · '),
                   style: context.text.small.copyWith(

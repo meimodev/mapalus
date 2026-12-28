@@ -138,20 +138,23 @@ class _PendingList extends StatelessWidget {
           final d = drivers[i];
           final active = d.id == selectedId;
           return Material(
-            color: active ? context.colors.brandSoft : Colors.transparent,
+            color: active ? context.colors.brandTile : Colors.transparent,
             borderRadius: BorderRadius.circular(AdminRadius.md),
             child: InkWell(
               borderRadius: BorderRadius.circular(AdminRadius.md),
               onTap: () => onSelect(d),
               child: Padding(
                 padding: const EdgeInsets.all(AdminSpace.x3),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(d.name, style: context.adminText.bodyStrong),
-                    const SizedBox(height: 2),
-                    Text(d.phone, style: context.adminText.small),
-                  ],
+                child: OnBrandTile(
+                  active: active,
+                  builder: (context) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(d.name, style: context.adminText.bodyStrong),
+                      const SizedBox(height: 2),
+                      Text(d.phone, style: context.adminText.small),
+                    ],
+                  ),
                 ),
               ),
             ),

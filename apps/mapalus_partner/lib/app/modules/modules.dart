@@ -8,3 +8,4 @@ export 'order_detail/order_detail_screen.dart';
 export 'settings/settings_controller.dart';
 export 'settings/settings_screen.dart';
 export 'settings/settings_state.dart';
+export 'shop_hours/shop_hours_screen.dart';

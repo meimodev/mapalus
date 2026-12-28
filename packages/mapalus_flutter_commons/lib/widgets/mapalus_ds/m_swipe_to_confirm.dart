@@ -34,6 +34,14 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
       builder: (context, constraints) {
         final maxDrag = constraints.maxWidth - 48.w;
         final progress = (_drag / maxDrag).clamp(0.0, 1.0);
+        final label = Center(
+          child: Text(
+            _confirmed ? (widget.confirmedLabel ?? widget.label) : widget.label,
+            style: context.text.button.copyWith(
+              color: _confirmed ? context.colors.brand : context.colors.ink,
+            ),
+          ),
+        );
         return Container(
           height: widget.height.h,
           decoration: BoxDecoration(
@@ -43,6 +51,8 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
           ),
           child: Stack(
             children: [
+              // The fill is dark in both modes: it slides over the label, and the last word is on top.
+              if (!_confirmed) label,
               Positioned.fill(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(widget.height.r),
@@ -50,23 +60,12 @@ class _MSwipeToConfirmState extends State<MSwipeToConfirm> {
                     alignment: Alignment.centerLeft,
                     child: FractionallySizedBox(
                       widthFactor: progress.clamp(0.0, 1.0),
-                      child: Container(color: context.colors.brandSoft),
+                      child: Container(color: context.colors.brandTile),
                     ),
                   ),
                 ),
               ),
-              Center(
-                child: Text(
-                  _confirmed
-                      ? (widget.confirmedLabel ?? widget.label)
-                      : widget.label,
-                  style: context.text.button.copyWith(
-                    color: _confirmed
-                        ? context.colors.brandInk
-                        : context.colors.ink,
-                  ),
-                ),
-              ),
+              if (_confirmed) label,
               Positioned(
                 left: 4.w + _drag,
                 top: 4.h,

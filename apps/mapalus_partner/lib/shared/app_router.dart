@@ -105,6 +105,11 @@ GoRouter appRouter(Ref ref) {
         builder: (_, _) => const SettingsScreen(),
       ),
       GoRoute(
+        path: '/shop-hours',
+        name: 'shop-hours',
+        builder: (_, _) => const ShopHoursScreen(),
+      ),
+      GoRoute(
         path: '/product-detail',
         name: 'product-detail',
         builder: (_, state) =>

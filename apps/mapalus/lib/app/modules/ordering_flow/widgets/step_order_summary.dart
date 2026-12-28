@@ -101,6 +101,7 @@ class StepOrderSummaryState extends ConsumerState<StepOrderSummary> {
                   SizedBox(height: 4.h),
                   _DeliveryTimeBlock(
                     mode: deliveryMode,
+                    shop: state?.partner,
                     times: state?.deliveryTimes ?? const [],
                     selected: state?.deliveryTime,
                     onSelected: notifier.onSelectedDeliveryTime,
@@ -568,12 +569,14 @@ class _DeliveryToggle extends StatelessWidget {
 class _DeliveryTimeBlock extends StatelessWidget {
   const _DeliveryTimeBlock({
     required this.mode,
+    required this.shop,
     required this.times,
     required this.selected,
     required this.onSelected,
   });
 
   final int mode;
+  final Partner? shop;
   final List<DeliveryTime> times;
   final DeliveryTime? selected;
   final void Function(DeliveryTime time, String label) onSelected;
@@ -591,6 +594,8 @@ class _DeliveryTimeBlock extends StatelessWidget {
         icon: Icons.bolt_rounded,
         label: available
             ? 'Kurir akan dikirim segera'
+            : shop != null && !shop!.isOpenAt(now)
+            ? shop!.openStatus(now)
             : 'Belum tersedia saat ini',
         muted: !available,
         selected: available && selected?.id == nowSlot?.id,
@@ -621,7 +626,7 @@ class _DeliveryTimeBlock extends StatelessWidget {
             // A window that has passed today rolls over to tomorrow.
             detail:
                 '${!slot.available
-                    ? 'Penuh'
+                    ? 'Tidak tersedia'
                     : slot.fallsTomorrow(now)
                     ? 'Besok'
                     : 'Hari ini'} · ${slot.window}',

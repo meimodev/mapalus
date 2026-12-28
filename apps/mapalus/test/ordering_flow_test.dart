@@ -107,8 +107,9 @@ class _Addresses extends Fake implements AddressRepo {
 }
 
 class _App extends Fake implements AppRepo {
-  _App({this.hour = 12});
+  _App({this.hour = 12, this.slots});
   final int hour;
+  final List<DeliveryTime>? slots;
 
   @override
   Future<DeliveryModifiers?> getDeliveryModifiers() async =>
@@ -123,6 +124,7 @@ class _App extends Fake implements AppRepo {
       const BalanceSettings(active: true, serviceFee: 3000);
   @override
   Future<List<DeliveryTime>> getDeliveryTimes() async =>
+      slots ??
       DeliveryTimeConfig.fallback().toDeliveryTimes(
         DateTime.now().copyWith(hour: hour),
       );
@@ -252,15 +254,12 @@ void main() {
         expect(tester.takeException(), isNull);
         return;
       }
-      orders.answers.add(orders.sent.last);
+      orders.answers.add(orders.sent.last.copyWith(number: 656231));
       await tester.tap(find.text('Coba lagi'));
       await tester.pumpAndSettle();
       expect(find.text('Pesanan berhasil dibuat!'), findsOneWidget);
       expect(find.text('Menunggu konfirmasi dari Toko kilat.'), findsOneWidget);
-      expect(
-        find.text('#${orders.sent.last.id.substring(0, 8)}'),
-        findsOneWidget,
-      );
+      expect(find.text('#656231'), findsOneWidget);
       expect(find.text('Express'), findsOneWidget);
       expect({for (final order in orders.sent) order.id}, hasLength(1));
       expect(orders.basket, isEmpty);
@@ -310,6 +309,85 @@ void main() {
       expect(find.text('Pesan sekarang'), findsOneWidget);
     });
   }
+
+  testWidgets('checkout at a closed shop offers only slots after it opens', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester);
+    final now = DateTime.now();
+    final partners = _Partners();
+    partners.shops[0] = partners.shops[0].copyWith(
+      openOverride: false,
+      overrideUntil: now.add(const Duration(hours: 30)),
+    );
+    // Whatever the time of the test, the first two end before the shop opens and the last one after.
+    final slots = [
+      for (final (name, hours) in [
+        (DeliveryTimeName.now, 0),
+        (DeliveryTimeName.morning, 0),
+        (DeliveryTimeName.noon, 60),
+      ])
+        DeliveryTime(
+          id: name.name,
+          name: name,
+          available: true,
+          discount: 0,
+          start: now,
+          end: now.add(Duration(hours: hours)),
+        ),
+    ];
+    final container = ProviderContainer(
+      overrides: [
+        currentUserProvider.overrideWithValue(null),
+        partnerRepoProvider.overrideWithValue(partners),
+        appRepoProvider.overrideWithValue(_App(slots: slots)),
+        orderRepoProvider.overrideWithValue(_Orders()),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(cartProvider, (_, _) {});
+    container
+        .read(cartProvider.notifier)
+        .addOrUpdateProduct(
+          ProductOrder(
+            product: _Products()._product(
+              'warung',
+              ProductType.food,
+              'Tinutuan',
+              18000,
+              5,
+            ),
+            quantity: 1,
+            totalPrice: 18000,
+          ),
+        );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: goldenApp(
+          Scaffold(
+            body: StepOrderSummary(onNext: () {}, onBack: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    DeliveryTime? chosen() =>
+        container.read(orderSummaryProvider).value!.deliveryTime;
+
+    // It starts at "Antar nanti", because the shop cannot deliver now.
+    expect(chosen(), isNull);
+    await tester.tap(find.text('Pagi'));
+    expect(chosen(), isNull);
+    await tester.tap(find.text('Siang'));
+    expect(chosen()!.name, DeliveryTimeName.noon);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Antar sekarang'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Tutup · buka '), findsOneWidget);
+    expect(chosen(), isNull);
+  });
 
   testWidgets('checkout fits large text, and offers the vouchers that work', (
     tester,
@@ -710,13 +788,10 @@ void main() {
     await tester.pumpAndSettle();
     await image('order_summary');
 
-    // The answer names the order, so give it a fixed name.
     orders.answers.add(const AppException('network'));
     await tester.tap(find.text('Pesan sekarang'));
     await tester.pumpAndSettle();
-    orders.answers.add(
-      orders.sent.last.copyWith(id: 'a1b2c3d4-0000-0000-0000-000000000000'),
-    );
+    orders.answers.add(orders.sent.last.copyWith(number: 656231));
     await tester.tap(find.text('Coba lagi'));
     await tester.pumpAndSettle();
     await image('order_result');

@@ -128,12 +128,15 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color brand = const Color(0xFFF59500);
   final Color brandHi = const Color(0xFFFFAD33);
   final Color brandLo = const Color(0xFFC77700);
+
+  /// Only under a finger and over selected text. A background takes [brandTile].
   final Color brandSoft = const Color(0x24F59500); // 14%
   final Color brandRing = const Color(0x52F59500); // 32%
   final Color onBrand = const Color(0xFF1A1206);
 
-  /// Under amber in light mode. Use [tile].
-  final Color brandTile = const Color(0xFF2A2118);
+  /// Behind an icon or a few words in [brand], and a chosen card or row: dark brown in both modes.
+  /// [tile] makes the box, and `OnBrandTile` gives what lies on a card its colors.
+  Color get brandTile => _isLight ? const Color(0xFF2A2118) : brandSoft;
 
   // ── Semantic ────────────────────────────────────────────────────────
   final Color success;
@@ -153,7 +156,7 @@ class AppColors extends ThemeExtension<AppColors> {
   /// The square behind something in [brand], round without a [radius]: dark brown in both modes.
   /// With a [fill] it is a quiet one, and in light that is a thin line instead.
   BoxDecoration tile({double? radius, Color? fill}) => BoxDecoration(
-    color: _isLight ? (fill == null ? brandTile : surface) : fill ?? brandSoft,
+    color: fill == null ? brandTile : (_isLight ? surface : fill),
     border: _isLight && fill != null ? Border.all(color: border) : null,
     shape: radius == null ? BoxShape.circle : BoxShape.rectangle,
     borderRadius: radius == null ? null : BorderRadius.circular(radius),

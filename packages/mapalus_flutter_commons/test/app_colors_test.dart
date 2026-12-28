@@ -18,18 +18,20 @@ void main() {
     'dark danger on its tint on surface',
     'dark info on its tint on surface',
     'dark inkLo on surfaceAlt',
-    'dark brandInk on its tint on surfaceAlt',
     'dark success on its tint on surfaceAlt',
     'dark danger on surfaceAlt',
     'dark danger on its tint on surfaceAlt',
     'dark info on its tint on surfaceAlt',
     'dark inkLo on sheet',
-    'dark brandInk on its tint on sheet',
     'dark success on its tint on sheet',
     'dark danger on sheet',
     'dark danger on its tint on sheet',
     'dark info on its tint on sheet',
     'dark inkLo on surfaceHi',
+    'dark inkLo on brandTile',
+    'dark danger on brandTile',
+    // Only a balance below zero in the chosen row of the console, and that has its minus sign.
+    'light danger on brandTile',
   };
 
   test('text can be read on every ground and on its own tint', () {
@@ -53,7 +55,7 @@ void main() {
           ('inkHi', c.inkHi, null),
           ('ink', c.ink, null),
           ('inkLo', c.inkLo, null),
-          ('brandInk', c.brandInk, c.brandSoft),
+          ('brandInk', c.brandInk, null),
           ('success', c.success, c.successSoft),
           ('warning', c.warning, c.warningSoft),
           ('danger', c.danger, c.dangerSoft),
@@ -74,7 +76,17 @@ void main() {
       check('ink on surfaceHi', c.ink, c.surfaceHi);
       check('inkLo on surfaceHi', c.inkLo, c.surfaceHi);
       check('onBrand on brand', c.onBrand, c.brand);
-      check('brand on brandTile', c.brand, c.brandTile);
+      // `OnBrandTile` draws in the dark colors in both modes.
+      final tile = Color.alphaBlend(c.brandTile, c.surface);
+      for (final (ink, color) in [
+        ('brand', c.brand),
+        ('inkHi', AppColors.dark.inkHi),
+        ('ink', AppColors.dark.ink),
+        ('inkLo', AppColors.dark.inkLo),
+        ('danger', AppColors.dark.danger),
+      ]) {
+        check('$ink on brandTile', color, tile);
+      }
       check('onPaper on paper', c.onPaper, c.paper);
     }
     expect(weak.keys.toSet(), known, reason: '$weak');

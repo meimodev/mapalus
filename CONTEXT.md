@@ -4,6 +4,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 
 ## Pesanan (Order)
 
+- **Nomor pesanan** — the short number people see and read out, `#656231`. The
+  database gives it (`orders.number`): unique, and not in order, so it does not
+  show how many orders there are. The app's uuid stays the key and is never shown.
 - **Aktif** — an order still in flight: status is `placed`, `accepted`, or
   `delivered`. Shown in the "Aktif" tab of the Pesanan list, with a live count.
 - **Riwayat** — a settled order: status is `finished`, `canceled`, or
@@ -109,7 +112,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   tomorrow. (There is no calendar/date picker; scheduling never reaches beyond
   the next occurrence.)
 - **Jam operasional** — the single global open/close band the platform dispatches
-  within. Governs *buka* for **Antar sekarang** (which has no window of its own).
+  within. Governs *buka* for **Antar sekarang** (which has no window of its own). Not a
+  shop's own hours: see "Jam buka toko".
 - **Diskon waktu antar** — the per-slot discount fraction applied to the delivery
   fee (not the order total), shown as its own line in Ringkasan biaya.
 
@@ -310,6 +314,17 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Admin is not an order actor** — the console never advances an order (see
   "Actor split"). One exception: an admin may close an order the customer did not
   pay for (see "Pesanan tidak dibayar").
+
+## Jam buka toko (Shop hours)
+
+- **Jam buka toko** — when one shop takes orders, in Manado time. Outside it the shop shows
+  as *Tutup* and only takes orders for a later slot in which it is open. A shop without
+  hours is always open. See ADR-0016. The partner app calls it "Jam operasional".
+- **Jam biasa** — the open and close hour of every day that has none of its own. Closing at
+  or before the opening hour means past midnight; the same hour twice is 24 hours.
+- **Jadwal mingguan** — the days that differ from the jam biasa: other hours, or closed.
+- **Tutup / buka sekarang** — the shop closes or opens by hand, against its hours. Ends by
+  itself at its next opening. Not *Menonaktifkan*, which only an admin does.
 
 ## Saldo (Balance)
 

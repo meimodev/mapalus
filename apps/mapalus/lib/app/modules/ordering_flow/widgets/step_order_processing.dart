@@ -303,7 +303,6 @@ class _Slip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final id = order.id;
     return ClipPath(
       clipper: const _TornEdge(),
       child: Container(
@@ -313,11 +312,7 @@ class _Slip extends StatelessWidget {
         child: Column(
           children: [
             // As the shop sees it, so both can name the same order.
-            _line(
-              context,
-              'Kode',
-              '#${id.length > 8 ? id.substring(0, 8) : id}',
-            ),
+            _line(context, 'Nomor', '#${order.number}'),
             _line(
               context,
               'Pesanan',

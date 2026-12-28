@@ -119,13 +119,13 @@ class _VoucherCard extends StatelessWidget {
                         vertical: 2.h,
                       ),
                       decoration: BoxDecoration(
-                        color: context.colors.brandSoft,
+                        color: context.colors.brandTile,
                         borderRadius: BorderRadius.circular(4.r),
                       ),
                       child: Text(
                         voucher.code,
                         style: context.text.mono.copyWith(
-                          color: context.colors.brandInk,
+                          color: context.colors.brand,
                           letterSpacing: 0.6,
                           fontSize: 11.sp,
                         ),

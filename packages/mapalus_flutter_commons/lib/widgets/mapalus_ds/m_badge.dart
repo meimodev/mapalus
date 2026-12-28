@@ -23,7 +23,7 @@ class MBadge extends StatelessWidget {
   ({Color fg, Color bg}) _palette(BuildContext context) {
     switch (tone) {
       case MBadgeTone.brand:
-        return (fg: context.colors.brandInk, bg: context.colors.brandSoft);
+        return (fg: context.colors.brand, bg: context.colors.brandTile);
       case MBadgeTone.success:
         return (fg: context.colors.success, bg: context.colors.successSoft);
       case MBadgeTone.warning:

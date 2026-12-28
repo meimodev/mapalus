@@ -10,7 +10,7 @@ import 'package:mapalus_partner/app/modules/home/orders/orders_state.dart';
 import 'golden_harness.dart';
 
 /// Stand-in for the Supabase-backed dashboard notifier: fixed stats, no
-/// partner profile — renders header + stat cards + queue tabs deterministically.
+/// partner profile — renders header + stat cards + new orders deterministically.
 class _FakeDashboardNotifier extends DashboardNotifier {
   @override
   Future<DashboardData> build() async => const DashboardData(
@@ -22,7 +22,7 @@ class _FakeDashboardNotifier extends DashboardNotifier {
   );
 }
 
-/// Empty, settled order queue → "Belum ada pesanan" under the tabs.
+/// Empty, settled order queue → "Belum ada pesanan baru".
 class _FakeOrdersNotifier extends OrdersNotifier {
   @override
   OrdersState build() => const OrdersState(isLoading: false);

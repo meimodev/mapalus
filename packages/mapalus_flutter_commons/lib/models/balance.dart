@@ -61,6 +61,7 @@ abstract class BalanceEntry with _$BalanceEntry {
     String? driverId,
     String? partnerId,
     String? orderId,
+    int? orderNumber,
     @Default('') String reference,
     @Default('') String note,
     String? recordedBy,

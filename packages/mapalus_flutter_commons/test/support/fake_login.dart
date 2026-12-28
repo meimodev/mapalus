@@ -244,7 +244,12 @@ class FakeDb extends Fake implements SupabaseService {
   final edits = <DbRow>[];
 
   @override
-  Future<DbRow> update(String table, String id, DbRow values) async {
+  Future<DbRow> update(
+    String table,
+    String id,
+    DbRow values, {
+    Map<String, Object> when = const {},
+  }) async {
     edits.add(values);
     await Future<void>.delayed(Duration.zero);
     return {...row..addAll(values)};
