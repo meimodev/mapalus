@@ -1,13 +1,39 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
+/// What a kurir sends so an admin can check who they are. The name is the file's name.
+enum IdPhoto {
+  ktp('KTP'),
+  selfie('Selfie dengan KTP');
+
+  const IdPhoto(this.label);
+  final String label;
+}
+
 /// Data access for the kurir (delivery driver) identity. See CONTEXT.md
 /// "Pengantaran lewat kurir". A driver's id is the user's own id.
 class DriverRepo {
-  DriverRepo(this._db);
+  DriverRepo(this._db, this._storage);
 
   final SupabaseService _db;
+  final OnlineStorageService _storage;
+
+  static const _idBucket = 'courier-ids';
+  static String _idPath(String id, IdPhoto photo) => '$id/${photo.name}.jpg';
+
+  /// Leaves nothing to find once an admin decided or the account is deleted (ADR-0018).
+  static Future<void> removeIdPhotos(OnlineStorageService storage, String id) =>
+      storage.remove(_idBucket, [
+        for (final photo in IdPhoto.values) _idPath(id, photo),
+      ]);
+
+  /// Admin: null if the kurir sent none.
+  Future<Uint8List?> idPhoto(String id, IdPhoto photo) =>
+      _storage.download(_idBucket, _idPath(id, photo));
 
   Future<Driver?> getDriver(String id) async {
     final row = await _db.selectById('drivers', id);
@@ -29,16 +55,24 @@ class DriverRepo {
 
   /// Self-serve registration. The database always starts a driver as `pending`; approval is an admin
   /// act (see [setStatus]). Not editable afterwards, because the admin checked these details.
-  Future<Driver> register(Driver driver) async => Driver.fromJson(
-    await _db.insert('drivers', {
-      'id': driver.id,
-      'name': driver.name,
-      'phone': driver.phone,
-      'image': driver.image,
-      'vehicle': driver.vehicle,
-      'plate': driver.plate,
-    }),
-  );
+  Future<Driver> register(Driver driver, Map<IdPhoto, File> photos) async {
+    // First, so that nobody is in the admin's queue without them. If the insert then fails, a
+    // retry replaces them.
+    await Future.wait([
+      for (final MapEntry(:key, :value) in photos.entries)
+        _storage.uploadPrivate(value, _idBucket, _idPath(driver.id, key)),
+    ]);
+    return Driver.fromJson(
+      await _db.insert('drivers', {
+        'id': driver.id,
+        'name': driver.name,
+        'phone': driver.phone,
+        'image': driver.image,
+        'vehicle': driver.vehicle,
+        'plate': driver.plate,
+      }),
+    );
+  }
 
   /// Siap terima pesanan: see [Driver.onDuty]. For an approved kurir.
   Future<Driver> setOnDuty(bool on) async {
@@ -47,8 +81,9 @@ class DriverRepo {
   }
 
   /// Admin verification decision: approved or suspended. The database records who decided and when.
-  /// See ADR-0008.
+  /// See ADR-0008. The ID photos go first: if that fails, the kurir stays in the queue to try again.
   Future<Driver> setStatus(String driverId, DriverStatus status) async {
+    await removeIdPhotos(_storage, driverId);
     final row = await _db.rpc('set_driver_status', {
       'p_id': driverId,
       'p_status': status.name.toUpperCase(),

@@ -34,6 +34,7 @@ and Mapalus keeps 5,500. **A voucher larger than 15% of the food plus Rp 3,000 l
   are blocked. The courier gets back what was cut, plus the full ongkir.
 - **Unused courier balance** is transferred back by an admin on request (2026-12-26).
 - **Top-ups** are Rp 50,000 at least and Rp 1,000,000 at most (2026-12-26).
+- **Every admin may record money** (2026-12-29). Each line shows who did it.
 
 - **A lawyer confirmed that the balance is fine to build** (told by the owner, 2026-12-26).
 - **Shops agree to the 15% when they first sign up** (told by the owner, 2026-12-26).
@@ -44,7 +45,6 @@ All are needed before the switch is turned on.
 
 - The answer of an accountant (tax on the 15% and the Rp 3,000).
 - A separate bank account for top-ups and payouts.
-- The names of the admins who may record money. Every admin can, unless you say otherwise, and each line shows who did it.
 
 ## Filled in, tell me if one is wrong
 

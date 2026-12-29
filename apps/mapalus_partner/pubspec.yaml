@@ -53,6 +53,8 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: 'assets/icons/icon-1024x1024.png'
+  adaptive_icon_background: "#FF9800"
+  adaptive_icon_foreground: "assets/icons/icon-foreground-1024x1024.png"
 
 flutter:
   uses-material-design: true

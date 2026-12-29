@@ -30,7 +30,7 @@ Bootstrap & codegen:
 Quality:
 - `./check.sh` — gen, format, analyze and test for the packages changed since main; run it before a merge, because GitHub only checks the database and edge functions (`./check.sh all` for everything)
 - `melos run analyze` — `dart analyze --fatal-infos .` across all packages
-- `melos run format` — `dart format --set-exit-if-changed .`
+- `melos run format` — `dart format --set-exit-if-changed` on `lib` and the test folders
 - `melos run test` — `flutter test` per package
 - Run a single test: `cd apps/mapalus && fvm flutter test test/path/to_test.dart --plain-name "test name"`
 

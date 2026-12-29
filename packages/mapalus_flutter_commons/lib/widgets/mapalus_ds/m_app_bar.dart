@@ -82,7 +82,7 @@ class MAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
         ),
-        if (actions != null) ...actions!,
+        ...?actions,
       ],
     );
   }
@@ -97,7 +97,7 @@ class MAppBar extends StatelessWidget implements PreferredSizeWidget {
             children: [
               if (hasBack) leading ?? _backButton(context),
               const Spacer(),
-              if (actions != null) ...actions!,
+              ...?actions,
             ],
           ),
         ),

@@ -313,7 +313,7 @@ allow accounts with a driver but no partner, remove the `kurir` topic.
 existing Firebase config. The `useFirebaseEmulator` branch disappears. Update
 `run_app.sh` and `melos.yaml`. Android debug builds need cleartext HTTP allowed for the local stack.
 
-**Keep `firebase_messaging` at 16.x.** Version 17.2 needs Flutter 3.44; the repo pins 3.41.9.
+**Keep `firebase_messaging` at 16.x.** Version 17.2 needs Flutter 3.44; the repo pinned 3.41.9 then.
 
 ## 10. Phases
 

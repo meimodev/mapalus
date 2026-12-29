@@ -40,6 +40,7 @@ class ImagePickerWidget extends StatelessWidget {
     this.borderRadius,
     this.guideAspectRatio = 1024 / 720,
     this.guideLabel = 'Posisikan objek di dalam bingkai',
+    this.frontCamera = false,
   });
 
   /// URL of the currently displayed network image.
@@ -84,6 +85,9 @@ class ImagePickerWidget extends StatelessWidget {
 
   /// Helper text shown above the camera guide frame.
   final String guideLabel;
+
+  /// For a selfie.
+  final bool frontCamera;
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +234,7 @@ class ImagePickerWidget extends StatelessWidget {
           child: CameraGuideScreen(
             guideAspectRatio: guideAspectRatio,
             guideLabel: guideLabel,
+            frontCamera: frontCamera,
           ),
         ),
       ),

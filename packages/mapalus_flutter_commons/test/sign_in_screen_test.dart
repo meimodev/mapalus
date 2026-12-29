@@ -29,7 +29,13 @@ void main() {
     db = FakeDb()..profile = () async => [];
     firebase = FakeFirebaseAuth();
     final auth = AuthRepo(firebase, db, logger: logger);
-    final users = UserRepo(db, auth, FakeLocalStorage(), logger: logger);
+    final users = UserRepo(
+      db,
+      auth,
+      FakeLocalStorage(),
+      FakeOnlineStorage(),
+      logger: logger,
+    );
     container = ProviderContainer(
       overrides: [
         authRepoProvider.overrideWithValue(auth),

@@ -240,23 +240,27 @@ class _SaleCardState extends ConsumerState<_SaleCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('Bisa dipesan', style: context.text.bodyStrong),
-            subtitle: Text(
-              !onSale
-                  ? 'Pelanggan tidak bisa memesan sampai kamu nyalakan lagi.'
-                  : soldOut
-                  ? 'Stok habis. Pelanggan bisa memesan lagi setelah stok ditambah.'
-                  : 'Matikan kalau sedang tidak dijual.',
-              style: context.text.small.copyWith(
-                color: onSale && soldOut
-                    ? context.colors.danger
-                    : context.colors.inkLo,
+          // Or the card's color hides the tile's ripple.
+          Material(
+            type: MaterialType.transparency,
+            child: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Bisa dipesan', style: context.text.bodyStrong),
+              subtitle: Text(
+                !onSale
+                    ? 'Pelanggan tidak bisa memesan sampai kamu nyalakan lagi.'
+                    : soldOut
+                    ? 'Stok habis. Pelanggan bisa memesan lagi setelah stok ditambah.'
+                    : 'Matikan kalau sedang tidak dijual.',
+                style: context.text.small.copyWith(
+                  color: onSale && soldOut
+                      ? context.colors.danger
+                      : context.colors.inkLo,
+                ),
               ),
+              value: onSale,
+              onChanged: _busy ? null : _setAvailable,
             ),
-            value: onSale,
-            onChanged: _busy ? null : _setAvailable,
           ),
           if (product.stock case final stock?) ...[
             Divider(height: 17.h, color: context.colors.border),

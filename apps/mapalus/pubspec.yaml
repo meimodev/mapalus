@@ -49,6 +49,9 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: 'assets/icons/icon-1024x1024.png'
+  adaptive_icon_background: "#2B2E33"
+  adaptive_icon_foreground: "assets/icons/icon-foreground-1024x1024.png"
+  adaptive_icon_foreground_inset: 14 # as wide as every launcher shape allows
 
 flutter:
   uses-material-design: true

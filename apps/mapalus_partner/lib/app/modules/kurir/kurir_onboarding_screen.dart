@@ -1,7 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+
+import '../../widgets/photo_field.dart';
 
 /// Self-serve kurir registration. Creates a `pending` Driver; an admin approves
 /// before the kurir can claim. See CONTEXT.md "Pendaftaran kurir".
@@ -19,6 +23,7 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
   late final _phone = TextEditingController(text: _user?.phone);
   final _vehicle = TextEditingController();
   final _plate = TextEditingController();
+  final _photos = <IdPhoto, File>{};
   bool _submitting = false;
 
   @override
@@ -31,7 +36,9 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
   }
 
   bool get _valid =>
-      _name.text.trim().isNotEmpty && _phone.text.isValidIdMobileNational;
+      _name.text.trim().isNotEmpty &&
+      _phone.text.isValidIdMobileNational &&
+      _photos.length == IdPhoto.values.length;
 
   Future<void> _submit() async {
     setState(() => _submitting = true);
@@ -46,7 +53,7 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
     );
     final done = await tryOrTell(
       context,
-      () => ref.read(driverRepoProvider).register(driver),
+      () => ref.read(driverRepoProvider).register(driver, _photos),
     );
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -84,6 +91,26 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
             MField(label: 'Kendaraan (mis. Honda Beat)', controller: _vehicle),
             SizedBox(height: 12.h),
             MField(label: 'Plat nomor', controller: _plate),
+            SizedBox(height: 20.h),
+            Text(
+              'Hanya admin yang melihat foto KTP dan selfie, untuk memeriksa '
+              'pendaftaranmu. Keduanya dihapus begitu admin memutuskan.',
+              style: context.text.body.copyWith(color: context.colors.inkLo),
+            ),
+            for (final photo in IdPhoto.values) ...[
+              SizedBox(height: 16.h),
+              Text(photo.label, style: context.text.bodyStrong),
+              SizedBox(height: 8.h),
+              PhotoField(
+                name: photo.label,
+                file: _photos[photo],
+                icon: photo == IdPhoto.ktp
+                    ? Icons.badge_outlined
+                    : Icons.person_outline_rounded,
+                selfie: photo == IdPhoto.selfie,
+                onPicked: (file) => setState(() => _photos[photo] = file),
+              ),
+            ],
             SizedBox(height: 24.h),
             MButton(
               label: 'Daftar',

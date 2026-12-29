@@ -229,7 +229,7 @@ The design is also internally inconsistent: the mode-gate (`screens-extras.jsx` 
 
 `flutter analyze lib` clean, `dart format` clean.
 
-**App icon + splash.** Both apps have an icon and a splash screen. Whether that artwork is final is still to be confirmed (C3 in [REMAINING_WORK.md](REMAINING_WORK.md)). `payment/`, `location/`, `notifications/`, `ordering/` render via theme cascade (no dedicated artboards) — cascade-only, no rebuild.
+**App icon + splash.** Both apps have an icon and a splash screen. The artwork is final (2026-12-29). `payment/`, `location/`, `notifications/`, `ordering/` render via theme cascade (no dedicated artboards) — cascade-only, no rebuild.
 
 ---
 

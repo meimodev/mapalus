@@ -27,7 +27,7 @@ void main() {
     firebase = FakeFirebaseAuth();
     local = FakeLocalStorage();
     auth = AuthRepo(firebase, db, logger: logger);
-    users = UserRepo(db, auth, local, logger: logger);
+    users = UserRepo(db, auth, local, FakeOnlineStorage(), logger: logger);
   }
 
   setUp(start);

@@ -249,7 +249,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   Driver starts **`pending`** and cannot see the pool or claim until an admin
   (`super_admin`) approves it; an unapproved kurir's dashboard shows "menunggu
   verifikasi." Approval is a vetting gate because a kurir physically holds
-  customers' goods.
+  customers' goods. The registration asks for a photo of the KTP and a selfie
+  with it, which are deleted at the decision (ADR-0018).
 - **Only kurir deliver** — a merchant never delivers an order (ADR-0013).
   Accepting an order puts it in the kurir pool; there is no other path.
 - **Bayar ke kurir** — the consumer pays the kurir on arrival, in cash or by

@@ -9,7 +9,7 @@ change that finishes it.
 
 ## Where the project stands
 
-- All three apps run on the hosted Supabase project, with all 16 migrations applied. Firebase does only login and push.
+- All three apps run on the hosted Supabase project, with 23 of the 24 migrations applied (see C1). Firebase does only login and push.
 - Orders lower the stock, and a product with stock 0 cannot be ordered (laundry has no stock).
 - The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
 - One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
@@ -25,6 +25,9 @@ change that finishes it.
   15% from shops and the Rp 3,000 service fee are built but **switched off** (ADR-0014).
 - Only couriers deliver (ADR-0013, 2026-12-26). The migrations `20261226120000_only_couriers_deliver.sql` and
   `20261226130000_balances.sql` are on the hosted database since 2026-12-27.
+- Order numbers, shop hours (ADR-0016) and the order alarm (ADR-0017) are on the hosted project since 2026-12-29: four
+  migrations and the new `push`. A partner app from before that has no switch for "Siap terima pesanan", so its courier is not
+  told of "Antar sekarang" orders: give couriers only the new version.
 
 ## A. Code work, done 2026-12-25
 
@@ -50,41 +53,51 @@ change that finishes it.
   fingerprints to Firebase and to the Maps key. Without them, maps and phone login can fail in the published apps.
 - [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for the customer app's ID.
 - **B3. iPhone Maps key.** Dropped: only the partner app needed it. See "Not planned".
-- [ ] **B4. Legal pages.** Fill in the start date (both pages) and the NIB (terms) in `site/`, get a legal review, and
-  confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
+- [ ] **B4. Legal pages.** Fill in the start date (both pages) and the NIB (terms) in `site/`, get a legal review, which must
+  now cover the courier ID photos (ADR-0018), and confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
   activid.id/terms and /privacy, which mention Mapalus only in their menus, and add Mapalus to /account-deletion.
 - [ ] **B5. Clean the Firebase project.** Delete the Firestore data, Storage files, test accounts and test phone
   numbers. Test logins are still needed for section D, so delete those last.
 - [ ] **B6. Accounts and billing.** Firebase Blaze plan (needed for real SMS), SMS limited to Indonesia, a budget alert,
   and Supabase Pro.
 - [ ] **B7. Console domain.** Choose where it is hosted and add that domain to Firebase's authorized domains.
+- [ ] **B8. Full-screen alarm.** Fill in Google Play's declaration for `USE_FULL_SCREEN_INTENT` for the partner app. Without
+  it the order alarm is only a banner.
 
-## C. Decisions first
+## C. Decisions, made 2026-12-29
 
-- [ ] **C1. Courier ID photos.** The approval page has room for them, but nothing collects them. They are sensitive: this
-  needs a private bucket, a retention rule and a change to the privacy policy. Alternative: check IDs in person.
-- [ ] **C2. Crash reporting.** There is none, so crashes after launch stay invisible. It adds a service and a line in the
-  privacy policy. Recommended before launch. If not, remove the unused Crashlytics line in
-  `apps/mapalus/android/settings.gradle`.
-- [ ] **C3. App icon and splash.** Both apps have them. Confirm the artwork is final: the customer icon is the full word
-  "mapalus", which is hard to read at phone size, and neither app has an Android adaptive icon.
-- [ ] **C4. Newer Flutter.** 3.41.9 cannot build for the iPhone simulator with Xcode 27.3. Whether a newer version can
-  was not tested.
-- [ ] **C5. First voucher codes.** None were known to exist when the plans were written. Every code that works is
-  offered to every customer, so a code for a few people needs a rule in the database first.
-- [ ] **C6. Public repository.** Anyone can read the code and these plans on GitHub. Confirm that is intended.
-- [ ] **C8. Turn on the courier balance.** Built and switched off. The lawyer agreed (2026-12-26). Still needed: an accountant's
-  answer, a separate bank account, who may record money, and the steps in [COURIER_BALANCE_PLAN.md](COURIER_BALANCE_PLAN.md), "Turning it on".
+- [x] **C1. Courier ID photos.** Signing up as a courier needs a photo of the KTP and a selfie with it, deleted once an admin approves
+  or rejects (ADR-0018). **Before a new partner app goes out, put `20261229090000_courier_id_photos.sql` on the hosted
+  database:** without it nobody can sign up as a courier.
+- [ ] **C2. Crash reporting: at the release.** Add Crashlytics to both mobile apps, with a line in the privacy policy. The
+  Crashlytics line in `apps/mapalus/android/settings.gradle` stays for that.
+- [x] **C3. App icon and splash.** The artwork is final: the customer icon keeps the full word. Both apps have an Android
+  adaptive icon, drawn from `assets/icons/icon-foreground-1024x1024.png`.
+- [x] **C4. Newer Flutter.** On 3.47.8, which builds the customer app for the iPhone simulator with Xcode 27.3 again. Flutter now
+  gets most iPhone plugins through Swift packages instead of CocoaPods. After pulling this, run `fvm install`,
+  delete `build/unit_test_assets` in each package (its old shaders break the tests), and run `melos run gen` once.
+- [x] **C5. First voucher codes: none until the courier balance is on.** Before that, nothing pays the shop or the courier back for the
+  discount. When you make one: every customer sees a code that works and can use it once, and it loses money above 15% of
+  the food price plus Rp 3,000. A code for a few people needs a rule in the database first.
+- [x] **C6. Public repository.** It stays public, on purpose. No private keys were found in the code or its history.
+- [ ] **C8. Turn on the courier balance.** Built and switched off. The lawyer agreed (2026-12-26), and every admin may record money.
+  Still needed: an accountant's answer, a separate bank account, and the steps in
+  [COURIER_BALANCE_PLAN.md](COURIER_BALANCE_PLAN.md), "Turning it on".
 - [x] **C7. Pin the package versions.** `pubspec.lock` is in git, so every machine and every check uses the same versions.
   Update them on purpose with `fvm flutter pub upgrade`.
 
 ## D. Never tested
 
+- [x] The courier's order alarm from a real Firebase push. Done 2026-12-29 on a Samsung (Galaxy A54): it rang within seconds with
+  the phone locked, asleep for 8 minutes, and in deep sleep with the app closed.
+- [ ] The order alarm on other phone brands, on older Android, and after days without opening the app; the shop's alarm from a
+  real push
 - [ ] Real SMS; verification and password reset emails; linking a second login
 - [ ] The customer app on a real iPhone, including push (after B2)
 - [ ] Login and a whole order in a signed release build (after B1)
 - [ ] A real admin working in the console
 - [ ] The WhatsApp and Google Maps buttons on a real phone
+- [ ] A courier signing up with their own KTP on a real phone, with the front camera, and an admin reading it in the console
 
 ## Not planned
 

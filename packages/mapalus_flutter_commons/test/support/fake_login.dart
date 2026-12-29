@@ -223,6 +223,11 @@ class FakeLocalStorage extends Fake implements LocalStorageService {
 const budiRow = {'id': 'budi', 'name': 'Budi', 'phone': '+62812'};
 
 /// The database, as far as signing in needs it.
+class FakeOnlineStorage extends Fake implements OnlineStorageService {
+  @override
+  Future<void> remove(String bucket, List<String> paths) async {}
+}
+
 class FakeDb extends Fake implements SupabaseService {
   /// Answer to `claim_profile`; replace it to delay or fail.
   Future<Object?> Function() profile = () async => [budiRow];

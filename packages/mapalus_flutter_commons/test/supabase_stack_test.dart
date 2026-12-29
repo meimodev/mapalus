@@ -51,11 +51,11 @@ class Phone {
   late final db = SupabaseService(client, logger: _logger);
   late final storage = OnlineStorageService(client, db);
   late final auth = AuthRepo(firebase, db, logger: _logger);
-  late final users = UserRepo(db, auth, local, logger: _logger);
+  late final users = UserRepo(db, auth, local, storage, logger: _logger);
   late final orders = OrderRepo(db: db, localStorageService: local);
   late final partners = PartnerRepo(db, storage);
   late final products = ProductRepo(db, storage);
-  late final drivers = DriverRepo(db);
+  late final drivers = DriverRepo(db, storage);
   late final addresses = AddressRepo(db);
   late final notifications = NotificationRepo(db);
   late final app = AppRepo(db, logger: _logger);
@@ -476,9 +476,14 @@ void main() {
   test('couriers wait for the admin', () async {
     final live = Live(courier.drivers.watchDriver(courier.uid));
     await live.settle();
+    final file = File('${Directory.systemTemp.path}/mapalus-id-$_run.jpg')
+      ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 1]);
+    addTearDown(file.deleteSync);
+    final photos = {for (final photo in IdPhoto.values) photo: file};
     for (final phone in [courier, courier2]) {
       final driver = await phone.drivers.register(
         Driver(id: phone.uid, name: 'Kurir', createdAt: DateTime.now()),
+        photos,
       );
       expect(driver.status, DriverStatus.pending);
     }
@@ -486,9 +491,28 @@ void main() {
         .watchDrivers(status: DriverStatus.pending)
         .first;
     expect(pending.map((d) => d.id), containsAll([courier.uid, courier2.uid]));
+    // Only the kurir and an admin can open the ID photos, and a decision deletes them.
+    for (final photo in IdPhoto.values) {
+      Future<List<int>?> seenBy(Phone who) =>
+          who.drivers.idPhoto(courier.uid, photo);
+      expect(await seenBy(admin), file.readAsBytesSync());
+      expect(await seenBy(courier), file.readAsBytesSync());
+      for (final other in [courier2, merchant, consumer]) {
+        expect(await seenBy(other), isNull);
+      }
+    }
     for (final phone in [courier, courier2]) {
       await admin.drivers.setStatus(phone.uid, DriverStatus.approved);
     }
+    expect(await admin.drivers.idPhoto(courier.uid, IdPhoto.ktp), isNull);
+    await expectLater(
+      courier.storage.uploadPrivate(
+        file,
+        'courier-ids',
+        '${courier.uid}/ktp.jpg',
+      ),
+      throwsA(isA<AppException>()),
+    );
     await live.until((d) => d?.status == DriverStatus.approved, 'approval');
     await live.cancel();
   });

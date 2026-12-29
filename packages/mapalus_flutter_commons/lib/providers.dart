@@ -81,6 +81,7 @@ UserRepo userRepo(Ref ref) {
     ref.watch(supabaseServiceProvider),
     ref.watch(authRepoProvider),
     ref.watch(localStorageServiceProvider),
+    ref.watch(onlineStorageServiceProvider),
     logger: ref.watch(loggingServiceProvider).logger(LogCategory.auth),
   );
   ref.onDispose(repo.dispose);
@@ -142,8 +143,10 @@ PartnerRepo partnerRepo(Ref ref) {
 }
 
 @riverpod
-DriverRepo driverRepo(Ref ref) =>
-    DriverRepo(ref.watch(supabaseServiceProvider));
+DriverRepo driverRepo(Ref ref) => DriverRepo(
+  ref.watch(supabaseServiceProvider),
+  ref.watch(onlineStorageServiceProvider),
+);
 
 @riverpod
 BalanceRepo balanceRepo(Ref ref) =>

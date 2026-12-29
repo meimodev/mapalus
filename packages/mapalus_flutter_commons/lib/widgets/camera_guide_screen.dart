@@ -15,6 +15,7 @@ class CameraGuideScreen extends StatefulWidget {
     super.key,
     this.guideAspectRatio = 1024 / 720,
     this.guideLabel = 'Posisikan objek di dalam bingkai',
+    this.frontCamera = false,
   });
 
   /// Aspect ratio of the rectangular guide frame (width / height).
@@ -22,6 +23,9 @@ class CameraGuideScreen extends StatefulWidget {
 
   /// Helper text displayed above the guide frame.
   final String guideLabel;
+
+  /// For a selfie.
+  final bool frontCamera;
 
   @override
   State<CameraGuideScreen> createState() => _CameraGuideScreenState();
@@ -69,9 +73,11 @@ class _CameraGuideScreenState extends State<CameraGuideScreen>
         return;
       }
 
-      // Prefer back camera
+      final wanted = widget.frontCamera
+          ? CameraLensDirection.front
+          : CameraLensDirection.back;
       final camera = cameras.firstWhere(
-        (c) => c.lensDirection == CameraLensDirection.back,
+        (c) => c.lensDirection == wanted,
         orElse: () => cameras.first,
       );
 
