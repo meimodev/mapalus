@@ -2,10 +2,64 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:mapalus_flutter_commons/repos/user_repo.dart';
 import 'package:mapalus_flutter_commons/services/logging_service.dart';
 import 'package:mapalus_flutter_commons/services/supabase_service.dart';
+
+/// The `type` of a push that rings: an "antar sekarang" order for a kurir on duty. ADR-0017.
+const orderAlarmType = 'order_alarm';
+
+/// The same for a new order at an open shop.
+const shopAlarmType = 'shop_alarm';
+
+bool isAlarm(Map<String, dynamic> data) =>
+    data['type'] == orderAlarmType || data['type'] == shopAlarmType;
+
+/// The `push` function lets the message expire after the same time.
+const orderAlarmDuration = Duration(seconds: 45);
+
+const _alarmId = 1;
+
+/// Rings until it is answered or [orderAlarmDuration] is over, on the alarm volume. Android opens the
+/// app over the lock screen; on a phone in use it shows a banner instead. Android only.
+Future<void> ringForOrder(Map<String, dynamic> data) async {
+  if (defaultTargetPlatform != TargetPlatform.android) return;
+  await FlutterLocalNotificationsPlugin().show(
+    id: _alarmId,
+    title: data['title'] as String?,
+    body: data['body'] as String?,
+    payload: jsonEncode(data),
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        // Android keeps a channel's sound as first created: a change needs a new id.
+        'order_alarm',
+        'Alarm pesanan',
+        channelDescription: 'Berdering untuk pesanan yang menunggu jawabanmu',
+        icon: 'ic_notification',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        // In the partner app, `res/raw/order_alarm.m4a`.
+        sound: const RawResourceAndroidNotificationSound('order_alarm'),
+        vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400]),
+        additionalFlags: Int32List.fromList([4]), // FLAG_INSISTENT: repeats
+        timeoutAfter: orderAlarmDuration.inMilliseconds,
+        fullScreenIntent: true,
+        ongoing: true,
+      ),
+    ),
+  );
+}
+
+/// Runs by itself, without the app, when a push arrives and the app is not on screen.
+@pragma('vm:entry-point')
+Future<void> ringInBackground(RemoteMessage message) async {
+  if (isAlarm(message.data)) await ringForOrder(message.data);
+}
 
 /// Push notifications on this phone. The database decides who is told what; see the `push` function.
 class PushService {
@@ -85,7 +139,11 @@ class PushService {
     if (_owner == null) return; // signed out while waiting
     final token = await _messaging.getToken();
     if (token == null || _owner == null) return;
-    await _db.rpc('register_device', {'p_token': token, 'p_app': app});
+    await _db.rpc('register_device', {
+      'p_token': token,
+      'p_app': app,
+      'p_rings': app == 'partner',
+    });
     _then(_messaging.requestPermission);
   }
 
@@ -95,9 +153,43 @@ class PushService {
     });
   }
 
+  /// Asks what the alarm needs. False if this phone may not show notifications at all.
+  Future<bool> allowAlarm() async {
+    final android = FlutterLocalNotificationsPlugin()
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android == null) return true;
+    if (!(await android.requestNotificationsPermission() ?? true)) return false;
+    // Android 14 and newer opens its settings for this. Without it there is only the ringing banner.
+    await android.requestFullScreenIntentPermission();
+    return true;
+  }
+
+  Future<void> stopAlarm() =>
+      FlutterLocalNotificationsPlugin().cancel(id: _alarmId);
+
   /// Shows notifications while the app is open, and calls [onOpen] with the data of a tapped one,
-  /// also when that tap started the app.
+  /// also when that tap started the app. An alarm calls it without a tap.
   Future<void> listen(void Function(Map<String, dynamic> data) onOpen) async {
+    FirebaseMessaging.onBackgroundMessage(ringInBackground);
+    await _messaging.setForegroundNotificationPresentationOptions(
+      alert: true,
+      sound: true,
+    ); // iOS only
+    _subs.add(
+      FirebaseMessaging.onMessageOpenedApp.listen((m) => onOpen(m.data)),
+    );
+    final initial = await _messaging.getInitialMessage();
+    if (initial != null) onOpen(initial.data);
+    await listenLocal(onOpen);
+  }
+
+  /// The part of [listen] that needs no Firebase.
+  @protected
+  Future<void> listenLocal(
+    void Function(Map<String, dynamic> data) onOpen,
+  ) async {
     // `push` sends to this channel. Without it, Android uses a silent fallback.
     const channel = AndroidNotificationChannel(
       'order_channel',
@@ -128,39 +220,36 @@ class PushService {
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.createNotificationChannel(channel);
-    await _messaging.setForegroundNotificationPresentationOptions(
-      alert: true,
-      sound: true,
-    ); // iOS only
 
-    _subs
-      ..add(
-        FirebaseMessaging.onMessage.listen((message) {
-          final notification = message.notification;
-          final android = notification?.android;
-          if (notification == null || android == null) return;
-          local.show(
-            id: 0, // with the tag, the same key Firebase uses, so they replace each other
-            title: notification.title,
-            body: notification.body,
-            payload: jsonEncode(message.data),
-            notificationDetails: NotificationDetails(
-              android: AndroidNotificationDetails(
-                channel.id,
-                channel.name,
-                channelDescription: channel.description,
-                importance: Importance.high,
-                priority: Priority.high,
-                tag: android.tag,
-              ),
+    _subs.add(
+      FirebaseMessaging.onMessage.listen((message) {
+        if (isAlarm(message.data)) {
+          ringForOrder(message.data);
+          onOpen(message.data);
+          return;
+        }
+        final notification = message.notification;
+        final android = notification?.android;
+        if (notification == null || android == null) return;
+        local.show(
+          id: 0, // with the tag, the same key Firebase uses, so they replace each other
+          title: notification.title,
+          body: notification.body,
+          payload: jsonEncode(message.data),
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              channel.id,
+              channel.name,
+              channelDescription: channel.description,
+              importance: Importance.high,
+              priority: Priority.high,
+              tag: android.tag,
             ),
-          );
-        }),
-      )
-      ..add(FirebaseMessaging.onMessageOpenedApp.listen((m) => onOpen(m.data)));
+          ),
+        );
+      }),
+    );
 
-    final initial = await _messaging.getInitialMessage();
-    if (initial != null) return onOpen(initial.data);
     final launch = await local.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp ?? false) {
       openLocal(launch!.notificationResponse);

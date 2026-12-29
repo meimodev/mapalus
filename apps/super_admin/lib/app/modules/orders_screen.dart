@@ -134,7 +134,7 @@ class _OrderList extends StatelessWidget {
           final o = orders[i];
           return Material(
             color: o.id == selectedId
-                ? context.colors.brandSoft
+                ? context.colors.brandTile
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(AdminRadius.md),
             child: InkWell(
@@ -142,27 +142,30 @@ class _OrderList extends StatelessWidget {
               onTap: () => onSelect(o),
               child: Padding(
                 padding: const EdgeInsets.all(AdminSpace.x3),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _shopName(o),
-                            style: context.adminText.bodyStrong,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${o.orderBy.name} · ${_time(o.createdAt)}',
-                            style: context.adminText.small,
-                          ),
-                        ],
+                child: OnBrandTile(
+                  active: o.id == selectedId,
+                  builder: (context) => Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _shopName(o),
+                              style: context.adminText.bodyStrong,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '#${o.number} · ${o.orderBy.name} · ${_time(o.createdAt)}',
+                              style: context.adminText.small,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: AdminSpace.x2),
-                    _StatusBadge(status: o.status),
-                  ],
+                      const SizedBox(width: AdminSpace.x2),
+                      _StatusBadge(status: o.status),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -203,6 +206,7 @@ class _OrderDetail extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: AdminSpace.x4),
+              AdminField(label: 'Nomor order', value: '#${order.number}'),
               AdminField(label: 'Telp mitra', value: shopPhone ?? ''),
               AdminField(
                 label: 'Kurir',
@@ -283,7 +287,6 @@ class _OrderDetail extends ConsumerWidget {
                 if (time != null) AdminField(label: label, value: _time(time)),
               if (order.cancelReason.isNotEmpty)
                 AdminField(label: 'Alasan batal', value: order.cancelReason),
-              AdminField(label: 'ID order', value: order.id),
               if (order.driverId.isNotEmpty &&
                   (order.status == OrderStatus.inTransit ||
                       order.status == OrderStatus.delivered))
@@ -327,8 +330,8 @@ class _StatusBadge extends StatelessWidget {
       ),
       _ => (
         Icons.local_shipping_outlined,
-        context.colors.brandInk,
-        context.colors.brandSoft,
+        context.colors.brand,
+        context.colors.brandTile,
       ),
     };
     return AdminStatusBadge(

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Metode pembayaran: how an order is paid: to the courier, in cash or by transfer. The app

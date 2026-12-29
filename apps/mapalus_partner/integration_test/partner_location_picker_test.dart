@@ -25,6 +25,7 @@ import 'package:mapalus_flutter_commons/testing.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_screen.dart';
+import 'package:mapalus_partner/app/modules/settings/shop_profile_screen.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -72,10 +73,12 @@ void main() {
     // Open Settings (pushed onto a home route so go_router's pop is valid).
     await pumpUntil(tester, find.text('Buka Pengaturan'));
     await tester.tap(find.text('Buka Pengaturan'));
-    await pumpUntil(tester, find.text('Belum diatur'));
+    await pumpUntil(tester, find.text('Titik di peta belum diatur'));
+    await _tap(tester, find.text('Titik di peta belum diatur'));
+    await pumpUntil(tester, find.textContaining('Belum diatur'));
 
     // 1. Required-on-save: saving without a point is rejected.
-    await _tap(tester, find.text('Simpan Perubahan'));
+    await _tap(tester, find.text('Simpan perubahan'));
     await pumpUntil(
       tester,
       find.text('Atur titik lokasi toko di peta terlebih dahulu'),
@@ -86,7 +89,7 @@ void main() {
     // test then taps "Konfirmasi lokasi" itself (real touches don't reliably
     // register during the pump loop in this binding, so the confirm is
     // test-driven — it returns wherever you left the map centre).
-    await _tap(tester, find.text('Pilih di peta'));
+    await _tap(tester, find.text('Pilih'));
     await pumpUntil(tester, find.text('Konfirmasi lokasi'));
     await humanGate(
       tester,
@@ -96,12 +99,12 @@ void main() {
     // 3. Confirm the picked point and return to settings.
     await _tap(tester, find.text('Konfirmasi lokasi'));
     await pumpUntilGone(tester, find.text('Konfirmasi lokasi'));
-    // Back on settings, the point is now set.
-    expect(find.text('Belum diatur'), findsNothing);
+    // Back on the profile, the point is now set.
+    expect(find.textContaining('Belum diatur'), findsNothing);
 
     // 4. Save again — now the picked coordinates persist to the partner.
-    await _tap(tester, find.text('Simpan Perubahan'));
-    await pumpUntil(tester, find.text('Buka Pengaturan')); // popped back home
+    await _tap(tester, find.text('Simpan perubahan'));
+    await pumpUntil(tester, find.text('Ganti layanan')); // back on settings
 
     final saved = repo.lastUpdate?.partner.location;
     expect(saved, isNotNull, reason: 'save should have run with a point set');
@@ -115,7 +118,7 @@ void main() {
   });
 }
 
-/// Home → Settings, so SettingsScreen sits on a poppable go_router stack.
+/// Home → Settings → Profil toko, on a poppable go_router stack.
 GoRouter _router() => GoRouter(
   routes: [
     GoRoute(
@@ -134,6 +137,11 @@ GoRouter _router() => GoRouter(
       path: '/settings',
       name: 'settings',
       builder: (context, _) => const SettingsScreen(),
+    ),
+    GoRoute(
+      path: '/shop-profile',
+      name: 'shop-profile',
+      builder: (context, _) => const ShopProfileScreen(),
     ),
   ],
 );

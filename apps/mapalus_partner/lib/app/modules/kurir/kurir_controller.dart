@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -20,6 +21,15 @@ Stream<Driver?> currentDriver(Ref ref) {
   return ref.watch(driverRepoProvider).watchDriver(id);
 }
 
+/// The open tab of the kurir's home, the Dashboard first.
+@riverpod
+class KurirTab extends _$KurirTab {
+  @override
+  int build() => 0;
+
+  void open(int tab) => state = tab;
+}
+
 /// The claim pool: needs-driver orders still `accepted` with no kurir.
 @Riverpod(retry: _noRetry)
 Stream<List<PoolOrder>> kurirPool(Ref ref) {
@@ -38,3 +48,36 @@ Stream<List<OrderApp>> kurirOrders(Ref ref) {
 @riverpod
 Future<Partner?> kurirShop(Ref ref, String partnerId) =>
     ref.watch(partnerRepoProvider).fetchPartner(partnerId);
+
+/// Whether [balance] pays for claiming [order]. The database has the last word.
+bool covers(double balance, PoolOrder order) =>
+    order.amount <= 0 || order.amount <= balance;
+
+/// Brought to the customer, whether or not they confirmed it.
+bool isDelivered(OrderApp order) =>
+    order.status == OrderStatus.delivered ||
+    order.status == OrderStatus.finished;
+
+/// When the trip was over.
+DateTime deliveredTime(OrderApp order) => order.deliveredAt ?? order.lastUpdate;
+
+/// The kurir keeps the whole ongkir (CONTEXT.md "Pendapatan kurir").
+double earningsOf(Iterable<OrderApp> delivered) =>
+    delivered.fold(0, (sum, order) => sum + order.deliveryFee);
+
+/// The trips that are over, newest day and trip first.
+List<({DateTime day, List<OrderApp> trips})> tripsByDay(List<OrderApp> orders) {
+  final over =
+      orders
+          .where((o) => isDelivered(o) || o.status == OrderStatus.canceled)
+          .toList()
+        ..sort((a, b) => deliveredTime(b).compareTo(deliveredTime(a)));
+  final days = <DateTime, List<OrderApp>>{};
+  for (final order in over) {
+    final day = DateUtils.dateOnly(deliveredTime(order).toLocal());
+    (days[day] ??= []).add(order);
+  }
+  return [
+    for (final MapEntry(:key, :value) in days.entries) (day: key, trips: value),
+  ];
+}

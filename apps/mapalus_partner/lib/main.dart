@@ -1,9 +1,12 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+import 'package:mapalus_partner/app/modules/order_alarm/order_alarm.dart';
 import 'package:mapalus_partner/shared/app_router.dart';
 
 import 'firebase_options.dart';
@@ -51,8 +54,24 @@ class _MyAppState extends ConsumerState<MyApp> {
   void _openNotification(Map<String, dynamic> data) {
     final orderId = data['order_id'];
     final router = ref.read(appRouterProvider);
-    if (data['type'] == 'order_pool') return router.go('/');
     if (orderId is! String || orderId.isEmpty) return;
+    if (isAlarm(data)) {
+      // A shop's own orders ring in kurir mode too; that account still has the shop. A kurir on duty
+      // may not have chosen a service on this phone yet.
+      final user = ref.read(currentUserProvider);
+      final isMine = data['type'] == shopAlarmType
+          ? user?.partnerId != null
+          : user != null &&
+                !(ref.read(partnerModeProvider)?.isMerchant ?? false);
+      if (isMine) return openOrderAlarm(router, data);
+      ref.read(pushServiceProvider).stopAlarm();
+      AlarmWindow.leave();
+      return;
+    }
+    if (data['type'] == 'order_pool') {
+      ref.read(kurirTabProvider.notifier).open(1);
+      return router.go('/');
+    }
     router.push('/order-detail', extra: orderId);
   }
 
@@ -73,6 +92,10 @@ class _MyAppState extends ConsumerState<MyApp> {
         debugShowCheckedModeBanner: false,
         routerConfig: router,
         builder: phoneAppBuilder,
+        // Flutter's own texts, such as the date picker's.
+        locale: const Locale('id'),
+        supportedLocales: const [Locale('id')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
       ),
     );
   }

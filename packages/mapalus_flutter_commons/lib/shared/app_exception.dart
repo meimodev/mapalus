@@ -2,7 +2,7 @@ import 'package:mapalus_flutter_commons/shared/extensions/extensions.dart';
 
 /// A failure the user can be told about. [code] is the name raised by the database, or a Firebase
 /// Auth code; [detail] is extra data, such as the new total for `price_changed`, the product for
-/// `out_of_stock` or what is missing for `balance_too_low`.
+/// `out_of_stock`, the new stock for `stock_changed` or what is missing for `balance_too_low`.
 class AppException implements Exception {
   const AppException(this.code, {this.detail});
 
@@ -12,6 +12,8 @@ class AppException implements Exception {
   /// Ready to show to the user.
   String get message => switch ((code, detail)) {
     ('out_of_stock', final detail?) => 'Stok tidak cukup: $detail',
+    ('stock_changed', final detail?) =>
+      'Stok baru saja berubah jadi $detail. Cek jumlahnya, lalu simpan lagi',
     ('balance_too_low', final detail?) =>
       'Saldo kurang ${double.parse(detail).formatNumberToCurrency()}',
     _ => _messages[code] ?? 'Terjadi kesalahan, silakan coba lagi',
@@ -58,6 +60,7 @@ class AppException implements Exception {
     'product_unavailable': 'Ada produk yang sudah tidak tersedia',
     'out_of_stock': 'Stok produk tidak cukup',
     'partner_unavailable': 'Mitra sedang tidak menerima pesanan',
+    'shop_switched_off': 'Toko dinonaktifkan. Hubungi admin',
     'destination_invalid': 'Pilih alamat pengantaran di peta',
     'slot_unavailable': 'Waktu pengantaran ini tidak tersedia',
     'delivery_fee_not_set':
@@ -68,6 +71,9 @@ class AppException implements Exception {
     'voucher_used': 'Voucher ini sudah pernah Anda pakai',
     'order_not_available': 'Status pesanan ini sudah berubah',
     'balance_too_low': 'Saldo tidak cukup',
+
+    // Products
+    'stock_changed': 'Stok baru saja berubah. Cek jumlahnya, lalu simpan lagi',
 
     // Balances, for the admin
     'balance_amount_invalid':

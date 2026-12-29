@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus/app/modules/account_settings/account_settings_controller.dart';
 import 'package:mapalus/app/modules/account_settings/widgets/link_login_sheet.dart';
-import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 

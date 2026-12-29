@@ -23,8 +23,6 @@ class SettingsController extends _$SettingsController {
 
   Future<void> save({
     required String name,
-    required String openHour,
-    required String closeHour,
     required String place,
     required double latitude,
     required double longitude,
@@ -65,12 +63,7 @@ class SettingsController extends _$SettingsController {
           ) ??
           Location(place: place, latitude: latitude, longitude: longitude);
 
-      final updated = current.copyWith(
-        name: name,
-        openHour: openHour,
-        closeHour: closeHour,
-        location: updatedLocation,
-      );
+      final updated = current.copyWith(name: name, location: updatedLocation);
 
       await repo.updatePartner(UpdatePartnerRequest(partner: updated));
       if (!ref.mounted) return;

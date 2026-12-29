@@ -186,7 +186,7 @@ class _AccountList extends StatelessWidget {
           final a = accounts[i];
           return Material(
             color: a.owner == selected
-                ? context.colors.brandSoft
+                ? context.colors.brandTile
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(AdminRadius.md),
             child: InkWell(
@@ -194,27 +194,30 @@ class _AccountList extends StatelessWidget {
               onTap: () => onSelect(a),
               child: Padding(
                 padding: const EdgeInsets.all(AdminSpace.x3),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(a.name, style: context.adminText.bodyStrong),
-                          if (a.phone.isNotEmpty) // two can share a name
-                            Text(a.phone, style: context.adminText.small),
-                          if (a.owner.partnerId != null &&
-                              a.amount >= _minimumPayout)
-                            Text(
-                              'Siap ditransfer',
-                              style: context.adminText.small,
-                            ),
-                        ],
+                child: OnBrandTile(
+                  active: a.owner == selected,
+                  builder: (context) => Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(a.name, style: context.adminText.bodyStrong),
+                            if (a.phone.isNotEmpty) // two can share a name
+                              Text(a.phone, style: context.adminText.small),
+                            if (a.owner.partnerId != null &&
+                                a.amount >= _minimumPayout)
+                              Text(
+                                'Siap ditransfer',
+                                style: context.adminText.small,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: AdminSpace.x2),
-                    _Amount(a.amount),
-                  ],
+                      const SizedBox(width: AdminSpace.x2),
+                      _Amount(a.amount),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -326,7 +329,7 @@ class _EntryRow extends StatelessWidget {
                 SelectableText(
                   [
                     entry.createdAt.toStringFormatted('dd/MM/yyyy HH:mm'),
-                    if (entry.orderId case final id?) 'Order $id',
+                    if (entry.orderNumber case final number?) 'Order #$number',
                     if (entry.reference.isNotEmpty) 'Ref ${entry.reference}',
                     if (entry.note.isNotEmpty) entry.note,
                     if (entry.orderId == null)

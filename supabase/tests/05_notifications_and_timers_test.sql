@@ -137,7 +137,7 @@ select results_eq($$ select topic, string_agg(actor, ' ' order by actor) from te
 select is(tests.attempt('courier', $$ insert into realtime.messages (topic, extension, event, private) values ('kurir-pool', 'broadcast', 'x', true) $$), 'denied', 'users cannot send pings');
 
 select results_eq($$ select jobname::text collate "default", schedule::text collate "default" from cron.job order by 1 $$,
-  $$ values ('finish-delivered-orders', '0 * * * *'), ('release-stale-claims', '*/15 * * * *'), ('unclaimed-orders', '*/10 * * * *') $$, 'the timers are scheduled');
+  $$ values ('finish-delivered-orders', '0 * * * *'), ('release-stale-claims', '*/15 * * * *'), ('ring-couriers', '* * * * *'), ('ring-shops', '* * * * *'), ('unclaimed-orders', '*/10 * * * *') $$, 'the timers are scheduled');
 select results_eq($$ select tablename::text collate "default" from pg_publication_tables where pubname = 'supabase_realtime' order by 1 $$,
   $$ values ('balance_entries'), ('drivers'), ('notifications'), ('orders'), ('partners'), ('products') $$, 'live updates cover exactly these tables');
 

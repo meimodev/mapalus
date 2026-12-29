@@ -77,7 +77,7 @@ ThemeData _theme(AppColors c) {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: c.surface,
-      indicatorColor: c.brandSoft,
+      indicatorColor: c.brandTile,
       surfaceTintColor: c.surface,
       elevation: 0,
       height: 64,
@@ -195,7 +195,6 @@ ThemeData _theme(AppColors c) {
       backgroundColor: c.surfaceAlt,
       selectedColor: c.brand,
       disabledColor: c.surface,
-      secondarySelectedColor: c.brandSoft,
       side: BorderSide(color: c.border),
       labelStyle: c.text.caption.copyWith(color: c.ink),
       secondaryLabelStyle: c.text.caption.copyWith(color: c.onBrand),
@@ -213,6 +212,11 @@ ThemeData _theme(AppColors c) {
       ),
       titleTextStyle: c.text.h3,
       contentTextStyle: c.text.body.copyWith(color: c.ink),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      rangePickerBackgroundColor: c.canvas,
+      rangePickerHeaderForegroundColor: c.inkHi,
+      rangeSelectionBackgroundColor: c.surfaceHi,
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.sheet,

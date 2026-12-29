@@ -213,21 +213,18 @@ class _Product extends ConsumerWidget {
       stepper: MQtyStepper(
         qty: qty,
         onAdd: product.hasStockFor(qty + 1)
-            ? () => _addToCart(context, ref, qty + 1)
+            ? () async {
+                if (await confirmNewBasket(context, ref, product)) {
+                  _setQty(ref, qty + 1);
+                }
+              }
             : null,
-        onSub: () => _addToCart(context, ref, qty - 1),
+        onSub: () => _setQty(ref, qty - 1),
       ),
     );
   }
 
-  Future<void> _addToCart(
-    BuildContext context,
-    WidgetRef ref,
-    int newQty,
-  ) async {
-    if (!await confirmNewBasket(context, ref, product) || !context.mounted) {
-      return;
-    }
+  void _setQty(WidgetRef ref, int newQty) {
     ref
         .read(cartProvider.notifier)
         .addOrUpdateProduct(

@@ -11,6 +11,7 @@ export 'location_picker/location_picker_screen.dart';
 export 'location_picker/location_picker_state.dart';
 export 'mapalus_ds/mapalus_ds.dart';
 export 'pin_picker_widget.dart';
+export 'profil_widgets.dart';
 export 'screen_wrapper.dart';
 export 'theme_mode.dart';
 export 'try_or_tell.dart';

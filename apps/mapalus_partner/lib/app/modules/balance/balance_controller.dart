@@ -30,3 +30,11 @@ Stream<BalanceView> myBalance(Ref ref) {
 @riverpod
 Future<BalanceSettings> balanceSettings(Ref ref) =>
     ref.watch(appRepoProvider).getBalanceSettings();
+
+/// Whether there is a balance to show: not before Mapalus uses balances.
+@riverpod
+bool balanceInUse(Ref ref) {
+  final active = ref.watch(balanceSettingsProvider).value?.active ?? false;
+  final balance = ref.watch(myBalanceProvider).value;
+  return balance != null && (active || balance.entries.isNotEmpty);
+}

@@ -4,6 +4,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 
 ## Pesanan (Order)
 
+- **Nomor pesanan** — the short number people see and read out, `#656231`. The
+  database gives it (`orders.number`): unique, and not in order, so it does not
+  show how many orders there are. The app's uuid stays the key and is never shown.
 - **Aktif** — an order still in flight: status is `placed`, `accepted`, or
   `delivered`. Shown in the "Aktif" tab of the Pesanan list, with a live count.
 - **Riwayat** — a settled order: status is `finished`, `canceled`, or
@@ -109,7 +112,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   tomorrow. (There is no calendar/date picker; scheduling never reaches beyond
   the next occurrence.)
 - **Jam operasional** — the single global open/close band the platform dispatches
-  within. Governs *buka* for **Antar sekarang** (which has no window of its own).
+  within. Governs *buka* for **Antar sekarang** (which has no window of its own). Not a
+  shop's own hours: see "Jam buka toko".
 - **Diskon waktu antar** — the per-slot discount fraction applied to the delivery
   fee (not the order total), shown as its own line in Ringkasan biaya.
 
@@ -253,9 +257,16 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Pool & claim** — an accepted order sits claimable while `accepted` with no
   driver yet. A kurir **claims** it (first-come), which stamps `driverId` and
   flips status to `claimed`. There is no platform/merchant assignment and no
-  auto-dispatch; the kurir self-selects from the pool.
-- **Belum ada kurir (unclaimed order)** — while nobody claims, approved kurir are
-  asked again every 10 minutes during operating hours, and the merchant is told once.
+  auto-dispatch; the kurir self-selects from the pool, or answers an **Alarm pesanan**.
+- **Siap terima pesanan (on duty)** — the kurir's own switch, off by default, and turned off by
+  **Ganti layanan**. It decides only whether the phone rings; the pool is open either way.
+- **Alarm pesanan (order alarm)** — a full-screen ring for an order that waits for an answer (ADR-0017). At the
+  shop: every `placed` order, while the shop is open, until it is accepted, rejected or canceled. For
+  every kurir who is on duty, has no trip and has enough saldo: an "Antar sekarang" order. **Tolak** or **Lepas** stops
+  it for that kurir and that order; no answer does not. Until it is taken it stays on their Dashboard.
+- **Antrean** (kurir) — the orders in the pool for a later slot. "Antar sekarang" is never in it.
+- **Belum ada kurir (unclaimed order)** — while nobody claims, kurir are asked again
+  during operating hours: every 10 minutes for a later slot, every 3 for "Antar sekarang". The merchant is told once.
   The merchant may **Batalkan** an order that is `accepted` and not yet claimed. After **3 hours** (counted from the delivery slot
   if that is later) it is canceled automatically and both sides are told.
 - **Order lifecycle** — `placed → accepted → claimed → inTransit →
@@ -272,8 +283,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   `claimed`** — before the kurir has physically collected the goods. A scheduled
   backstop auto-releases a `claimed` order left idle too long (same pattern as
   **Selesai otomatis**).
-- **Pendapatan kurir (Driver earnings)** — display-only for now. The kurir
-  dashboard sums the `deliveryFee` (full ongkir, no platform cut yet) of that
+- **Pendapatan kurir (Driver earnings)** — display-only for now. The kurir's
+  Riwayat tab sums the `deliveryFee` (full ongkir, no platform cut yet) of that
   kurir's `delivered`/`finished` orders. There is **no payout/settlement engine** yet;
   reconciliation is offline. The plan is `docs/COURIER_BALANCE_PLAN.md`. A commission split is later scope.
 - **Tampilan konsumen (Consumer-side)** — because `claimed`/`inTransit` are
@@ -284,8 +295,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Notifikasi kurir (Driver notifications)** — push (FCM) fires on key events:
   approved kurir are notified when a new needs-driver order enters the pool, the
   merchant when their order is `claimed`/`inTransit`/`delivered`, and the consumer
-  on `claimed`/`inTransit`. Pool-entry broadcast targets **all approved kurir** for
-  now; **geo-scoping** (per-area routing) is acknowledged later scope, not a v1
+  on `claimed`/`inTransit`. Pool-entry broadcast of an order for later targets **all approved kurir** for
+  now, and one for now is an **Alarm pesanan**; **geo-scoping** (per-area routing) is acknowledged later scope, not a v1
   mechanic.
 - **Point of no return** — `inTransit` cannot be released. Once the kurir holds
   the goods they must complete `delivered`; an abandon-while-holding is a manual
@@ -310,6 +321,17 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Admin is not an order actor** — the console never advances an order (see
   "Actor split"). One exception: an admin may close an order the customer did not
   pay for (see "Pesanan tidak dibayar").
+
+## Jam buka toko (Shop hours)
+
+- **Jam buka toko** — when one shop takes orders, in Manado time. Outside it the shop shows
+  as *Tutup* and only takes orders for a later slot in which it is open. A shop without
+  hours is always open. See ADR-0016. The partner app calls it "Jam operasional".
+- **Jam biasa** — the open and close hour of every day that has none of its own. Closing at
+  or before the opening hour means past midnight; the same hour twice is 24 hours.
+- **Jadwal mingguan** — the days that differ from the jam biasa: other hours, or closed.
+- **Tutup / buka sekarang** — the shop closes or opens by hand, against its hours. Ends by
+  itself at its next opening. Not *Menonaktifkan*, which only an admin does.
 
 ## Saldo (Balance)
 

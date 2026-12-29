@@ -36,12 +36,15 @@ open screen follows the mode. Never write a color value in a screen.
 - Amber is the only accent, and the same `#F59500` in both modes. On white it is only 2.3:1, so what must be read
   or found takes `brandInk`, which is dark in light mode. An icon in `brand` has its label beside it.
 - The one exception is a few words at display size, such as the name on Beranda: those are `brand`.
-- `successSoft`, `brandSoft` and the like are the tint behind text or an icon of the same color. Do not
-  put them on `surfaceHi`.
-- An amber icon stands on a dark brown square in both modes; in light that is `brandTile`, `#2A2118`. A quiet one, as in
-  the list on Profil, has a thin line around it in light. `tile` in `AppColors` makes both.
+- `successSoft` and the like are the tint behind text or an icon of the same color. Do not put them on `surfaceHi`.
+- No background is pale amber. What stands out in the brand color is dark brown in both modes; in light that is
+  `brandTile`, `#2A2118`: behind an icon, a badge, a chip, a chosen card or row, the new order, the active
+  delivery and the sign of an open shop.
+  Its words are in `brand`; a whole card or row goes in `OnBrandTile`, which gives everything on it the dark colors. A
+  quiet icon, as in the list on Profil, has a thin line around it in light. `tile` in `AppColors` makes both boxes.
+- `brandSoft` is only what shows under a finger and over selected text.
 - Light is flat: no gradient, and no glow under a button. Dark has them, through `fade` and `glow`. A tint in light is
-  only for what has a meaning: a status, or what is chosen. Two gradients stay in both, because they do a job: the
+  only for a status. Two gradients stay in both, because they do a job: the
   light over what is loading, and the edge above the map.
 - `fieldBorder` goes around a field, `skeleton` fills what is still loading.
 - In light, text reaches at least 4.5:1, except `inkDim`. Check a new pair in both modes.
@@ -85,14 +88,14 @@ screen. See [ADR-0007](adr/0007-super-admin-web-console.md).
 | App | Main navigation |
 |---|---|
 | Customer | Bottom tabs: Beranda, Pesanan, Profil |
-| Partner, shop | Bottom tabs: Dashboard, Pesanan, Produk |
-| Partner, courier | One dashboard |
+| Partner, shop | Bottom tabs: Dashboard, Pesanan (with the number of new orders), Produk |
+| Partner, courier | Bottom tabs: Dashboard, Antrean (orders for later, with their number), Riwayat, Saldo (only where balances are in use) |
 | Console | Side rail that opens on hover |
 
 - A guest may browse and fill the cart. Pesanan, Profil and checkout ask to sign in, and then go on to
   where the guest was going.
 - A partner chooses a service (shop or courier) at the first start and changes it in Settings under
-  "Ganti Layanan".
+  "Ganti layanan".
 
 ## 3. Customer app
 
@@ -100,6 +103,9 @@ screen. See [ADR-0007](adr/0007-super-admin-web-console.md).
   Belanja, Laundry and Antar Kota open a page that says what is coming.
 - **Ordering**: shop, dishes, cart, "Pengiriman & Bayar". The bar with the cart total appears once
   something is in the cart.
+- **Shop**: its rating, distance and whether it is open, with today's hours. "Lihat jadwal" opens the
+  whole week. A closed shop comes last in the list. It takes orders for a later slot in which it
+  is open, and the first "+" says so ([ADR-0016](adr/0016-shop-hours.md)).
 - **Pengiriman & Bayar**: a saved address or a point on the map, "Antar sekarang" or a slot later, a
   voucher, and every part of the price. The customer pays the courier, in cash or by transfer, so there
   is no payment to choose.
@@ -110,11 +116,61 @@ screen. See [ADR-0007](adr/0007-super-admin-web-console.md).
 
 Used in a kitchen and on the road: high contrast, large targets, one main action per card.
 
-- **Shop**: new orders come first, with "Tolak" and "Terima". The order then waits for a courier; a shop
-  never delivers ([ADR-0013](adr/0013-only-couriers-deliver.md)). A product can be marked "Habis".
-- **Courier**: earnings, the orders to take, and the active ones with the amount to collect and the
-  address. Steps: "Ambil", "Sudah diambil", "Tandai Diantar". Where balances are switched on, the card
-  says what is taken from the balance ([ADR-0014](adr/0014-courier-and-shop-balances.md)).
+- **Shop dashboard**: the shop and when it next opens or closes, how many orders are new, today's
+  numbers and the balance. The orders themselves are answered on the Pesanan tab, where the one button
+  leads. The clock beside the gear says "Buka", lit, or "Tutup", with a lock. It opens "Jam operasional".
+- **Jam operasional**: on top the sign on the door, on `brandTile` while the shop is open and a plain card
+  while it is closed, with the slider that turns it. Under it one card with the week: the usual hours,
+  then seven days from today, each with its next date and a line from 00 to 24, amber where the shop is
+  open, with a mark at the time now. The hours repeat every week, and the screen and the sheet say so.
+  A tap opens a sheet for those hours, and every sheet saves by itself.
+- **Pengaturan**: on top the shop with its photo, name and address, or the courier with name and number. The
+  shop's card opens "Profil toko", where the save button stays in reach at the bottom, and says so when
+  the point on the map is not set. Then rows in groups, as on Profil: "Aplikasi" with the service and the
+  look, "Bantuan" with WhatsApp and the terms. "Keluar" and "Hapus akun" come last and quiet. All but the
+  card shows in every state.
+- **Shop orders**: tabs "Baru" (with the number of new orders as a red badge),
+  "Diproses", "Sampai", "Selesai". Until a courier picks it up, a card shows
+  what to prepare: each product with its quantity, the note and the delivery time. After that one line
+  says where the order is, or how it ended. No status badge: the tab and that line say it.
+  "Tolak" and "Terima", the longest wait first in "Baru". "Tolak" asks for a reason from
+  a list, with "Lainnya" to write one; the customer reads it. An accepted order waits for a courier; a
+  shop never delivers ([ADR-0013](adr/0013-only-couriers-deliver.md)).
+  "Ekspor" makes a PDF of the orders that came in on the chosen days: by status, with every detail or
+  one line each, with or without the customer's name and note. Never the phone number or address.
+- **Product**: the photo across the width, then the name, category, price and description as customers
+  see them. The switch "Bisa dipesan" saves at once; below it the stock and the weight for the ongkir.
+  "Ubah stok" opens a sheet with − and + around the number. It saves only the stock, and not over an
+  order that changed it meanwhile: it then shows the new stock and asks to check.
+  "Ubah produk" opens the form, the same as for a new product. The save button stays in reach at the
+  bottom. Name, price and weight are required, and each problem shows at its field. Leaving with
+  changes asks first. A stock changed here is not saved over an order either: nothing is saved, the
+  message tells the new stock, and saving again keeps the typed one. Laundry has no stock, and a
+  product sold per kilogram asks no weight.
+- **Shop, order alarm**: while the shop is open, a new order rings and fills the screen, over the lock screen too,
+  always dark. What the shop earns is the largest text, then the products with their quantity and the slot. Only that there is a
+  note, not what it says: nothing of the customer. "Terima & panggil kurir" above "Tolak", which asks for the reason, and a bar
+  for the 45 seconds left ([ADR-0017](adr/0017-order-alarm.md)). While the phone may not ring full screen, a card on the
+  Dashboard asks for the permission.
+- **Courier, Dashboard**: answers "what do I do next?". The trip at hand is the one card on `brandTile`:
+  where to go as its title, the two stops with a button to the map each, what to collect and the ongkir,
+  and the button that ends the step ("Sudah diambil", "Tandai Diantar"). What is already picked up goes
+  before what still waits at a shop; the other trips follow under "Setelah itu". Without a trip the card
+  leads to the queue, or to Saldo when the balance covers none of the orders in it. A bell
+  beside the gear shows if orders for now ring on this phone (filled in brand: on duty); it opens a sheet where a slide
+  switches it on or off, so it does not change by accident. Under the card the orders for now that nobody took yet ("Butuh kurir sekarang") and the
+  numbers of today. A courier who is not approved yet sees why, without tabs; the gear to Settings is there
+  in every state.
+- **Courier, order alarm**: an order for now rings and fills the screen, over the lock screen too, always
+  dark. The ongkir is the largest text, then the shop, its place, the distance and what the balance pays.
+  "Ambil pesanan" above "Tolak", and a bar for the 45 seconds left. Nothing of the customer
+  ([ADR-0017](adr/0017-order-alarm.md)).
+- **Courier, Antrean**: the orders for later, the soonest first. The card answers "is it worth it, and can I do it?": the
+  slot and the order number, the shop and the ongkir, then the same two stops as the trip card with a button to the map for the
+  shop, what to carry with its weight, and what to collect. Of the customer only the distance: the address shows once the
+  order is theirs. "Ambil" goes to the Dashboard. Where balances are switched on, the card says what is taken from the balance,
+  or how much it is short ([ADR-0014](adr/0014-courier-and-shop-balances.md)).
+- **Courier, Riwayat**: all earnings, then the finished and canceled trips by day.
 
 ## 5. States every screen needs
 

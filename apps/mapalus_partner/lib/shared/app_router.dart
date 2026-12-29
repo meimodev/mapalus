@@ -27,7 +27,8 @@ class _RouterNotifier extends ChangeNotifier {
       return isOnSigning ? null : '/signing';
     }
     if (_ref.read(partnerModeProvider) == null) {
-      return isOnModeGate ? null : '/mode-gate';
+      // The orders of a shop do not wait for the choice.
+      return isOnModeGate || location == orderAlarmPath ? null : '/mode-gate';
     }
     return isOnSigning || isOnModeGate ? '/' : null;
   }
@@ -76,6 +77,13 @@ GoRouter appRouter(Ref ref) {
         builder: (_, _) => const KurirOnboardingScreen(),
       ),
       GoRoute(
+        path: orderAlarmPath,
+        builder: (_, state) => OrderAlarmScreen(
+          key: state.pageKey,
+          data: state.extra as Map<String, dynamic>,
+        ),
+      ),
+      GoRoute(
         path: '/order-detail',
         name: 'order-detail',
         builder: (_, state) =>
@@ -103,6 +111,16 @@ GoRouter appRouter(Ref ref) {
         path: '/settings',
         name: 'settings',
         builder: (_, _) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/shop-profile',
+        name: 'shop-profile',
+        builder: (_, _) => const ShopProfileScreen(),
+      ),
+      GoRoute(
+        path: '/shop-hours',
+        name: 'shop-hours',
+        builder: (_, _) => const ShopHoursScreen(),
       ),
       GoRoute(
         path: '/product-detail',

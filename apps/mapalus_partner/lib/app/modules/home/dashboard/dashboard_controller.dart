@@ -98,11 +98,7 @@ class DashboardNotifier extends _$DashboardNotifier {
         .where((o) => o.status == OrderStatus.placed || isInProgress(o.status))
         .length;
     final revenue = today
-        .where(
-          (o) =>
-              o.status == OrderStatus.finished ||
-              o.status == OrderStatus.delivered,
-        )
+        .where((o) => o.countsAsIncome)
         .fold<double>(0, (total, o) => total + o.shopIncome);
 
     return DashboardData(

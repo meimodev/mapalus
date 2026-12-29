@@ -14,6 +14,13 @@ enum PartnerMode {
   kurir;
 
   bool get isMerchant => this == foodGroceries || this == laundry;
+
+  String get label => switch (this) {
+    foodGroceries => 'Makanan & Minuman',
+    laundry => 'Laundry',
+    driver => 'Driver Antar Kota',
+    kurir => 'Kurir Pengantaran',
+  };
 }
 
 const partnerModeBox = 'partner_mode';
@@ -94,14 +101,14 @@ class PartnerModeGateScreen extends ConsumerWidget {
                     if (hasShop) ...[
                       _ModeCard(
                         icon: Icons.restaurant_rounded,
-                        title: 'Makanan & Minuman',
+                        title: PartnerMode.foodGroceries.label,
                         subtitle: 'Terima pesanan makanan dan belanja sembako.',
                         onTap: () => choose(PartnerMode.foodGroceries),
                       ),
                       SizedBox(height: 12.h),
                       _ModeCard(
                         icon: Icons.dry_cleaning_rounded,
-                        title: 'Laundry',
+                        title: PartnerMode.laundry.label,
                         subtitle: 'Terima pesanan cuci, jemput, dan antar.',
                         onTap: () => choose(PartnerMode.laundry),
                       ),
@@ -109,7 +116,7 @@ class PartnerModeGateScreen extends ConsumerWidget {
                     ],
                     _ModeCard(
                       icon: Icons.local_shipping_rounded,
-                      title: 'Kurir Pengantaran',
+                      title: PartnerMode.kurir.label,
                       subtitle: 'Antar pesanan makanan dan laundry.',
                       onTap: () => choose(PartnerMode.kurir),
                     ),

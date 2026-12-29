@@ -154,7 +154,7 @@ class AdminSegment {
 }
 
 /// Pill segmented control — the console's view switcher (e.g. Antrean | Riwayat).
-/// Active segment is filled with [context.colors.brandSoft]; per `nav-state-active`
+/// Active segment is filled with [AppColors.brandTile]; per `nav-state-active`
 /// the selection is carried by colour *and* weight, not colour alone.
 class AdminSegmented extends StatelessWidget {
   const AdminSegmented({
@@ -206,7 +206,7 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: active ? context.colors.brandSoft : Colors.transparent,
+      color: active ? context.colors.brandTile : Colors.transparent,
       borderRadius: BorderRadius.circular(AdminRadius.sm),
       child: InkWell(
         borderRadius: BorderRadius.circular(AdminRadius.sm),
@@ -222,9 +222,7 @@ class _Segment extends StatelessWidget {
               Text(
                 segment.label,
                 style: context.adminText.bodyStrong.copyWith(
-                  color: active
-                      ? context.colors.brandInk
-                      : context.colors.inkLo,
+                  color: active ? context.colors.brand : context.colors.inkLo,
                 ),
               ),
               if (segment.count != null) ...[

@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 import 'package:mapalus_flutter_commons/widgets/widgets.dart';
 import 'package:mapalus_partner/app/modules/home/home.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _currentIndex = 0;
   final _pageController = PageController();
 
@@ -27,6 +28,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final newOrders = ref.watch(
+      ordersProvider.select((state) => state.allOrders.where(isNew).length),
+    );
+    Widget ordersIcon(Color color) => Badge.count(
+      count: newOrders,
+      isLabelVisible: newOrders > 0,
+      child: Icon(Icons.receipt_rounded, color: color),
+    );
+
     return ScreenWrapper(
       padding: EdgeInsets.zero,
       child: Column(
@@ -35,10 +45,10 @@ class _HomeScreenState extends State<HomeScreen> {
             child: PageView(
               physics: const NeverScrollableScrollPhysics(),
               controller: _pageController,
-              children: const [
-                DashboardScreen(),
-                OrdersScreen(),
-                ProductsScreen(),
+              children: [
+                DashboardScreen(onOpenOrders: () => _onNavTap(1)),
+                const OrdersScreen(),
+                const ProductsScreen(),
               ],
             ),
           ),
@@ -54,7 +64,6 @@ class _HomeScreenState extends State<HomeScreen> {
                   NavigationDestinationLabelBehavior.onlyShowSelected,
               onDestinationSelected: _onNavTap,
               backgroundColor: context.colors.surface,
-              indicatorColor: context.colors.brandSoft,
               selectedIndex: _currentIndex,
               destinations: [
                 NavigationDestination(
@@ -69,14 +78,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: 'Dashboard',
                 ),
                 NavigationDestination(
-                  icon: Icon(
-                    Icons.receipt_rounded,
-                    color: context.colors.inkLo,
-                  ),
-                  selectedIcon: Icon(
-                    Icons.receipt_rounded,
-                    color: context.colors.brand,
-                  ),
+                  icon: ordersIcon(context.colors.inkLo),
+                  selectedIcon: ordersIcon(context.colors.brand),
                   label: 'Pesanan',
                 ),
                 NavigationDestination(

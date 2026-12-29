@@ -161,54 +161,59 @@ class _ServiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return MCard(
       onTap: onTap,
-      background: active ? context.colors.brandSoft : null,
+      background: active ? context.colors.brandTile : null,
       borderColor: active ? context.colors.brand : null,
-      child: Row(
-        children: [
-          Container(
-            width: 40.w,
-            height: 40.w,
-            decoration: BoxDecoration(
-              color: active ? context.colors.brand : context.colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(10.r),
+      child: OnBrandTile(
+        active: active,
+        builder: (context) => Row(
+          children: [
+            Container(
+              width: 40.w,
+              height: 40.w,
+              decoration: BoxDecoration(
+                color: active
+                    ? context.colors.brand
+                    : context.colors.surfaceAlt,
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: Icon(
+                Icons.dry_cleaning_rounded,
+                size: 18,
+                color: active ? context.colors.onBrand : context.colors.inkHi,
+              ),
             ),
-            child: Icon(
-              Icons.dry_cleaning_rounded,
-              size: 18,
-              color: active ? context.colors.onBrand : context.colors.inkHi,
-            ),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  service.name,
-                  style: context.text.bodyStrong.copyWith(
-                    color: context.colors.inkHi,
-                  ),
-                ),
-                if (service.description.isNotEmpty) ...[
-                  SizedBox(height: 2.h),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    service.description,
-                    style: context.text.small.copyWith(
-                      color: context.colors.inkLo,
+                    service.name,
+                    style: context.text.bodyStrong.copyWith(
+                      color: context.colors.inkHi,
                     ),
                   ),
+                  if (service.description.isNotEmpty) ...[
+                    SizedBox(height: 2.h),
+                    Text(
+                      service.description,
+                      style: context.text.small.copyWith(
+                        color: context.colors.inkLo,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          SizedBox(width: 8.w),
-          Text(
-            '${service.price.formatNumberToCurrency()}/kg',
-            style: context.text.bodyStrong.tabular.copyWith(
-              color: context.colors.inkHi,
+            SizedBox(width: 8.w),
+            Text(
+              '${service.price.formatNumberToCurrency()}/kg',
+              style: context.text.bodyStrong.tabular.copyWith(
+                color: context.colors.inkHi,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -329,6 +329,22 @@ void main() {
     );
   });
 
+  test('the shop sets its days, closes by hand and opens again', () async {
+    const days = {6: (open: '09:00', close: '15:00'), 7: null};
+    final saved = await merchant.partners.setHours(
+      shop.copyWith(dayHours: days),
+    );
+    expect(saved.dayHours, days);
+    await merchant.partners.setHours(shop);
+
+    Future<bool> open() async =>
+        (await guest.partners.fetchPartner(shop.id))!.isOpenAt(DateTime.now());
+    await merchant.partners.setOpen(false);
+    expect(await open(), isFalse);
+    await merchant.partners.setOpen(true);
+    expect(await open(), isTrue);
+  });
+
   test('products appear, change and disappear live', () async {
     final live = Live(
       merchant.products.readProductsStream(
@@ -354,8 +370,32 @@ void main() {
     expect(rice.type, ProductType.food);
     rice = await merchant.products.updateProduct(
       rice.copyWith(stockCount: 100),
-      setStock: true,
+      seenStock: 0,
     );
+    expect(rice.stockCount, 100);
+
+    // The stock alone, and never over a change this phone has not seen.
+    final seen = rice;
+    rice = await merchant.products.setStock(
+      seen.copyWith(name: 'Tidak ikut tersimpan'),
+      98,
+    );
+    expect(rice.stockCount, 98);
+    expect(rice.name, 'Nasi');
+    await expectLater(
+      merchant.products.setStock(seen, 120),
+      fails('stock_changed'),
+    );
+    await expectLater(
+      merchant.products.updateProduct(
+        seen.copyWith(name: 'Tidak tersimpan', stockCount: 120),
+        seenStock: 100,
+      ),
+      fails('stock_changed'),
+    );
+    rice = (await merchant.products.readProduct(rice.id))!;
+    expect((rice.name, rice.stockCount), ('Nasi', 98));
+    rice = await merchant.products.setStock(rice, 100);
     expect(rice.stockCount, 100);
     expect(rice.createdAt!.difference(DateTime.now()).inMinutes.abs(), 0);
 

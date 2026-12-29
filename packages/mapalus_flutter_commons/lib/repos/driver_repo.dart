@@ -40,6 +40,12 @@ class DriverRepo {
     }),
   );
 
+  /// Siap terima pesanan: see [Driver.onDuty]. For an approved kurir.
+  Future<Driver> setOnDuty(bool on) async {
+    final row = await _db.rpc('set_on_duty', {'p_on': on});
+    return Driver.fromJson(row as Map<String, dynamic>);
+  }
+
   /// Admin verification decision: approved or suspended. The database records who decided and when.
   /// See ADR-0008.
   Future<Driver> setStatus(String driverId, DriverStatus status) async {

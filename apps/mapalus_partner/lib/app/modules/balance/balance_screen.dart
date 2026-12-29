@@ -11,9 +11,8 @@ class BalanceCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final active = ref.watch(balanceSettingsProvider).value?.active ?? false;
     final balance = ref.watch(myBalanceProvider).value;
-    if (balance == null || (!active && balance.entries.isEmpty)) {
+    if (balance == null || !ref.watch(balanceInUseProvider)) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -55,79 +54,88 @@ class BalanceCard extends ConsumerWidget {
 
 /// The balance, how money gets in or out, and what changed it.
 class BalanceScreen extends ConsumerWidget {
-  const BalanceScreen({super.key});
+  const BalanceScreen({super.key, this.asTab = false});
+
+  /// Under the bottom tabs of a kurir: a title like the other tabs, and no way back.
+  final bool asTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final kurir = ref.watch(partnerModeProvider) == PartnerMode.kurir;
     return Scaffold(
       backgroundColor: context.colors.canvas,
-      appBar: const MAppBar(title: 'Saldo', center: true),
-      body: ref
-          .watch(myBalanceProvider)
-          .when(
-            skipError: true, // keep what we have while it retries
-            loading: () => const Center(child: MLoading()),
-            error: (e, _) => Center(
-              child: MEmptyState(
-                icon: Icons.cloud_off_rounded,
-                title: 'Gagal memuat saldo',
-                subtitle: AppException.messageOf(e),
+      appBar: asTab ? null : const MAppBar(title: 'Saldo', center: true),
+      body: SafeArea(
+        child: ref
+            .watch(myBalanceProvider)
+            .when(
+              skipError: true, // keep what we have while it retries
+              loading: () => const Center(child: MLoading()),
+              error: (e, _) => Center(
+                child: MEmptyState(
+                  icon: Icons.cloud_off_rounded,
+                  title: 'Gagal memuat saldo',
+                  subtitle: AppException.messageOf(e),
+                ),
               ),
-            ),
-            data: (balance) => ListView(
-              padding: EdgeInsets.symmetric(
-                horizontal: BaseSize.w24,
-                vertical: BaseSize.h16,
-              ),
-              children: [
-                Text(
-                  balance.amount.formatBalance(),
-                  style: context.text.displayMd.tabular.copyWith(
-                    color: balance.amount < 0 ? context.colors.danger : null,
-                  ),
+              data: (balance) => ListView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: BaseSize.w20,
+                  vertical: BaseSize.h16,
                 ),
-                Gap.h8,
-                Text(
-                  kurir
-                      ? 'Saat kamu mengambil pesanan, saldo dipotong sebesar '
-                            'tagihan pelanggan dikurangi ongkir. Pelanggan lalu '
-                            'membayar kamu saat pesanan tiba.\n\n'
-                            'Untuk isi saldo, transfer Rp 50.000 sampai '
-                            'Rp 1.000.000 lalu kirim buktinya lewat WhatsApp. '
-                            'Admin juga bisa mentransfer kembali saldo yang tidak '
-                            'dipakai.'
-                      : 'Harga produk masuk ke saldo saat kurir mengambil '
-                            'pesanan, dikurangi komisi Mapalus. Saldo ditransfer '
-                            'ke rekening toko setiap Senin, mulai Rp 50.000. '
-                            'Di bawah itu, ikut minggu berikutnya.',
-                  style: context.text.small.copyWith(
-                    color: context.colors.inkLo,
-                  ),
-                ),
-                Gap.h16,
-                MButton(
-                  label: kurir ? 'Isi saldo lewat WhatsApp' : 'Hubungi admin',
-                  variant: kurir
-                      ? MButtonVariant.primary
-                      : MButtonVariant.secondary,
-                  full: true,
-                  onPressed: contactAdmin,
-                ),
-                Gap.h24,
-                Text('Riwayat', style: context.text.bodyStrong),
-                Gap.h8,
-                if (balance.entries.isEmpty)
+                children: [
+                  if (asTab) ...[
+                    Text('Saldo', style: context.text.displayMd),
+                    Gap.h16,
+                  ],
                   Text(
-                    'Belum ada riwayat.',
+                    balance.amount.formatBalance(),
+                    style: context.text.displayMd.tabular.copyWith(
+                      color: balance.amount < 0 ? context.colors.danger : null,
+                    ),
+                  ),
+                  Gap.h8,
+                  Text(
+                    kurir
+                        ? 'Saat kamu mengambil pesanan, saldo dipotong sebesar '
+                              'tagihan pelanggan dikurangi ongkir. Pelanggan lalu '
+                              'membayar kamu saat pesanan tiba.\n\n'
+                              'Untuk isi saldo, transfer Rp 50.000 sampai '
+                              'Rp 1.000.000 lalu kirim buktinya lewat WhatsApp. '
+                              'Admin juga bisa mentransfer kembali saldo yang tidak '
+                              'dipakai.'
+                        : 'Harga produk masuk ke saldo saat kurir mengambil '
+                              'pesanan, dikurangi komisi Mapalus. Saldo ditransfer '
+                              'ke rekening toko setiap Senin, mulai Rp 50.000. '
+                              'Di bawah itu, ikut minggu berikutnya.',
                     style: context.text.small.copyWith(
                       color: context.colors.inkLo,
                     ),
                   ),
-                for (final entry in balance.entries) _EntryRow(entry: entry),
-              ],
+                  Gap.h16,
+                  MButton(
+                    label: kurir ? 'Isi saldo lewat WhatsApp' : 'Hubungi admin',
+                    variant: kurir
+                        ? MButtonVariant.primary
+                        : MButtonVariant.secondary,
+                    full: true,
+                    onPressed: contactAdmin,
+                  ),
+                  Gap.h24,
+                  Text('Riwayat', style: context.text.bodyStrong),
+                  Gap.h8,
+                  if (balance.entries.isEmpty)
+                    Text(
+                      'Belum ada riwayat.',
+                      style: context.text.small.copyWith(
+                        color: context.colors.inkLo,
+                      ),
+                    ),
+                  for (final entry in balance.entries) _EntryRow(entry: entry),
+                ],
+              ),
             ),
-          ),
+      ),
     );
   }
 }
@@ -154,7 +162,7 @@ class _EntryRow extends StatelessWidget {
                 Text(
                   [
                     entry.createdAt.EddMMMHHmm,
-                    if (entry.orderId case final id?) '#${id.substring(0, 8)}',
+                    if (entry.orderNumber case final number?) '#$number',
                     if (entry.note.isNotEmpty) entry.note,
                   ].join(' · '),
                   style: context.text.small.copyWith(

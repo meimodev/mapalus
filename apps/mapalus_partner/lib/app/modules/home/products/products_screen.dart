@@ -198,21 +198,16 @@ class _ProductsScreenState extends ConsumerState<ProductsScreen> {
   }
 }
 
+/// Stands in for the photo of a product without one.
+IconData productIcon(ProductType? type) => switch (type) {
+  ProductType.grocery => Icons.shopping_basket_rounded,
+  ProductType.laundry => Icons.local_laundry_service_rounded,
+  _ => Icons.fastfood_rounded,
+};
+
 class _ProductCard extends StatelessWidget {
   const _ProductCard({required this.product});
   final Product product;
-
-  IconData _typeIcon() {
-    switch (product.type) {
-      case ProductType.grocery:
-        return Icons.shopping_basket_rounded;
-      case ProductType.laundry:
-        return Icons.local_laundry_service_rounded;
-      case ProductType.food:
-      default:
-        return Icons.fastfood_rounded;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +243,7 @@ class _ProductCard extends StatelessWidget {
               child: hasImage
                   ? CustomImage(imageUrl: product.image)
                   : Icon(
-                      _typeIcon(),
+                      productIcon(product.type),
                       color: isAvailable
                           ? context.colors.brand
                           : context.colors.inkLo,

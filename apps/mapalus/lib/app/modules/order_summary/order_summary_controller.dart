@@ -35,7 +35,13 @@ class OrderSummaryNotifier extends _$OrderSummaryNotifier {
         : await partnerRepo.fetchPartner(partnerId);
     final modifiers = await appRepo.getDeliveryModifiers();
     final balance = await appRepo.getBalanceSettings();
-    final deliveryTimes = await appRepo.getDeliveryTimes();
+    final now = DateTime.now();
+    final deliveryTimes = [
+      for (final slot in await appRepo.getDeliveryTimes())
+        slot.copyWith(
+          available: partner?.takesOrderFor(slot, now) ?? slot.available,
+        ),
+    ];
 
     return OrderSummaryState(
       partner: partner,

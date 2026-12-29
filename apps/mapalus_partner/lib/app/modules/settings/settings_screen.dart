@@ -5,105 +5,193 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_controller.dart';
-import 'package:mapalus_partner/app/modules/settings/settings_state.dart';
+import 'package:mapalus_partner/app/modules/settings/shop_profile_screen.dart';
 
-/// Partner settings — one screen, branched by [PartnerMode]. The merchant
-/// profile section only renders (and only watches [settingsControllerProvider],
-/// which requires a Partner doc) for `foodGroceries`/`laundry`. The mode-escape
-/// footer (Ganti layanan + Keluar + Hapus akun) is keyed off [partnerModeProvider] alone and
-/// always renders, so driver/kurir accounts — which may have no Partner doc —
-/// are never stranded behind a failing load. CONTEXT.md "Ganti layanan".
+/// Partner settings: who this is, how the app works, help and signing out. Only the shop's card needs
+/// a Partner ([settingsControllerProvider]). [_Options] shows in every mode and load state, so no
+/// account is stranded behind a failing load. CONTEXT.md "Ganti layanan".
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mode = ref.watch(partnerModeProvider);
-    final isMerchant = mode?.isMerchant ?? false;
-
-    return ScreenWrapper(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: BaseSize.w24),
+    final isMerchant = ref.watch(partnerModeProvider)?.isMerchant ?? false;
+    return Scaffold(
+      backgroundColor: context.colors.canvas,
+      appBar: const MAppBar(title: 'Pengaturan'),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          BaseSize.w20,
+          BaseSize.h8,
+          BaseSize.w20,
+          BaseSize.h32,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            isMerchant ? const _ShopCard() : const _AccountCard(),
             Gap.h24,
-            _buildHeader(context),
-            Gap.h24,
-            if (isMerchant) ...[const _MerchantProfileSection(), Gap.h24],
-            MCard(
-              onTap: () => showThemeModeSheet(context),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.contrast_rounded,
-                    color: context.colors.brand,
-                    size: 20,
-                  ),
-                  Gap.w12,
-                  Expanded(
-                    child: Text('Tampilan', style: context.text.bodyMedium),
-                  ),
-                  Text(
-                    ref.watch(currentThemeModeProvider).label,
-                    style: context.text.small.copyWith(
-                      color: context.colors.inkLo,
-                    ),
-                  ),
-                  Gap.w4,
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: context.colors.inkLo,
-                    size: 20,
-                  ),
-                ],
-              ),
-            ),
-            Gap.h12,
-            const _ModeFooter(),
-            Gap.h24,
+            const _Options(),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildHeader(BuildContext context) {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () => context.pop(),
-          child: Container(
-            width: BaseSize.w40,
-            height: BaseSize.w40,
-            decoration: BoxDecoration(
-              color: context.colors.surface,
-              borderRadius: BorderRadius.circular(BaseSize.radiusSm),
+/// The shop, and the way to change it.
+class _ShopCard extends ConsumerWidget {
+  const _ShopCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(settingsControllerProvider)
+      .when(
+        data: (state) {
+          final shop = state.partner!;
+          final place = shop.location?.place ?? '';
+          return Semantics(
+            button: true,
+            child: _Identity(
+              image: shop.image,
+              icon: Icons.storefront_rounded,
+              name: shop.name,
+              detail: place.isEmpty ? 'Alamat belum diisi' : place,
+              warning: shop.point == null ? 'Titik di peta belum diatur' : null,
+              onTap: () async {
+                await context.pushNamed('shop-profile');
+                // Without the message of a save that failed.
+                if (context.mounted) ref.invalidate(settingsControllerProvider);
+              },
             ),
-            child: Icon(
-              Icons.arrow_back_rounded,
-              color: context.colors.inkHi,
-              size: 20,
-            ),
+          );
+        },
+        loading: () => const MSkeleton(height: 96, radius: 20),
+        error: (error, _) => MCard(
+          radius: 20.r,
+          padding: EdgeInsets.all(BaseSize.w16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Gagal memuat data toko', style: context.text.bodyStrong),
+              Gap.h4,
+              Text(AppException.messageOf(error), style: context.text.small),
+              Gap.h12,
+              MButton(
+                label: 'Coba lagi',
+                variant: MButtonVariant.secondary,
+                full: true,
+                onPressed: () => ref.invalidate(settingsControllerProvider),
+              ),
+            ],
           ),
         ),
-        Gap.w12,
-        Text('Pengaturan Partner', style: context.text.h3),
-      ],
+      );
+}
+
+/// Who is signed in, for a courier.
+class _AccountCard extends ConsumerWidget {
+  const _AccountCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(currentUserProvider);
+    if (user == null) return const SizedBox.shrink(); // while signing out
+    return _Identity(
+      icon: Icons.local_shipping_rounded,
+      name: user.name,
+      detail: user.phone.isEmpty ? user.email : user.phone,
     );
   }
 }
 
-/// Mode-escape footer — Ganti layanan (switch service) + Keluar (sign out) + Hapus akun.
-/// Always rendered regardless of mode or Partner-load state.
-class _ModeFooter extends ConsumerStatefulWidget {
-  const _ModeFooter();
+class _Identity extends StatelessWidget {
+  const _Identity({
+    this.image = '',
+    required this.icon,
+    required this.name,
+    required this.detail,
+    this.warning,
+    this.onTap,
+  });
+
+  final String image;
+
+  /// Without an [image].
+  final IconData icon;
+  final String name;
+  final String detail;
+  final String? warning;
+  final VoidCallback? onTap;
 
   @override
-  ConsumerState<_ModeFooter> createState() => _ModeFooterState();
+  Widget build(BuildContext context) => MCard(
+    onTap: onTap,
+    radius: 20.r, // as ProfilGroup
+    padding: EdgeInsets.all(BaseSize.w16),
+    child: Row(
+      children: [
+        Container(
+          width: BaseSize.w64,
+          height: BaseSize.w64,
+          clipBehavior: Clip.antiAlias,
+          decoration: context.colors.tile(radius: BaseSize.radiusMd),
+          child: image.contains('http')
+              ? CustomImage(imageUrl: image)
+              : Icon(icon, size: 28.sp, color: context.colors.brand),
+        ),
+        Gap.w16,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.displayMd.copyWith(
+                  fontSize: 20.sp,
+                  height: 24 / 20,
+                ),
+              ),
+              Gap.h4,
+              Text(
+                detail,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.small.copyWith(color: context.colors.inkLo),
+              ),
+              if (warning case final warning?) ...[
+                Gap.h4,
+                Text(
+                  warning,
+                  style: context.text.caption.copyWith(
+                    color: context.colors.warning,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (onTap != null) ...[
+          Gap.w8,
+          Icon(Icons.chevron_right_rounded, color: context.colors.inkLo),
+        ],
+      ],
+    ),
+  );
 }
 
-class _ModeFooterState extends ConsumerState<_ModeFooter> {
+/// Ganti layanan (switch service), Tampilan, help, Keluar (sign out) and Hapus akun.
+/// Always rendered regardless of mode or Partner-load state.
+class _Options extends ConsumerStatefulWidget {
+  const _Options();
+
+  @override
+  ConsumerState<_Options> createState() => _OptionsState();
+}
+
+class _OptionsState extends ConsumerState<_Options> {
   bool _deleting = false;
 
   /// Mode switch — only allowed when no active orders remain (design footer:
@@ -150,6 +238,16 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
         );
       }
       return;
+    }
+    // Outside kurir mode nobody expects the phone to ring for a delivery.
+    if (ref.read(currentDriverProvider).value?.onDuty ?? false) {
+      if (!mounted ||
+          !await tryOrTell(
+            context,
+            () => ref.read(driverRepoProvider).setOnDuty(false),
+          )) {
+        return;
+      }
     }
     await ref.read(partnerModeProvider.notifier).clear();
     if (mounted) context.goNamed('mode-gate');
@@ -198,24 +296,65 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
   @override
   Widget build(BuildContext context) {
     ref.listen(kurirOrdersProvider, (_, _) {}); // kept loaded for the guard
+    final leavesApp = Icon(
+      Icons.open_in_new_rounded,
+      size: 16.sp,
+      color: context.colors.inkLo,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ButtonWidget(
-          text: 'Ganti Layanan',
-          backgroundColor: context.colors.surface,
-          textColor: context.colors.inkHi,
-          onPressed: _onSwitchMode,
+        const ProfilSectionLabel('Aplikasi'),
+        ProfilGroup(
+          children: [
+            ProfilRow(
+              icon: Icons.swap_horiz_rounded,
+              label: 'Ganti layanan',
+              detail: ref.watch(partnerModeProvider)?.label,
+              onTap: _onSwitchMode,
+            ),
+            ProfilRow(
+              icon: Icons.contrast_rounded,
+              label: 'Tampilan',
+              detail: ref.watch(currentThemeModeProvider).label,
+              onTap: () => showThemeModeSheet(context),
+            ),
+          ],
         ),
-        Gap.h12,
-        ButtonWidget(
-          text: 'Keluar',
-          backgroundColor: context.colors.danger.withAlpha(20),
-          textColor: context.colors.danger,
+        Gap.h24,
+        const ProfilSectionLabel('Bantuan'),
+        ProfilGroup(
+          children: [
+            ProfilRow(
+              icon: Icons.chat_rounded,
+              label: 'Hubungi kami',
+              detail: 'Lewat WhatsApp',
+              trailing: leavesApp,
+              onTap: contactAdmin,
+            ),
+            ProfilRow(
+              icon: Icons.description_rounded,
+              label: 'Syarat Layanan',
+              trailing: leavesApp,
+              onTap: () => launchUrl(AppRepo.termsUrl),
+            ),
+            ProfilRow(
+              icon: Icons.privacy_tip_rounded,
+              label: 'Kebijakan Privasi',
+              trailing: leavesApp,
+              onTap: () => launchUrl(AppRepo.privacyUrl),
+            ),
+          ],
+        ),
+        Gap.h24,
+        MButton(
+          label: 'Keluar',
+          variant: MButtonVariant.secondary,
+          full: true,
           onPressed: () =>
               tryOrTell(context, ref.read(userRepoProvider).signOut),
         ),
-        Gap.h12,
+        Gap.h8,
         MButton(
           label: 'Hapus akun',
           variant: MButtonVariant.tertiary,
@@ -223,407 +362,7 @@ class _ModeFooterState extends ConsumerState<_ModeFooter> {
           loading: _deleting,
           onPressed: _deleting ? null : _onDeleteAccount,
         ),
-        Wrap(
-          alignment: WrapAlignment.center,
-          children: [
-            const TextButton(
-              onPressed: contactAdmin,
-              child: Text('Hubungi kami'),
-            ),
-            TextButton(
-              onPressed: () => launchUrl(AppRepo.termsUrl),
-              child: const Text('Syarat Layanan'),
-            ),
-            TextButton(
-              onPressed: () => launchUrl(AppRepo.privacyUrl),
-              child: const Text('Kebijakan Privasi'),
-            ),
-          ],
-        ),
       ],
-    );
-  }
-}
-
-/// Merchant-only profile editor — name, hours, location, image. Watches
-/// [settingsControllerProvider], which requires a Partner doc; only mounted for
-/// `foodGroceries`/`laundry`.
-class _MerchantProfileSection extends ConsumerStatefulWidget {
-  const _MerchantProfileSection();
-
-  @override
-  ConsumerState<_MerchantProfileSection> createState() =>
-      _MerchantProfileSectionState();
-}
-
-class _MerchantProfileSectionState
-    extends ConsumerState<_MerchantProfileSection> {
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _placeController = TextEditingController();
-
-  String _openTime = "08:00";
-  String _closeTime = "22:00";
-
-  /// The store's map point (ongkir origin). `null` ⇒ "Belum diatur".
-  /// See docs/adr/0010-partner-map-point-ongkir-origin.md.
-  double? _latitude;
-  double? _longitude;
-
-  bool _initialized = false;
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _placeController.dispose();
-    super.dispose();
-  }
-
-  void _initFromPartner(PartnerSettingsState state) {
-    if (_initialized) return;
-    final partner = state.partner;
-    if (partner == null) return;
-
-    _nameController.text = partner.name;
-    _placeController.text = partner.location?.place ?? '';
-    _openTime = partner.openHour.isNotEmpty ? partner.openHour : "08:00";
-    _closeTime = partner.closeHour.isNotEmpty ? partner.closeHour : "22:00";
-    final loc = partner.location;
-    // Treat (0,0) as unset so the row reads "Belum diatur" and save is blocked.
-    if (loc != null && !(loc.latitude == 0 && loc.longitude == 0)) {
-      _latitude = loc.latitude;
-      _longitude = loc.longitude;
-    }
-    _initialized = true;
-  }
-
-  bool get _hasPoint => _latitude != null && _longitude != null;
-
-  Future<void> _pickPoint() async {
-    final initial = _hasPoint
-        ? Location(
-            latitude: _latitude!,
-            longitude: _longitude!,
-            place: _placeController.text.trim(),
-          )
-        : null;
-    final picked = await Navigator.of(context).push<Location>(
-      MaterialPageRoute(
-        builder: (_) => LocationPickerScreen(initialLocation: initial),
-      ),
-    );
-    if (picked == null) return;
-    // Take only the coordinates; the address (place) is the one the merchant typed.
-    setState(() {
-      _latitude = picked.latitude;
-      _longitude = picked.longitude;
-    });
-  }
-
-  Future<void> _onSave() async {
-    final controller = ref.read(settingsControllerProvider.notifier);
-    await controller.save(
-      name: _nameController.text.trim(),
-      openHour: _openTime,
-      closeHour: _closeTime,
-      place: _placeController.text.trim(),
-      latitude: _latitude ?? 0,
-      longitude: _longitude ?? 0,
-    );
-
-    final state = ref.read(settingsControllerProvider);
-    if (state.value?.isSaving == false && state.value?.errorMessage == null) {
-      if (mounted) {
-        context.pop(true);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final asyncState = ref.watch(settingsControllerProvider);
-
-    return asyncState.when(
-      data: (state) {
-        _initFromPartner(state);
-        return LoadingWrapper(
-          loading: state.isSaving || state.isUploadingImage,
-          child: _buildContent(state),
-        );
-      },
-      error: (error, _) => _buildError(context, error),
-      loading: () => const Center(child: MLoading()),
-    );
-  }
-
-  Widget _buildContent(PartnerSettingsState state) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('Profil', style: context.text.overline),
-        Gap.h12,
-        _buildProfileSection(state),
-        Gap.h24,
-        Text('Jam Operasional', style: context.text.overline),
-        Gap.h12,
-        _buildHoursSection(),
-        Gap.h24,
-        Text('Lokasi', style: context.text.overline),
-        Gap.h12,
-        _buildLocationSection(),
-        Gap.h24,
-        if (state.errorMessage != null) ...[
-          _buildErrorBanner(state.errorMessage!),
-          Gap.h16,
-        ],
-        ButtonWidget(
-          text: 'Simpan Perubahan',
-          enable: !state.isSaving,
-          onPressed: _onSave,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProfileSection(PartnerSettingsState state) {
-    final partner = state.partner;
-    final imageUrl = partner?.image ?? '';
-
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w16),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: context.colors.border),
-      ),
-      child: Row(
-        children: [
-          ImagePickerWidget(
-            currentImageUrl: imageUrl,
-            onImagePicked: (file) {
-              final controller = ref.read(settingsControllerProvider.notifier);
-              controller.uploadImage(file);
-            },
-            width: BaseSize.w64,
-            height: BaseSize.w64,
-            enabled: !state.isUploadingImage,
-            placeholder: Icon(
-              Icons.store_rounded,
-              color: context.colors.inkLo,
-              size: 32,
-            ),
-          ),
-          Gap.w16,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Nama Toko',
-                  style: context.text.small.copyWith(
-                    color: context.colors.inkLo,
-                  ),
-                ),
-                Gap.h4,
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: BaseSize.w12,
-                    vertical: BaseSize.h8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.colors.canvas,
-                    borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                    border: Border.all(color: context.colors.fieldBorder),
-                  ),
-                  child: TextField(
-                    controller: _nameController,
-                    style: context.text.bodyMedium,
-                    decoration: const InputDecoration(
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      isDense: true,
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHoursSection() {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w16),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: context.colors.border),
-      ),
-      child: Column(
-        children: [
-          InputWidget.timePicker(
-            label: 'Jam Buka',
-            hint: 'Pilih jam buka',
-            currentInputValue: _openTime,
-            onChanged: (val) => setState(() => _openTime = val),
-          ),
-          Gap.h12,
-          InputWidget.timePicker(
-            label: 'Jam Tutup',
-            hint: 'Pilih jam tutup',
-            currentInputValue: _closeTime,
-            onChanged: (val) => setState(() => _closeTime = val),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLocationSection() {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w16),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(BaseSize.radiusMd),
-        border: Border.all(color: context.colors.border),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: BaseSize.w40,
-            height: BaseSize.w40,
-            decoration: context.colors.tile(radius: 10),
-            child: Icon(
-              Icons.location_on_rounded,
-              size: 20,
-              color: context.colors.brand,
-            ),
-          ),
-          Gap.w12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Alamat Toko', style: context.text.bodyMedium),
-                Gap.h8,
-                TextField(
-                  controller: _placeController,
-                  style: context.text.small,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    hintText: 'Masukkan alamat toko',
-                    hintStyle: context.text.small.copyWith(
-                      color: context.colors.inkLo,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-                      borderSide: BorderSide.none,
-                    ),
-                    filled: true,
-                    fillColor: context.colors.canvas,
-                    isDense: true,
-                    contentPadding: EdgeInsets.all(BaseSize.w12),
-                  ),
-                ),
-                Gap.h16,
-                _buildMapPointRow(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The store's map point — the ongkir origin. Required; distinct from the
-  /// typed address above. See docs/adr/0010-partner-map-point-ongkir-origin.md.
-  Widget _buildMapPointRow() {
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Titik lokasi (ongkir)', style: context.text.bodyMedium),
-              Gap.h4,
-              Text(
-                _hasPoint
-                    ? '${_latitude!.toStringAsFixed(5)}, ${_longitude!.toStringAsFixed(5)}'
-                    : 'Belum diatur',
-                style: _hasPoint
-                    ? context.text.small
-                    : context.text.small.copyWith(color: context.colors.inkLo),
-              ),
-            ],
-          ),
-        ),
-        Gap.w12,
-        TextButton.icon(
-          onPressed: _pickPoint,
-          icon: const Icon(Icons.map_outlined, size: 18),
-          label: Text(_hasPoint ? 'Ubah' : 'Pilih di peta'),
-          style: TextButton.styleFrom(foregroundColor: context.colors.brandInk),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildError(BuildContext context, Object error) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          Icons.error_outline_rounded,
-          size: 48,
-          color: context.colors.danger,
-        ),
-        Gap.h16,
-        Text(
-          'Gagal memuat data',
-          style: context.text.bodyMedium.copyWith(color: context.colors.danger),
-        ),
-        Gap.h8,
-        Text(
-          AppException.messageOf(error),
-          style: context.text.small.copyWith(color: context.colors.inkLo),
-        ),
-        Gap.h16,
-        ButtonWidget(
-          text: 'Coba Lagi',
-          onPressed: () => ref.invalidate(settingsControllerProvider),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildErrorBanner(String message) {
-    return Container(
-      padding: EdgeInsets.all(BaseSize.w12),
-      decoration: BoxDecoration(
-        color: context.colors.danger.withAlpha(30),
-        borderRadius: BorderRadius.circular(BaseSize.radiusSm),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.error_outline_rounded,
-            color: context.colors.danger,
-            size: 18,
-          ),
-          Gap.w8,
-          Expanded(
-            child: Text(
-              message,
-              style: context.text.small.copyWith(color: context.colors.danger),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

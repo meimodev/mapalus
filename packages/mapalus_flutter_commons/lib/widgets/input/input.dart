@@ -120,7 +120,11 @@ class _InputWidgetState extends State<InputWidget> {
             ? InputVariantTimePickerWidget(
                 hint: widget.hint ?? '',
                 currentInputValue: widget.currentInputValue,
-                onChanged: onChanged,
+                // At once: a wait would lose the time when "Simpan" is tapped quickly.
+                onChanged: (value) {
+                  validateInput(value);
+                  widget.onChanged?.call(value);
+                },
                 endIcon: widget.endIcon,
                 borderColor: borderColor,
                 backgroundColor: widget.backgroundColor,

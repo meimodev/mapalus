@@ -158,6 +158,7 @@ class FakeDb extends Fake implements SupabaseService {
   Future<dynamic> rpc(String name, [DbRow params = const {}]) async {
     // Not expect(): that is refused while a widget test's clock runs.
     assert(name == 'register_device');
+    assert(params['p_rings'] == (params['p_app'] == 'partner'));
     log.add('register ${params['p_token']} ${params['p_app']}');
   }
 }

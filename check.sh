@@ -18,7 +18,7 @@ touches() { grep -qE "^($1)" <<<"$changed"; }
 
 packages=""
 if [ "${1:-}" = all ] ||
-  touches 'packages/|pubspec\.|\.fvmrc|analysis_options\.yaml|check\.sh|supabase/tests/pricing_cases\.json'; then
+  touches 'packages/|pubspec\.|\.fvmrc|analysis_options\.yaml|check\.sh|supabase/tests/[a-z_]+_cases\.json'; then
   packages="mapalus_flutter_commons,mapalus,mapalus_partner,super_admin"
 else
   # The customer app's whole-order test runs the partner app.

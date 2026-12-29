@@ -66,21 +66,34 @@ class _InputVariantTimePickerWidgetState
     final picked = await showTimePicker(
       context: context,
       initialTime: _parseTime(currentValue),
+      helpText: 'Pilih jam',
+      cancelText: 'Batal',
+      confirmText: 'Pilih',
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           timePickerTheme: TimePickerThemeData(
             backgroundColor: context.colors.surface,
             dialHandColor: context.colors.brand,
-            hourMinuteColor: context.colors.brand,
-            hourMinuteTextColor: context.colors.onBrand,
+            hourMinuteColor: WidgetStateColor.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? context.colors.brand
+                  : context.colors.surfaceHi,
+            ),
+            hourMinuteTextColor: WidgetStateColor.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? context.colors.onBrand
+                  : context.colors.inkHi,
+            ),
             timeSelectorSeparatorColor: WidgetStatePropertyAll(
               context.colors.inkHi,
             ),
-            dayPeriodColor: context.colors.brandSoft,
-            dayPeriodTextColor: context.colors.inkHi,
           ),
         ),
-        child: child!,
+        // The apps write every time as 08:00 or 21:00.
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        ),
       ),
     );
     if (picked != null) {
@@ -94,41 +107,34 @@ class _InputVariantTimePickerWidgetState
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Material(
-        clipBehavior: Clip.hardEdge,
-        shape: ContinuousRectangleBorder(
-          borderRadius: BorderRadius.circular(BaseSize.radiusLg),
-          side: BorderSide(
-            color: widget.borderColor ?? Colors.transparent,
-            width: 2,
-          ),
+    final radius = BorderRadius.circular(BaseSize.radiusMd);
+    return Material(
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: widget.borderColor ?? context.colors.fieldBorder,
         ),
-        color: widget.backgroundColor ?? context.colors.surface,
-        child: InkWell(
-          onTap: _pickTime,
-          child: Padding(
-            padding: EdgeInsets.all(BaseSize.w12),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Text(
-                      currentValue.isEmpty ? widget.hint : currentValue,
-                      style: context.text.bodyMedium,
-                    ),
-                  ),
-                  Gap.w8,
-                  Container(color: context.colors.inkHi, width: 2),
-                  Gap.w8,
-                  Icon(
-                    widget.endIcon ?? Icons.access_time_rounded,
-                    size: BaseSize.w12,
-                  ),
-                ],
+      ),
+      color: widget.backgroundColor ?? context.colors.surface,
+      child: InkWell(
+        onTap: _pickTime,
+        borderRadius: radius,
+        child: Padding(
+          padding: EdgeInsets.all(BaseSize.w12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  currentValue.isEmpty ? widget.hint : currentValue,
+                  style: context.text.h2.tabular,
+                ),
               ),
-            ),
+              Icon(
+                widget.endIcon ?? Icons.schedule_rounded,
+                size: 20,
+                color: context.colors.inkLo,
+              ),
+            ],
           ),
         ),
       ),

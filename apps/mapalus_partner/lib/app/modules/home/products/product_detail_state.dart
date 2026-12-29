@@ -13,7 +13,6 @@ abstract class ProductDetailState with _$ProductDetailState {
     @Default(Product()) Product product,
     @Default(ProductDetailMode.view) ProductDetailMode mode,
     @Default(false) bool isSaving,
-    @Default(false) bool isUploadingImage,
     String? errorMessage,
     @Default([]) List<String> categories,
     File? imageFile,

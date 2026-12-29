@@ -6,6 +6,7 @@ import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_controller.dart';
 import 'package:mapalus_partner/app/modules/order_detail/widgets/widgets.dart';
+import 'package:mapalus_partner/app/widgets/widgets.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -72,7 +73,7 @@ class OrderDetailScreen extends ConsumerWidget {
                   ],
                   if (order.voucher != null) ...[
                     Gap.h12,
-                    _VoucherSection(voucher: order.voucher!),
+                    _VoucherSection(order: order),
                   ],
                   Gap.h24,
                 ],
@@ -125,7 +126,7 @@ class _HeaderSection extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '#${order.id.length > 8 ? order.id.substring(0, 8) : order.id}',
+                  '#${order.number}',
                   style: context.text.mono.copyWith(
                     fontSize: 14,
                     color: context.colors.inkHi,
@@ -485,24 +486,7 @@ class _AddressRow extends StatelessWidget {
             ],
           ),
         ),
-        // Both are 0 once the customer has deleted the account.
-        if (location.latitude != 0 || location.longitude != 0)
-          IconButton(
-            tooltip: 'Buka di peta',
-            onPressed: () => launchUrl(
-              Uri.https('www.google.com', '/maps/search/', {
-                'api': '1',
-                'query':
-                    '${location.latitude},'
-                    '${location.longitude}',
-              }),
-              mode: LaunchMode.externalApplication,
-            ),
-            icon: Icon(
-              Icons.directions_outlined,
-              color: context.colors.brandInk,
-            ),
-          ),
+        MapButton(location),
       ],
     );
   }
@@ -585,10 +569,7 @@ class _DeliverySection extends StatelessWidget {
   Widget _infoChip(BuildContext context, IconData icon, String text) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: BaseSize.w8, vertical: 3),
-      decoration: BoxDecoration(
-        color: context.colors.brandSoft,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: context.colors.tile(radius: 20),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -596,7 +577,7 @@ class _DeliverySection extends StatelessWidget {
           Gap.w4,
           Text(
             text,
-            style: context.text.small.copyWith(color: context.colors.brandInk),
+            style: context.text.small.copyWith(color: context.colors.brand),
           ),
         ],
       ),
@@ -658,8 +639,8 @@ class _RatingSection extends StatelessWidget {
 // ── Voucher ──────────────────────────────────────────────────────────────────
 
 class _VoucherSection extends StatelessWidget {
-  const _VoucherSection({required this.voucher});
-  final Voucher voucher;
+  const _VoucherSection({required this.order});
+  final OrderApp order;
 
   @override
   Widget build(BuildContext context) {
@@ -677,7 +658,7 @@ class _VoucherSection extends StatelessWidget {
               border: Border.all(color: context.colors.success.withAlpha(60)),
             ),
             child: Text(
-              voucher.code,
+              order.voucher!.code,
               style: context.text.mono.w600.copyWith(
                 color: context.colors.success,
               ),
@@ -685,7 +666,7 @@ class _VoucherSection extends StatelessWidget {
           ),
           Gap.w12,
           Text(
-            '- Rp ${fmt.format(voucher.discount.toInt())}',
+            '- Rp ${fmt.format(order.discount.toInt())}',
             style: context.text.body.copyWith(color: context.colors.success),
           ),
         ],

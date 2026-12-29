@@ -8,6 +8,9 @@
     <!-- Added by the camera plugin; photos only, no sound. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The order alarm. Google Play asks for a declaration; see ADR-0017. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
             android:label="Mapalus Partner"
@@ -34,6 +37,16 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+
+        <!-- Sounds the order alarm on vibrate. The permission: only Google Play services can send to it. -->
+        <receiver
+                android:name=".AlarmSoundReceiver"
+                android:exported="true"
+                android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE"/>
+            </intent-filter>
+        </receiver>
 
         <meta-data
                 android:name="com.google.android.geo.API_KEY"
