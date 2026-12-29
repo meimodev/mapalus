@@ -15,6 +15,7 @@ import 'package:mapalus_partner/app/modules/order_alarm/order_alarm.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_screen.dart';
 import 'package:mapalus_partner/app/modules/order_detail/widgets/widgets.dart';
 import 'package:mapalus_partner/app/widgets/widgets.dart';
+import 'package:mapalus_partner/main.dart';
 import 'package:mapalus_partner/shared/app_router.dart';
 
 import 'golden/golden_harness.dart';
@@ -150,6 +151,14 @@ class _Orders extends Fake implements OrderRepo {
 class _Push extends Fake implements PushService {
   int stops = 0;
   bool allowed = true;
+
+  /// A push arrives. Only with the whole app.
+  late void Function(Map<String, dynamic> data) open;
+  @override
+  void followLogin(String app) {}
+  @override
+  Future<void> listen(void Function(Map<String, dynamic> data) onOpen) async =>
+      open = onOpen;
   @override
   Future<bool> allowAlarm() async => allowed;
   @override
@@ -327,6 +336,9 @@ void main() {
   late _Push push;
   late ProviderContainer container;
 
+  /// With `main.dart`, which decides what a push opens.
+  var wholeApp = false;
+
   Future<void> start(
     WidgetTester tester,
     UserApp who, [
@@ -365,15 +377,17 @@ void main() {
           reportOutputProvider.overrideWithValue(output),
           pushServiceProvider.overrideWithValue(push),
         ],
-        child: ScreenUtilInit(
-          designSize: kGoldenSurface,
-          builder: (_, _) => Consumer(
-            builder: (_, ref, _) => MaterialApp.router(
-              theme: appDarkTheme,
-              routerConfig: ref.watch(appRouterProvider),
-            ),
-          ),
-        ),
+        child: wholeApp
+            ? const MyApp()
+            : ScreenUtilInit(
+                designSize: kGoldenSurface,
+                builder: (_, _) => Consumer(
+                  builder: (_, ref, _) => MaterialApp.router(
+                    theme: appDarkTheme,
+                    routerConfig: ref.watch(appRouterProvider),
+                  ),
+                ),
+              ),
       ),
     );
     await tester.pumpAndSettle();
@@ -698,6 +712,59 @@ void main() {
       orders.refuse = null;
       await tester.tap(find.text('Tolak'), warnIfMissed: false);
       await tester.pumpAndSettle();
+    });
+
+    group('arrives as a push', () {
+      setUp(() => wholeApp = true);
+      tearDown(() => wholeApp = false);
+
+      Future<void> arrive(
+        WidgetTester tester,
+        UserApp who, [
+        PartnerMode? mode,
+      ]) async {
+        listenToPhone(tester);
+        await start(tester, who, mode);
+        orders
+          ..mine.add([])
+          ..pool.add([now])
+          ..poolNow = [now];
+        push.open({'type': orderAlarmType, 'order_id': 'cepat'});
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump();
+      }
+
+      testWidgets('no service chosen yet: rings, and taking it chooses', (
+        tester,
+      ) async {
+        await arrive(tester, _courier);
+        expect(push.stops, 0);
+        expect(find.text('Dapur Mia'), findsOneWidget);
+        await tester.tap(find.text('Ambil pesanan'));
+        await tester.pumpAndSettle();
+        expect(orders.calls, ['claim cepat']);
+        expect(native, ['shown', 'unlock']);
+        expect(container.read(partnerModeProvider), PartnerMode.kurir);
+        expect(find.text('Pilih layanan'), findsNothing);
+      });
+
+      testWidgets('no service chosen yet, and declined: still to choose', (
+        tester,
+      ) async {
+        await arrive(tester, _courier);
+        await tester.tap(find.text('Tolak'));
+        await tester.pumpAndSettle();
+        expect(orders.calls, ['decline cepat']);
+        expect(find.text('Pilih layanan'), findsOneWidget);
+      });
+
+      testWidgets('working as a shop: stays quiet', (tester) async {
+        await arrive(tester, _merchant, PartnerMode.foodGroceries);
+        expect(push.stops, 1);
+        expect(native, ['leave']);
+        expect(find.byType(OrderAlarmScreen), findsNothing);
+      });
     });
 
     testWidgets('tapping its banner does not open it twice', (tester) async {

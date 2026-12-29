@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_alarm/order_alarm_screen.dart';
 import 'package:mapalus_partner/app/widgets/widgets.dart';
 
@@ -41,7 +42,9 @@ class _CourierAlarmState extends AlarmState<CourierAlarm> {
   }
 
   Future<void> _take() async {
+    final mode = ref.read(partnerModeProvider.notifier);
     if (!await answer((repo) => repo.claimOrder(_id))) return tooLate();
+    await mode.select(PartnerMode.kurir); // or the trip hides behind the choice
     // The trip shows the customer: first the phone must be unlocked.
     await AlarmWindow.unlock();
     if (!mounted) return;

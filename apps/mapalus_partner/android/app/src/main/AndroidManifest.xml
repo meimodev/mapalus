@@ -38,6 +38,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Sounds the order alarm on vibrate. The permission: only Google Play services can send to it. -->
+        <receiver
+                android:name=".AlarmSoundReceiver"
+                android:exported="true"
+                android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE"/>
+            </intent-filter>
+        </receiver>
+
         <meta-data
                 android:name="com.google.android.geo.API_KEY"
                 android:value="${googleMapsApiKey}" />

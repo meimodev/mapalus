@@ -56,10 +56,13 @@ class _MyAppState extends ConsumerState<MyApp> {
     final router = ref.read(appRouterProvider);
     if (orderId is! String || orderId.isEmpty) return;
     if (isAlarm(data)) {
-      // A shop's own orders ring in kurir mode too; that account still has the shop.
+      // A shop's own orders ring in kurir mode too; that account still has the shop. A kurir on duty
+      // may not have chosen a service on this phone yet.
+      final user = ref.read(currentUserProvider);
       final isMine = data['type'] == shopAlarmType
-          ? ref.read(currentUserProvider)?.partnerId != null
-          : ref.read(partnerModeProvider) == PartnerMode.kurir;
+          ? user?.partnerId != null
+          : user != null &&
+                !(ref.read(partnerModeProvider)?.isMerchant ?? false);
       if (isMine) return openOrderAlarm(router, data);
       ref.read(pushServiceProvider).stopAlarm();
       AlarmWindow.leave();

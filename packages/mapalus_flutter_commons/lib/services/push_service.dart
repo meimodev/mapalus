@@ -43,10 +43,8 @@ Future<void> ringForOrder(Map<String, dynamic> data) async {
         category: AndroidNotificationCategory.alarm,
         visibility: NotificationVisibility.public,
         audioAttributesUsage: AudioAttributesUsage.alarm,
-        // The alarm sound this phone uses.
-        sound: const UriAndroidNotificationSound(
-          'content://settings/system/alarm_alert',
-        ),
+        // In the partner app, `res/raw/order_alarm.m4a`.
+        sound: const RawResourceAndroidNotificationSound('order_alarm'),
         vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400]),
         additionalFlags: Int32List.fromList([4]), // FLAG_INSISTENT: repeats
         timeoutAfter: orderAlarmDuration.inMilliseconds,

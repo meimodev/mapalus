@@ -5,7 +5,7 @@
 //
 // The order alarm with the app closed, as Firebase would deliver it (`adb shell am kill` closes it):
 //   adb shell "run-as com.meimodev.revamp.mapalus_partner am broadcast --user 0 \
-//     -n com.meimodev.revamp.mapalus_partner/io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingReceiver \
+//     -p com.meimodev.revamp.mapalus_partner \
 //     -a com.google.android.c2dm.intent.RECEIVE --es google.message_id 1 --es google.delivered_priority high \
 //     --es google.original_priority high --es type order_alarm \
 //     --es order_id de300014-0000-0000-0000-000000000000 --es title 'Pesanan antar sekarang' --es body 'Dapur Tante Mia'"

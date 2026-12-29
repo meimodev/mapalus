@@ -14,6 +14,15 @@ For both:
   each minute. For couriers only during operating hours.
 - **Only the alarm shows over the lock screen**, and nothing of the customer. `MainActivity` allows it for that one intent and
   covers what the app showed before.
+- **It has a ringtone of its own**, `order_alarm.m4a`: a kolintang, the wooden xylophone of Minahasa, so that it is known at
+  once from any other alarm. Four bars, played twice, without the bass a phone speaker cannot give. Made with Lyria 4 (Google).
+- **On vibrate the app sounds the alarm itself.** Samsung keeps a notification silent then, even one on the alarm volume
+  (seen on a Galaxy A54, Android 17). `AlarmSound` plays the ringtone for as long as the notification is there,
+  unless Android already does or there is a call. A phone set to silent stays silent. With the app closed and the phone in
+  use, Android pauses the app after about 24 seconds, and the rest only vibrates. Check this again before `targetSdk` 37,
+  which mutes sound from the background.
+- **It rings before a service is chosen too**, as after a new install: the database already counts that courier as on duty.
+  Taking the order chooses "Kurir". Only someone working as a shop is not rung for a delivery.
 - **The app says whether it can ring** when it registers the phone (`device_tokens.rings`). An older version gets the usual
   notice, because it would show nothing at all for a push without text.
 
