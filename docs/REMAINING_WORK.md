@@ -9,7 +9,7 @@ change that finishes it.
 
 ## Where the project stands
 
-- All three apps run on the hosted Supabase project, with all 16 migrations applied. Firebase does only login and push.
+- All three apps run on the hosted Supabase project, with all 23 migrations applied. Firebase does only login and push.
 - Orders lower the stock, and a product with stock 0 cannot be ordered (laundry has no stock).
 - The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
 - One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
@@ -25,6 +25,9 @@ change that finishes it.
   15% from shops and the Rp 3,000 service fee are built but **switched off** (ADR-0014).
 - Only couriers deliver (ADR-0013, 2026-12-26). The migrations `20261226120000_only_couriers_deliver.sql` and
   `20261226130000_balances.sql` are on the hosted database since 2026-12-27.
+- Order numbers, shop hours (ADR-0016) and the order alarm (ADR-0017) are on the hosted project since 2026-12-29: four
+  migrations and the new `push`. A partner app from before that has no switch for "Siap terima pesanan", so its courier is not
+  told of "Antar sekarang" orders: give couriers only the new version.
 
 ## A. Code work, done 2026-12-25
 
@@ -58,6 +61,8 @@ change that finishes it.
 - [ ] **B6. Accounts and billing.** Firebase Blaze plan (needed for real SMS), SMS limited to Indonesia, a budget alert,
   and Supabase Pro.
 - [ ] **B7. Console domain.** Choose where it is hosted and add that domain to Firebase's authorized domains.
+- [ ] **B8. Full-screen alarm.** Fill in Google Play's declaration for `USE_FULL_SCREEN_INTENT` for the partner app. Without
+  it the order alarm is only a banner.
 
 ## C. Decisions first
 
@@ -80,6 +85,10 @@ change that finishes it.
 
 ## D. Never tested
 
+- [x] The courier's order alarm from a real Firebase push. Done 2026-12-29 on a Samsung (Galaxy A54): it rang within seconds with
+  the phone locked, asleep for 8 minutes, and in deep sleep with the app closed.
+- [ ] The order alarm on other phone brands, on older Android, and after days without opening the app; the shop's alarm from a
+  real push
 - [ ] Real SMS; verification and password reset emails; linking a second login
 - [ ] The customer app on a real iPhone, including push (after B2)
 - [ ] Login and a whole order in a signed release build (after B1)
