@@ -257,9 +257,16 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Pool & claim** — an accepted order sits claimable while `accepted` with no
   driver yet. A kurir **claims** it (first-come), which stamps `driverId` and
   flips status to `claimed`. There is no platform/merchant assignment and no
-  auto-dispatch; the kurir self-selects from the pool.
-- **Belum ada kurir (unclaimed order)** — while nobody claims, approved kurir are
-  asked again every 10 minutes during operating hours, and the merchant is told once.
+  auto-dispatch; the kurir self-selects from the pool, or answers an **Alarm pesanan**.
+- **Siap terima pesanan (on duty)** — the kurir's own switch, off by default, and turned off by
+  **Ganti layanan**. It decides only whether the phone rings; the pool is open either way.
+- **Alarm pesanan (order alarm)** — a full-screen ring for an order that waits for an answer (ADR-0017). At the
+  shop: every `placed` order, while the shop is open, until it is accepted, rejected or canceled. For
+  every kurir who is on duty, has no trip and has enough saldo: an "Antar sekarang" order. **Tolak** or **Lepas** stops
+  it for that kurir and that order; no answer does not. Until it is taken it stays on their Dashboard.
+- **Antrean** (kurir) — the orders in the pool for a later slot. "Antar sekarang" is never in it.
+- **Belum ada kurir (unclaimed order)** — while nobody claims, kurir are asked again
+  during operating hours: every 10 minutes for a later slot, every 3 for "Antar sekarang". The merchant is told once.
   The merchant may **Batalkan** an order that is `accepted` and not yet claimed. After **3 hours** (counted from the delivery slot
   if that is later) it is canceled automatically and both sides are told.
 - **Order lifecycle** — `placed → accepted → claimed → inTransit →
@@ -276,8 +283,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   `claimed`** — before the kurir has physically collected the goods. A scheduled
   backstop auto-releases a `claimed` order left idle too long (same pattern as
   **Selesai otomatis**).
-- **Pendapatan kurir (Driver earnings)** — display-only for now. The kurir
-  dashboard sums the `deliveryFee` (full ongkir, no platform cut yet) of that
+- **Pendapatan kurir (Driver earnings)** — display-only for now. The kurir's
+  Riwayat tab sums the `deliveryFee` (full ongkir, no platform cut yet) of that
   kurir's `delivered`/`finished` orders. There is **no payout/settlement engine** yet;
   reconciliation is offline. The plan is `docs/COURIER_BALANCE_PLAN.md`. A commission split is later scope.
 - **Tampilan konsumen (Consumer-side)** — because `claimed`/`inTransit` are
@@ -288,8 +295,8 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Notifikasi kurir (Driver notifications)** — push (FCM) fires on key events:
   approved kurir are notified when a new needs-driver order enters the pool, the
   merchant when their order is `claimed`/`inTransit`/`delivered`, and the consumer
-  on `claimed`/`inTransit`. Pool-entry broadcast targets **all approved kurir** for
-  now; **geo-scoping** (per-area routing) is acknowledged later scope, not a v1
+  on `claimed`/`inTransit`. Pool-entry broadcast of an order for later targets **all approved kurir** for
+  now, and one for now is an **Alarm pesanan**; **geo-scoping** (per-area routing) is acknowledged later scope, not a v1
   mechanic.
 - **Point of no return** — `inTransit` cannot be released. Once the kurir holds
   the goods they must complete `delivered`; an abandon-while-holding is a manual

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mapalus/app/modules/account_settings/widgets/profil_widgets.dart';
 import 'package:mapalus/app/modules/modules.dart';
 import 'package:mapalus/app/modules/ordering_flow/widgets/step_frame.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';

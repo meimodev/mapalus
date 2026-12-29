@@ -6,6 +6,8 @@ export type Push = {
   title: string;
   body: string;
   data: Record<string, string>;
+  /** Whether the app on this phone can ring by itself. */
+  rings?: boolean;
 };
 
 /** `dead`: the app is gone from that phone, so its token will never work again. */
@@ -37,20 +39,29 @@ export async function handle(req: Request, tools: Tools): Promise<Response> {
   }
 }
 
+/** For a courier and for a shop. */
+const ALARMS = ["order_alarm", "shop_alarm"];
+
+/** How long the app rings for an order. After that the message is of no use to a phone that was offline. */
+const ALARM_TTL = "45s";
+
 /** The FCM message for one phone. A newer one with the same tag replaces the older on screen. */
-export const toMessage = ({ token, title, body, data }: Push) => ({
-  message: {
-    token,
-    notification: { title, body },
-    data,
-    android: {
-      priority: "HIGH",
-      notification: {
-        channel_id: "order_channel",
-        tag: data.order_id && `${data.order_id}:${data.type}`,
+export const toMessage = ({ token, title, body, data, rings }: Push) => ({
+  // Without `notification` the app is woken and rings itself, also when it is closed. ADR-0017.
+  message: rings && ALARMS.includes(data.type)
+    ? { token, data: { ...data, title, body }, android: { priority: "HIGH", ttl: ALARM_TTL } }
+    : {
+      token,
+      notification: { title, body },
+      data,
+      android: {
+        priority: "HIGH",
+        notification: {
+          channel_id: "order_channel",
+          tag: data.order_id && `${data.order_id}:${data.type}`,
+        },
       },
     },
-  },
 });
 
 export function toResult(status: number, body: unknown): Result {

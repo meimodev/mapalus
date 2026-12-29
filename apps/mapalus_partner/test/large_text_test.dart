@@ -7,9 +7,12 @@ import 'package:mapalus_flutter_commons/testing.dart';
 import 'package:mapalus_partner/app/modules/balance/balance.dart';
 import 'package:mapalus_partner/app/modules/home/home.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir.dart';
+import 'package:mapalus_partner/app/modules/kurir/tabs/duty_button.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+import 'package:mapalus_partner/app/modules/order_alarm/order_alarm.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_screen.dart';
 import 'package:mapalus_partner/app/modules/settings/settings_screen.dart';
+import 'package:mapalus_partner/app/modules/settings/shop_profile_screen.dart';
 import 'package:mapalus_partner/app/modules/shop_hours/shop_hours_screen.dart';
 
 import 'golden/golden_harness.dart';
@@ -97,6 +100,7 @@ OrderApp _order(OrderStatus status) => OrderApp(
 );
 
 class _Orders extends Fake implements OrderRepo {
+  static bool pickingUp = false;
   @override
   Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) =>
       Stream.value([
@@ -109,24 +113,45 @@ class _Orders extends Fake implements OrderRepo {
     _order(OrderStatus.values.firstWhere((s) => id.startsWith(s.name))),
   );
   @override
-  Stream<List<PoolOrder>> readDriverPoolStream() => Stream.value(const [
-    PoolOrder(
-      id: 'antrean',
-      partnerName: 'Rumah Makan Tinutuan Wakeke',
-      deliveryFee: 12500,
-      amount: 300000,
-    ),
-    PoolOrder(
-      id: 'mahal',
-      partnerName: 'Rumah Makan Tinutuan Wakeke',
-      deliveryFee: 12500,
-      amount: 1300000,
-    ),
-  ]);
+  Stream<List<PoolOrder>> readDriverPoolStream() => Stream.value(_pool);
+  @override
+  Future<List<PoolOrder>> readDriverPool() async => _pool;
+  static List<PoolOrder> get _pool => [
+    for (final (id, amount) in const [
+      ('sekarang', 300000.0),
+      ('antrean', 300000.0),
+      ('mahal', 1300000.0),
+    ])
+      PoolOrder(
+        id: id,
+        partnerName: 'Rumah Makan Tinutuan Wakeke',
+        number: 647978,
+        partnerLocation: const Location(
+          latitude: 1.47,
+          longitude: 124.84,
+          place: 'Jalan Piere Tendean 5, Wenang Selatan',
+          detail: 'Sebelah apotek',
+        ),
+        products: _order(OrderStatus.accepted).products,
+        weight: 1200,
+        total: amount + 12500,
+        distance: 12.4,
+        deliveryFee: 12500,
+        amount: amount,
+        selectedTime: id == 'sekarang'
+            ? DeliveryTimeConfig.fallback().toDeliveryTimes().first
+            : _order(OrderStatus.accepted).delivery!.selectedTime,
+        selectedDate: _now,
+      ),
+  ];
   @override
   Stream<List<OrderApp>> readDriverOrdersStream(String id) => Stream.value([
     _order(OrderStatus.claimed),
-    _order(OrderStatus.inTransit),
+    if (!pickingUp) _order(OrderStatus.inTransit),
+    _order(OrderStatus.finished),
+    _order(
+      OrderStatus.canceled,
+    ).copyWith(cancelReason: 'Pelanggan tidak bisa dihubungi'),
   ]);
 }
 
@@ -234,6 +259,11 @@ class _Session extends CurrentSession {
 
 class _Auth extends Fake implements AuthRepo {}
 
+class _Push extends Fake implements PushService {
+  @override
+  Future<void> stopAlarm() async {}
+}
+
 class _Users extends Fake implements UserRepo {
   @override
   Session get session => const Session(SessionStatus.guest);
@@ -282,6 +312,7 @@ Future<void> _pumpCase(WidgetTester tester, _Case c) async {
         authRepoProvider.overrideWithValue(_Auth()),
         currentThemeModeProvider.overrideWithBuild((_, _) => ThemeMode.system),
         userRepoProvider.overrideWithValue(_Users()),
+        pushServiceProvider.overrideWithValue(_Push()),
         orderRepoProvider.overrideWithValue(_Orders()),
         balanceRepoProvider.overrideWithValue(_Balances()),
         appRepoProvider.overrideWithValue(_App()),
@@ -335,6 +366,7 @@ void main() {
     'shop hours': _as(_merchant, const ShopHoursScreen()),
     'shop hours, a day': _as(_merchant, const ShopHoursScreen(), tap: 'Senin'),
     'settings, merchant': _as(_merchant, const SettingsScreen()),
+    'shop profile': _as(_merchant, const ShopProfileScreen()),
     'settings, courier': _as(_courier, const SettingsScreen()),
     'light or dark': _as(_courier, const SettingsScreen(), tap: 'Tampilan'),
     'order, placed': _as(_merchant, placed),
@@ -352,6 +384,24 @@ void main() {
     'courier, waiting': _as(_courier, kurir, driver: DriverStatus.pending),
     'courier, suspended': _as(_courier, kurir, driver: DriverStatus.suspended),
     'courier': _as(_courier, kurir),
+    'courier, order alarm': _as(
+      _courier,
+      const OrderAlarmScreen(data: {'order_id': 'sekarang'}),
+    ),
+    'courier, duty': _as(
+      _courier,
+      const Scaffold(body: DutySheet(on: true)),
+      driver: DriverStatus.approved,
+    ),
+    'order alarm': _as(
+      _merchant,
+      const OrderAlarmScreen(
+        data: {'type': shopAlarmType, 'order_id': 'placed'},
+      ),
+    ),
+    'courier, queue': _as(_courier, kurir, tap: 'Antrean'),
+    'courier, history': _as(_courier, kurir, tap: 'Riwayat'),
+    'courier, balance': _as(_courier, kurir, tap: 'Saldo'),
     'balance, courier': _as(_courier, const BalanceScreen()),
     'balance, shop': _as(_merchant, const BalanceScreen()),
     'courier sign-up': _as(_courier, const KurirOnboardingScreen()),
@@ -386,10 +436,28 @@ void main() {
     }
   }
 
+  // The tallest first card: both stops still to come.
+  testWidgets('a courier ends the step without scrolling', (tester) async {
+    _Orders.pickingUp = true;
+    addTearDown(() => _Orders.pickingUp = false);
+    await setGoldenSurface(tester);
+    await _pumpCase(tester, cases['courier']!);
+    expect(
+      tester.getBottomLeft(find.text('Sudah diambil')).dy,
+      lessThan(tester.getTopLeft(find.byType(NavigationBar)).dy),
+    );
+  });
+
   for (final (name, file) in const [
     ('order, courier', 'order_detail_screen'),
     ('courier', 'kurir_dashboard_screen'),
+    ('courier, order alarm', 'kurir_order_alarm'),
+    ('order alarm', 'shop_order_alarm'),
+    ('courier, duty', 'kurir_duty_sheet'),
+    ('courier, queue', 'kurir_queue_tab'),
+    ('courier, history', 'kurir_history_tab'),
     ('settings, merchant', 'settings_screen'),
+    ('shop profile', 'shop_profile_screen'),
   ]) {
     testWidgets('$name as an image', (tester) async {
       await setGoldenSurface(tester);

@@ -11,6 +11,9 @@ insert into public.device_tokens (token, user_id, app) values
   ('consumer-1', 'consumer', 'consumer'), ('consumer-2', 'consumer', 'consumer'), ('consumer-shop', 'consumer', 'partner'),
   ('merchant-1', 'merchant-a', 'partner'), ('courier-1', 'courier', 'partner'), ('courier-2', 'courier-2', 'partner');
 
+-- Without the alarm, whatever the time is now. 13_shop_alarm_test.sql is about that.
+update public.app_config set value = jsonb_set(value, '{operating_hours}', '{"open": "00:00", "close": "00:00"}') where key = 'delivery_time';
+
 delete from vault.secrets where name in ('push_url', 'push_secret');
 select tests.order('PLACED');
 select is((select count(*) from public.notifications), 1::bigint, 'not set up yet: the order still works');
@@ -20,7 +23,7 @@ select vault.create_secret('http://push.test', 'push_url'), vault.create_secret(
 select tests.order('PLACED', p_id => 'f1000000-0000-0000-0000-000000000000');
 select results_eq('select * from tests.queued()', $$ values ('merchant-1', jsonb_build_array(jsonb_build_object(
   'token', 'merchant-1', 'title', 'Pesanan baru', 'body', 'Rp 20.000 - 1 produk',
-  'data', '{"type": "new_order", "order_id": "f1000000-0000-0000-0000-000000000000"}'::jsonb)), 's3cret') $$,
+  'data', '{"type": "new_order", "order_id": "f1000000-0000-0000-0000-000000000000"}'::jsonb, 'rings', false)), 's3cret') $$,
   'a new order: the shop, with the text, the order and the secret');
 
 delete from net.http_request_queue;

@@ -1,9 +1,17 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 part 'product_order.freezed.dart';
 
 part 'product_order.g.dart';
+
+extension XProductOrder on ProductOrder {
+  String get quantityLabel => '${quantity.toStringWithoutPointZeroTrail()}×';
+
+  /// "2× Nasi Cakalang".
+  String get label => '$quantityLabel ${product.name}';
+}
 
 @freezed
 abstract class ProductOrder with _$ProductOrder {

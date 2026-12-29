@@ -6,6 +6,7 @@ import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_controller.dart';
 import 'package:mapalus_partner/app/modules/order_detail/widgets/widgets.dart';
+import 'package:mapalus_partner/app/widgets/widgets.dart';
 
 class OrderDetailScreen extends ConsumerWidget {
   const OrderDetailScreen({super.key, required this.orderId});
@@ -485,24 +486,7 @@ class _AddressRow extends StatelessWidget {
             ],
           ),
         ),
-        // Both are 0 once the customer has deleted the account.
-        if (location.latitude != 0 || location.longitude != 0)
-          IconButton(
-            tooltip: 'Buka di peta',
-            onPressed: () => launchUrl(
-              Uri.https('www.google.com', '/maps/search/', {
-                'api': '1',
-                'query':
-                    '${location.latitude},'
-                    '${location.longitude}',
-              }),
-              mode: LaunchMode.externalApplication,
-            ),
-            icon: Icon(
-              Icons.directions_outlined,
-              color: context.colors.brandInk,
-            ),
-          ),
+        MapButton(location),
       ],
     );
   }

@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/widgets/widgets.dart';
 
 import 'product_detail_controller.dart';
 import 'product_detail_state.dart';
 import 'product_form.dart';
 import 'product_stock_sheet.dart';
 import 'products_screen.dart';
-
-/// Photos are cut to this shape when they are picked.
-const productPhotoRatio = 1024 / 720;
 
 /// One of the shop's products, or the form to change it. Without [productId], the form to add one.
 class ProductDetailScreen extends ConsumerWidget {
@@ -97,7 +95,7 @@ class _ProductView extends ConsumerWidget {
             children: [
               if (hasPhoto)
                 AspectRatio(
-                  aspectRatio: productPhotoRatio,
+                  aspectRatio: photoRatio,
                   child: CustomImage(imageUrl: product.image),
                 )
               else

@@ -288,9 +288,7 @@ class _OrderCard extends ConsumerWidget {
             ],
           ] else
             Text(
-              order.products
-                  .map((item) => '${_quantity(item)} ${item.product.name}')
-                  .join(', '),
+              order.products.map((item) => item.label).join(', '),
               style: context.text.body,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -375,9 +373,6 @@ class _OrderCard extends ConsumerWidget {
 
 const _maxItems = 4;
 
-String _quantity(ProductOrder item) =>
-    '${item.quantity.toStringWithoutPointZeroTrail()}×';
-
 /// "2× Nasi Cakalang", with the names under each other.
 class _Item extends StatelessWidget {
   const _Item(this.item);
@@ -393,7 +388,7 @@ class _Item extends StatelessWidget {
         ConstrainedBox(
           constraints: BoxConstraints(minWidth: 32.w),
           child: Text(
-            _quantity(item),
+            item.quantityLabel,
             style: context.text.bodyLg.w600.tabular.copyWith(
               color: context.colors.inkHi,
             ),

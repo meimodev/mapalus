@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
 
-/// Uppercase muted section label used across Profil sub-screens.
+/// Uppercase muted section label above a [ProfilGroup]: on Profil and in both apps' Pengaturan.
 class ProfilSectionLabel extends StatelessWidget {
   const ProfilSectionLabel(this.label, {super.key, this.padding});
 
@@ -40,13 +41,17 @@ class ProfilGroup extends StatelessWidget {
         borderRadius: BorderRadius.circular(20.r),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i != 0) Divider(height: 1, color: context.colors.border),
-            children[i],
+      // Its own, or the card's color hides what shows under a finger.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i != 0) Divider(height: 1, color: context.colors.border),
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

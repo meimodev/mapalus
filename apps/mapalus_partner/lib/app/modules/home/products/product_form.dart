@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/widgets/widgets.dart';
 
 import 'product_detail_controller.dart';
 import 'product_detail_screen.dart';
@@ -167,7 +166,12 @@ class _ProductFormState extends ConsumerState<ProductForm> {
     );
     final unit = _product.unit?.translate.toLowerCase();
     return [
-      _Photo(state: widget.state, onPicked: _form.setImageFile),
+      PhotoField(
+        file: widget.state.imageFile,
+        url: _product.image,
+        icon: productIcon(_product.type),
+        onPicked: _form.setImageFile,
+      ),
       SizedBox(height: 24.h),
       MField(
         key: _nameKey,
@@ -358,81 +362,6 @@ class _Choices<T> extends StatelessWidget {
         ),
     ],
   );
-}
-
-/// The photo as it will be shown. A tap takes or picks another.
-class _Photo extends StatelessWidget {
-  const _Photo({required this.state, required this.onPicked});
-
-  final ProductDetailState state;
-  final ValueChanged<File> onPicked;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasPhoto =
-        state.imageFile != null || state.product.image.contains('http');
-    final label = hasPhoto ? 'Ganti foto' : 'Tambah foto';
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: AspectRatio(
-        aspectRatio: productPhotoRatio,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ImagePickerWidget(
-              width: double.infinity,
-              height: double.infinity,
-              borderRadius: BorderRadius.circular(16.r),
-              showEditBadge: false,
-              currentImageFile: state.imageFile,
-              currentImageUrl: state.product.image,
-              onImagePicked: onPicked,
-              placeholder: Container(
-                color: context.colors.surfaceAlt,
-                alignment: Alignment.center,
-                child: Icon(
-                  productIcon(state.product.type),
-                  size: 56.sp,
-                  color: context.colors.inkLo,
-                ),
-              ),
-            ),
-            Positioned(
-              right: 12.w,
-              bottom: 12.h,
-              child: IgnorePointer(
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14.w,
-                    vertical: 8.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.colors.surface,
-                    borderRadius: BorderRadius.circular(999.r),
-                    border: Border.all(color: context.colors.border),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.photo_camera_outlined,
-                        size: 18.sp,
-                        color: context.colors.inkHi,
-                      ),
-                      SizedBox(width: 8.w),
-                      Text(label, style: context.text.bodyStrong),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Looks as an MField, but opens the list.

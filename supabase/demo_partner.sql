@@ -11,6 +11,7 @@ create temp table shop on commit drop as
 select ('20000000-0000-0000-0000-00000000000' || n)::uuid as id, n from generate_series(1, 3) n;
 
 delete from public.balance_entries where driver_id like 'demo-%' or partner_id in (select id from shop);
+delete from public.order_declines where driver_id like 'demo-%';
 delete from public.orders where partner_id in (select id from shop);
 delete from public.products where partner_id in (select id from shop);
 delete from public.notifications where user_id like 'demo-%';
@@ -35,6 +36,7 @@ insert into public.profiles (id, name, phone, partner_id) values
   ('demo-kurir-menunggu', 'Stenly Wowor', '+628130000003', null),
   ('demo-kurir-stop', 'Rio Mandagi', '+628130000004', null),
   ('demo-kurir-belum', 'Vivi Tumbel', '+628130000005', null),
+  ('demo-kurir-siap', 'Meidy Pangkey', '+628130000007', null),
   ('demo-pelanggan', 'Budi Santoso', '+628110000001', null);
 -- `demo-baru` has no profile on purpose: that account still has to register.
 
@@ -43,6 +45,10 @@ insert into public.drivers (id, name, phone, vehicle, plate, status, rating) val
   ('demo-kurir-minus', 'Jefri Lasut', '+628130000002', 'Yamaha Mio', 'DB 5678 CD', 'APPROVED', 0),
   ('demo-kurir-menunggu', 'Stenly Wowor', '+628130000003', 'Honda Vario', 'DB 9012 EF', 'PENDING', 0),
   ('demo-kurir-stop', 'Rio Mandagi', '+628130000004', 'Honda Supra', 'DB 3456 GH', 'SUSPENDED', 3.1);
+
+-- The alarm rings for this one, for order 14, within a minute and then every 3 minutes until 19:00.
+insert into public.drivers (id, name, phone, vehicle, plate, status, on_duty) values
+  ('demo-kurir-siap', 'Meidy Pangkey', '+628130000007', 'Honda Revo', 'DB 7788 IJ', 'APPROVED', true);
 
 insert into public.products (partner_id, name, description, category, type, unit, price, weight, stock_count, status, rating, image) values
   ('20000000-0000-0000-0000-000000000001', 'Nasi Cakalang', 'Cakalang suwir, sambal roa', 'Khas Manado', 'FOOD', 'SERVE', 25000, 400, 20, 'AVAILABLE', 4.8, 'https://picsum.photos/id/292/400'),
@@ -105,7 +111,8 @@ begin
     jsonb_build_object('id', v_id, 'order_id', v_id, 'amount', v_total, 'status', case when p_old then 'PAID' else 'PLACED' end,
       'method', case when p_old then 'TRANSFER' else 'CASH' end, 'transaction_ref', case when p_old then 'BCA-20261227-0091' else '' end,
       'created_at', v_at, 'last_update', v_at),
-    jsonb_build_object('id', v_id, 'order_id', v_id, 'price', p_fee, 'status', 'PLACED', 'weight', 1200, 'distance', 2.4,
+    jsonb_build_object('id', v_id, 'order_id', v_id, 'price', p_fee, 'status', 'PLACED', 'distance', 2.4,
+      'weight', (select sum((l -> 'product' ->> 'weight')::numeric * (l ->> 'quantity')::numeric) from jsonb_array_elements(v_lines) l),
       'destination', jsonb_build_object('place', 'Jl. Piere Tendean 45, Manado', 'detail', 'Rumah pagar hijau, lantai 2',
         'latitude', 1.4822, 'longitude', 124.8360),
       -- Tomorrow while it runs, so the timers do not cancel or release it.
@@ -157,6 +164,10 @@ select pg_temp.add_order(10, 1, 'FINISHED', '42 min', '{"Tinutuan": 2}', 4000, p
 select pg_temp.add_order(11, 1, 'REJECTED', '45 min', '{"Ikan Bakar Rica": 2}', 8000, p_reason => 'Stok habis');
 select pg_temp.add_order(12, 1, 'CANCELED', '48 min', '{"Nasi Cakalang": 1}', 6000, p_reason => 'Salah alamat');
 select pg_temp.add_order(13, 1, 'CANCELED', '50 min', '{"Nasi Cakalang": 2}', 7500, 'demo-kurir', p_reason => 'Pelanggan tidak membayar');
+select pg_temp.add_order(14, 1, 'ACCEPTED', '2 min', '{"Nasi Cakalang": 2, "Tinutuan": 1}', 9000);
+update public.orders o set delivery = o.delivery || jsonb_build_object('selected_date', now(),
+  'selected_time', '{"id": "now", "name": "NOW", "start": "08:00", "end": "19:00", "discount": 0, "available": true}'::jsonb)
+from shop where o.partner_id = shop.id and shop.n = 1 and o.status = 'ACCEPTED' and o.delivery_fee = 9000;
 -- The laundry, per kilogram.
 select pg_temp.add_order(21, 3, 'PLACED', '5 min', '{"Cuci kering + setrika": 3.5}', 8000, p_note => 'Pisahkan baju putih');
 select pg_temp.add_order(22, 3, 'ACCEPTED', '14 min', '{"Express": 2}', 7000);
@@ -166,6 +177,7 @@ insert into public.balance_entries (driver_id, partner_id, kind, amount, referen
   ('demo-kurir', null, 'TOP_UP', 500000, 'DEMO-1', '', 'demo', now() - interval '2 days'),
   ('demo-kurir', null, 'CORRECTION', -5000, 'DEMO-2', 'Salah catat isi saldo', 'demo', now() - interval '1 day'),
   ('demo-kurir', null, 'PAYOUT', -50000, 'DEMO-3', 'Saldo ditarik', 'demo', now() - interval '20 hours'),
+  ('demo-kurir-siap', null, 'TOP_UP', 200000, 'DEMO-9', '', 'demo', now() - interval '1 day'),
   ('demo-kurir-minus', null, 'TOP_UP', 50000, 'DEMO-4', '', 'demo', now() - interval '3 days'),
   ('demo-kurir-minus', null, 'CORRECTION', -62500, 'DEMO-5', 'Transfer dibatalkan bank', 'demo', now() - interval '1 day'),
   (null, '20000000-0000-0000-0000-000000000001', 'SALE', 640000, 'DEMO-6', 'Pesanan minggu lalu', 'demo', now() - interval '6 days'),

@@ -100,10 +100,12 @@ class OrderRepo {
   /// Claimable pool: needs-driver orders still `accepted` with no kurir. Only the database function
   /// can read them, and it leaves out the customer. The full order is readable after [claimOrder].
   Stream<List<PoolOrder>> readDriverPoolStream() =>
-      db.watchPings('kurir-pool', () async {
-        final rows = await db.rpc('courier_pool') as List;
-        return [for (final row in rows) PoolOrder.fromJson(row)];
-      });
+      db.watchPings('kurir-pool', readDriverPool);
+
+  Future<List<PoolOrder>> readDriverPool() async {
+    final rows = await db.rpc('courier_pool') as List;
+    return [for (final row in rows) PoolOrder.fromJson(row)];
+  }
 
   /// Orders currently owned by a kurir (claimed/inTransit/delivered/finished).
   Stream<List<OrderApp>> readDriverOrdersStream(String driverId) =>
@@ -119,6 +121,9 @@ class OrderRepo {
       rethrow;
     }
   }
+
+  /// Tolak: it does not ring for this kurir again, but stays in the pool.
+  Future<void> declineOrder(String id) => db.rpc('decline_order', {'p_id': id});
 
   /// Lepas: returns a `claimed` order to the pool. Not possible once `inTransit`.
   Future<void> releaseOrder(String id) => db.rpc('release_order', {'p_id': id});

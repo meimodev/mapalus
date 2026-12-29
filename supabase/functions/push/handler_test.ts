@@ -61,10 +61,26 @@ Deno.test("reads FCM's answer", () => {
 });
 
 Deno.test("a repeated notice replaces the earlier one", () => {
-  eq(toMessage(push("a")).message.android.notification, {
-    channel_id: "order_channel",
-    tag: "o1:new_order",
+  const notification = (p: Push) =>
+    (toMessage(p).message.android as { notification?: unknown }).notification;
+  eq(notification(push("a")), { channel_id: "order_channel", tag: "o1:new_order" });
+  eq(notification({ ...push("a"), data: {} }), { channel_id: "order_channel" });
+});
+
+Deno.test("an alarm is left to the app, and is not delivered late", () => {
+  const alarm = { ...push("a"), data: { order_id: "o1", type: "shop_alarm" } };
+  eq(toMessage(alarm).message.notification, { title: alarm.title, body: alarm.body }); // an older app
+  eq(toMessage({ ...push("a"), rings: true }).message.data, push("a").data); // not an alarm
+  eq(toMessage({ ...alarm, rings: true }), {
+    message: {
+      token: "a",
+      data: {
+        order_id: "o1",
+        type: "shop_alarm",
+        title: "Pesanan baru",
+        body: "Rp 25.000 - 1 produk",
+      },
+      android: { priority: "HIGH", ttl: "45s" },
+    },
   });
-  const promo = { ...push("a"), data: {} };
-  eq(toMessage(promo).message.android.notification, { channel_id: "order_channel" });
 });

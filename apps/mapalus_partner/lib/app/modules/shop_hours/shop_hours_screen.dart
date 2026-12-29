@@ -1,91 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_controller.dart';
-import 'package:mapalus_partner/app/widgets/async_button.dart';
 
 /// Redraws what depends on the time, so a shop left on screen opens and closes by itself.
 final minuteProvider = StreamProvider.autoDispose<DateTime>(
   (_) => Stream.periodic(const Duration(minutes: 1), (_) => DateTime.now()),
 );
 
-/// Whether [shop] takes orders now, and when it does again.
-class ShopStatus extends ConsumerWidget {
-  const ShopStatus(this.shop, {super.key});
-
-  final Partner? shop;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(minuteProvider);
-    final now = DateTime.now();
-    final open = shop?.isOpenAt(now) ?? false;
-    return Row(
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: open ? context.colors.success : context.colors.inkLo,
-          ),
-        ),
-        Gap.w8,
-        Expanded(
-          child: Text(switch (shop) {
-            null => 'Tutup',
-            final shop when !shop.isActive => 'Nonaktif · hubungi admin',
-            final shop => shop.openStatus(now),
-          }, style: context.text.bodyStrong),
-        ),
-      ],
-    );
-  }
-}
-
-/// On the dashboard: the shop's hours, and the way to change them or to close and open by hand.
-class ShopHoursCard extends StatelessWidget {
-  const ShopHoursCard(this.shop, {super.key});
-
-  final Partner shop;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    child: MCard(
-      onTap: () => context.pushNamed('shop-hours'),
-      child: Row(
-        children: [
-          Container(
-            width: BaseSize.w40,
-            height: BaseSize.w40,
-            decoration: context.colors.tile(radius: 10),
-            child: Icon(
-              Icons.schedule_rounded,
-              size: 20,
-              color: context.colors.brand,
-            ),
-          ),
-          Gap.w12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Jam operasional', style: context.text.bodyStrong),
-                Text(
-                  shop.hasHours
-                      ? 'Hari ini ${shop.hoursOn(manadoTime(DateTime.now()).weekday)}'
-                      : 'Belum diatur, selalu buka',
-                  style: context.text.small,
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: context.colors.inkLo),
-        ],
-      ),
-    ),
+/// "Buka" or "Tutup", and when that changes if it does: "Sampai 21:00".
+({String status, String? change}) doorSign(Partner shop, DateTime now) {
+  if (!shop.isActive) return (status: 'Nonaktif', change: 'Hubungi admin');
+  // Under "Buka", "tutup 21:00" reads as closed.
+  final parts = shop
+      .openStatus(now)
+      .replaceFirst('· tutup', '· sampai')
+      .split(' · ');
+  final change = parts.elementAtOrNull(1);
+  return (
+    status: parts.first,
+    change: change == null
+        ? null
+        : '${change[0].toUpperCase()}${change.substring(1)}',
   );
 }
 
@@ -116,7 +52,7 @@ class ShopHoursScreen extends ConsumerWidget {
                 Text('Jadwal mingguan', style: context.text.h3),
                 Gap.h4,
                 Text(
-                  'Ketuk hari yang libur atau jamnya berbeda.',
+                  'Berulang setiap minggu. Ketuk hari yang libur atau jamnya berbeda.',
                   style: context.text.small,
                 ),
                 Gap.h12,
@@ -139,7 +75,7 @@ class ShopHoursScreen extends ConsumerWidget {
   }
 }
 
-/// The sign on the shop's door, lit while it is open, with the button that turns it.
+/// The sign on the shop's door, lit while it is open, with the slider that turns it.
 class _DoorSign extends ConsumerWidget {
   const _DoorSign(this.shop);
 
@@ -151,10 +87,7 @@ class _DoorSign extends ConsumerWidget {
     final now = DateTime.now();
     final isOpen = shop.isOpenAt(now);
     final byHours = shop.copyWith(openOverride: null).isOpenAt(now);
-    final [status, ...changes] = shop.isActive
-        // Under "Buka", "tutup 21:00" reads as closed.
-        ? shop.openStatus(now).replaceFirst('· tutup', '· sampai').split(' · ')
-        : ['Nonaktif', 'hubungi admin'];
+    final (:status, :change) = doorSign(shop, now);
     return MCard(
       background: isOpen ? context.colors.brandTile : null,
       borderColor: isOpen ? context.colors.brand : null,
@@ -170,19 +103,18 @@ class _DoorSign extends ConsumerWidget {
                 color: isOpen ? context.colors.brand : null,
               ),
             ),
-            for (final change in changes)
-              Text(
-                '${change[0].toUpperCase()}${change.substring(1)}',
-                style: context.text.bodyLg,
-              ),
+            if (change != null) Text(change, style: context.text.bodyLg),
             if (shop.isActive) ...[
               Gap.h16,
-              AsyncButton(
-                label: isOpen ? 'Tutup toko sekarang' : 'Buka toko sekarang',
-                variant: isOpen
-                    ? MButtonVariant.secondary
-                    : MButtonVariant.primary,
-                action: () => ref.read(partnerRepoProvider).setOpen(!isOpen),
+              MSwipeToConfirm(
+                label: isOpen
+                    ? 'Geser untuk tutup toko'
+                    : 'Geser untuk buka toko',
+                confirmedLabel: 'Menyimpan…',
+                onConfirmed: () => tryOrTell(
+                  context,
+                  () => ref.read(partnerRepoProvider).setOpen(!isOpen),
+                ),
               ),
               Gap.h12,
               Text(
@@ -202,7 +134,7 @@ class _DoorSign extends ConsumerWidget {
   }
 }
 
-/// The usual hours and the seven days, each day drawn on a line of 24 hours. A tap changes one of them.
+/// The usual hours and the next seven days, each day drawn on a line of 24 hours. A tap changes one of them.
 class _Week extends ConsumerWidget {
   const _Week(this.shop);
 
@@ -247,16 +179,22 @@ class _Week extends ConsumerWidget {
             ),
             Divider(height: 1, color: context.colors.border),
             Gap.h4,
-            for (final (i, name) in weekdayNames.indexed)
+            // From today, so every date is the next one its hours are for.
+            for (final (i, day) in List.generate(
+              7,
+              (i) => now.add(Duration(days: i)),
+            ).indexed)
               _Row(
-                name: name,
-                note: i + 1 == now.weekday ? 'hari ini' : null,
-                hours: shop.hoursOn(i + 1),
+                name: weekdayNames[day.weekday - 1],
+                note:
+                    '${DateFormat('d MMM', 'id').format(day)}'
+                    '${i == 0 ? ' · hari ini' : ''}',
+                hours: shop.hoursOn(day.weekday),
                 line: _DayLine(
-                  open: shop.openPartsOn(i + 1),
-                  now: i + 1 == now.weekday ? now.hour + now.minute / 60 : null,
+                  open: shop.openPartsOn(day.weekday),
+                  now: i == 0 ? now.hour + now.minute / 60 : null,
                 ),
-                onTap: () => _edit(context, ref, i + 1),
+                onTap: () => _edit(context, ref, day.weekday),
               ),
             Padding(
               padding: EdgeInsets.fromLTRB(
@@ -431,7 +369,7 @@ class _HoursSheetState extends State<_HoursSheet> {
             title: name ?? 'Jam biasa',
             subtitle: name == null
                 ? 'Untuk semua hari, kecuali yang kamu atur lain.'
-                : null,
+                : 'Berlaku setiap hari $name.',
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(

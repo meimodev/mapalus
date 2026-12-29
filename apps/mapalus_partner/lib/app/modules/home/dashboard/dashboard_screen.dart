@@ -6,11 +6,13 @@ import 'package:mapalus_partner/app/modules/balance/balance.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_controller.dart';
 import 'package:mapalus_partner/app/modules/home/dashboard/dashboard_state.dart';
 import 'package:mapalus_partner/app/modules/home/orders/orders_controller.dart';
+import 'package:mapalus_partner/app/modules/order_alarm/order_alarm.dart';
 import 'package:mapalus_partner/app/modules/shop_hours/shop_hours_screen.dart';
+import 'package:mapalus_partner/app/widgets/widgets.dart';
 
 /// Merchant dashboard per `design/screens-partner.jsx` ScrMerchantDash.
-/// How many orders wait for an answer, the shop's hours and today's numbers. The orders are on the
-/// Pesanan tab.
+/// How many orders wait for an answer and today's numbers. The orders are on the Pesanan tab, the
+/// shop's hours behind the clock at the top.
 /// Fully repo-backed: stats from [dashboardProvider], queue from [ordersProvider].
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key, this.onOpenOrders});
@@ -60,9 +62,9 @@ class _DashboardContent extends ConsumerWidget {
             },
           ),
           Gap.h16,
+          const AlarmPermissionCard(),
           _NewOrders(onOpen: onOpenOrders),
           Gap.h16,
-          if (partner != null) ...[ShopHoursCard(partner), Gap.h16],
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,45 +107,50 @@ class _DashboardContent extends ConsumerWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({required this.shop, required this.onSettings});
 
   final Partner? shop;
   final VoidCallback onSettings;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(minuteProvider);
+    final now = DateTime.now();
+    final open = shop?.isOpenAt(now) ?? false;
+    final sign = shop == null ? null : doorSign(shop!, now);
     return Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                shop?.name ?? 'Partner Anda',
-                style: context.text.small.copyWith(color: context.colors.inkLo),
-              ),
-              Gap.h4,
-              ShopStatus(shop),
+              Text(shop?.name ?? 'Partner Anda', style: context.text.h3),
+              if (sign?.change case final change?)
+                Text(
+                  change,
+                  style: context.text.small.copyWith(
+                    color: context.colors.inkLo,
+                  ),
+                ),
             ],
           ),
         ),
-        GestureDetector(
-          onTap: onSettings,
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: context.colors.surface,
-              border: Border.all(color: context.colors.border),
-            ),
-            child: Icon(
-              Icons.settings_outlined,
-              size: 18,
-              color: context.colors.inkHi,
-            ),
+        if (sign != null) ...[
+          Gap.w12,
+          HeaderIconButton(
+            icon: open ? Icons.schedule_rounded : Icons.lock_clock_outlined,
+            label: 'Jam operasional',
+            text: sign.status,
+            active: open,
+            onTap: () => context.pushNamed('shop-hours'),
           ),
+        ],
+        Gap.w8,
+        HeaderIconButton(
+          icon: Icons.settings_outlined,
+          label: 'Pengaturan',
+          onTap: onSettings,
         ),
       ],
     );

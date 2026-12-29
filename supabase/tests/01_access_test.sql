@@ -73,9 +73,12 @@ select tests.order(status, fulfillment, case when (status, fulfillment) = ('ACCE
 select is((select string_agg(actor || '=' || tests.attempt(actor, 'select 1 from public.courier_pool()'), ' ' order by actor collate "C") from tests.actors),
   'admin=0 consumer=0 courier=1 courier-2=1 courier-new=0 guest=denied merchant-a=0 merchant-b=0 stranger=0', 'only approved couriers read the pool, and only the unclaimed order is in it');
 select tests.login('courier');
-select results_eq('select to_jsonb(p) from public.courier_pool() p',
-  $$ values ('{"id": "f9000000-0000-0000-0000-000000000000", "partner_name": "Shop A", "delivery_fee": 5000, "amount": 0}'::jsonb) $$,
-  'the pool has no name, phone, note or address');
+select results_eq('select to_jsonb(p) - ''number'' from public.courier_pool() p',
+  $$ values ('{"id": "f9000000-0000-0000-0000-000000000000", "partner_name": "Shop A",
+    "partner_location": {"latitude": 1.4748, "longitude": 124.8421, "place": "Manado"}, "distance": null,
+    "products": [{"product": {"name": "Nasi"}, "quantity": 0}], "weight": null, "total": 25000,
+    "delivery_fee": 5000, "amount": 0, "selected_time": null, "selected_date": null}'::jsonb) $$,
+  'the pool has no name, phone, note or address of the customer');
 select is_empty('select 1 from public.orders where id = ''f9000000-0000-0000-0000-000000000000''', 'and the order itself is hidden');
 select public.claim_order('f9000000-0000-0000-0000-000000000000');
 select results_eq($$ select order_by ->> 'phone', delivery #>> '{destination,detail}' from public.orders where id = 'f9000000-0000-0000-0000-000000000000' $$,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/widgets/header_icon_button.dart';
 
 /// The mode-escape affordance. A circular settings gear that routes to
 /// `/settings`, where every PartnerMode can switch service (Ganti layanan) or
@@ -15,22 +15,10 @@ class SettingsGearButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return HeaderIconButton(
+      icon: Icons.settings_outlined,
+      label: 'Pengaturan',
       onTap: () => context.pushNamed('settings'),
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: context.colors.surface,
-          border: Border.all(color: context.colors.border),
-        ),
-        child: Icon(
-          Icons.settings_outlined,
-          size: 18,
-          color: context.colors.inkHi,
-        ),
-      ),
     );
   }
 }

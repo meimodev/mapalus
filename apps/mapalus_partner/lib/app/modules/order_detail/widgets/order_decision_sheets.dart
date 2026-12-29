@@ -8,21 +8,24 @@ void showAcceptSheet(BuildContext context, OrderApp order) => showMSheet(
   builder: (_) => _AcceptSheet(order: order),
 );
 
-void showRejectSheet(BuildContext context, OrderApp order) => showMSheet(
-  context: context,
-  builder: (_) => _ReasonSheet(
-    title: 'Tolak pesanan',
-    subtitle: 'Pilih alasannya. Pelanggan akan melihatnya.',
-    placeholder: 'Alasan penolakan…',
-    reasons: const [
-      'Stok habis',
-      'Toko sedang terlalu ramai',
-      'Toko akan segera tutup',
-      'Harga sudah berubah',
-    ],
-    action: (repo, reason) => repo.rejectOrder(order.id, reason),
-  ),
-);
+/// True once the order is rejected.
+Future<bool> showRejectSheet(BuildContext context, OrderApp order) async =>
+    await showMSheet<bool>(
+      context: context,
+      builder: (_) => _ReasonSheet(
+        title: 'Tolak pesanan',
+        subtitle: 'Pilih alasannya. Pelanggan akan melihatnya.',
+        placeholder: 'Alasan penolakan…',
+        reasons: const [
+          'Stok habis',
+          'Toko sedang terlalu ramai',
+          'Toko akan segera tutup',
+          'Harga sudah berubah',
+        ],
+        action: (repo, reason) => repo.rejectOrder(order.id, reason),
+      ),
+    ) ??
+    false;
 
 /// Batalkan: only while an accepted order still waits for a kurir.
 void showCancelSheet(BuildContext context, OrderApp order) => showMSheet(
@@ -47,7 +50,7 @@ mixin _Deciding<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     });
     try {
       await action(ref.read(orderRepoProvider));
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
