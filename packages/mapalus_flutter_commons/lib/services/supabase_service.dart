@@ -25,13 +25,15 @@ class SupabaseService {
 
   /// [equals] with a null value matches empty columns. Newest first unless [orderBy] says otherwise.
   /// Without a [limit] it returns every row, asking for [pageSize] at a time. [oneOf] keeps the rows whose
-  /// column has one of the values, and [nameOrPhone] those with this text in their name or phone.
+  /// column has one of the values, [nameOrPhone] those with this text in their name or phone, and [since]
+  /// those whose column has that moment or a later one.
   Future<List<DbRow>> select(
     String table, {
     Map<String, Object?> equals = const {},
     Map<String, List<Object>> oneOf = const {},
     String nameOrPhone = '',
     DateTimeRange? createdIn,
+    (String column, DateTime moment)? since,
     String orderBy = 'created_at',
     bool ascending = false,
     int limit = 0,
@@ -52,8 +54,18 @@ class SupabaseService {
           .gte('created_at', createdIn.start.toUtc().toIso8601String())
           .lte('created_at', createdIn.end.toUtc().toIso8601String());
     }
-    // The id keeps equal rows in one order across pages.
-    final sorted = query.order(orderBy, ascending: ascending).order('id');
+    if (since case (final column, final moment)) {
+      query = query.gte(column, moment.toUtc().toIso8601String());
+    }
+    final sorted = query
+        .order(
+          orderBy,
+          ascending: ascending,
+          // Never empty, but only in this order do the indexes serve the newest rows.
+          nullsFirst: orderBy == 'created_at' && !ascending,
+        )
+        // Keeps equal rows in one order across pages.
+        .order('id');
     final rows = <DbRow>[];
     while (true) {
       final wanted = limit > 0 ? min(pageSize, limit - rows.length) : pageSize;

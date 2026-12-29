@@ -1,9 +1,18 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:flutter/material.dart' show DateTimeRange, DateUtils;
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
+
+/// A courier's trips that are over, the last one first, and what they earned: all of them together, and
+/// each local day in [trips]. The sums count trips that are not loaded.
+typedef CourierHistory = ({
+  double earned,
+  int delivered,
+  Map<DateTime, double> days,
+  List<OrderApp> trips,
+});
 
 /// Every order step is one database function that checks who may take it and in which state, and
 /// throws `order_not_available` otherwise. Each returns the order as it now is, except [releaseOrder].
@@ -61,6 +70,45 @@ class OrderRepo {
     },
   );
 
+  /// A customer's orders, newest first: every open one, and the newest [past] of those that ended.
+  Stream<List<OrderApp>> readCustomerOrdersStream(
+    String userId, {
+    required int past,
+  }) => db.watch('orders', () async {
+    final mine = {'consumer_id': userId};
+    return _merged(
+      await Future.wait([
+        _orders(mine, statuses: _open),
+        _orders(mine, statuses: _ended, limit: past),
+      ]),
+    );
+  }, where: ('consumer_id', userId));
+
+  /// A shop's orders of today, and older ones of the last 30 days that are still open, newest first.
+  Stream<List<OrderApp>> readShopQueueStream(String partnerId) =>
+      db.watch('orders', () async {
+        final shop = {'partner_id': partnerId};
+        final today = DateUtils.dateOnly(DateTime.now());
+        final monthAgo = DateUtils.addDaysToDate(today, -30);
+        return _merged(
+          await Future.wait([
+            _orders(shop, statuses: _open, since: ('created_at', monthAgo)),
+            _orders(shop, since: ('created_at', today)),
+          ]),
+        );
+      }, where: ('partner_id', partnerId));
+
+  static final _open = {
+    for (final status in OrderStatus.values)
+      if (status.isActive) status,
+  };
+  static final _ended = OrderStatus.values.toSet().difference(_open);
+
+  /// Two queries about the same orders. One that moved on in between may be in both.
+  static List<OrderApp> _merged(List<List<OrderApp>> parts) => {
+    for (final order in parts.expand((part) => part)) order.id: order,
+  }.values.toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
   Stream<OrderApp> readOrderDetailStream(String orderId) =>
       db.watch('orders', () async {
         final row = await db.selectById('orders', orderId);
@@ -113,9 +161,45 @@ class OrderRepo {
     return [for (final row in rows) PoolOrder.fromJson(row)];
   }
 
-  /// Orders currently owned by a kurir (claimed/inTransit/delivered/finished).
+  /// What a kurir has to bring, and what they delivered today. The rest is in [readCourierHistory].
   Stream<List<OrderApp>> readDriverOrdersStream(String driverId) =>
-      db.watchPings('kurir:$driverId', () => _orders({'driver_id': driverId}));
+      db.watchPings('kurir:$driverId', () async {
+        final mine = {'driver_id': driverId};
+        final today = DateUtils.dateOnly(DateTime.now());
+        return _merged(
+          await Future.wait([
+            _orders(
+              mine,
+              statuses: {OrderStatus.claimed, OrderStatus.inTransit},
+            ),
+            _orders(
+              mine,
+              statuses: {OrderStatus.delivered, OrderStatus.finished},
+              since: ('delivered_at', today),
+            ),
+          ]),
+        );
+      });
+
+  /// The signed-in kurir's last [limit] trips.
+  Future<CourierHistory> readCourierHistory({required int limit}) async {
+    final view = await db.rpc('courier_history', {
+      'p_limit': limit,
+      'p_utc_offset': DateTime.now().timeZoneOffset.inMinutes,
+    });
+    return (
+      earned: (view['earned'] as num).toDouble(),
+      delivered: view['delivered'] as int,
+      days: {
+        for (final MapEntry(:key, :value) in (view['days'] as Map).entries)
+          DateTime.parse(key as String): (value as num).toDouble(),
+      },
+      trips: [
+        for (final row in view['trips'] as List)
+          OrderApp.fromJson(row as Map<String, dynamic>),
+      ],
+    );
+  }
 
   /// First-come claim. False if another kurir was faster.
   Future<bool> claimOrder(String id) async {
@@ -158,6 +242,7 @@ class OrderRepo {
     Map<String, Object?> equals, {
     DateTimeRange? createdIn,
     Set<OrderStatus> statuses = const {},
+    (String column, DateTime moment)? since,
     int limit = 0,
   }) async {
     final rows = await db.select(
@@ -173,6 +258,7 @@ class OrderRepo {
           ],
       },
       createdIn: createdIn,
+      since: since,
       limit: limit,
     );
     return rows.map(OrderApp.fromJson).toList();

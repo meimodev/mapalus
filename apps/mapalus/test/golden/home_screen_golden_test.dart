@@ -21,8 +21,8 @@ void main() {
             // Signed out (Tamu), without constructing repos / hitting Firebase.
             currentUserProvider.overrideWithValue(null),
             // Stream-provider: no unread badge.
-            unreadNotificationCountProvider.overrideWith(
-              (ref) => Stream.value(0),
+            hasUnreadNotificationProvider.overrideWith(
+              (ref) => Stream.value(false),
             ),
           ],
           child: goldenApp(const HomeScreen()),

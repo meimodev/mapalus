@@ -12,8 +12,9 @@ class NotificationScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncState = ref.watch(notificationsProvider);
-    final notifications = asyncState.value ?? [];
-    final hasUnread = notifications.any((n) => !n.isRead);
+    final notifications = asyncState.value?.rows ?? const [];
+    // The unread one may not be loaded.
+    final hasUnread = ref.watch(hasUnreadNotificationProvider).value ?? false;
 
     return Scaffold(
       backgroundColor: context.colors.canvas,
@@ -56,35 +57,44 @@ class NotificationScreen extends ConsumerWidget {
                 subtitle: 'Notifikasi pesanan dan promo akan muncul di sini.',
               ),
             )
-          : _NotificationList(notifications: notifications),
+          : _NotificationList(
+              notifications: notifications,
+              more: asyncState.requireValue.more,
+            ),
     );
   }
 }
 
 class _NotificationList extends StatelessWidget {
-  const _NotificationList({required this.notifications});
+  const _NotificationList({required this.notifications, required this.more});
 
   final List<UserNotification> notifications;
+  final bool more;
 
   @override
   Widget build(BuildContext context) {
     final grouped = _groupByDate(notifications);
 
-    return ListView(
+    // Each group's name, then what is in it.
+    final items = [
+      for (final MapEntry(:key, :value) in grouped.entries) ...[key, ...value],
+    ];
+
+    return ListView.builder(
       padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-      children: [
-        for (final entry in grouped.entries) ...[
-          Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 12.h, 4.w, 8.h),
-            child: Text(entry.key, style: context.text.overline),
-          ),
-          for (final notification in entry.value)
-            Padding(
-              padding: EdgeInsets.only(bottom: 8.h),
-              child: _NotificationItem(notification: notification),
-            ),
-        ],
-      ],
+      itemCount: items.length + (more ? 1 : 0),
+      itemBuilder: (context, i) => i == items.length
+          ? const MLoadMore(notificationList)
+          : switch (items[i]) {
+              final UserNotification notification => Padding(
+                padding: EdgeInsets.only(bottom: 8.h),
+                child: _NotificationItem(notification: notification),
+              ),
+              final group => Padding(
+                padding: EdgeInsets.fromLTRB(4.w, 12.h, 4.w, 8.h),
+                child: Text('$group', style: context.text.overline),
+              ),
+            },
     );
   }
 

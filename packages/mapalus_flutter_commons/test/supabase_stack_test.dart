@@ -6,7 +6,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:flutter/material.dart' show DateTimeRange, DateUtils;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/repos/repos.dart';
@@ -620,7 +620,7 @@ void main() {
     );
     final pool = Live(courier.orders.readDriverPoolStream());
     final mine = Live(courier.orders.readDriverOrdersStream(courier.uid));
-    final unread = Live(consumer.notifications.streamUnreadCount(consumer.uid));
+    final unread = Live(consumer.notifications.streamHasUnread(consumer.uid));
     await Future.wait([incoming.settle(), pool.settle(), mine.settle()]);
 
     final order = await place(3);
@@ -675,11 +675,11 @@ void main() {
     expect(rated.rating!.driverRate, 4);
     expect((await consumer.drivers.getDriver(courier.uid))?.rating ?? 4, 4);
 
-    await unread.until((n) => n > 0, 'notifications');
+    await unread.until((some) => some, 'notifications');
     await consumer.notifications.markAllAsRead(consumer.uid);
-    await unread.until((n) => n == 0, 'all read');
+    await unread.until((some) => !some, 'all read');
     final list = await consumer.notifications
-        .streamNotifications(consumer.uid)
+        .streamNotifications(consumer.uid, limit: 50)
         .first;
     await consumer.notifications.deleteNotification(list.first.id);
 
@@ -687,6 +687,50 @@ void main() {
       expect(live.errors, isEmpty);
       await live.cancel();
     }
+  });
+
+  test('long lists: what is open always, what ended in parts', () async {
+    Future<List<String>> customer(int past) async => [
+      for (final order
+          in await consumer.orders
+              .readCustomerOrdersStream(consumer.uid, past: past)
+              .first)
+        order.id,
+    ];
+    // The oldest of the three, and still open.
+    final open = await place(1);
+    final older = await place(1);
+    final canceled = await place(1);
+    await consumer.orders.cancelMyOrder(canceled.id);
+    await consumer.orders.cancelMyOrder(older.id);
+    final brought = await place(1);
+    await merchant.orders.acceptOrder(brought.id);
+    expect(await courier.orders.claimOrder(brought.id), isTrue);
+
+    final some = await customer(1);
+    expect(some.take(3), [brought.id, canceled.id, open.id]);
+    expect((await customer(2)).length, greaterThan(some.length));
+
+    final queue = await merchant.orders.readShopQueueStream(shop.id).first;
+    expect(queue.map((o) => o.id), containsAll(some.take(3)));
+
+    Future<CourierHistory> history(int limit) =>
+        courier.orders.readCourierHistory(limit: limit);
+    final before = await history(1);
+    await courier.orders.markInTransit(brought.id);
+    await courier.orders.markDelivered(brought.id);
+    final after = await history(1);
+    expect(after.trips.single.id, brought.id);
+    expect(after.delivered, before.delivered + 1);
+    expect(after.earned, before.earned + brought.deliveryFee);
+    expect(after.days.keys, [DateUtils.dateOnly(DateTime.now())]);
+    final today = await courier.orders
+        .readDriverOrdersStream(courier.uid)
+        .first;
+    expect(today.map((o) => o.id), contains(brought.id));
+
+    await merchant.orders.rejectOrder(open.id, 'Habis');
+    await consumer.orders.rateOrder(brought.id, productRates: {rice.id: 5});
   });
 
   test('balances: top-up, claim, sale, unpaid order, payout', () async {

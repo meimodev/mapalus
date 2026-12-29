@@ -23,9 +23,11 @@ class HistoryTab extends ConsumerWidget {
           ),
           Expanded(
             child: ref
-                .watch(kurirOrdersProvider)
+                .watch(kurirHistoryProvider)
                 .when(
-                  skipError: true, // keep what we have while it retries
+                  // Keep what we have while more is on its way, or while it retries.
+                  skipLoadingOnReload: true,
+                  skipError: true,
                   loading: () => const TabSkeleton(),
                   error: (e, _) => Center(
                     child: SingleChildScrollView(
@@ -36,7 +38,8 @@ class HistoryTab extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  data: (orders) => _buildDays(context, orders),
+                  data: (loaded) =>
+                      _buildDays(loaded.history, more: loaded.more),
                 ),
           ),
         ],
@@ -44,9 +47,8 @@ class HistoryTab extends ConsumerWidget {
     );
   }
 
-  Widget _buildDays(BuildContext context, List<OrderApp> orders) {
-    final delivered = orders.where(isDelivered).toList();
-    final days = tripsByDay(orders);
+  Widget _buildDays(CourierHistory history, {required bool more}) {
+    final days = tripsByDay(history.trips);
     if (days.isEmpty) {
       return const Center(
         child: SingleChildScrollView(
@@ -60,17 +62,20 @@ class HistoryTab extends ConsumerWidget {
     }
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 24.h),
-      itemCount: days.length + 1,
-      itemBuilder: (_, i) => i == 0
-          ? _Total(delivered)
-          : _Day(day: days[i - 1].day, trips: days[i - 1].trips),
+      itemCount: 1 + days.length + (more ? 1 : 0),
+      itemBuilder: (_, i) {
+        if (i == 0) return _Total(history);
+        if (i > days.length) return const MLoadMore(kurirHistoryList);
+        final (:day, :trips) = days[i - 1];
+        return _Day(day: day, trips: trips, earned: history.days[day] ?? 0);
+      },
     );
   }
 }
 
 class _Total extends StatelessWidget {
-  const _Total(this.delivered);
-  final List<OrderApp> delivered;
+  const _Total(this.history);
+  final CourierHistory history;
 
   @override
   Widget build(BuildContext context) {
@@ -84,12 +89,12 @@ class _Total extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              earningsOf(delivered).formatBalance(),
+              history.earned.formatBalance(),
               style: context.text.displayMd.tabular,
             ),
           ),
           Gap.h4,
-          Text('${delivered.length} pengantaran sampai', style: quiet),
+          Text('${history.delivered} pengantaran sampai', style: quiet),
         ],
       ),
     );
@@ -97,10 +102,13 @@ class _Total extends StatelessWidget {
 }
 
 class _Day extends StatelessWidget {
-  const _Day({required this.day, required this.trips});
+  const _Day({required this.day, required this.trips, required this.earned});
 
   final DateTime day;
   final List<OrderApp> trips;
+
+  /// Of the whole day, which may have trips that are not loaded yet.
+  final double earned;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -116,10 +124,7 @@ class _Day extends StatelessWidget {
             ),
           ),
           Gap.w12,
-          Text(
-            earningsOf(trips.where(isDelivered)).formatBalance(),
-            style: context.text.bodyStrong.tabular,
-          ),
+          Text(earned.formatBalance(), style: context.text.bodyStrong.tabular),
         ],
       ),
       Gap.h4,

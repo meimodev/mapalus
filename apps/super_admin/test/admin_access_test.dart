@@ -115,7 +115,7 @@ class _Balances extends Fake implements BalanceRepo {
     ],
   ));
   @override
-  Stream<BalanceView> watch(BalanceOwner owner) =>
+  Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) =>
       Stream.value((amount: 18000, entries: const []));
   @override
   Future<BalanceEntry> record(

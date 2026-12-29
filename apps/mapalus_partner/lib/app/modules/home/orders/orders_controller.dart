@@ -16,19 +16,9 @@ class OrdersNotifier extends _$OrdersNotifier {
     );
     if (partnerId == null) return const OrdersState(isLoading: false);
 
-    final now = DateTime.now();
     final sub = ref
         .watch(orderRepoProvider)
-        .readOrdersStream(
-          GetOrdersRequest(
-            partnerId: partnerId,
-            // Open-ended, or an app left open overnight would miss tomorrow's orders.
-            dateRange: DateTimeRange(
-              start: now.subtract(const Duration(days: 30)),
-              end: now.add(const Duration(days: 365)),
-            ),
-          ),
-        )
+        .readShopQueueStream(partnerId)
         .listen(
           (orders) => state = OrdersState(
             allOrders: orders.where(isInQueue).toList(), // newest first

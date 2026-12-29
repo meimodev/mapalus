@@ -36,13 +36,25 @@ Stream<List<PoolOrder>> kurirPool(Ref ref) {
   return ref.watch(orderRepoProvider).readDriverPoolStream();
 }
 
-/// Orders this kurir currently owns or has completed.
+/// What this kurir has to bring, and what they delivered today.
 @Riverpod(retry: _noRetry)
 Stream<List<OrderApp>> kurirOrders(Ref ref) {
   final id = ref.watch(_userIdProvider);
   if (id == null) return Stream.value(const []);
   return ref.watch(orderRepoProvider).readDriverOrdersStream(id);
 }
+
+/// The trips that are over, a part at a time. Every change to the kurir's orders loads it again.
+@riverpod
+Future<({CourierHistory history, bool more})> kurirHistory(Ref ref) async {
+  final rows = ref.watch(listWindowProvider(kurirHistoryList)).rows;
+  final repo = ref.watch(orderRepoProvider);
+  await ref.watch(kurirOrdersProvider.future);
+  final history = await repo.readCourierHistory(limit: rows + 1);
+  return (history: history, more: history.trips.length > rows);
+}
+
+const kurirHistoryList = 'kurir-history';
 
 /// Where the kurir collects the order. Null once the shop is switched off.
 @riverpod
@@ -61,19 +73,15 @@ bool isDelivered(OrderApp order) =>
 /// When the trip was over.
 DateTime deliveredTime(OrderApp order) => order.deliveredAt ?? order.lastUpdate;
 
-/// The kurir keeps the whole ongkir (CONTEXT.md "Pendapatan kurir").
+/// The kurir keeps the whole ongkir (CONTEXT.md "Pendapatan kurir"). Riwayat has its sums from the
+/// database, which counts the same way.
 double earningsOf(Iterable<OrderApp> delivered) =>
     delivered.fold(0, (sum, order) => sum + order.deliveryFee);
 
-/// The trips that are over, newest day and trip first.
-List<({DateTime day, List<OrderApp> trips})> tripsByDay(List<OrderApp> orders) {
-  final over =
-      orders
-          .where((o) => isDelivered(o) || o.status == OrderStatus.canceled)
-          .toList()
-        ..sort((a, b) => deliveredTime(b).compareTo(deliveredTime(a)));
+/// [trips], newest first, under the day each was over.
+List<({DateTime day, List<OrderApp> trips})> tripsByDay(List<OrderApp> trips) {
   final days = <DateTime, List<OrderApp>>{};
-  for (final order in over) {
+  for (final order in trips) {
     final day = DateUtils.dateOnly(deliveredTime(order).toLocal());
     (days[day] ??= []).add(order);
   }

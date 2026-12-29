@@ -5,19 +5,25 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'notification_controller.g.dart';
 
 @riverpod
-Stream<int> unreadNotificationCount(Ref ref) {
+Stream<bool> hasUnreadNotification(Ref ref) {
   final userId = ref.watch(currentUserProvider.select((user) => user?.id));
-  if (userId == null) return Stream.value(0);
-  return ref.watch(notificationRepoProvider).streamUnreadCount(userId);
+  if (userId == null) return Stream.value(false);
+  return ref.watch(notificationRepoProvider).streamHasUnread(userId);
 }
+
+const notificationList = 'notifications';
 
 @riverpod
 class NotificationsNotifier extends _$NotificationsNotifier {
   @override
-  Stream<List<UserNotification>> build() {
+  Stream<ListPage<UserNotification>> build() {
     final userId = ref.watch(currentUserProvider.select((user) => user?.id));
-    if (userId == null) return Stream.value(const []);
-    return ref.watch(notificationRepoProvider).streamNotifications(userId);
+    final window = ref.watch(listWindowProvider(notificationList));
+    if (userId == null) return Stream.value(pageOf(const [], window));
+    return ref
+        .watch(notificationRepoProvider)
+        .streamNotifications(userId, limit: window.rows + 1)
+        .map((loaded) => pageOf(loaded, window));
   }
 
   Future<void> markAsRead(String notificationId) =>
@@ -31,12 +37,15 @@ class NotificationsNotifier extends _$NotificationsNotifier {
 
   Future<void> deleteNotification(String notificationId) async {
     final repo = ref.read(notificationRepoProvider);
-    final before = state.value ?? const [];
+    final before = state.requireValue;
     // The swiped row must be gone from the list at once.
-    state = AsyncData([
-      for (final item in before)
-        if (item.id != notificationId) item,
-    ]);
+    state = AsyncData((
+      rows: [
+        for (final item in before.rows)
+          if (item.id != notificationId) item,
+      ],
+      more: before.more,
+    ));
     try {
       await repo.deleteNotification(notificationId);
     } catch (_) {

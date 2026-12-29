@@ -208,17 +208,19 @@ class _OptionsState extends ConsumerState<_Options> {
           ? const <OrderApp>[]
           : await ref
                 .read(orderRepoProvider)
-                .readOrders(GetOrdersRequest(partnerId: partnerId));
+                .readOrders(
+                  GetOrdersRequest(
+                    partnerId: partnerId,
+                    statuses: {OrderStatus.placed, OrderStatus.accepted},
+                    limit: 1,
+                  ),
+                );
       final kurir = await ref.read(kurirOrdersProvider.future);
       // delivered no longer blocks the switch: only the consumer (or the 24h
       // backstop) finishes a delivered order (ADR-0005), so waiting on it could
       // strand the partner. Guard narrows to placed/accepted.
       active =
-          merchant.any(
-            (o) =>
-                o.status == OrderStatus.placed ||
-                o.status == OrderStatus.accepted,
-          ) ||
+          merchant.isNotEmpty ||
           // A kurir claim the account still holds also blocks.
           kurir.any(
             (o) =>

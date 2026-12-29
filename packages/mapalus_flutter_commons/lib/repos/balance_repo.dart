@@ -20,8 +20,8 @@ class BalanceRepo {
 
   final SupabaseService _db;
 
-  /// The balance and its newest lines.
-  Stream<BalanceView> watch(BalanceOwner owner) {
+  /// The balance and its newest [limit] lines.
+  Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) {
     final where = switch (owner) {
       (driverId: final id?, partnerId: _) => ('driver_id', id),
       (driverId: _, partnerId: final id?) => ('partner_id', id),
@@ -30,7 +30,7 @@ class BalanceRepo {
     return _db.watch('balance_entries', () async {
       final own = {where.$1: where.$2};
       final (rows, sums) = await (
-        _db.select('balance_entries', equals: own, limit: 100),
+        _db.select('balance_entries', equals: own, limit: limit),
         _db.rpc('balances', const {}, own),
       ).wait;
       final sum = (sums as List).firstOrNull?['amount'] as num?;
