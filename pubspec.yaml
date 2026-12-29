@@ -36,7 +36,8 @@ melos:
       run: dart run melos exec -- "dart analyze --fatal-infos ."
       description: Run static analysis across all packages.
     format:
-      run: dart run melos exec -- "dart format --set-exit-if-changed ."
+      # Not ".": build/ holds the sources of iPhone plugins, which are not ours to format.
+      run: dart run melos exec -- "dart format --set-exit-if-changed lib *test*"
       description: Format all Dart files.
     build_runner:watch:
       run: dart run melos exec -- "dart run build_runner watch"
