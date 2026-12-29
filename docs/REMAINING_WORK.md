@@ -9,7 +9,7 @@ change that finishes it.
 
 ## Where the project stands
 
-- All three apps run on the hosted Supabase project, with 23 of the 24 migrations applied (see C1). Firebase does only login and push.
+- All three apps run on the hosted Supabase project, with all 24 migrations applied. Firebase does only login and push.
 - Orders lower the stock, and a product with stock 0 cannot be ordered (laundry has no stock).
 - The hosted edge functions behave like the code: `push` is identical, `set-role` is an older layout of the same logic.
 - One order runs from checkout to rating on an Android emulator (`it:order`), and push works on Android.
@@ -67,8 +67,7 @@ change that finishes it.
 ## C. Decisions, made 2026-12-29
 
 - [x] **C1. Courier ID photos.** Signing up as a courier needs a photo of the KTP and a selfie with it, deleted once an admin approves
-  or rejects (ADR-0018). **Before a new partner app goes out, put `20261229090000_courier_id_photos.sql` on the hosted
-  database:** without it nobody can sign up as a courier.
+  or rejects (ADR-0018). The migration `20261229090000_courier_id_photos.sql` is on the hosted database since 2026-12-29.
 - [ ] **C2. Crash reporting: at the release.** Add Crashlytics to both mobile apps, with a line in the privacy policy. The
   Crashlytics line in `apps/mapalus/android/settings.gradle` stays for that.
 - [x] **C3. App icon and splash.** The artwork is final: the customer icon keeps the full word. Both apps have an Android
