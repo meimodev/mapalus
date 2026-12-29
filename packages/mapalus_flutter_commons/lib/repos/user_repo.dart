@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/repos/auth_repo.dart';
+import 'package:mapalus_flutter_commons/repos/driver_repo.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
@@ -34,14 +35,20 @@ class Session {
 
 /// Who is using the app: turns the Firebase login into a Mapalus profile.
 class UserRepo {
-  UserRepo(this._db, this._auth, this._local, {required ScopedLogger logger})
-    : _log = logger {
+  UserRepo(
+    this._db,
+    this._auth,
+    this._local,
+    this._storage, {
+    required ScopedLogger logger,
+  }) : _log = logger {
     _authSub = _auth.accountChanges.listen((_) => reload());
   }
 
   final SupabaseService _db;
   final AuthRepo _auth;
   final LocalStorageService _local;
+  final OnlineStorageService _storage;
   final ScopedLogger _log;
 
   late final StreamSubscription<AuthAccount?> _authSub;
@@ -192,8 +199,11 @@ class UserRepo {
   /// throws `login_not_removed`.
   Future<void> deleteAccount() async {
     await _auth.requireRecentLogin();
+    final id = _auth.account?.uid;
     await _db.rpc('delete_my_account');
     try {
+      // After the step that may refuse, so a refusal does not cost a waiting kurir their photos.
+      if (id != null) await DriverRepo.removeIdPhotos(_storage, id);
       await _auth.deleteAccount();
     } on AppException {
       await signOut();

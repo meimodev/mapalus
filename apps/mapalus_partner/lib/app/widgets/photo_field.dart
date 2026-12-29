@@ -11,9 +11,11 @@ class PhotoField extends StatelessWidget {
   const PhotoField({
     super.key,
     this.file,
-    required this.url,
+    this.url = '',
     required this.icon,
     required this.onPicked,
+    this.name,
+    this.selfie = false,
   });
 
   /// Picked, but not saved yet.
@@ -24,13 +26,17 @@ class PhotoField extends StatelessWidget {
   final IconData icon;
   final ValueChanged<File> onPicked;
 
+  /// What to photograph, where a form asks for more than one.
+  final String? name;
+  final bool selfie;
+
   @override
   Widget build(BuildContext context) {
     final hasPhoto = file != null || url.contains('http');
     final label = hasPhoto ? 'Ganti foto' : 'Tambah foto';
     return Semantics(
       button: true,
-      label: label,
+      label: [label, ?name].join(': '),
       excludeSemantics: true,
       child: AspectRatio(
         aspectRatio: photoRatio,
@@ -45,6 +51,9 @@ class PhotoField extends StatelessWidget {
               currentImageFile: file,
               currentImageUrl: url,
               onImagePicked: onPicked,
+              guideLabel: name ?? 'Posisikan objek di dalam bingkai',
+              guideAspectRatio: selfie ? 3 / 4 : photoRatio,
+              frontCamera: selfie,
               placeholder: Container(
                 color: context.colors.surfaceAlt,
                 alignment: Alignment.center,

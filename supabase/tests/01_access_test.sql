@@ -169,5 +169,21 @@ reset role;
 select is(tests.attempt('consumer', $$ insert into storage.objects (bucket_id, name) values ('partners', 'a0000000-0000-0000-0000-000000000000/x.jpg') $$), 'denied', 'a consumer adds no images');
 select tests.login('admin'); select is(public.is_admin(), true, 'an admin is'); reset role;
 
+-- ── Courier ID photos: the courier's own until a decision, and an admin's to open and delete ──
+create table tests.id_photos as
+select actor, folder, tests.attempt(actor, format(
+  'insert into storage.objects (bucket_id, name) values (''courier-ids'', %L)', folder || '/ktp.jpg')) as added
+from tests.actors, unnest(array['stranger', 'courier-new', 'courier']) folder;
+select results_eq($$ select actor, folder from tests.id_photos where added = '1' order by actor collate "C" $$,
+  $$ values ('courier-new', 'courier-new'), ('stranger', 'stranger') $$,
+  'only your own folder, before registering or while waiting, never after the decision');
+select is(tests.attempt('stranger', $$ insert into storage.objects (bucket_id, name) values ('courier-ids', 'stranger/x.jpg') $$),
+  'denied', 'only the two photos the console deletes');
+select is((select public from storage.buckets where id = 'courier-ids'), false, 'nobody opens them by URL');
+insert into storage.objects (bucket_id, name) values ('courier-ids', 'courier-new/ktp.jpg'), ('courier-ids', 'courier/ktp.jpg');
+select is((select string_agg(actor || '=' || tests.attempt(actor,
+  $$ select 1 from storage.objects where bucket_id = 'courier-ids' $$), ' ' order by actor collate "C") from tests.actors),
+  'admin=2 consumer=0 courier=0 courier-2=0 courier-new=1 guest=0 merchant-a=0 merchant-b=0 stranger=0', 'who can open them');
+
 select * from finish();
 rollback;

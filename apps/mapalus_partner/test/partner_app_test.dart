@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import 'package:mapalus_partner/app/modules/home/orders/orders_export_sheet.dart
 import 'package:mapalus_partner/app/modules/home/orders/orders_screen.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_controller.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_screen.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir_onboarding_screen.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_alarm/order_alarm.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_screen.dart';
@@ -80,8 +82,9 @@ class _Drivers extends Fake implements DriverRepo {
   }
 
   @override
-  Future<Driver> register(Driver driver) async {
+  Future<Driver> register(Driver driver, Map<IdPhoto, File> photos) async {
     if (refuse case final error?) throw error;
+    expect(photos.keys, IdPhoto.values);
     registered.add(driver);
     live.add(driver);
     return driver;
@@ -418,12 +421,39 @@ void main() {
     await tester.tap(find.text('Daftar kurir'));
     await tester.pumpAndSettle();
 
-    // Name and phone come from the profile. A refusal must not look like success.
+    // Name and phone come from the profile. The ID photos are still missing.
+    final submit = find.widgetWithText(MButton, 'Daftar');
+    Future<void> toSubmit() => tester.scrollUntilVisible(
+      submit,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(KurirOnboardingScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    for (final photo in IdPhoto.values) {
+      await toSubmit();
+      expect(tester.widget<MButton>(submit).onPressed, isNull);
+      final field = find.byWidgetPredicate(
+        (w) => w is PhotoField && w.name == photo.label,
+        skipOffstage: false,
+      );
+      tester
+          .widget<PhotoField>(field)
+          .onPicked(File('assets/icons/icon-1024x1024.png'));
+      await tester.pumpAndSettle();
+    }
+    // A refusal must not look like success.
     drivers.refuse = const AppException('network');
-    await tester.tap(find.widgetWithText(MButton, 'Daftar'));
+    await toSubmit();
+    await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.textContaining('Koneksi internet'), findsOneWidget);
     drivers.refuse = null;
+    await tester.pump(const Duration(seconds: 5)); // the message covers the button
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(MButton, 'Daftar'));
     await tester.pumpAndSettle();
     expect(drivers.registered.single.id, 'kiki');

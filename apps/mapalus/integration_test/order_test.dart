@@ -6,7 +6,10 @@
 // Only the Firebase login and push are replaced. Logins are signed with the local stack's public
 // secret, so the hosted project refuses them. Skipped without SUPABASE_LOCAL.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mapalus/app/modules/order_detail/order_detail_screen.dart';
@@ -16,7 +19,10 @@ import 'package:mapalus/app/modules/ordering_flow/widgets/step_order_summary.dar
 import 'package:mapalus/main.dart' as consumer;
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_flutter_commons/testing.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir_onboarding_screen.dart';
+import 'package:mapalus_partner/app/modules/kurir/tabs/queue_tab.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
+import 'package:mapalus_partner/app/widgets/photo_field.dart';
 import 'package:mapalus_partner/main.dart' as partner;
 
 import '../../../packages/mapalus_flutter_commons/test/support/fake_login.dart';
@@ -194,12 +200,46 @@ void main() {
     await register('Kiki');
     await tapText('Kurir Pengantaran');
     await tapButton('Daftar kurir');
-    await tapButton('Daftar');
+    await pumpUntil(tester, find.byType(KurirOnboardingScreen));
+    await pumpFor(tester, const Duration(milliseconds: 600)); // animations
+    final id = File('${Directory.systemTemp.path}/ktp.jpg');
+    final jpeg = await rootBundle.load('assets/images/category-buah.jpeg');
+    await id.writeAsBytes(jpeg.buffer.asUint8List());
+    for (final photo in IdPhoto.values) {
+      final field = find.byWidgetPredicate(
+        (w) => w is PhotoField && w.name == photo.label,
+      );
+      await tester.scrollUntilVisible(
+        field,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(KurirOnboardingScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      tester.widget<PhotoField>(field).onPicked(id);
+      await tester.pump();
+    }
+    await scrollToButton(KurirOnboardingScreen, 'Daftar');
     await pumpUntil(tester, find.text('Menunggu verifikasi'));
     await db
         .from('drivers')
         .update({'status': 'APPROVED'})
         .eq('id', courier.uid);
+    await tapText('Antrean');
+    // Orders that earlier runs left behind come first.
+    final queue = find.descendant(
+      of: find.byType(QueueTab),
+      matching: find.byType(Scrollable),
+    );
+    await pumpUntil(tester, queue);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(MCard, shop),
+      300,
+      scrollable: queue,
+    );
     await pumpUntil(tester, inCard(shop, find.text('Saldo kurang Rp. 34.500')));
     expect(inCard(shop, find.text('Ambil')), findsNothing);
     // An admin records it in the console.
@@ -210,12 +250,16 @@ void main() {
       'reference': 'UJI-$run',
       'recorded_by': 'uji',
     });
-    await pumpUntil(tester, find.text('Rp. 50.000'));
+    await pumpUntil(tester, find.text('Saldo kamu Rp. 50.000'));
     await tap(inCard(shop, find.text('Ambil')));
-    await pumpUntil(tester, find.text('Rp. 15.500'));
+    // Taking it opens the Dashboard; the queue behind it knows the new balance.
+    await pumpUntil(
+      tester,
+      find.text('Saldo kamu Rp. 15.500', skipOffstage: false),
+    );
     await tapButton('Sudah diambil');
     await tapButton('Tandai Diantar');
-    await pumpUntil(tester, find.text('1 pengantaran selesai'));
+    await pumpUntilGone(tester, find.text('Tandai Diantar'));
 
     // ── The shop has its money: 31.500 less 15% ──
     await openApp(merchant, const partner.MyApp());

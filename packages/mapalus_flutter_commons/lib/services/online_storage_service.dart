@@ -1,10 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:mapalus_flutter_commons/services/supabase_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Shop and product images, stored as `<bucket>/<partnerId>/<name>.jpg`. The database lets a merchant
-/// write only inside their own folder.
+/// write only inside their own folder. Files in a private bucket have no URL: see [uploadPrivate].
 class OnlineStorageService {
   OnlineStorageService(this._client, this._db);
 
@@ -42,4 +43,38 @@ class OnlineStorageService {
     ]);
     return removed.isNotEmpty;
   });
+
+  /// Uploads or replaces a photo that only [download] can open.
+  Future<void> uploadPrivate(File image, String bucket, String path) => _db.run(
+    'uploadPrivate $bucket/$path',
+    () => _client.storage
+        .from(bucket)
+        .upload(
+          path,
+          image,
+          fileOptions: const FileOptions(
+            upsert: true,
+            contentType: 'image/jpeg',
+          ),
+        ),
+    timeout: const Duration(minutes: 1),
+  );
+
+  /// Null if there is no such file, or it is not the user's to open.
+  Future<Uint8List?> download(String bucket, String path) =>
+      _db.run('download $bucket/$path', () async {
+        try {
+          return await _client.storage.from(bucket).download(path);
+        } on StorageException catch (e) {
+          // A download answers 400, with the 404 only inside the message.
+          if (e.message.contains('"not_found"')) return null;
+          rethrow;
+        }
+      });
+
+  /// Files that are not there are skipped.
+  Future<void> remove(String bucket, List<String> paths) => _db.run(
+    'remove $bucket/$paths',
+    () => _client.storage.from(bucket).remove(paths),
+  );
 }
