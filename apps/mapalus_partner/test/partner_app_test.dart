@@ -452,7 +452,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Koneksi internet'), findsOneWidget);
     drivers.refuse = null;
-    await tester.pump(const Duration(seconds: 5)); // the message covers the button
+    await tester.pump(
+      const Duration(seconds: 5),
+    ); // the message covers the button
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(MButton, 'Daftar'));
     await tester.pumpAndSettle();

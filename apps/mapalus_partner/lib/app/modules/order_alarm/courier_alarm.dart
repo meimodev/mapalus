@@ -34,7 +34,7 @@ class _CourierAlarmState extends AlarmState<CourierAlarm> {
       final pool = await ref.read(orderRepoProvider).readDriverPool();
       if (!mounted) return;
       final order = pool.where((order) => order.id == _id).firstOrNull;
-      if (order == null) return tooLate();
+      if (order == null) return await tooLate();
       setState(() => _order = order);
     } catch (_) {
       // The push already says the shop and the ongkir, and the claim is checked by the database.

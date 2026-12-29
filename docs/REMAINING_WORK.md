@@ -73,7 +73,9 @@ change that finishes it.
   Crashlytics line in `apps/mapalus/android/settings.gradle` stays for that.
 - [x] **C3. App icon and splash.** The artwork is final: the customer icon keeps the full word. Both apps have an Android
   adaptive icon, drawn from `assets/icons/icon-foreground-1024x1024.png`.
-- [ ] **C4. Newer Flutter: 3.47.8, now.**
+- [x] **C4. Newer Flutter.** On 3.47.8, which builds the customer app for the iPhone simulator with Xcode 27.3 again. Flutter now
+  gets most iPhone plugins through Swift packages instead of CocoaPods. After pulling this, run `fvm install`,
+  delete `build/unit_test_assets` in each package (its old shaders break the tests), and run `melos run gen` once.
 - [x] **C5. First voucher codes: none until the courier balance is on.** Before that, nothing pays the shop or the courier back for the
   discount. When you make one: every customer sees a code that works and can use it once, and it loses money above 15% of
   the food price plus Rp 3,000. A code for a few people needs a rule in the database first.
