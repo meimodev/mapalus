@@ -335,12 +335,20 @@ class AdminColumn {
 /// zebra-free rows with a hover highlight. Scrolls vertically; intended for the
 /// admin-scale datasets the console deals in (tens of rows), not virtualized.
 class AdminTable extends StatelessWidget {
-  const AdminTable({super.key, required this.columns, required this.rows});
+  const AdminTable({
+    super.key,
+    required this.columns,
+    required this.rows,
+    this.footer,
+  });
 
   final List<AdminColumn> columns;
 
   /// One entry per row; each inner list has exactly [columns].length cells.
   final List<List<Widget>> rows;
+
+  /// Below the last row.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -368,11 +376,12 @@ class AdminTable extends StatelessWidget {
           // Body
           Expanded(
             child: ListView.separated(
-              itemCount: rows.length,
+              itemCount: rows.length + (footer == null ? 0 : 1),
               separatorBuilder: (_, _) =>
                   Divider(height: 1, color: context.colors.border),
-              itemBuilder: (_, r) =>
-                  _TableRow(cells: rows[r], columns: columns),
+              itemBuilder: (_, r) => r == rows.length
+                  ? footer
+                  : _TableRow(cells: rows[r], columns: columns),
             ),
           ),
         ],
@@ -448,6 +457,154 @@ class AdminEmptyState extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Whether a shop or a kurir may work.
+class AdminActiveBadge extends StatelessWidget {
+  const AdminActiveBadge({super.key, required this.active});
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    return active
+        ? AdminStatusBadge(
+            label: 'Aktif',
+            icon: Icons.check_circle_outline,
+            color: context.colors.success,
+            soft: context.colors.successSoft,
+          )
+        : AdminStatusBadge(
+            label: 'Nonaktif',
+            icon: Icons.pause_circle_outline,
+            color: context.colors.inkLo,
+            soft: context.colors.surfaceHi,
+          );
+  }
+}
+
+typedef DirectoryEntry = ({String id, String name, String phone, bool active});
+
+/// Search by name or phone.
+class AdminSearchField extends StatelessWidget {
+  const AdminSearchField({super.key, required this.onChanged});
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      onChanged: onChanged,
+      style: context.adminText.body,
+      decoration: InputDecoration(
+        hintText: 'Cari nama atau telepon',
+        hintStyle: context.adminText.body.copyWith(color: context.colors.inkLo),
+        prefixIcon: Icon(Icons.search, size: 18, color: context.colors.inkLo),
+        filled: true,
+        fillColor: context.colors.surfaceAlt,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AdminSpace.x4,
+          vertical: AdminSpace.x3,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AdminRadius.md),
+          borderSide: BorderSide(color: context.colors.fieldBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AdminRadius.md),
+          borderSide: BorderSide(color: context.colors.brand),
+        ),
+      ),
+    );
+  }
+}
+
+/// The shops or kurir that are loaded, with a search.
+class AdminDirectory extends StatelessWidget {
+  const AdminDirectory({
+    super.key,
+    required this.entries,
+    required this.selectedId,
+    required this.onSearch,
+    required this.onSelect,
+    required this.emptyIcon,
+    required this.emptyTitle,
+    this.footer,
+  });
+
+  final List<DirectoryEntry> entries;
+  final String? selectedId;
+  final ValueChanged<String> onSearch;
+  final ValueChanged<String> onSelect;
+  final IconData emptyIcon;
+  final String emptyTitle;
+
+  /// Below the last row.
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AdminSearchField(onChanged: onSearch),
+        const SizedBox(height: AdminSpace.x3),
+        Expanded(
+          child: entries.isEmpty
+              ? AdminEmptyState(icon: emptyIcon, title: emptyTitle)
+              : AdminCard(
+                  padding: const EdgeInsets.all(AdminSpace.x2),
+                  child: ListView.builder(
+                    itemCount: entries.length + (footer == null ? 0 : 1),
+                    itemBuilder: (_, i) {
+                      if (i == entries.length) return footer;
+                      final e = entries[i];
+                      final selected = e.id == selectedId;
+                      return Material(
+                        color: selected
+                            ? context.colors.brandTile
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AdminRadius.md),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AdminRadius.md),
+                          onTap: () => onSelect(e.id),
+                          child: Padding(
+                            padding: const EdgeInsets.all(AdminSpace.x3),
+                            child: OnBrandTile(
+                              active: selected,
+                              builder: (context) => Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          e.name,
+                                          style: context.adminText.bodyStrong,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          e.phone.isEmpty ? '—' : e.phone,
+                                          style: context.adminText.small,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: AdminSpace.x2),
+                                  AdminActiveBadge(active: e.active),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }

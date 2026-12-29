@@ -120,7 +120,9 @@ insert into tests.writes values
   ('consumer', 'registers already approved', 'denied', $$ insert into public.drivers (id, name, status) values ('consumer', 'X', 'APPROVED') $$),
   ('courier-new', 'approves self', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
   ('courier-new', 'sets own rating', 'denied', $$ update public.drivers set rating = 5 $$),
-  ('courier', 'edits the details the admin checked', 'denied', $$ update public.drivers set plate = 'DB 1' $$),
+  ('courier', 'edits the details the admin checked', '0', $$ update public.drivers set plate = 'DB 1' $$),
+  ('admin', 'puts the details of a courier right', '1', $$ update public.drivers set name = 'X', phone = '1', vehicle = 'X', plate = 'DB 1' where id = 'courier' $$),
+  ('admin', 'sets the rating of a courier', 'denied', $$ update public.drivers set rating = 5 $$),
   ('admin', 'approves without the RPC', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
   ('consumer', 'places an order directly', 'denied', $$ insert into public.orders (id) values (gen_random_uuid()) $$),
   ('merchant-a', 'changes an order directly', 'denied', $$ update public.orders set status = 'FINISHED' $$),
@@ -182,7 +184,7 @@ select is(tests.attempt('stranger', $$ insert into storage.objects (bucket_id, n
 select is((select public from storage.buckets where id = 'courier-ids'), false, 'nobody opens them by URL');
 insert into storage.objects (bucket_id, name) values ('courier-ids', 'courier-new/ktp.jpg'), ('courier-ids', 'courier/ktp.jpg');
 select is((select string_agg(actor || '=' || tests.attempt(actor,
-  $$ select 1 from storage.objects where bucket_id = 'courier-ids' $$), ' ' order by actor collate "C") from tests.actors),
+  $$ select 1 from storage.objects where bucket_id = 'courier-ids' and name in ('courier-new/ktp.jpg', 'courier/ktp.jpg') $$), ' ' order by actor collate "C") from tests.actors),
   'admin=2 consumer=0 courier=0 courier-2=0 courier-new=1 guest=0 merchant-a=0 merchant-b=0 stranger=0', 'who can open them');
 
 select * from finish();

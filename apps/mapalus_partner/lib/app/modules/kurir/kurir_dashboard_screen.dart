@@ -97,7 +97,8 @@ class _KurirTabsState extends ConsumerState<_KurirTabs> {
         label: 'Riwayat',
         icon: Icons.history_rounded,
         count: 0,
-        body: const HistoryTab(),
+        // Only while it is open: every change to an order would load it again.
+        body: tab == 2 ? const HistoryTab() : const SizedBox.shrink(),
       ),
       // Last, so the others keep their place when it comes or goes.
       if (hasBalance)

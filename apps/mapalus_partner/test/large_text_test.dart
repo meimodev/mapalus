@@ -103,11 +103,13 @@ class _Orders extends Fake implements OrderRepo {
   static bool pickingUp = false;
   @override
   Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) =>
-      Stream.value([
-        _order(OrderStatus.placed),
-        _order(OrderStatus.accepted),
-        _order(OrderStatus.delivered),
-      ]);
+      readShopQueueStream(req.partnerId!);
+  @override
+  Stream<List<OrderApp>> readShopQueueStream(String partnerId) => Stream.value([
+    _order(OrderStatus.placed),
+    _order(OrderStatus.accepted),
+    _order(OrderStatus.delivered),
+  ]);
   @override
   Stream<OrderApp> readOrderDetailStream(String id) => Stream.value(
     _order(OrderStatus.values.firstWhere((s) => id.startsWith(s.name))),
@@ -149,10 +151,19 @@ class _Orders extends Fake implements OrderRepo {
     _order(OrderStatus.claimed),
     if (!pickingUp) _order(OrderStatus.inTransit),
     _order(OrderStatus.finished),
-    _order(
-      OrderStatus.canceled,
-    ).copyWith(cancelReason: 'Pelanggan tidak bisa dihubungi'),
   ]);
+  @override
+  Future<CourierHistory> readCourierHistory({required int limit}) async => (
+    earned: 12500.0,
+    delivered: 1,
+    days: {DateUtils.dateOnly(_now): 12500.0},
+    trips: [
+      _order(OrderStatus.finished),
+      _order(
+        OrderStatus.canceled,
+      ).copyWith(cancelReason: 'Pelanggan tidak bisa dihubungi'),
+    ],
+  );
 }
 
 class _Products extends Fake implements ProductRepo {
@@ -194,20 +205,21 @@ class _App extends Fake implements AppRepo {
 
 class _Balances extends Fake implements BalanceRepo {
   @override
-  Stream<BalanceView> watch(BalanceOwner owner) => Stream.value((
-    amount: 912500,
-    entries: [
-      for (final kind in BalanceKind.values)
-        BalanceEntry(
-          id: kind.name,
-          kind: kind,
-          amount: kind == BalanceKind.payout ? -1000000 : 1000000,
-          orderId: 'e1000000-0000-0000-0000-000000000000',
-          note: 'Refund pesanan yang tidak sesuai',
-          createdAt: _now,
-        ),
-    ],
-  ));
+  Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) =>
+      Stream.value((
+        amount: 912500,
+        entries: [
+          for (final kind in BalanceKind.values)
+            BalanceEntry(
+              id: kind.name,
+              kind: kind,
+              amount: kind == BalanceKind.payout ? -1000000 : 1000000,
+              orderId: 'e1000000-0000-0000-0000-000000000000',
+              note: 'Refund pesanan yang tidak sesuai',
+              createdAt: _now,
+            ),
+        ],
+      ));
 }
 
 class _Shops extends Fake implements PartnerRepo {

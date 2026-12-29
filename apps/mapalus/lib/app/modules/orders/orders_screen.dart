@@ -25,6 +25,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final active = all.where((o) => o.status.isActive).toList();
     final history = all.where((o) => !o.status.isActive).toList();
     final shown = _tab == 0 ? active : history;
+    final more = _tab == 1 && state.more;
 
     return LoadingWrapper(
       loading: state.isLoading,
@@ -86,15 +87,17 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     )
                   : ListView.separated(
                       padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 100.h),
-                      itemCount: shown.length,
+                      itemCount: shown.length + (more ? 1 : 0),
                       separatorBuilder: (_, _) => SizedBox(height: 12.h),
-                      itemBuilder: (_, i) => _OrderCard(
-                        order: shown[i],
-                        onTap: () => context.pushNamed(
-                          Routes.orderDetail,
-                          extra: shown[i],
-                        ),
-                      ),
+                      itemBuilder: (_, i) => i == shown.length
+                          ? const MLoadMore(orderHistoryList)
+                          : _OrderCard(
+                              order: shown[i],
+                              onTap: () => context.pushNamed(
+                                Routes.orderDetail,
+                                extra: shown[i],
+                              ),
+                            ),
                     ),
             ),
           ],

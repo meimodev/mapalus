@@ -10,13 +10,14 @@ Duration? _noRetry(int retryCount, Object error) => null;
 
 /// The balance of the service in use: one account that is both shop and kurir has two (ADR-0014).
 @Riverpod(retry: _noRetry)
-Stream<BalanceView> myBalance(Ref ref) {
+Stream<({double amount, ListPage<BalanceEntry> entries})> myBalance(Ref ref) {
+  final window = ref.watch(listWindowProvider(balanceList));
   final (id, partnerId) = ref.watch(
     currentUserProvider.select((user) => (user?.id, user?.partnerId)),
   );
   final kurir = ref.watch(partnerModeProvider) == PartnerMode.kurir;
   if ((kurir ? id : partnerId) == null) {
-    return Stream.value((amount: 0, entries: const []));
+    return Stream.value((amount: 0, entries: pageOf(const [], window)));
   }
   return ref
       .watch(balanceRepoProvider)
@@ -24,8 +25,12 @@ Stream<BalanceView> myBalance(Ref ref) {
         kurir
             ? (driverId: id, partnerId: null)
             : (driverId: null, partnerId: partnerId),
-      );
+        limit: window.rows + 1,
+      )
+      .map((v) => (amount: v.amount, entries: pageOf(v.entries, window)));
 }
+
+const balanceList = 'balance';
 
 @riverpod
 Future<BalanceSettings> balanceSettings(Ref ref) =>
@@ -36,5 +41,5 @@ Future<BalanceSettings> balanceSettings(Ref ref) =>
 bool balanceInUse(Ref ref) {
   final active = ref.watch(balanceSettingsProvider).value?.active ?? false;
   final balance = ref.watch(myBalanceProvider).value;
-  return balance != null && (active || balance.entries.isNotEmpty);
+  return balance != null && (active || balance.entries.rows.isNotEmpty);
 }

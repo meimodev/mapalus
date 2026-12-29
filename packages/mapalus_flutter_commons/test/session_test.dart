@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart' show GoogleAuthProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
@@ -277,6 +278,26 @@ void main() {
     await pumpEventQueue();
     expect(state().step, SignInStep.contact);
     expect(container.read(currentUserProvider), isNull);
+  });
+
+  test('Google: window closed, then an account chosen', () async {
+    final (controller, state, _) = signIn();
+    await pumpEventQueue();
+    await controller.signInWithGoogle();
+    expect(state().error, contains('ditutup'));
+    expect(state().busy, isFalse);
+
+    firebase.googleOwner = FakeFirebaseUser(
+      'ops',
+      email: 'ops@example.com',
+      emailVerified: true,
+    );
+    await controller.signInWithGoogle();
+    await pumpEventQueue();
+    expect(state().session.account?.uid, 'ops');
+    expect(state().error, isEmpty);
+    final google = firebase.popup! as GoogleAuthProvider;
+    expect(google.parameters, {'prompt': 'select_account'});
   });
 
   test('times keep their moment', () {

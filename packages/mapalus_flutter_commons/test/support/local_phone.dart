@@ -40,6 +40,7 @@ class LocalPhone extends StatefulWidget {
 class _LocalPhoneState extends State<LocalPhone> {
   late final _firebase = FakeFirebaseAuth()
     ..phoneOwner = widget.owner
+    ..googleOwner = widget.owner
     ..currentUser = widget.signedIn ? widget.owner : null;
   late final _client = SupabaseClient(
     widget.url,

@@ -11,7 +11,9 @@ import 'package:mapalus_partner/app/modules/home/orders/orders_export_sheet.dart
 import 'package:mapalus_partner/app/modules/home/orders/orders_screen.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_controller.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_detail_screen.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_onboarding_screen.dart';
+import 'package:mapalus_partner/app/modules/kurir/tabs/history_tab.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_alarm/order_alarm.dart';
 import 'package:mapalus_partner/app/modules/order_detail/order_detail_screen.dart';
@@ -119,8 +121,32 @@ class _Orders extends Fake implements OrderRepo {
   Future<void> declineOrder(String id) => _call('decline $id');
   @override
   Stream<List<OrderApp>> readDriverOrdersStream(String id) => mine.stream;
+
+  /// Every trip that is over, newest first.
+  List<OrderApp> trips = [];
+  int historyReads = 0;
+
+  /// Answers like the database: a part of the trips, and sums of all of them.
+  @override
+  Future<CourierHistory> readCourierHistory({required int limit}) async {
+    historyReads++;
+    final days = <DateTime, double>{};
+    for (final trip in trips.where(isDelivered)) {
+      final day = DateUtils.dateOnly(deliveredTime(trip));
+      days[day] = (days[day] ?? 0) + trip.deliveryFee;
+    }
+    return (
+      earned: earningsOf(trips.where(isDelivered)),
+      delivered: trips.where(isDelivered).length,
+      days: days,
+      trips: trips.take(limit).toList(),
+    );
+  }
+
   @override
   Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) => queue.stream;
+  @override
+  Stream<List<OrderApp>> readShopQueueStream(String partnerId) => queue.stream;
   @override
   Future<List<OrderApp>> readOrders(GetOrdersRequest req) async {
     asked = req;
@@ -187,11 +213,11 @@ class _Balances extends Fake implements BalanceRepo {
   final entries = <BalanceEntry>[];
 
   @override
-  Stream<BalanceView> watch(BalanceOwner owner) {
+  Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) {
     asked.add(owner);
     return Stream.value((
       amount: entries.fold<double>(0, (sum, e) => sum + e.amount),
-      entries: entries,
+      entries: entries.take(limit).toList(),
     ));
   }
 }
@@ -1817,18 +1843,22 @@ void main() {
       ),
     );
     orders.pool.add([]);
-    orders.mine.add([
-      _order('a', OrderStatus.claimed).copyWith(partnerName: 'Toko Baru'),
-      _order('b', OrderStatus.inTransit).copyWith(number: 7),
-      _order(
-        'c',
-        OrderStatus.finished,
-      ).copyWith(deliveredAt: now, partnerName: 'Toko Lama', deliveryFee: 6000),
+    final done = _order(
+      'c',
+      OrderStatus.finished,
+    ).copyWith(deliveredAt: now, partnerName: 'Toko Lama', deliveryFee: 6000);
+    orders.trips = [
+      done,
       _order('d', OrderStatus.canceled).copyWith(
         lastUpdate: now,
         partnerName: 'Toko Batal',
         cancelReason: 'Salah alamat',
       ),
+    ];
+    orders.mine.add([
+      _order('a', OrderStatus.claimed).copyWith(partnerName: 'Toko Baru'),
+      _order('b', OrderStatus.inTransit).copyWith(number: 7),
+      done,
     ]);
     await tester.pumpAndSettle();
     final deliver = find.text('Tandai Diantar');
@@ -1849,6 +1879,94 @@ void main() {
     expect(find.text('Dibatalkan'), findsOneWidget);
     expect(find.textContaining('Salah alamat'), findsOneWidget);
     expect(find.text('Toko Baru'), findsNothing);
+  });
+
+  testWidgets('Riwayat loads in parts, with sums of all of it', (tester) async {
+    await Jiffy.setLocale('id');
+    // Noon, so that it is one day everywhere.
+    final day = DateTime(2026, 1, 5, 12);
+    await start(tester, _courier, PartnerMode.kurir);
+    drivers.live.add(
+      Driver(
+        id: 'kiki',
+        name: 'Kiki',
+        status: DriverStatus.approved,
+        createdAt: day,
+      ),
+    );
+    orders.trips = [
+      for (var i = 0; i < 120; i++)
+        _order('$i', OrderStatus.finished).copyWith(
+          deliveredAt: day.subtract(Duration(minutes: i)),
+          partnerName: 'Toko $i',
+          deliveryFee: 1000,
+        ),
+    ];
+    orders.pool.add([]);
+    orders.mine.add([]);
+    await tester.pumpAndSettle();
+    expect(orders.historyReads, 0); // not before the tab is open
+    await tester.tap(find.text('Riwayat'));
+    await tester.pumpAndSettle();
+    expect(orders.historyReads, 1);
+    // The total and the day, which has 51 of its 120 trips here.
+    expect(find.text('Rp. 120.000'), findsNWidgets(2));
+    expect(find.text('120 pengantaran sampai'), findsOneWidget);
+    expect(find.text('Toko 119'), findsNothing);
+
+    final list = find.descendant(
+      of: find.byType(HistoryTab),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Toko 119'),
+      600,
+      scrollable: list,
+    );
+    await tester.pumpAndSettle();
+    expect(orders.historyReads, 3);
+    expect(find.byType(MLoadMore), findsNothing);
+
+    // A change to the courier's orders reads it again, and it keeps its place.
+    orders.trips = [_order('x', OrderStatus.canceled), ...orders.trips];
+    orders.mine.add([]);
+    await tester.pumpAndSettle();
+    expect(orders.historyReads, 4);
+    expect(find.text('Toko 118'), findsOneWidget);
+  });
+
+  testWidgets('Saldo shows older lines when scrolled to them', (tester) async {
+    await Jiffy.setLocale('id');
+    await start(tester, _merchant, PartnerMode.foodGroceries, [
+      for (var i = 1; i <= 120; i++)
+        _entry(BalanceKind.correction, 1, note: 'Baris $i'),
+    ]);
+    unawaited(container.read(appRouterProvider).push('/balance'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('Baris 120'),
+      600,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(MLoadMore), findsNothing);
+  });
+
+  testWidgets('switching service waits for open orders, and asks for no more', (
+    tester,
+  ) async {
+    await start(tester, _merchant, PartnerMode.foodGroceries);
+    orders.queue.add(const []);
+    orders.mine.add([]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Pengaturan'));
+    await tester.pumpAndSettle();
+    orders.past = [_order('a', OrderStatus.placed)];
+    await tester.tap(find.text('Ganti layanan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Selesaikan dulu pesanan'), findsOneWidget);
+    expect(orders.asked!.statuses, {OrderStatus.placed, OrderStatus.accepted});
+    expect(orders.asked!.limit, 1);
   });
 
   testWidgets('no merchant actions on somebody else\'s order', (tester) async {

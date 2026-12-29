@@ -116,17 +116,19 @@ class _Vouchers extends Fake implements VoucherRepo {
 
 class _Notifications extends Fake implements NotificationRepo {
   @override
-  Stream<int> streamUnreadCount(String userId) => Stream.value(2);
+  Stream<bool> streamHasUnread(String userId) => Stream.value(true);
   @override
-  Stream<List<UserNotification>> streamNotifications(String userId) =>
-      Stream.value([
-        UserNotification(
-          id: 'n',
-          title: 'Pesanan sedang diantar oleh kurir',
-          body: 'Stevanus Lumentut sedang menuju lokasi pengantaran kamu.',
-          timestamp: _now,
-        ),
-      ]);
+  Stream<List<UserNotification>> streamNotifications(
+    String userId, {
+    required int limit,
+  }) => Stream.value([
+    UserNotification(
+      id: 'n',
+      title: 'Pesanan sedang diantar oleh kurir',
+      body: 'Stevanus Lumentut sedang menuju lokasi pengantaran kamu.',
+      timestamp: _now,
+    ),
+  ]);
 }
 
 class _Account extends AccountSettingsNotifier {

@@ -46,15 +46,38 @@ class DriverRepo {
   /// Admin: stream drivers, optionally filtered by vetting status.
   Stream<List<Driver>> watchDrivers({DriverStatus? status}) =>
       _db.watch('drivers', () async {
-        final rows = await _db.select('drivers');
-        return rows
-            .map(Driver.fromJson)
-            .where((d) => status == null || d.status == status)
-            .toList();
+        final rows = await _db.select(
+          'drivers',
+          equals: {'status': ?status?.name.toUpperCase()},
+        );
+        return rows.map(Driver.fromJson).toList();
       });
 
+  /// Admin: the first [limit] drivers with a decision, by name or with the [latest] decision first.
+  Stream<List<Driver>> watchDecided({
+    String search = '',
+    bool latest = false,
+    required int limit,
+  }) => _db.watch('drivers', () async {
+    final rows = await _db.select(
+      'drivers',
+      oneOf: {
+        'status': [
+          for (final status in [DriverStatus.approved, DriverStatus.suspended])
+            status.name.toUpperCase(),
+        ],
+      },
+      nameOrPhone: search,
+      orderBy: latest ? 'decided_at' : 'name',
+      ascending: !latest,
+      limit: limit,
+    );
+    return rows.map(Driver.fromJson).toList();
+  });
+
   /// Self-serve registration. The database always starts a driver as `pending`; approval is an admin
-  /// act (see [setStatus]). Not editable afterwards, because the admin checked these details.
+  /// act (see [setStatus]). The kurir cannot edit it afterwards, because the admin checked
+  /// these details; an admin can, see [updateDetails].
   Future<Driver> register(Driver driver, Map<IdPhoto, File> photos) async {
     // First, so that nobody is in the admin's queue without them. If the insert then fails, a
     // retry replaces them.
@@ -73,6 +96,16 @@ class DriverRepo {
       }),
     );
   }
+
+  /// Admin: puts the name, phone, vehicle and plate right. Orders already claimed keep the old ones.
+  Future<Driver> updateDetails(Driver driver) async => Driver.fromJson(
+    await _db.update('drivers', driver.id, {
+      'name': driver.name,
+      'phone': driver.phone,
+      'vehicle': driver.vehicle,
+      'plate': driver.plate,
+    }),
+  );
 
   /// Siap terima pesanan: see [Driver.onDuty]. For an approved kurir.
   Future<Driver> setOnDuty(bool on) async {

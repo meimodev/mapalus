@@ -125,8 +125,7 @@ class HomeScreen extends ConsumerWidget {
 class _NotificationBell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final unreadAsync = ref.watch(unreadNotificationCountProvider);
-    final unread = unreadAsync.value ?? 0;
+    final unread = ref.watch(hasUnreadNotificationProvider).value ?? false;
 
     return GestureDetector(
       onTap: () => context.pushNamed(Routes.notifications),
@@ -148,7 +147,7 @@ class _NotificationBell extends ConsumerWidget {
               size: 16.sp,
               color: context.colors.inkHi,
             ),
-            if (unread > 0)
+            if (unread)
               Positioned(
                 top: -4,
                 right: -4,

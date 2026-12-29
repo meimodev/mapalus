@@ -9,18 +9,28 @@ class NotificationRepo {
 
   static const _app = 'consumer';
 
-  Stream<List<UserNotification>> streamNotifications(String userId) =>
-      _db.watch('notifications', () async {
-        final rows = await _db.select(
-          'notifications',
-          equals: {'user_id': userId, 'app': _app},
-        );
-        return rows.map(UserNotification.fromJson).toList();
-      }, where: ('user_id', userId));
+  /// The newest [limit].
+  Stream<List<UserNotification>> streamNotifications(
+    String userId, {
+    required int limit,
+  }) => _db.watch('notifications', () async {
+    final rows = await _db.select(
+      'notifications',
+      equals: {'user_id': userId, 'app': _app},
+      limit: limit,
+    );
+    return rows.map(UserNotification.fromJson).toList();
+  }, where: ('user_id', userId));
 
-  Stream<int> streamUnreadCount(String userId) => streamNotifications(
-    userId,
-  ).map((list) => list.where((n) => !n.isRead).length);
+  Stream<bool> streamHasUnread(String userId) =>
+      _db.watch('notifications', () async {
+        final unread = await _db.select(
+          'notifications',
+          equals: {'user_id': userId, 'app': _app, 'is_read': false},
+          limit: 1,
+        );
+        return unread.isNotEmpty;
+      }, where: ('user_id', userId));
 
   Future<void> markAsRead(String notificationId) =>
       _db.update('notifications', notificationId, {'is_read': true});

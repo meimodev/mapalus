@@ -22,12 +22,25 @@ class OrdersNotifier extends _$OrdersNotifier {
       _sub?.cancel();
     });
 
+    // Not watched: a longer list must not start over from loading.
+    ref.listen(
+      listWindowProvider(orderHistoryList),
+      (_, window) => _load(user.id, window.rows),
+      fireImmediately: true,
+    );
+
+    return const OrdersState(isLoading: true);
+  }
+
+  void _load(String userId, int rows) {
+    _sub?.cancel();
     _sub = ref
         .read(orderRepoProvider)
-        .readOrdersStream(GetOrdersRequest(userApp: user))
+        .readCustomerOrdersStream(userId, past: rows + 1)
         .listen(
           (orders) {
-            state = OrdersState(orders: orders);
+            final past = orders.where((o) => !o.status.isActive).length;
+            state = OrdersState(orders: orders, more: past > rows);
           },
           onError: (Object error, StackTrace _) {
             state = state.copyWith(
@@ -36,7 +49,7 @@ class OrdersNotifier extends _$OrdersNotifier {
             );
           },
         );
-
-    return const OrdersState(isLoading: true);
   }
 }
+
+const orderHistoryList = 'order-history';

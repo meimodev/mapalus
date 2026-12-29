@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../app/auth/admin_auth.dart';
 import '../app/auth/sign_in_screen.dart';
 import '../app/modules/balances_screen.dart';
+import '../app/modules/couriers_screen.dart';
 import '../app/modules/dashboard_screen.dart';
 import '../app/modules/driver_approval_screen.dart';
 import '../app/modules/orders_screen.dart';
@@ -19,6 +20,13 @@ class _AuthRefresh extends ChangeNotifier {
     ref.listen(adminAccessProvider, (_, _) => notifyListeners());
   }
 }
+
+/// Shown at once: the pages have no background, so sliding one over the other shows both.
+GoRoute _menuPage(String path, Widget screen) => GoRoute(
+  path: path,
+  pageBuilder: (_, state) =>
+      NoTransitionPage(key: state.pageKey, child: screen),
+);
 
 final adminRouterProvider = Provider<GoRouter>((ref) {
   final refresh = _AuthRefresh(ref);
@@ -39,18 +47,13 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (_, _, child) => ConsoleShell(child: child),
         routes: [
-          GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
-          GoRoute(
-            path: '/drivers',
-            builder: (_, _) => const DriverApprovalScreen(),
-          ),
-          GoRoute(
-            path: '/slots',
-            builder: (_, _) => const SlotSettingsScreen(),
-          ),
-          GoRoute(path: '/partners', builder: (_, _) => const PartnersScreen()),
-          GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
-          GoRoute(path: '/balances', builder: (_, _) => const BalancesScreen()),
+          _menuPage('/', const DashboardScreen()),
+          _menuPage('/drivers', const DriverApprovalScreen()),
+          _menuPage('/couriers', const CouriersScreen()),
+          _menuPage('/slots', const SlotSettingsScreen()),
+          _menuPage('/partners', const PartnersScreen()),
+          _menuPage('/orders', const OrdersScreen()),
+          _menuPage('/balances', const BalancesScreen()),
         ],
       ),
     ],

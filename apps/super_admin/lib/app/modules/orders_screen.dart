@@ -4,28 +4,43 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
+import '../../shared/list_window.dart';
 import 'balances_screen.dart' show CloseUnpaidDialog;
-import 'partners_screen.dart' show partnersProvider;
+import 'partners_screen.dart' show partnerProvider;
 
 /// Pemantauan order — an operator reads who to call, and the shop or courier acts in their own app
 /// (CONTEXT.md "Admin is not an order actor"). The one step here closes an order nobody paid for.
-final monthOrdersProvider = StreamProvider.autoDispose<List<OrderApp>>((ref) {
-  final now = DateTime.now();
-  return ref
-      .watch(orderRepoProvider)
-      .readOrdersStream(
-        GetOrdersRequest(
-          dateRange: DateTimeRange(
-            start: now.subtract(const Duration(days: 30)),
-            // Open-ended, for a console that stays open for days.
-            end: now.add(const Duration(days: 365)),
-          ),
-        ),
-      );
-});
+///
+/// By tab, see [_filters].
+final _ordersProvider = StreamProvider.autoDispose
+    .family<ListPage<OrderApp>, int>((ref, filter) {
+      final now = DateTime.now();
+      final window = ref.watch(listWindowProvider(_listOf(filter)));
+      return ref
+          .watch(orderRepoProvider)
+          .readOrdersStream(
+            GetOrdersRequest(
+              statuses: _filters[filter].$2,
+              limit: window.rows + 1,
+              dateRange: DateTimeRange(
+                start: now.subtract(const Duration(days: 30)),
+                // Open-ended, for a console that stays open for days.
+                end: now.add(const Duration(days: 365)),
+              ),
+            ),
+          )
+          .map((loaded) => pageOf(loaded, window));
+    });
+
+String _listOf(int filter) => 'orders-$filter';
+
+/// One order, whether or not the list has loaded it.
+final _orderProvider = StreamProvider.autoDispose.family<OrderApp, String>(
+  (ref, id) => ref.watch(orderRepoProvider).readOrderDetailStream(id),
+);
 
 const _filters = <(String, Set<OrderStatus>)>[
-  ('Semua', {...OrderStatus.values}),
+  ('Semua', {}),
   ('Menunggu', {OrderStatus.placed}),
   (
     'Diproses',
@@ -49,6 +64,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ordersAsync = ref.watch(_ordersProvider(_filter));
     return Padding(
       padding: const EdgeInsets.all(AdminSpace.x6),
       child: Column(
@@ -56,33 +72,35 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         children: [
           AdminSegmented(
             selected: _filter,
-            onChanged: (i) => setState(() => _filter = i),
+            onChanged: (i) => setState(() {
+              _filter = i;
+              _selectedId = null;
+            }),
             segments: [for (final (label, _) in _filters) AdminSegment(label)],
           ),
           const SizedBox(height: AdminSpace.x5),
           Expanded(
-            child: ref
-                .watch(monthOrdersProvider)
-                .when(
-                  skipError: true, // keep what we have while it retries
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => AdminEmptyState(
-                    icon: Icons.error_outline,
-                    title: 'Gagal memuat order',
-                    subtitle: AppException.messageOf(e),
-                  ),
-                  data: _content,
-                ),
+            child: ordersAsync.when(
+              // Keep what we have while it retries or loads more.
+              skipError: true,
+              skipLoadingOnReload: true,
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => AdminEmptyState(
+                icon: Icons.error_outline,
+                title: 'Gagal memuat order',
+                subtitle: AppException.messageOf(e),
+              ),
+              data: (page) =>
+                  _content(page, loadingMore: ordersAsync.isLoading),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _content(List<OrderApp> all) {
-    final statuses = _filters[_filter].$2;
-    final orders = all.where((o) => statuses.contains(o.status)).toList();
+  Widget _content(ListPage<OrderApp> page, {required bool loadingMore}) {
+    final orders = page.rows;
     if (orders.isEmpty) {
       return const AdminEmptyState(
         icon: Icons.receipt_long_outlined,
@@ -90,10 +108,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         subtitle: 'Belum ada order dengan status ini dalam 30 hari terakhir.',
       );
     }
-    final selected = orders.firstWhere(
-      (o) => o.id == _selectedId,
-      orElse: () => orders.first,
-    );
+    // The order being read stays, also when newer ones push it out of the list.
+    final id = _selectedId;
+    final selected =
+        (id == null
+            ? null
+            : ref.watch(_orderProvider(id)).value ??
+                  orders.where((o) => o.id == id).firstOrNull) ??
+        orders.first;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -103,6 +125,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             orders: orders,
             selectedId: selected.id,
             onSelect: (o) => setState(() => _selectedId = o.id),
+            footer: page.more
+                ? LoadMoreButton(_listOf(_filter), loading: loadingMore)
+                : null,
           ),
         ),
         const SizedBox(width: AdminSpace.x5),
@@ -117,9 +142,11 @@ class _OrderList extends StatelessWidget {
     required this.orders,
     required this.selectedId,
     required this.onSelect,
+    this.footer,
   });
 
   final List<OrderApp> orders;
+  final Widget? footer;
   final String selectedId;
   final ValueChanged<OrderApp> onSelect;
 
@@ -129,8 +156,9 @@ class _OrderList extends StatelessWidget {
       padding: const EdgeInsets.all(AdminSpace.x2),
       child: ListView.builder(
         shrinkWrap: true,
-        itemCount: orders.length,
+        itemCount: orders.length + (footer == null ? 0 : 1),
         itemBuilder: (_, i) {
+          if (i == orders.length) return footer;
           final o = orders[i];
           return Material(
             color: o.id == selectedId
@@ -182,12 +210,7 @@ class _OrderDetail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shopPhone = ref
-        .watch(partnersProvider)
-        .value
-        ?.where((p) => p.id == order.partnerId)
-        .firstOrNull
-        ?.phone;
+    final shopPhone = ref.watch(partnerProvider(order.partnerId)).value?.phone;
     final delivery = order.delivery;
     final destination = delivery?.destination;
 

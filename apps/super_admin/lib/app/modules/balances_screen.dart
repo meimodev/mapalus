@@ -5,14 +5,26 @@ import 'package:uuid/uuid.dart';
 
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
-import 'driver_approval_screen.dart' show allDriversProvider;
-import 'partners_screen.dart' show partnersProvider;
+import '../../shared/list_window.dart';
 
 /// Saldo — what Mapalus holds for couriers and shops (ADR-0014). Orders move balances by themselves;
 /// an admin records what went through the bank, and corrections.
-final balancesProvider = StreamProvider.autoDispose<Map<String, double>>(
-  (ref) => ref.watch(balanceRepoProvider).watchAll(),
-);
+///
+/// By tab: 0 = Kurir, 1 = Toko.
+final _accountsProvider = StreamProvider.autoDispose
+    .family<({double owed, ListPage<BalanceAccount> page}), int>((ref, tab) {
+      final window = ref.watch(listWindowProvider(_listOf(tab)));
+      return ref
+          .watch(balanceRepoProvider)
+          .watchAccounts(
+            shops: tab == 1,
+            search: window.search,
+            limit: window.rows + 1,
+          )
+          .map((v) => (owed: v.owed, page: pageOf(v.accounts, window)));
+    });
+
+String _listOf(int tab) => 'balances-$tab';
 
 final _ownerBalanceProvider = StreamProvider.autoDispose
     .family<BalanceView, BalanceOwner>(
@@ -21,13 +33,6 @@ final _ownerBalanceProvider = StreamProvider.autoDispose
 
 /// A shop is paid out from here; less rolls over to the next Monday.
 const _minimumPayout = 50000;
-
-typedef _Account = ({
-  BalanceOwner owner,
-  String name,
-  String phone,
-  double amount,
-});
 
 class BalancesScreen extends ConsumerStatefulWidget {
   const BalancesScreen({super.key});
@@ -38,32 +43,31 @@ class BalancesScreen extends ConsumerStatefulWidget {
 
 class _BalancesScreenState extends ConsumerState<BalancesScreen> {
   int _tab = 0; // 0 = Kurir, 1 = Toko, 2 = Pengaturan
-  BalanceOwner? _selected;
+  BalanceAccount? _selected;
 
   @override
   Widget build(BuildContext context) {
-    final sums = ref.watch(balancesProvider);
-    final drivers = ref.watch(allDriversProvider);
-    final partners = ref.watch(partnersProvider);
-    final error = sums.error ?? drivers.error ?? partners.error;
-
     final Widget body;
     if (_tab == 2) {
       body = const _Settings();
-    } else if ((sums.value, drivers.value, partners.value) case (
-      final sums?,
-      final drivers?,
-      final partners?,
-    )) {
-      body = _accounts(sums, drivers, partners);
-    } else if (error != null) {
-      body = AdminEmptyState(
-        icon: Icons.error_outline,
-        title: 'Gagal memuat saldo',
-        subtitle: AppException.messageOf(error),
-      );
     } else {
-      body = const Center(child: CircularProgressIndicator());
+      final accountsAsync = ref.watch(_accountsProvider(_tab));
+      body = accountsAsync.when(
+        // Keep what we have while it retries, searches or loads more.
+        skipError: true,
+        skipLoadingOnReload: true,
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => AdminEmptyState(
+          icon: Icons.error_outline,
+          title: 'Gagal memuat saldo',
+          subtitle: AppException.messageOf(e),
+        ),
+        data: (view) => _accounts(
+          view.owed,
+          view.page,
+          loadingMore: accountsAsync.isLoading,
+        ),
+      );
     }
 
     return Padding(
@@ -91,35 +95,12 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
   }
 
   Widget _accounts(
-    Map<String, double> sums,
-    List<Driver> drivers,
-    List<Partner> partners,
-  ) {
-    final accounts = <_Account>[
-      if (_tab == 0)
-        for (final d in drivers)
-          if (d.status != DriverStatus.pending || sums.containsKey(d.id))
-            (
-              owner: (driverId: d.id, partnerId: null),
-              name: d.name,
-              phone: d.phone,
-              amount: sums[d.id] ?? 0,
-            ),
-      if (_tab == 1)
-        for (final p in partners)
-          (
-            owner: (driverId: null, partnerId: p.id),
-            name: p.name,
-            phone: p.phone,
-            amount: sums[p.id] ?? 0,
-          ),
-    ]..sort((a, b) => b.amount.compareTo(a.amount));
-    // A debt does not lower what the others are owed.
-    final owed = sums.values
-        .where((a) => a > 0)
-        .fold<double>(0, (a, b) => a + b);
+    double owed,
+    ListPage<BalanceAccount> page, {
+    required bool loadingMore,
+  }) {
     // Never picked for the admin: the list reorders as money moves, so that would switch accounts.
-    final selected = accounts.where((a) => a.owner == _selected).firstOrNull;
+    final selected = _selected;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,33 +112,58 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
         ),
         const SizedBox(height: AdminSpace.x4),
         Expanded(
-          child: accounts.isEmpty
-              ? const AdminEmptyState(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: 'Belum ada data',
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 360,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      width: 360,
-                      child: _AccountList(
-                        accounts: accounts,
-                        selected: selected?.owner,
-                        onSelect: (a) => setState(() => _selected = a.owner),
-                      ),
+                    AdminSearchField(
+                      key: ValueKey(_tab), // each tab has its own search
+                      onChanged: ref
+                          .read(listWindowProvider(_listOf(_tab)).notifier)
+                          .search,
                     ),
-                    const SizedBox(width: AdminSpace.x5),
+                    const SizedBox(height: AdminSpace.x3),
                     Expanded(
-                      child: selected == null
+                      child: page.rows.isEmpty
                           ? AdminEmptyState(
                               icon: Icons.account_balance_wallet_outlined,
-                              title: _tab == 0 ? 'Pilih kurir' : 'Pilih toko',
+                              title: _tab == 0
+                                  ? 'Tidak ada kurir'
+                                  : 'Tidak ada toko',
                             )
-                          : _AccountDetail(account: selected),
+                          : Align(
+                              alignment: Alignment.topCenter,
+                              child: _AccountList(
+                                accounts: page.rows,
+                                selected: selected?.owner,
+                                onSelect: (a) => setState(() => _selected = a),
+                                footer: page.more
+                                    ? LoadMoreButton(
+                                        _listOf(_tab),
+                                        loading: loadingMore,
+                                      )
+                                    : null,
+                              ),
+                            ),
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(width: AdminSpace.x5),
+              Expanded(
+                child: selected == null
+                    ? AdminEmptyState(
+                        icon: Icons.account_balance_wallet_outlined,
+                        title: _tab == 0 ? 'Pilih kurir' : 'Pilih toko',
+                      )
+                    : _AccountDetail(account: selected),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -169,11 +175,13 @@ class _AccountList extends StatelessWidget {
     required this.accounts,
     required this.selected,
     required this.onSelect,
+    this.footer,
   });
 
-  final List<_Account> accounts;
+  final List<BalanceAccount> accounts;
+  final Widget? footer;
   final BalanceOwner? selected;
-  final ValueChanged<_Account> onSelect;
+  final ValueChanged<BalanceAccount> onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -181,8 +189,9 @@ class _AccountList extends StatelessWidget {
       padding: const EdgeInsets.all(AdminSpace.x2),
       child: ListView.builder(
         shrinkWrap: true,
-        itemCount: accounts.length,
+        itemCount: accounts.length + (footer == null ? 0 : 1),
         itemBuilder: (_, i) {
+          if (i == accounts.length) return footer;
           final a = accounts[i];
           return Material(
             color: a.owner == selected
@@ -244,11 +253,19 @@ class _Amount extends StatelessWidget {
 
 class _AccountDetail extends ConsumerWidget {
   const _AccountDetail({required this.account});
-  final _Account account;
+
+  /// As it was when chosen: by now the list may no longer have it.
+  final BalanceAccount account;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final balance = ref.watch(_ownerBalanceProvider(account.owner));
+    final balance = ref.watch(_ownerBalanceProvider(this.account.owner));
+    final account = (
+      owner: this.account.owner,
+      name: this.account.name,
+      phone: this.account.phone,
+      amount: balance.value?.amount ?? this.account.amount,
+    );
     void record(BalanceKind kind) => showDialog<void>(
       context: context,
       builder: (_) => _RecordDialog(account: account, kind: kind),
@@ -350,7 +367,7 @@ class _EntryRow extends StatelessWidget {
 
 class _RecordDialog extends ConsumerStatefulWidget {
   const _RecordDialog({required this.account, required this.kind});
-  final _Account account;
+  final BalanceAccount account;
   final BalanceKind kind;
 
   @override

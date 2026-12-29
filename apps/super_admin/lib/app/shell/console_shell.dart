@@ -15,6 +15,7 @@ class AdminNavItem {
 const kAdminNav = <AdminNavItem>[
   AdminNavItem('/', Icons.dashboard_outlined, 'Dashboard'),
   AdminNavItem('/drivers', Icons.verified_user_outlined, 'Verifikasi kurir'),
+  AdminNavItem('/couriers', Icons.delivery_dining_outlined, 'Kurir'),
   AdminNavItem('/slots', Icons.schedule_outlined, 'Slot pengantaran'),
   AdminNavItem('/partners', Icons.storefront_outlined, 'Partner'),
   AdminNavItem('/orders', Icons.receipt_long_outlined, 'Order'),
@@ -46,34 +47,10 @@ class _ConsoleShellState extends ConsumerState<ConsoleShell> {
     );
 
     return Scaffold(
-      body: Row(
+      body: Stack(
         children: [
-          MouseRegion(
-            onEnter: (_) => setState(() => _expanded = true),
-            onExit: (_) => setState(() => _expanded = false),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              curve: Curves.easeOut,
-              width: _expanded ? _flyout : _rail,
-              decoration: BoxDecoration(
-                color: context.colors.surface,
-                border: Border(right: BorderSide(color: context.colors.border)),
-              ),
-              clipBehavior: Clip.hardEdge,
-              child: OverflowBox(
-                alignment: Alignment.centerLeft,
-                minWidth: _rail,
-                maxWidth: _flyout,
-                child: _RailContent(
-                  expanded: _expanded,
-                  activePath: active.path,
-                  onSignOut: () =>
-                      tryOrTell(context, ref.read(userRepoProvider).signOut),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
+          Padding(
+            padding: const EdgeInsets.only(left: _rail),
             child: Column(
               children: [
                 _TopBar(title: active.label),
@@ -89,6 +66,27 @@ class _ConsoleShellState extends ConsumerState<ConsoleShell> {
                   ),
                 ),
               ],
+            ),
+          ),
+          // Opens over the page, so the page does not move under the mouse.
+          MouseRegion(
+            onEnter: (_) => setState(() => _expanded = true),
+            onExit: (_) => setState(() => _expanded = false),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+              width: _expanded ? _flyout : _rail,
+              color: context.colors.surface,
+              // In front, because a border behind takes a pixel the closed rail does not have.
+              foregroundDecoration: BoxDecoration(
+                border: Border(right: BorderSide(color: context.colors.border)),
+              ),
+              child: _RailContent(
+                expanded: _expanded,
+                activePath: active.path,
+                onSignOut: () =>
+                    tryOrTell(context, ref.read(userRepoProvider).signOut),
+              ),
             ),
           ),
         ],
@@ -120,6 +118,7 @@ class _RailContent extends ConsumerWidget {
               expanded ? 'Mapalus Admin' : 'M',
               style: context.adminText.h2,
               overflow: TextOverflow.clip,
+              softWrap: false,
             ),
           ),
         ),
@@ -205,7 +204,8 @@ class _RailTile extends StatelessWidget {
                   Expanded(
                     child: Text(
                       item.label,
-                      overflow: TextOverflow.ellipsis,
+                      overflow: TextOverflow.clip,
+                      softWrap: false,
                       style: context.adminText.bodyStrong.copyWith(
                         color: active
                             ? context.colors.brand

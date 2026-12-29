@@ -99,6 +99,20 @@ class FakeFirebaseAuth extends Fake implements FirebaseAuth {
     return FakeCredential();
   }
 
+  /// Who picks their account in the Google window. Null closes it.
+  FakeFirebaseUser? googleOwner;
+  AuthProvider? popup;
+
+  @override
+  Future<UserCredential> signInWithPopup(AuthProvider provider) async {
+    popup = provider;
+    if (googleOwner == null) {
+      throw FirebaseAuthException(code: 'popup-closed-by-user');
+    }
+    signInAs(googleOwner!);
+    return FakeCredential();
+  }
+
   @override
   Future<UserCredential> createUserWithEmailAndPassword({
     required String email,
@@ -235,7 +249,11 @@ class FakeDb extends Fake implements SupabaseService {
   final calls = <String>[];
 
   @override
-  Future<dynamic> rpc(String name, [DbRow params = const {}]) async {
+  Future<dynamic> rpc(
+    String name, [
+    DbRow params = const {},
+    Map<String, Object> equals = const {},
+  ]) async {
     calls.add(name);
     return switch (name) {
       'claim_profile' => await profile(),

@@ -69,7 +69,9 @@ class BalanceScreen extends ConsumerWidget {
         child: ref
             .watch(myBalanceProvider)
             .when(
-              skipError: true, // keep what we have while it retries
+              // Keep what we have while more is on its way, or while it retries.
+              skipLoadingOnReload: true,
+              skipError: true,
               loading: () => const Center(child: MLoading()),
               error: (e, _) => Center(
                 child: MEmptyState(
@@ -124,14 +126,16 @@ class BalanceScreen extends ConsumerWidget {
                   Gap.h24,
                   Text('Riwayat', style: context.text.bodyStrong),
                   Gap.h8,
-                  if (balance.entries.isEmpty)
+                  if (balance.entries.rows.isEmpty)
                     Text(
                       'Belum ada riwayat.',
                       style: context.text.small.copyWith(
                         color: context.colors.inkLo,
                       ),
                     ),
-                  for (final entry in balance.entries) _EntryRow(entry: entry),
+                  for (final entry in balance.entries.rows)
+                    _EntryRow(entry: entry),
+                  if (balance.entries.more) const MLoadMore(balanceList),
                 ],
               ),
             ),

@@ -103,6 +103,10 @@ class AppException implements Exception {
     'email-already-in-use': 'Email ini sudah terdaftar, silakan masuk',
     'credential-already-in-use':
         'Nomor HP atau email ini sudah punya akun lain',
+    'popup-closed-by-user': 'Jendela Google ditutup sebelum selesai',
+    'popup-blocked':
+        'Browser memblokir jendela Google. Izinkan pop-up, lalu coba lagi',
+    'operation-not-allowed': 'Cara masuk ini belum diaktifkan',
     'provider-already-linked': 'Akun ini sudah punya nomor HP atau email',
     'requires-recent-login':
         'Demi keamanan, silakan masuk ulang lalu coba lagi',

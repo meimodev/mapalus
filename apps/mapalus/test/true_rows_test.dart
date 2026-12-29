@@ -105,8 +105,8 @@ void main() {
           key: UniqueKey(),
           overrides: [
             currentUserProvider.overrideWithValue(_budi),
-            unreadNotificationCountProvider.overrideWith(
-              (ref) => Stream.value(0),
+            hasUnreadNotificationProvider.overrideWith(
+              (ref) => Stream.value(false),
             ),
             ordersProvider.overrideWith(orders),
           ],
@@ -130,8 +130,8 @@ void main() {
       ProviderScope(
         overrides: [
           currentUserProvider.overrideWithValue(null),
-          unreadNotificationCountProvider.overrideWith(
-            (ref) => Stream.value(0),
+          hasUnreadNotificationProvider.overrideWith(
+            (ref) => Stream.value(false),
           ),
         ],
         child: Consumer(builder: (_, ref, _) => _app(ref)),
@@ -169,8 +169,8 @@ void main() {
       ProviderScope(
         overrides: [
           currentUserProvider.overrideWithValue(_budi),
-          unreadNotificationCountProvider.overrideWith(
-            (ref) => Stream.value(0),
+          hasUnreadNotificationProvider.overrideWith(
+            (ref) => Stream.value(false),
           ),
           ordersProvider.overrideWith(_TwoOrders.new),
         ],
