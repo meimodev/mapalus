@@ -37,10 +37,8 @@ class _Drivers extends Fake implements DriverRepo {
 }
 
 void main() {
-  testWidgets('a photo that failed to load is not a missing one', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1400, 1000);
+  Future<_Drivers> open(WidgetTester tester, Size window) async {
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final drivers = _Drivers();
@@ -55,6 +53,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    return drivers;
+  }
+
+  testWidgets('a decision can be made in a small window', (tester) async {
+    final drivers = await open(tester, const Size(1000, 600));
+    await tester.tap(find.text('Tolak'));
+    await tester.pumpAndSettle();
+    expect(drivers.decided, [('kiki', DriverStatus.suspended)]);
+  });
+
+  testWidgets('a photo that failed to load is not a missing one', (
+    tester,
+  ) async {
+    final drivers = await open(tester, const Size(1400, 1000));
     expect(find.text('Tidak ada foto'), findsOneWidget); // the selfie
 
     drivers.refuse = null;

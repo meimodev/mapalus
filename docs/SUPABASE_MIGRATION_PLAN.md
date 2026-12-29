@@ -94,10 +94,12 @@ authorizes on.
 
 ### The shared login
 
-| Step | Behaviour, same in all three apps |
+The admin console changed on 2026-12-29: it signs in with Google only, in a pop-up window (`signInWithPopup`).
+
+| Step | Behaviour, same in both mobile apps |
 |---|---|
 | Choose | "Nomor HP" or "Email" |
-| Phone | SMS code. Android and iOS use `verifyPhoneNumber`; web uses `signInWithPhoneNumber`, which shows a reCAPTCHA |
+| Phone | SMS code. `verifyPhoneNumber` |
 | Email | Email and password, with "Lupa kata sandi" and email verification |
 | After sign-in | `claim_profile()` returns the profile, or nothing if the person is new |
 
@@ -368,7 +370,8 @@ existing Firebase config. The `useFirebaseEmulator` branch disappears. Update
 
 - **Delivery fee: set.** Starts at Rp 2,000 per started km plus Rp 1,000 per started kg (decided 2026-12-23),
   in the first migration. Change it later in `app_config`, key `delivery_fee`.
-- **First admin: added** on hosted. Add others by inserting their Firebase uid into `admins`. Never use the test
+- **First admin: added** on hosted. Add others by inserting their Firebase uid into `admins`; since
+  2026-12-29 it must be the uid of a Google login. Never use the test
   phone number: its code is fixed.
 - **Vouchers.** None are created. Each customer can use a code once.
 
@@ -479,6 +482,9 @@ Applied to hosted. A partner app from before it shows an empty pool.
 **Later migrations:** `…_customer_cancel_order.sql`, `…_drop_birth_date_and_gender.sql` and
 `…_voucher_once_per_customer.sql` are also applied to hosted (checked 2026-12-25).
 
+**Console (2026-12-29):** `…_admin_edits_couriers.sql` lets an admin edit a courier, and `…_paged_lists.sql` has the balance
+list and the order index for lists that load in parts. Applied to hosted.
+
 Phase 1 can start alongside Phase 0: pgTAP tests set the token claims directly and need no real login.
 Phases 2 and 3 land together, because commons and the apps do not compile apart.
 
@@ -547,8 +553,9 @@ The original list:
   caps a number at 5 codes per 4 hours. The exact region setting was not checked.
 - **Monthly users:** Supabase includes 50,000 externally authenticated users on Free and 100,000 on Pro,
   then $0.00325 each.
-- **Phone login for admins** makes a stolen SIM enough to enter the console. It follows from D1; linking
-  an admin row only to an email account avoids it.
+- **Phone login for admins:** the console itself takes only Google (2026-12-29), but `is_admin()` checks the uid and
+  not how the person signed in. An admin account that also has a phone or password can still reach admin data with
+  those, outside the console. Keep admin accounts Google only.
 - **`set-role` runs only on an account's first sign-in**, so an outage blocks new users, not existing ones.
 - **Test and real users share one Firebase project** until launch. Fine while unreleased; see §10.
 - **Real SMS:** Firebase's pricing page lists phone auth as not available on the free plan. Whether the

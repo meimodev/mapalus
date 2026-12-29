@@ -36,6 +36,21 @@ class PartnerRepo {
   Stream<List<Partner>> watchPartners() =>
       _db.watch('partners', () => _partners({}));
 
+  /// Admin: the first [limit] partners by name, switched off ones too.
+  Stream<List<Partner>> watchPartnersByName({
+    String search = '',
+    required int limit,
+  }) => _db.watch('partners', () async {
+    final rows = await _db.select(
+      'partners',
+      nameOrPhone: search,
+      orderBy: 'name',
+      ascending: true,
+      limit: limit,
+    );
+    return rows.map(Partner.fromJson).toList();
+  });
+
   Future<List<Partner>> _partners(Map<String, Object?> equals) async {
     final rows = await _db.select('partners', equals: equals);
     return rows.map(Partner.fromJson).toList();

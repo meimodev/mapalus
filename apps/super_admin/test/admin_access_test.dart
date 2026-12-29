@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,7 +9,8 @@ import 'package:super_admin/app/auth/sign_in_screen.dart';
 import 'package:super_admin/app/modules/balances_screen.dart';
 import 'package:super_admin/app/modules/dashboard_screen.dart';
 import 'package:super_admin/app/modules/driver_approval_screen.dart'
-    show allDriversProvider, pendingDriversProvider;
+    show pendingDriversProvider;
+import 'package:super_admin/app/modules/orders_screen.dart';
 import 'package:super_admin/main.dart';
 import 'package:super_admin/shared/admin_theme.dart';
 import 'package:super_admin/shared/admin_widgets.dart';
@@ -30,7 +33,11 @@ class _Users extends Fake implements UserRepo {
       answer is bool ? answer as bool : throw answer;
 }
 
-class _Auth extends Fake implements AuthRepo {}
+class _Auth extends Fake implements AuthRepo {
+  var google = 0;
+  @override
+  Future<void> signInWithGoogle() async => google++;
+}
 
 class _Storage extends Fake implements LocalStorageService {
   var mode = ThemeMode.dark;
@@ -49,6 +56,15 @@ class _Partners extends Fake implements PartnerRepo {
     opened++;
     return Stream.value(shops);
   }
+
+  @override
+  Stream<List<Partner>> watchPartnersByName({
+    String search = '',
+    required int limit,
+  }) => Stream.value(shops);
+  @override
+  Stream<Partner?> watchPartner(String partnerId) =>
+      Stream.value(shops.where((p) => p.id == partnerId).firstOrNull);
 
   Object? refuse;
   @override
@@ -76,11 +92,31 @@ class _Balances extends Fake implements BalanceRepo {
   final recorded = <(String, BalanceOwner, BalanceKind, double, String)>[];
   Object? refuse;
   @override
-  Stream<Map<String, double>> watchAll() =>
-      Stream.value(const {'kiki': 17000, 'a': 25500, 'b': -5000});
+  Stream<({double owed, List<BalanceAccount> accounts})> watchAccounts({
+    required bool shops,
+    String search = '',
+    required int limit,
+  }) => Stream.value((
+    owed: 42500,
+    accounts: [
+      for (final (id, name, amount) in [
+        if (shops) ...[
+          ('a', 'Warung Satu', 25500.0),
+          ('b', 'Warung Dua', -5000.0),
+        ] else
+          ('kiki', 'Kiki', 17000.0),
+      ])
+        (
+          owner: (driverId: shops ? null : id, partnerId: shops ? id : null),
+          name: name,
+          phone: '',
+          amount: amount,
+        ),
+    ],
+  ));
   @override
   Stream<BalanceView> watch(BalanceOwner owner) =>
-      Stream.value((amount: 0, entries: const []));
+      Stream.value((amount: 18000, entries: const []));
   @override
   Future<BalanceEntry> record(
     String id, {
@@ -111,21 +147,29 @@ class _Orders extends Fake implements OrderRepo {
   }
 
   @override
-  Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) =>
-      Stream.value([
-        _order('a', 'Warung Satu', OrderStatus.placed),
-        _order(
-          'b',
-          'Warung Dua',
-          OrderStatus.claimed,
-        ).copyWith(driverName: 'Kiki', driverPhone: '+6281200000002'),
-        _order('c', 'Warung Tiga', OrderStatus.delivered).copyWith(
-          driverId: 'kiki',
-          driverName: 'Kiki',
-          deliveryFee: 1000,
-          courierCut: 33000,
-        ),
-      ]);
+  Stream<OrderApp> readOrderDetailStream(String orderId) => readOrdersStream(
+    const GetOrdersRequest(),
+  ).map((orders) => orders.firstWhere((o) => o.id == orderId));
+
+  @override
+  Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) => Stream.value(
+    [
+          _order('a', 'Warung Satu', OrderStatus.placed),
+          _order(
+            'b',
+            'Warung Dua',
+            OrderStatus.claimed,
+          ).copyWith(driverName: 'Kiki', driverPhone: '+6281200000002'),
+          _order('c', 'Warung Tiga', OrderStatus.delivered).copyWith(
+            driverId: 'kiki',
+            driverName: 'Kiki',
+            deliveryFee: 1000,
+            courierCut: 33000,
+          ),
+        ]
+        .where((o) => req.statuses.isEmpty || req.statuses.contains(o.status))
+        .toList(),
+  );
 }
 
 OrderApp _order(String id, String shop, OrderStatus status) => OrderApp(
@@ -165,11 +209,13 @@ void main() {
 
   late _Session session;
   late _Users users;
+  late _Auth auth;
   late _Partners partners;
   late _Balances balances;
   late _App app;
   late _Orders orders;
   late _Storage storage;
+  late List<OrderApp> recent;
 
   Future<void> start(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1400, 1000);
@@ -177,41 +223,29 @@ void main() {
     addTearDown(tester.view.reset);
     session = _Session();
     users = _Users();
+    auth = _Auth();
     partners = _Partners();
     balances = _Balances();
     app = _App();
     orders = _Orders();
     storage = _Storage();
+    recent = const [];
     await tester.pumpWidget(
       ProviderScope(
         retry: retryNetwork,
         overrides: [
           currentSessionProvider.overrideWith(() => session),
           userRepoProvider.overrideWithValue(users),
-          authRepoProvider.overrideWithValue(_Auth()),
+          authRepoProvider.overrideWithValue(auth),
           partnerRepoProvider.overrideWithValue(partners),
           orderRepoProvider.overrideWithValue(orders),
           localStorageServiceProvider.overrideWithValue(storage),
           balanceRepoProvider.overrideWithValue(balances),
           appRepoProvider.overrideWithValue(app),
-          allDriversProvider.overrideWith(
-            (ref) => Stream.value([
-              for (final (id, name, status) in const [
-                ('kiki', 'Kiki', DriverStatus.approved),
-                ('baru', 'Kurir Baru', DriverStatus.pending),
-              ])
-                Driver(
-                  id: id,
-                  name: name,
-                  status: status,
-                  createdAt: DateTime.now(),
-                ),
-            ]),
-          ),
           pendingDriversProvider.overrideWith(
             (ref) => Stream.error(const AppException('unknown')),
           ),
-          recentOrdersProvider.overrideWith((ref) => Stream.value(const [])),
+          recentOrdersProvider.overrideWith((ref) => Stream.value(recent)),
         ],
         child: const AdminApp(),
       ),
@@ -250,6 +284,51 @@ void main() {
     expect(partners.opened, 2);
   });
 
+  testWidgets('an order stuck for days fits its badge', (tester) async {
+    await start(tester);
+    recent = [
+      _order(
+        'a',
+        'Warung Satu',
+        OrderStatus.placed,
+      ).copyWith(createdAt: DateTime.now().subtract(const Duration(days: 9))),
+    ];
+    await signedIn(tester, true); // a badge that is too narrow throws
+    expect(find.text('12960 mnt'), findsOneWidget);
+  });
+
+  testWidgets('Google is the only way in', (tester) async {
+    await start(tester);
+    session.set(const Session(SessionStatus.guest));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.byType(AdminButton)); // the only button
+    await tester.pumpAndSettle();
+    expect(auth.google, 1);
+  });
+
+  testWidgets('the menu opens over the page, and switches at once', (
+    tester,
+  ) async {
+    await start(tester);
+    await signedIn(tester, true);
+    final page = tester.getRect(find.byType(DashboardScreen));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(700, 500));
+    await mouse.moveTo(
+      tester.getCenter(find.byIcon(Icons.receipt_long_outlined).last),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Verifikasi kurir'), findsOneWidget);
+    expect(tester.getRect(find.byType(DashboardScreen)), page);
+
+    await tester.tap(find.text('Order'));
+    await tester.pump();
+    await tester.pump(); // no time passes, so nothing can still be moving
+    expect(find.byType(DashboardScreen), findsNothing);
+    expect(tester.getRect(find.byType(OrdersScreen)), page);
+  });
+
   testWidgets('anyone else is turned away', (tester) async {
     await start(tester);
     await signedIn(tester, false);
@@ -272,7 +351,7 @@ void main() {
   testWidgets('a new shop needs a phone or an email', (tester) async {
     await start(tester);
     await signedIn(tester, true);
-    await tester.tap(find.byIcon(Icons.storefront_outlined).first);
+    await tester.tap(find.byIcon(Icons.storefront_outlined).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tambah mitra'));
     await tester.pumpAndSettle();
@@ -301,21 +380,17 @@ void main() {
     tester,
   ) async {
     await start(tester);
-    partners.shops = const [
-      Partner(id: 'a', name: 'Warung Satu'),
-      Partner(id: 'b', name: 'Warung Dua'),
-    ];
     await signedIn(tester, true);
-    await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined).first);
+    await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined).last);
     await tester.pumpAndSettle();
-    // A shop's debt does not lower what the others are owed.
     expect(find.textContaining('Rp. 42.500'), findsOneWidget);
-    expect(find.text('Kurir Baru'), findsNothing);
 
     // Nobody is chosen for the admin, because the list reorders as money moves.
     expect(find.text('Pilih kurir'), findsOneWidget);
     await tester.tap(find.text('Kiki'));
     await tester.pumpAndSettle();
+    // The account's own live amount, not the one from when it was chosen.
+    expect(find.text('Rp. 18.000'), findsOneWidget);
     await tester.tap(find.text('Catat isi saldo'));
     await tester.pumpAndSettle();
     final fields = find.descendant(
@@ -362,7 +437,7 @@ void main() {
   testWidgets('the fees: loaded, checked and saved', (tester) async {
     await start(tester);
     await signedIn(tester, true);
-    await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined).first);
+    await tester.tap(find.byIcon(Icons.account_balance_wallet_outlined).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pengaturan'));
     await tester.pumpAndSettle();
@@ -396,7 +471,7 @@ void main() {
   testWidgets('an order nobody paid for can be closed', (tester) async {
     await start(tester);
     await signedIn(tester, true);
-    await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Warung Tiga'));
     await tester.pumpAndSettle();
@@ -419,7 +494,7 @@ void main() {
       Partner(id: 'b', name: 'Warung Dua', phone: '+6281200000003'),
     ];
     await signedIn(tester, true);
-    await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined).last);
     await tester.pumpAndSettle();
     expect(find.text('+6281200000001'), findsOneWidget);
     expect(find.text('Kiki'), findsNothing);
@@ -444,7 +519,7 @@ void main() {
   testWidgets('orders as an image, in dark and then in light', (tester) async {
     await start(tester);
     await signedIn(tester, true);
-    await tester.tap(find.byIcon(Icons.receipt_long_outlined).first);
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Warung Tiga'));
     await tester.pumpAndSettle();

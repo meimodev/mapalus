@@ -491,6 +491,15 @@ void main() {
         .watchDrivers(status: DriverStatus.pending)
         .first;
     expect(pending.map((d) => d.id), containsAll([courier.uid, courier2.uid]));
+    // The Kurir page must not have them: they are approved beside their ID photos.
+    final decided = await admin.drivers.watchDecided(limit: 100000).first;
+    expect(
+      decided.map((d) => d.id).toSet().intersection({
+        courier.uid,
+        courier2.uid,
+      }),
+      isEmpty,
+    );
     // Only the kurir and an admin can open the ID photos, and a decision deletes them.
     for (final photo in IdPhoto.values) {
       Future<List<int>?> seenBy(Phone who) =>
@@ -514,6 +523,34 @@ void main() {
       throwsA(isA<AppException>()),
     );
     await live.until((d) => d?.status == DriverStatus.approved, 'approval');
+    // The admin puts the details right, and the kurir cannot.
+    final motor = Driver(
+      id: courier.uid,
+      name: 'Kurir',
+      vehicle: 'Honda Beat',
+      createdAt: DateTime.now(),
+    );
+    await expectLater(
+      courier.drivers.updateDetails(motor),
+      throwsA(isA<AppException>()),
+    );
+    await admin.drivers.updateDetails(motor);
+    await live.until((d) => d?.vehicle == 'Honda Beat', 'the new motorcycle');
+    // Lists: the search takes the text as it is, and the last decision is first.
+    final name = '100%_"K\\,$_run"';
+    await admin.drivers.updateDetails(motor.copyWith(name: name));
+    Future<List<String>> found(String search) async => [
+      for (final d
+          in await admin.drivers.watchDecided(search: search, limit: 5).first)
+        d.id,
+    ];
+    expect(await found(name.toLowerCase()), [courier.uid]);
+    expect(await found('100__"K\\,$_run"'), isEmpty);
+    final latest = await admin.drivers
+        .watchDecided(latest: true, limit: 2)
+        .first;
+    expect(latest.map((d) => d.id), [courier2.uid, courier.uid]);
+    await admin.drivers.updateDetails(motor); // a plain name in the local data
     await live.cancel();
   });
 
@@ -674,7 +711,9 @@ void main() {
     final mine = Live(courier.balances.watch(kurir));
     final sales = Live(merchant.balances.watch(toko));
     // The console has both open at once.
-    final sums = Live(admin.balances.watchAll());
+    final sums = Live(
+      admin.balances.watchAccounts(shops: false, limit: 100000),
+    );
     final account = Live(admin.balances.watch(kurir));
     await Future.wait([
       for (final live in [mine, sales, sums, account]) live.settle(),
@@ -716,7 +755,9 @@ void main() {
     await topUp(admin); // sent again after a lost answer
     await mine.until((b) => b.amount == start + 100000, 'topped up once');
     await sums.until(
-      (all) => all[courier.uid] == start + 100000,
+      (all) => all.accounts.any(
+        (a) => a.owner == kurir && a.amount == start + 100000,
+      ),
       'the list follows',
     );
     await account.until((b) => b.amount == start + 100000, 'so does the page');
@@ -747,9 +788,25 @@ void main() {
       reference: 'UJI-BAYAR-$_run',
     );
     await sales.until((b) => b.amount == 0, 'paid out');
-    final all = await admin.balances.watchAll().first;
-    expect(all[courier.uid], mine.latest!.amount);
-    expect(await rival.balances.watchAll().first, isEmpty);
+    // The console's list: a shop without money is in it, highest first, and everyone sees only their own.
+    final toShops = await admin.balances
+        .watchAccounts(shops: true, limit: 100000)
+        .first;
+    expect(toShops.accounts.where((a) => a.owner == toko).single.amount, 0);
+    final amounts = [for (final a in toShops.accounts) a.amount];
+    expect(amounts, [...amounts]..sort((a, b) => b.compareTo(a)));
+    final couriers = await admin.balances
+        .watchAccounts(shops: false, limit: 100000)
+        .first;
+    expect(
+      couriers.accounts.singleWhere((a) => a.owner == kurir).amount,
+      mine.latest!.amount,
+    );
+    expect(couriers.owed, toShops.owed);
+    expect(
+      (await rival.balances.watchAccounts(shops: false, limit: 9).first).owed,
+      0,
+    );
     expect((await rival.balances.watch(kurir).first).entries, isEmpty);
     for (final live in [mine, sales, sums, account]) {
       expect(live.errors, isEmpty);

@@ -1,5 +1,8 @@
 # Login stays on Firebase, data lives on Supabase
 
+> **Changed 2026-12-29:** the admin console signs in with Google only. Phone and email stay the login of the two
+> mobile apps. The `admins` table still decides who gets in, by Firebase uid, whichever way they signed in.
+
 Mapalus moves its data, storage, realtime and server logic to Supabase before release. Login does not move:
 the apps need phone OTP, and Firebase already provides it. Supabase accepts Firebase's tokens as a
 third-party login.

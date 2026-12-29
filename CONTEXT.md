@@ -133,10 +133,11 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 
 ## Nomor telepon (Phone)
 
-- **Masuk (login)** — the same in all three apps: phone OTP **or** email and
-  password. An account is known by its login id, not by its phone or email, and
-  needs a verified phone or email before it can register a profile. Someone who
-  logs in by email still gives a phone number, because merchants and kurir call it.
+- **Masuk (login)** — the same in both mobile apps: phone OTP **or** email and
+  password. The admin console takes a Google account only. An account is known
+  by its login id, not by its phone or email, and needs a verified phone or email
+  before it can register a profile. Someone who logs in by email still gives a
+  phone number, because merchants and kurir call it.
 - **Nomor telepon** — a user's phone number. The canonical
   form is **E.164** (`+62…`). At sign-in the user types only the national part
   (the `+62` is a fixed prefix); any shape they enter (leading `0`, leading `62`,
@@ -203,14 +204,15 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   consumer (**UserApp**) and the partner/**Kurir** personas. Not a mobile role:
   the super admin works from a **big-screen web console** (`apps/super_admin`),
   separate from the two mobile apps but sharing the `mapalus_flutter_commons`
-  package and the same theme tokens. Login is the same as in the
-  mobile apps, but only accounts listed in the `admins` table get in, and the
+  package and the same theme tokens. Login is with a
+  Google account only. Only accounts listed in the `admins` table get in, and the
   console has no sign-up. Admins are added by hand in the database. (Supersedes the legacy
   in-partner-app admin: the hardcoded `kAdminPhones` allowlist and the
   Settings → "Verifikasi Kurir" entry.)
 - **Powers** — the operator-only acts the rest of the platform defers to:
   **Verifikasi kurir** (approve/suspend a `pending` Driver — see *Pendaftaran
-  kurir*) and the slot **kill-switch** (toggle a Waktu pengantaran slot's
+  kurir*), **Kurir** (put a kurir's name, phone, vehicle and plate right,
+  suspend and reactivate) and the slot **kill-switch** (toggle a Waktu pengantaran slot's
   *Aktif* flag). These are the platform's vetting and configuration gates.
 - **Antrean vs Riwayat (verifikasi kurir)** — the Verifikasi kurir power has two
   views over the same Driver population. **Antrean** is the live vetting queue:
@@ -219,9 +221,11 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   Drivers a decision has already landed on (`approved` or `suspended`),
   presented read-only for audit — *who* decided and *when*. A decision records
   the deciding operator and its moment; re-deciding a Driver overwrites that
-  single record (there is no per-event log yet). Acting on a settled Driver from
-  Riwayat (reactivating a suspended kurir, suspending an approved one) is **not**
-  a v1 power — the only suspend path remains the Antrean.
+  single record (there is no per-event log yet). Acting on a settled Driver
+  (reactivating a suspended kurir, suspending an approved one) happens on the
+  **Kurir** page, not in Riwayat. An admin never adds a kurir there: they sign up
+  themselves. A suspended kurir no longer sees an order they carry, so the page
+  names it first.
 
 ## Pengantaran lewat kurir (Driver-fulfilled delivery)
 

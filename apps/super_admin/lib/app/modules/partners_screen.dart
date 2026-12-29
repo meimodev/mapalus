@@ -4,6 +4,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
+import '../../shared/list_window.dart';
 
 /// Manajemen mitra — admin CRUD over Partners (see CONTEXT.md "Mitra (Partner) —
 /// admin sense"). Master-detail: a searchable partner list on the left, a
@@ -12,8 +13,17 @@ import '../../shared/admin_widgets.dart';
 /// reversible deactivate, never a hard delete.
 ///
 /// The console's live lists are auto-disposed, because signing out ends their streams for good.
-final partnersProvider = StreamProvider.autoDispose<List<Partner>>(
-  (ref) => ref.watch(partnerRepoProvider).watchPartners(),
+final _partnersProvider = StreamProvider.autoDispose<ListPage<Partner>>((ref) {
+  final window = ref.watch(listWindowProvider('partners'));
+  return ref
+      .watch(partnerRepoProvider)
+      .watchPartnersByName(search: window.search, limit: window.rows + 1)
+      .map((loaded) => pageOf(loaded, window));
+});
+
+/// One shop, whether or not the list has loaded it.
+final partnerProvider = StreamProvider.autoDispose.family<Partner?, String>(
+  (ref, id) => ref.watch(partnerRepoProvider).watchPartner(id),
 );
 
 class PartnersScreen extends ConsumerStatefulWidget {
@@ -26,64 +36,78 @@ class PartnersScreen extends ConsumerStatefulWidget {
 class _PartnersScreenState extends ConsumerState<PartnersScreen> {
   String? _selectedId;
   bool _creating = false;
-  String _query = '';
 
   @override
   Widget build(BuildContext context) {
-    final partnersAsync = ref.watch(partnersProvider);
+    final partnersAsync = ref.watch(_partnersProvider);
 
     return Padding(
       padding: const EdgeInsets.all(AdminSpace.x6),
       child: partnersAsync.when(
-        skipError: true, // keep what we have while it retries
+        // Keep what we have while it retries, searches or loads more.
+        skipError: true,
+        skipLoadingOnReload: true,
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => AdminEmptyState(
           icon: Icons.error_outline,
           title: 'Gagal memuat mitra',
           subtitle: AppException.messageOf(e),
         ),
-        data: (partners) {
-          final sorted = [...partners]
-            ..sort(
-              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-            );
-          final filtered = _query.isEmpty
-              ? sorted
-              : sorted
-                    .where(
-                      (p) =>
-                          p.name.toLowerCase().contains(_query) ||
-                          p.phone.contains(_query),
-                    )
-                    .toList();
-
-          Partner? selected;
-          if (!_creating && _selectedId != null) {
-            for (final p in sorted) {
-              if (p.id == _selectedId) {
-                selected = p;
-                break;
-              }
-            }
-          }
+        data: (page) {
+          final partners = page.rows;
+          final id = _creating ? null : _selectedId;
+          final selected = id == null
+              ? null
+              : ref.watch(partnerProvider(id)).value ??
+                    partners.where((p) => p.id == id).firstOrNull;
 
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
                 width: 340,
-                child: _PartnerList(
-                  partners: filtered,
-                  selectedId: _creating ? null : selected?.id,
-                  onSearch: (q) => setState(() => _query = q.toLowerCase()),
-                  onSelect: (p) => setState(() {
-                    _creating = false;
-                    _selectedId = p.id;
-                  }),
-                  onCreate: () => setState(() {
-                    _creating = true;
-                    _selectedId = null;
-                  }),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AdminButton(
+                      label: 'Tambah mitra',
+                      icon: Icons.add,
+                      onPressed: () => setState(() {
+                        _creating = true;
+                        _selectedId = null;
+                      }),
+                    ),
+                    const SizedBox(height: AdminSpace.x3),
+                    Expanded(
+                      child: AdminDirectory(
+                        entries: [
+                          for (final p in partners)
+                            (
+                              id: p.id,
+                              name: p.name,
+                              phone: p.phone,
+                              active: p.isActive,
+                            ),
+                        ],
+                        selectedId: id,
+                        onSearch: ref
+                            .read(listWindowProvider('partners').notifier)
+                            .search,
+                        onSelect: (id) => setState(() {
+                          _creating = false;
+                          _selectedId = id;
+                        }),
+                        emptyIcon: Icons.storefront_outlined,
+                        emptyTitle: 'Tidak ada mitra',
+                        footer: page.more
+                            ? LoadMoreButton(
+                                'partners',
+                                loading: partnersAsync.isLoading,
+                              )
+                            : null,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: AdminSpace.x5),
@@ -115,148 +139,6 @@ class _PartnersScreenState extends ConsumerState<PartnersScreen> {
         },
       ),
     );
-  }
-}
-
-// ── Master list ──────────────────────────────────────────────────────────────
-
-class _PartnerList extends StatelessWidget {
-  const _PartnerList({
-    required this.partners,
-    required this.selectedId,
-    required this.onSearch,
-    required this.onSelect,
-    required this.onCreate,
-  });
-
-  final List<Partner> partners;
-  final String? selectedId;
-  final ValueChanged<String> onSearch;
-  final ValueChanged<Partner> onSelect;
-  final VoidCallback onCreate;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AdminButton(
-          label: 'Tambah mitra',
-          icon: Icons.add,
-          onPressed: onCreate,
-        ),
-        const SizedBox(height: AdminSpace.x3),
-        TextField(
-          onChanged: onSearch,
-          style: context.adminText.body,
-          decoration: InputDecoration(
-            hintText: 'Cari nama atau telepon',
-            hintStyle: context.adminText.body.copyWith(
-              color: context.colors.inkLo,
-            ),
-            prefixIcon: Icon(
-              Icons.search,
-              size: 18,
-              color: context.colors.inkLo,
-            ),
-            filled: true,
-            fillColor: context.colors.surfaceAlt,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AdminSpace.x4,
-              vertical: AdminSpace.x3,
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: BorderSide(color: context.colors.fieldBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AdminRadius.md),
-              borderSide: BorderSide(color: context.colors.brand),
-            ),
-          ),
-        ),
-        const SizedBox(height: AdminSpace.x3),
-        Expanded(
-          child: partners.isEmpty
-              ? const AdminEmptyState(
-                  icon: Icons.storefront_outlined,
-                  title: 'Tidak ada mitra',
-                )
-              : AdminCard(
-                  padding: const EdgeInsets.all(AdminSpace.x2),
-                  child: ListView.builder(
-                    itemCount: partners.length,
-                    itemBuilder: (_, i) {
-                      final p = partners[i];
-                      final active = p.id == selectedId;
-                      return Material(
-                        color: active
-                            ? context.colors.brandTile
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(AdminRadius.md),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(AdminRadius.md),
-                          onTap: () => onSelect(p),
-                          child: Padding(
-                            padding: const EdgeInsets.all(AdminSpace.x3),
-                            child: OnBrandTile(
-                              active: active,
-                              builder: (context) => Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          p.name,
-                                          style: context.adminText.bodyStrong,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          p.phone.isEmpty ? '—' : p.phone,
-                                          style: context.adminText.small,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: AdminSpace.x2),
-                                  _ActiveBadge(active: p.isActive),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-        ),
-      ],
-    );
-  }
-}
-
-class _ActiveBadge extends StatelessWidget {
-  const _ActiveBadge({required this.active});
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return active
-        ? AdminStatusBadge(
-            label: 'Aktif',
-            icon: Icons.check_circle_outline,
-            color: context.colors.success,
-            soft: context.colors.successSoft,
-          )
-        : AdminStatusBadge(
-            label: 'Nonaktif',
-            icon: Icons.pause_circle_outline,
-            color: context.colors.inkLo,
-            soft: context.colors.surfaceHi,
-          );
   }
 }
 
@@ -447,7 +329,7 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
                     style: context.adminText.h1,
                   ),
                 ),
-                if (!_isCreate) _ActiveBadge(active: p!.isActive),
+                if (!_isCreate) AdminActiveBadge(active: p!.isActive),
               ],
             ),
             const SizedBox(height: AdminSpace.x5),

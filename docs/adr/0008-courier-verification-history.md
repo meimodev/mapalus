@@ -41,6 +41,9 @@ It was rejected for v1 because:
   the signed-in admin's email (`adminAuthStateProvider`). `decidedAt` is the
   client clock (`DateTime.now()`) — acceptable for a single trusted operator;
   server timestamps were not warranted.
+- **Changed on 2026-12-29:** the owner wanted kurir managed like shops, so the console has a **Kurir** page that
+  suspends and reactivates, and edits name, phone, vehicle and plate. Riwayat stays read-only, and there is
+  still one stamp per kurir. The next point describes v1.
 - Re-decision **from** Riwayat (reactivating a suspended kurir, suspending an
   approved one) is out of scope — the only suspend path remains the Antrean
   queue. Moving to a full event-log later is a data migration, not an in-place

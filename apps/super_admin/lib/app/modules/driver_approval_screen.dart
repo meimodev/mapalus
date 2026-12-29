@@ -6,6 +6,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
+import '../../shared/list_window.dart';
 
 /// Verifikasi kurir — two views over the same Driver population (see CONTEXT.md
 /// "Antrean vs Riwayat"). **Antrean**: the live `pending` vetting queue, worked
@@ -16,11 +17,14 @@ final pendingDriversProvider = StreamProvider.autoDispose<List<Driver>>(
       ref.watch(driverRepoProvider).watchDrivers(status: DriverStatus.pending),
 );
 
-/// All drivers — Riwayat filters this to the settled (non-`pending`) ones
-/// client-side (admin-scale data; no composite query/index — see ADR-0008).
-final allDriversProvider = StreamProvider.autoDispose<List<Driver>>(
-  (ref) => ref.watch(driverRepoProvider).watchDrivers(),
-);
+/// Riwayat: the kurir with a decision, the latest first. One decided before the stamp existed is last.
+final _historyProvider = StreamProvider.autoDispose<ListPage<Driver>>((ref) {
+  final window = ref.watch(listWindowProvider('history'));
+  return ref
+      .watch(driverRepoProvider)
+      .watchDecided(latest: true, limit: window.rows + 1)
+      .map((loaded) => pageOf(loaded, window));
+});
 
 /// Null if the kurir sent none, as with an older partner app.
 final idPhotoProvider = FutureProvider.autoDispose
@@ -189,19 +193,30 @@ class _DriverDetail extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(driver.name, style: context.adminText.h1),
-          const SizedBox(height: AdminSpace.x2),
-          AdminField(label: 'Telepon', value: driver.phone),
-          AdminField(label: 'Kendaraan', value: driver.vehicle),
-          AdminField(label: 'Plat', value: driver.plate),
-          const SizedBox(height: AdminSpace.x5),
-          Wrap(
-            spacing: AdminSpace.x4,
-            runSpacing: AdminSpace.x4,
-            children: [
-              for (final photo in IdPhoto.values)
-                _IdPhoto(driverId: driver.id, photo: photo),
-            ],
+          // Only this part scrolls, so the decision stays in reach.
+          Flexible(
+            child: SingleChildScrollView(
+              key: ValueKey(driver.id),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(driver.name, style: context.adminText.h1),
+                  const SizedBox(height: AdminSpace.x2),
+                  AdminField(label: 'Telepon', value: driver.phone),
+                  AdminField(label: 'Kendaraan', value: driver.vehicle),
+                  AdminField(label: 'Plat', value: driver.plate),
+                  const SizedBox(height: AdminSpace.x5),
+                  Wrap(
+                    spacing: AdminSpace.x4,
+                    runSpacing: AdminSpace.x4,
+                    children: [
+                      for (final photo in IdPhoto.values)
+                        _IdPhoto(driverId: driver.id, photo: photo),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: AdminSpace.x3),
           Text(
@@ -292,30 +307,20 @@ class _RiwayatView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final allAsync = ref.watch(allDriversProvider);
+    final historyAsync = ref.watch(_historyProvider);
 
-    return allAsync.when(
+    return historyAsync.when(
+      // Keep what we have while it retries or loads more.
       skipError: true,
+      skipLoadingOnReload: true,
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => AdminEmptyState(
         icon: Icons.error_outline,
         title: 'Gagal memuat riwayat',
         subtitle: AppException.messageOf(e),
       ),
-      data: (all) {
-        // Settled decisions only, newest first. Drivers decided before the
-        // stamp existed have a null decidedAt and sort to the bottom.
-        final history =
-            all.where((d) => d.status != DriverStatus.pending).toList()
-              ..sort((a, b) {
-                final av = a.decidedAt;
-                final bv = b.decidedAt;
-                if (av == null && bv == null) return 0;
-                if (av == null) return 1;
-                if (bv == null) return -1;
-                return bv.compareTo(av);
-              });
-
+      data: (page) {
+        final history = page.rows;
         if (history.isEmpty) {
           return const AdminEmptyState(
             icon: Icons.history,
@@ -362,6 +367,9 @@ class _RiwayatView extends ConsumerWidget {
                 ),
               ],
           ],
+          footer: page.more
+              ? LoadMoreButton('history', loading: historyAsync.isLoading)
+              : null,
         );
       },
     );

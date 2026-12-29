@@ -1,5 +1,5 @@
 // The partner app on the local database, already signed in as one of the accounts of
-// supabase/demo_partner.sql (load that first). Close and reopen the app to choose another account.
+// supabase/demo_partner.sql (load it first with supabase/demo.sh). Close and reopen the app to choose another account.
 //   cd apps/mapalus_partner && fvm flutter run -t integration_test/local_app.dart
 // On an Android device first: adb reverse tcp:56321 tcp:56321
 //

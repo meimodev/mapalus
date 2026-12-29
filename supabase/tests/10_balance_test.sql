@@ -159,6 +159,24 @@ select is(tests.step('courier', 'claim_order', 'e2'), 'balance_too_low 36000', '
 -- ── Who sees and writes what ──
 select is((select string_agg(actor || '=' || tests.attempt(actor, 'select 1 from public.balances()'), ' ' order by actor collate "C") from tests.actors),
   'admin=3 consumer=0 courier=1 courier-2=1 courier-new=0 guest=denied merchant-a=1 merchant-b=0 stranger=0', 'own balance only, and admin all');
+create function tests.accounts(p_actor text, p_shops boolean, p_search text, p_limit int) returns text language plpgsql as $$
+declare v jsonb;
+begin
+  perform tests.login(p_actor);
+  v := public.balance_accounts(p_shops, p_search, p_limit);
+  perform set_config('role', 'postgres', true);
+  return (v ->> 'owed') || ': ' || coalesce((select string_agg(coalesce(a ->> 'driver_id', a ->> 'name') || '=' || (a ->> 'amount'), ' ' order by place)
+    from jsonb_array_elements(v -> 'accounts') with ordinality as x(a, place)), '');
+end $$;
+select is(tests.attempt('guest', $$ select public.balance_accounts(true, '', 9) $$), 'denied', 'a guest sees no accounts');
+select is(tests.accounts('admin', false, '', 9), '101000: courier-2=101000 courier=-3000', 'couriers, not one who still waits; a debt lowers nothing');
+select is(tests.accounts('admin', true, '', 9), '101000: Shop B=0 Shop C=0 Shop A=-5000', 'every shop, also without a line');
+select is(tests.accounts('admin', false, '', 1), '101000: courier-2=101000', 'the first one, and still the whole sum');
+select is(tests.accounts('admin', true, 'shop c', 9), '101000: Shop C=0', 'by name');
+select is(tests.accounts('admin', false, '100000002', 9), '101000: courier=-3000', 'by phone');
+select is(tests.accounts('admin', true, '%', 9), '101000: ', 'the text as it is');
+select is(tests.accounts('merchant-a', false, '', 9), '0: ', 'no courier for a shop');
+select is(tests.accounts('courier', false, '', 9), '0: courier=-3000', 'only themself for a courier');
 select is((select string_agg(distinct tests.attempt(actor, sql), ' ') from tests.actors, unnest(array[
   $$ insert into public.balance_entries (driver_id, kind, amount) values ('courier', 'TOP_UP', 50000) $$,
   'update public.balance_entries set amount = 1', 'delete from public.balance_entries',

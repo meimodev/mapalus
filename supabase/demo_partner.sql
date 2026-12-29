@@ -1,14 +1,14 @@
--- Local sample data for looking at the partner app: one account per state of its screens.
--- Touches only its own `demo-` rows and starts them fresh, so run it again whenever they went stale:
---   docker exec -i supabase_db_mapalus psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/demo_partner.sql
--- Then open the app with apps/mapalus_partner/integration_test/local_app.dart.
+-- Local sample data for looking at the partner app and the admin console: every state of their screens.
+-- Touches only its own `demo-` rows and starts them fresh, so load it again whenever they went stale:
+--   supabase/demo.sh
+-- Then open an app with integration_test/local_app.dart in apps/mapalus_partner or apps/super_admin.
 begin;
 
 -- Orders are put straight into their final state: no notices to couriers, no stock taken.
 set local session_replication_role = replica;
 
 create temp table shop on commit drop as
-select ('20000000-0000-0000-0000-00000000000' || n)::uuid as id, n from generate_series(1, 3) n;
+select ('20000000-0000-0000-0000-00000000000' || n)::uuid as id, n from generate_series(1, 5) n;
 
 delete from public.balance_entries where driver_id like 'demo-%' or partner_id in (select id from shop);
 delete from public.order_declines where driver_id like 'demo-%';
@@ -17,12 +17,16 @@ delete from public.products where partner_id in (select id from shop);
 delete from public.notifications where user_id like 'demo-%';
 delete from public.drivers where id like 'demo-%';
 delete from public.profiles where id like 'demo-%';
+delete from public.partner_invites where partner_id in (select id from shop);
 delete from public.partners where id in (select id from shop);
 
 insert into public.partners (id, name, category, open_hour, close_hour, description, phone, rating, is_active, location) values
   ('20000000-0000-0000-0000-000000000001', 'Dapur Tante Mia', 'Makanan', '08:00', '21:00', 'Masakan Manado rumahan', '+628120000001', 4.7, true, '{"latitude": 1.4748, "longitude": 124.8421, "place": "Jl. Sam Ratulangi 12, Manado", "detail": "Sebelah apotek"}'),
   ('20000000-0000-0000-0000-000000000002', 'Warung Baru', 'Makanan', '', '', '', '', 0, false, null),
-  ('20000000-0000-0000-0000-000000000003', 'Laundry Wangi', 'Laundry', '08:00', '20:00', 'Cuci, setrika, antar', '+628120000003', 4.4, true, '{"latitude": 1.4590, "longitude": 124.8266, "place": "Bahu, Manado", "detail": ""}');
+  ('20000000-0000-0000-0000-000000000003', 'Laundry Wangi', 'Laundry', '08:00', '20:00', 'Cuci, setrika, antar', '+628120000003', 4.4, true, '{"latitude": 1.4590, "longitude": 124.8266, "place": "Bahu, Manado", "detail": ""}'),
+  -- For the console: a shop nobody can call, and one that owes Mapalus.
+  ('20000000-0000-0000-0000-000000000004', 'Kedai Tanpa Telepon', 'Makanan', '08:00', '21:00', '', '', 4.1, true, '{"latitude": 1.4712, "longitude": 124.8398, "place": "Sario, Manado", "detail": ""}'),
+  ('20000000-0000-0000-0000-000000000005', 'Rumah Makan dan Katering Keluarga Besar Opa Karel Tuwaidan', 'Makanan', '07:00', '22:00', 'Katering untuk acara keluarga, kantor dan gereja, minimal sepuluh porsi', '+628120000005', 4.9, true, '{"latitude": 1.4769, "longitude": 124.8437, "place": "Wenang, Manado", "detail": ""}');
 
 update public.partners set day_hours = '{"6": {"open": "09:00", "close": "15:00"}, "7": null}'
 where id = '20000000-0000-0000-0000-000000000001';
@@ -37,6 +41,12 @@ insert into public.profiles (id, name, phone, partner_id) values
   ('demo-kurir-stop', 'Rio Mandagi', '+628130000004', null),
   ('demo-kurir-belum', 'Vivi Tumbel', '+628130000005', null),
   ('demo-kurir-siap', 'Meidy Pangkey', '+628130000007', null),
+  ('demo-kurir-lama', 'Ferry Kalalo', '', null),
+  ('demo-antre-1', 'Fransiska Wilhelmina Mangindaan-Rumengan', '+628130000011', null),
+  ('demo-antre-2', 'Hendrik Pontoh', '+628130000012', null),
+  ('demo-antre-3', 'Yolanda Sumual', '+628130000013', null),
+  ('demo-antre-4', 'Novi Karundeng', '', null),
+  ('demo-antre-5', 'Deddy Tular', '+628130000015', null),
   ('demo-pelanggan', 'Budi Santoso', '+628110000001', null);
 -- `demo-baru` has no profile on purpose: that account still has to register.
 
@@ -45,6 +55,28 @@ insert into public.drivers (id, name, phone, vehicle, plate, status, rating) val
   ('demo-kurir-minus', 'Jefri Lasut', '+628130000002', 'Yamaha Mio', 'DB 5678 CD', 'APPROVED', 0),
   ('demo-kurir-menunggu', 'Stenly Wowor', '+628130000003', 'Honda Vario', 'DB 9012 EF', 'PENDING', 0),
   ('demo-kurir-stop', 'Rio Mandagi', '+628130000004', 'Honda Supra', 'DB 3456 GH', 'SUSPENDED', 3.1);
+
+-- The console's queue: more than its dashboard lists. demo.sh adds the ID photos: both for the first and for
+-- demo-kurir-menunggu, only the KTP for the second. The third has files that fail to load, the others none.
+insert into public.drivers (id, name, phone, vehicle, plate) values
+  ('demo-antre-1', 'Fransiska Wilhelmina Mangindaan-Rumengan', '+628130000011', 'Honda Scoopy', 'DB 1122 KL'),
+  ('demo-antre-2', 'Hendrik Pontoh', '+628130000012', 'Yamaha NMAX', 'DB 3344 MN'),
+  ('demo-antre-3', 'Yolanda Sumual', '+628130000013', 'Suzuki Nex', 'DB 5566 OP'),
+  ('demo-antre-4', 'Novi Karundeng', '', '', ''),
+  ('demo-antre-5', 'Deddy Tular', '+628130000015', 'Honda Beat', 'DB 7788 QR');
+insert into storage.objects (bucket_id, name)
+select 'courier-ids', 'demo-antre-3/' || file from unnest('{ktp.jpg,selfie.jpg}'::text[]) file on conflict do nothing;
+
+-- Approved before decisions were stamped, and never used the balance.
+insert into public.drivers (id, name, status) values ('demo-kurir-lama', 'Ferry Kalalo', 'APPROVED');
+update public.drivers set decided_by = 'admin@example.com',
+  decided_at = now() - case id when 'demo-kurir' then interval '9 days' when 'demo-kurir-minus' then interval '3 days' else interval '2 hours' end
+where id in ('demo-kurir', 'demo-kurir-minus', 'demo-kurir-stop');
+
+-- Who the console opens as, and a login that a new shop cannot take: 0812 0000 001.
+insert into public.admins values ('demo-admin') on conflict do nothing;
+insert into public.partner_invites (partner_id, phone, claimed_by)
+values ('20000000-0000-0000-0000-000000000001', '+628120000001', 'demo-toko');
 
 -- The alarm rings for this one, for order 14, within a minute and then every 3 minutes until 19:00.
 insert into public.drivers (id, name, phone, vehicle, plate, status, on_duty) values
@@ -59,7 +91,9 @@ insert into public.products (partner_id, name, description, category, type, unit
   ('20000000-0000-0000-0000-000000000001', 'Rica Segar', 'Cabai lokal', 'Bumbu', 'GROCERY', 'KILOGRAM', 60000, 1000, 10, 'AVAILABLE', 4.2, ''),
   ('20000000-0000-0000-0000-000000000003', 'Cuci kering + setrika', '', 'Laundry', 'LAUNDRY', 'KILOGRAM', 12000, 1000, 0, 'AVAILABLE', 4.5, ''),
   ('20000000-0000-0000-0000-000000000003', 'Express', 'Selesai hari ini', 'Laundry', 'LAUNDRY', 'KILOGRAM', 20000, 1000, 0, 'AVAILABLE', 0, ''),
-  ('20000000-0000-0000-0000-000000000003', 'Setrika saja', '', 'Laundry', 'LAUNDRY', 'KILOGRAM', 6000, 1000, 0, 'UNAVAILABLE', 0, '');
+  ('20000000-0000-0000-0000-000000000003', 'Setrika saja', '', 'Laundry', 'LAUNDRY', 'KILOGRAM', 6000, 1000, 0, 'UNAVAILABLE', 0, ''),
+  ('20000000-0000-0000-0000-000000000004', 'Nasi Kuning', '', 'Khas Manado', 'FOOD', 'SERVE', 25000, 400, 30, 'AVAILABLE', 0, ''),
+  ('20000000-0000-0000-0000-000000000005', 'Paket Katering', 'Per porsi', 'Khas Manado', 'FOOD', 'SERVE', 35000, 500, 100, 'AVAILABLE', 0, '');
 
 -- One order with everything derived from its lines, the way place_order does it.
 -- p_items: {"product name": quantity}. p_ago: how long ago it was placed.
@@ -173,6 +207,31 @@ select pg_temp.add_order(21, 3, 'PLACED', '5 min', '{"Cuci kering + setrika": 3.
 select pg_temp.add_order(22, 3, 'ACCEPTED', '14 min', '{"Express": 2}', 7000);
 select pg_temp.add_order(23, 3, 'FINISHED', '55 min', '{"Cuci kering + setrika": 5}', 8000, 'demo-kurir', p_rate => 4, p_message => 'Wangi dan rapi.');
 
+-- For the console: two orders their shop left waiting, one without a phone to call; free delivery; a customer who
+-- deleted their account; and one from before balances whose courier can still report that nobody paid.
+select pg_temp.add_order(31, 4, 'PLACED', '47 min', '{"Nasi Kuning": 2}', 6000);
+select pg_temp.add_order(32, 5, 'PLACED', '3 hours', '{"Paket Katering": 20}', 24000, p_note => 'Untuk ibadah keluarga');
+select pg_temp.add_order(33, 4, 'DELIVERED', '70 min', '{"Nasi Kuning": 1}', 7000, 'demo-kurir-lama');
+select pg_temp.add_order(34, 4, 'FINISHED', '5 days', '{"Nasi Kuning": 1}', 0, 'demo-kurir-siap');
+select pg_temp.add_order(35, 5, 'FINISHED', '12 days', '{"Paket Katering": 1}', 19000, 'demo-kurir-siap');
+update public.orders set service_fee = 0, commission_rate = 0, courier_cut = null, total_amount = total_amount - 3000,
+  payment = jsonb_set(payment, '{amount}', to_jsonb(total_amount - 3000))
+where id = 'de300033-0000-0000-0000-000000000000';
+delete from public.balance_entries where order_id = 'de300033-0000-0000-0000-000000000000';
+update public.orders set delivery = jsonb_set(delivery, '{selected_time}',
+  '{"id": "noon", "name": "NOON", "start": "11:00", "end": "15:00", "discount": 0, "available": true}')
+where id = 'de300034-0000-0000-0000-000000000000';
+update public.orders set consumer_id = null, order_by = '{"id": "", "name": "", "phone": ""}',
+  delivery = delivery || '{"destination": {"latitude": 0, "longitude": 0, "place": "", "detail": ""},
+    "selected_time": {"id": "afternoon", "name": "AFTERNOON", "start": "15:00", "end": "19:00", "discount": 0.05, "available": true}}'
+where id = 'de300035-0000-0000-0000-000000000000';
+
+-- Order 14 was taken once and let go again.
+insert into public.balance_entries (order_id, kind, amount, driver_id, recorded_by, created_at)
+select o.id, k.kind, k.sign * (o.total_amount - o.delivery_fee), 'demo-kurir-siap', 'demo', o.created_at + k.after
+from public.orders o, (values ('CLAIM', -1, interval '30 sec'), ('RELEASE', 1, interval '60 sec')) k(kind, sign, after)
+where o.id = 'de300014-0000-0000-0000-000000000000';
+
 insert into public.balance_entries (driver_id, partner_id, kind, amount, reference, note, recorded_by, created_at) values
   ('demo-kurir', null, 'TOP_UP', 500000, 'DEMO-1', '', 'demo', now() - interval '2 days'),
   ('demo-kurir', null, 'CORRECTION', -5000, 'DEMO-2', 'Salah catat isi saldo', 'demo', now() - interval '1 day'),
@@ -182,7 +241,8 @@ insert into public.balance_entries (driver_id, partner_id, kind, amount, referen
   ('demo-kurir-minus', null, 'CORRECTION', -62500, 'DEMO-5', 'Transfer dibatalkan bank', 'demo', now() - interval '1 day'),
   (null, '20000000-0000-0000-0000-000000000001', 'SALE', 640000, 'DEMO-6', 'Pesanan minggu lalu', 'demo', now() - interval '6 days'),
   (null, '20000000-0000-0000-0000-000000000001', 'PAYOUT', -544000, 'DEMO-7', 'Transfer Senin', 'demo', now() - interval '3 days'),
-  (null, '20000000-0000-0000-0000-000000000001', 'CORRECTION', 10000, 'DEMO-8', 'Komisi dikembalikan', 'demo', now() - interval '2 days');
+  (null, '20000000-0000-0000-0000-000000000001', 'CORRECTION', 10000, 'DEMO-8', 'Komisi dikembalikan', 'demo', now() - interval '2 days'),
+  (null, '20000000-0000-0000-0000-000000000005', 'CORRECTION', -100000, 'DEMO-10', 'Refund ke pelanggan, Order lama', 'demo', now() - interval '1 day');
 
 update public.balance_entries e set order_number = o.number from public.orders o, shop where o.id = e.order_id and o.partner_id = shop.id;
 

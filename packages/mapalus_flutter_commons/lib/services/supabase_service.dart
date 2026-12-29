@@ -24,10 +24,13 @@ class SupabaseService {
   int pageSize = 1000;
 
   /// [equals] with a null value matches empty columns. Newest first unless [orderBy] says otherwise.
-  /// Without a [limit] it returns every row, asking for [pageSize] at a time.
+  /// Without a [limit] it returns every row, asking for [pageSize] at a time. [oneOf] keeps the rows whose
+  /// column has one of the values, and [nameOrPhone] those with this text in their name or phone.
   Future<List<DbRow>> select(
     String table, {
     Map<String, Object?> equals = const {},
+    Map<String, List<Object>> oneOf = const {},
+    String nameOrPhone = '',
     DateTimeRange? createdIn,
     String orderBy = 'created_at',
     bool ascending = false,
@@ -37,22 +40,41 @@ class SupabaseService {
     for (final MapEntry(:key, :value) in equals.entries) {
       query = value == null ? query.isFilter(key, null) : query.eq(key, value);
     }
+    for (final MapEntry(:key, :value) in oneOf.entries) {
+      query = query.inFilter(key, value);
+    }
+    if (nameOrPhone.isNotEmpty) {
+      final pattern = _containing(nameOrPhone);
+      query = query.or('name.ilike.$pattern,phone.ilike.$pattern');
+    }
     if (createdIn != null) {
       query = query
           .gte('created_at', createdIn.start.toUtc().toIso8601String())
           .lte('created_at', createdIn.end.toUtc().toIso8601String());
     }
-    final sorted = query.order(orderBy, ascending: ascending);
-    if (limit > 0) return sorted.limit(limit);
-    // The id keeps rows made at the same moment in one order across pages.
-    final paged = sorted.order('id');
+    // The id keeps equal rows in one order across pages.
+    final sorted = query.order(orderBy, ascending: ascending).order('id');
     final rows = <DbRow>[];
     while (true) {
-      final page = await paged.range(rows.length, rows.length + pageSize - 1);
+      final wanted = limit > 0 ? min(pageSize, limit - rows.length) : pageSize;
+      final page = await sorted.range(rows.length, rows.length + wanted - 1);
       rows.addAll(page);
-      if (page.length < pageSize) return rows;
+      if (page.length < wanted || rows.length == limit) return rows;
     }
   });
+
+  /// A quoted `ilike` pattern in which what the user typed has no special meaning.
+  static String _containing(String text) {
+    final literal = text.replaceAllMapped(
+      RegExp(r'[\\%_]'),
+      (m) => '\\${m[0]}',
+    );
+    final quoted = '%$literal%'.replaceAllMapped(
+      RegExp(r'[\\"]'),
+      (m) => '\\${m[0]}',
+    );
+    return '"$quoted"';
+  }
 
   Future<DbRow?> selectById(String table, String id) async {
     if (id.isEmpty) return null;
@@ -138,8 +160,15 @@ class SupabaseService {
     _deleted.add(table);
   }
 
-  Future<dynamic> rpc(String name, [DbRow params = const {}]) =>
-      run(name, () async => await _client.rpc<dynamic>(name, params: params));
+  /// [equals] keeps the matching rows of a function that returns a table.
+  Future<dynamic> rpc(
+    String name, [
+    DbRow params = const {},
+    Map<String, Object> equals = const {},
+  ]) => run(
+    name,
+    () async => await _client.rpc<dynamic>(name, params: params).match(equals),
+  );
 
   /// Calls an Edge Function as the current user.
   Future<void> invoke(String name) =>

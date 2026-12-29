@@ -58,6 +58,9 @@ class SignInController extends _$SignInController {
   Future<void> signUpWithEmail(String email, String password) =>
       _run(() => _auth.signUpWithEmail(email, password));
 
+  /// The admin console's only way in.
+  Future<void> signInWithGoogle() => _run(_auth.signInWithGoogle);
+
   /// True if the mail was sent.
   Future<bool> sendPasswordReset(String email) =>
       _run(() => _auth.sendPasswordReset(email));

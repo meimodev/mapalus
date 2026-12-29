@@ -6,11 +6,15 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import 'driver_approval_screen.dart' show pendingDriversProvider;
-import 'partners_screen.dart' show partnersProvider;
 
 /// Ringkasan operasional — the operator's at-a-glance overview plus a "Perlu
 /// tindakan" surface (see CONTEXT.md "Perlu tindakan"). Metrics are passive;
 /// the action panel is the only place that asks the operator to *do* something.
+
+/// Every shop: the numbers count them all.
+final partnersProvider = StreamProvider.autoDispose<List<Partner>>(
+  (ref) => ref.watch(partnerRepoProvider).watchPartners(),
+);
 
 /// Orders within a rolling window — enough to derive today's count, the active
 /// count, and the stuck queue client-side without composite indexes.
@@ -331,7 +335,7 @@ class _StuckOrdersCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
-                      width: 96,
+                      width: 120,
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: AdminStatusBadge(

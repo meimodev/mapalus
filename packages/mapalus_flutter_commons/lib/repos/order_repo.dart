@@ -40,10 +40,16 @@ class OrderRepo {
     });
   }
 
-  Future<List<OrderApp>> readOrders(GetOrdersRequest req) => _orders({
-    'consumer_id': ?req.userApp?.id,
-    'partner_id': ?req.partnerId,
-  }, createdIn: req.dateRange);
+  Future<List<OrderApp>> readOrders(GetOrdersRequest req) => _orders(
+    {
+      'consumer_id': ?req.userApp?.id,
+      'partner_id': ?req.partnerId,
+      'driver_id': ?req.driverId,
+    },
+    createdIn: req.dateRange,
+    statuses: req.statuses,
+    limit: req.limit,
+  );
 
   Stream<List<OrderApp>> readOrdersStream(GetOrdersRequest req) => db.watch(
     'orders',
@@ -151,11 +157,23 @@ class OrderRepo {
   Future<List<OrderApp>> _orders(
     Map<String, Object?> equals, {
     DateTimeRange? createdIn,
+    Set<OrderStatus> statuses = const {},
+    int limit = 0,
   }) async {
     final rows = await db.select(
       'orders',
       equals: equals,
+      oneOf: {
+        if (statuses.isNotEmpty)
+          'status': [
+            for (final status in statuses)
+              status == OrderStatus.inTransit
+                  ? 'IN_TRANSIT'
+                  : status.name.toUpperCase(),
+          ],
+      },
       createdIn: createdIn,
+      limit: limit,
     );
     return rows.map(OrderApp.fromJson).toList();
   }

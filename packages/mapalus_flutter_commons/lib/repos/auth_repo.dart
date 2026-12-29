@@ -25,7 +25,7 @@ class AuthAccount {
   bool get isVerified => phone.isNotEmpty || emailVerified;
 }
 
-/// Login by phone code or by email and password (ADR-0012). The only file that may import
+/// Login by phone code, by email and password, or with Google (ADR-0012). The only file that may import
 /// `firebase_auth`. Failures are thrown as [AppException].
 class AuthRepo {
   AuthRepo(this._auth, this._db, {required ScopedLogger logger})
@@ -214,6 +214,17 @@ class AuthRepo {
         await _auth.setLanguageCode('id');
         await _auth.sendPasswordResetEmail(email: email.trim());
       });
+
+  // ── Google ─────────────────────────────────────────────────────────────────
+
+  /// Web only, for the admin console. Always asks which account, or "Ganti akun" would come back
+  /// with the same one.
+  Future<void> signInWithGoogle() => _guard(
+    'signInWithGoogle',
+    () => _auth.signInWithPopup(
+      GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}),
+    ),
+  );
 
   // ───────────────────────────────────────────────────────────────────────────
 
