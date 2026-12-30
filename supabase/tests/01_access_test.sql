@@ -20,8 +20,8 @@ select is_empty($$ select p.proname from pg_proc p where p.pronamespace in ('pub
   and not coalesce(p.proconfig::text like '%search_path=%', false) $$, 'every function pins its search path');
 select is_empty($$ select table_name || ' ' || privilege_type from information_schema.role_table_grants
   where table_schema = 'public' and grantee = 'authenticated'
-  and table_name in ('orders', 'balance_entries', 'admins', 'vouchers', 'partner_invites') and (table_name not in ('orders', 'balance_entries') or privilege_type <> 'SELECT') $$,
-  'orders and balances are read-only, and admins, vouchers and invites are out of reach');
+  and table_name in ('orders', 'balance_entries', 'withdrawals', 'admins', 'vouchers', 'partner_invites') and (table_name not in ('orders', 'balance_entries', 'withdrawals') or privilege_type <> 'SELECT') $$,
+  'orders, balances and withdrawals are read-only, and admins, vouchers and invites are out of reach');
 
 -- ── Reading: rows each actor sees ──
 insert into public.addresses (user_id, label) values ('consumer', 'Rumah');

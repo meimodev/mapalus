@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/balance/balance_controller.dart';
+import 'package:mapalus_partner/app/modules/balance/withdraw_sheet.dart';
+import 'package:mapalus_partner/app/modules/balance/withdrawal_card.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 
 /// The balance on a dashboard; a tap opens [BalanceScreen]. Hidden until Mapalus uses balances.
@@ -62,6 +64,28 @@ class BalanceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final kurir = ref.watch(partnerModeProvider) == PartnerMode.kurir;
+    final withdrawals =
+        ref.watch(myWithdrawalsProvider).value ?? const <Withdrawal>[];
+    final open = withdrawals.any((w) => w.status.isOpen);
+    final amount = ref.watch(myBalanceProvider).value?.amount ?? 0;
+    final contact = MButton(
+      label: kurir ? 'Isi saldo lewat WhatsApp' : 'Hubungi admin',
+      variant: kurir ? MButtonVariant.primary : MButtonVariant.secondary,
+      full: true,
+      onPressed: contactAdmin,
+    );
+    final withdraw = MButton(
+      label: 'Tarik saldo',
+      variant: kurir ? MButtonVariant.secondary : MButtonVariant.primary,
+      full: true,
+      // One at a time: the card above tells about the one that is not finished.
+      onPressed: open || amount <= 0
+          ? null
+          : () => showMSheet<void>(
+              context: context,
+              builder: (_) => const WithdrawSheet(),
+            ),
+    );
     return Scaffold(
       backgroundColor: context.colors.canvas,
       appBar: asTab ? null : const MAppBar(title: 'Saldo', center: true),
@@ -96,7 +120,19 @@ class BalanceScreen extends ConsumerWidget {
                       color: balance.amount < 0 ? context.colors.danger : null,
                     ),
                   ),
-                  Gap.h8,
+                  Gap.h16,
+                  const WithdrawalCard(),
+                  // A kurir mostly fills it, a shop only takes from it.
+                  if (kurir) ...[
+                    contact,
+                    Gap.h12,
+                    withdraw,
+                  ] else ...[
+                    withdraw,
+                    Gap.h12,
+                    contact,
+                  ],
+                  Gap.h16,
                   Text(
                     kurir
                         ? 'Saat kamu mengambil pesanan, saldo dipotong sebesar '
@@ -104,24 +140,16 @@ class BalanceScreen extends ConsumerWidget {
                               'membayar kamu saat pesanan tiba.\n\n'
                               'Untuk isi saldo, transfer Rp 50.000 sampai '
                               'Rp 1.000.000 lalu kirim buktinya lewat WhatsApp. '
-                              'Admin juga bisa mentransfer kembali saldo yang tidak '
-                              'dipakai.'
+                              'Saldo yang tidak dipakai bisa kamu tarik ke '
+                              'rekeningmu.'
                         : 'Harga produk masuk ke saldo saat kurir mengambil '
                               'pesanan, dikurangi komisi Mapalus. Saldo ditransfer '
                               'ke rekening toko setiap Senin, mulai Rp 50.000. '
-                              'Di bawah itu, ikut minggu berikutnya.',
+                              'Di bawah itu, ikut minggu berikutnya. Perlu lebih '
+                              'cepat? Tarik saldo kapan saja.',
                     style: context.text.small.copyWith(
                       color: context.colors.inkLo,
                     ),
-                  ),
-                  Gap.h16,
-                  MButton(
-                    label: kurir ? 'Isi saldo lewat WhatsApp' : 'Hubungi admin',
-                    variant: kurir
-                        ? MButtonVariant.primary
-                        : MButtonVariant.secondary,
-                    full: true,
-                    onPressed: contactAdmin,
                   ),
                   Gap.h24,
                   Text('Riwayat', style: context.text.bodyStrong),
@@ -134,7 +162,12 @@ class BalanceScreen extends ConsumerWidget {
                       ),
                     ),
                   for (final entry in balance.entries.rows)
-                    _EntryRow(entry: entry),
+                    _EntryRow(
+                      entry: entry,
+                      withdrawal: withdrawals
+                          .where((w) => w.id == entry.reference)
+                          .firstOrNull,
+                    ),
                   if (balance.entries.more) const MLoadMore(balanceList),
                 ],
               ),
@@ -145,8 +178,11 @@ class BalanceScreen extends ConsumerWidget {
 }
 
 class _EntryRow extends StatelessWidget {
-  const _EntryRow({required this.entry});
+  const _EntryRow({required this.entry, this.withdrawal});
   final BalanceEntry entry;
+
+  /// The one this line belongs to.
+  final Withdrawal? withdrawal;
 
   @override
   Widget build(BuildContext context) {
@@ -168,6 +204,14 @@ class _EntryRow extends StatelessWidget {
                     entry.createdAt.EddMMMHHmm,
                     if (entry.orderNumber case final number?) '#$number',
                     if (entry.note.isNotEmpty) entry.note,
+                    if (withdrawal case final w?)
+                      switch (w.status) {
+                        WithdrawalStatus.pending ||
+                        WithdrawalStatus.approved => 'Menunggu transfer',
+                        WithdrawalStatus.paid =>
+                          'Sudah ditransfer, ref ${w.reference}',
+                        WithdrawalStatus.rejected => 'Ditolak: ${w.reason}',
+                      },
                   ].join(' · '),
                   style: context.text.small.copyWith(
                     color: context.colors.inkLo,

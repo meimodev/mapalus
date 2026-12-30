@@ -171,12 +171,22 @@ class _AwaitingVerification extends StatelessWidget {
   Widget build(BuildContext context) {
     if (driver.status == DriverStatus.suspended) {
       return const Center(
-        child: MEmptyState(
-          icon: Icons.block_rounded,
-          title: 'Akun kurir ditangguhkan',
-          subtitle: 'Hubungi admin Mapalus untuk mengaktifkannya kembali.',
-          actionLabel: 'Hubungi admin',
-          onAction: contactAdmin,
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              MEmptyState(
+                icon: Icons.block_rounded,
+                title: 'Akun kurir ditangguhkan',
+                subtitle:
+                    'Hubungi admin Mapalus untuk mengaktifkannya kembali.',
+                actionLabel: 'Hubungi admin',
+                onAction: contactAdmin,
+              ),
+              // Their money is still theirs to withdraw.
+              WithdrawalNotice(),
+              BalanceCard(),
+            ],
+          ),
         ),
       );
     }

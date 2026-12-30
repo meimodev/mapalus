@@ -352,8 +352,11 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   never of the ongkir. Taken from the shop's saldo at pickup, as its own line.
 - **Pendapatan toko (shop income)** — food price minus Komisi. What a shop's screens
   show, never the total the customer pays.
-- **Transfer keluar (payout)** — saldo sent to a bank account: a shop's every Monday,
-  a kurir's on request.
+- **Transfer keluar (payout)** — saldo sent to a bank account: a shop's every Monday.
+- **Penarikan saldo (withdrawal)** — a kurir or a shop asks for their saldo on their bank
+  account. An admin approves it (*Disetujui*), which takes it from the saldo, then transfers
+  and records it (*Sudah ditransfer*), or says no with a reason (*Ditolak*), which gives back
+  what was taken. One at a time. See ADR-0019.
 - **Koreksi (correction)** — an admin's line with a reason, such as a refund. It may
   take a saldo below zero.
 - **Pesanan tidak dibayar (unpaid order)** — closed by an admin as `canceled`. The
@@ -362,7 +365,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 ## Perlu tindakan (admin action queue)
 
 - **Perlu tindakan** — the dashboard's "needs action" surface: the things an
-  operator must look at, distinct from passive metrics. Two kinds today:
+  operator must look at, distinct from passive metrics. Three kinds today:
+  - **Penarikan saldo** — withdrawals to approve or to transfer (deep-links to
+    Saldo → Penarikan).
   - **Antrean kurir** — pending kurir verifications (the actionable queue; deep-
     links to Verifikasi kurir).
   - **Order tersendat (stuck order)** — an order still `placed` with no

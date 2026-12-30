@@ -43,6 +43,8 @@ enum BalanceKind {
   sale('Penjualan'),
   commission('Komisi Mapalus'),
   payout('Transfer ke rekening'),
+  withdrawal('Penarikan saldo'),
+  withdrawalReturn('Penarikan dikembalikan'),
   correction('Koreksi');
 
   const BalanceKind(this.label);
@@ -70,4 +72,52 @@ abstract class BalanceEntry with _$BalanceEntry {
 
   factory BalanceEntry.fromJson(Map<String, Object?> json) =>
       _$BalanceEntryFromJson(json);
+}
+
+@JsonEnum(fieldRename: FieldRename.screamingSnake)
+enum WithdrawalStatus {
+  /// Waits for an admin. Nothing is taken from the balance yet.
+  pending,
+
+  /// Taken from the balance, and on its way.
+  approved,
+  paid,
+  rejected;
+
+  bool get isOpen => this == pending || this == approved;
+}
+
+/// A courier's or shop's request to have their balance transferred to their bank account (ADR-0019).
+@freezed
+abstract class Withdrawal with _$Withdrawal {
+  // ignore: invalid_annotation_target
+  @JsonSerializable(fieldRename: FieldRename.snake)
+  const factory Withdrawal({
+    required String id,
+    String? driverId,
+    String? partnerId,
+
+    /// Of the courier or shop, when they asked. Empty once they have deleted their account.
+    @Default('') String name,
+    @Default('') String phone,
+    required double amount,
+    @Default('') String bank,
+    @Default('') String accountNumber,
+    @Default('') String accountOwner,
+    required WithdrawalStatus status,
+
+    /// Of the bank transfer, once paid.
+    @Default('') String reference,
+
+    /// Why it was rejected.
+    @Default('') String reason,
+
+    /// Whether whoever asked has read how it ended.
+    @Default(false) bool seen,
+    @TimestampToDateTimeConverter() DateTime? settledAt,
+    @TimestampToDateTimeConverter() required DateTime createdAt,
+  }) = _Withdrawal;
+
+  factory Withdrawal.fromJson(Map<String, Object?> json) =>
+      _$WithdrawalFromJson(json);
 }

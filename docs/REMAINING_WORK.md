@@ -28,6 +28,8 @@ change that finishes it.
 - Order numbers, shop hours (ADR-0016) and the order alarm (ADR-0017) are on the hosted project since 2026-12-29: four
   migrations and the new `push`. A partner app from before that has no switch for "Siap terima pesanan", so its courier is not
   told of "Antar sekarang" orders: give couriers only the new version.
+- Couriers and shops ask for their balance in the app, and an admin approves, transfers and records it (ADR-0019). The migration
+  `20261230090000_withdrawals.sql` is **not on the hosted database yet**. Put it there before the new console and partner app go out.
 
 ## A. Code work, done 2026-12-25
 

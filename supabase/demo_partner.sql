@@ -11,6 +11,7 @@ create temp table shop on commit drop as
 select ('20000000-0000-0000-0000-00000000000' || n)::uuid as id, n from generate_series(1, 5) n;
 
 delete from public.balance_entries where driver_id like 'demo-%' or partner_id in (select id from shop);
+delete from public.withdrawals where driver_id like 'demo-%' or partner_id in (select id from shop);
 delete from public.order_declines where driver_id like 'demo-%';
 delete from public.orders where partner_id in (select id from shop);
 delete from public.products where partner_id in (select id from shop);
@@ -233,16 +234,38 @@ from public.orders o, (values ('CLAIM', -1, interval '30 sec'), ('RELEASE', 1, i
 where o.id = 'de300014-0000-0000-0000-000000000000';
 
 insert into public.balance_entries (driver_id, partner_id, kind, amount, reference, note, recorded_by, created_at) values
-  ('demo-kurir', null, 'TOP_UP', 500000, 'DEMO-1', '', 'demo', now() - interval '2 days'),
+  ('demo-kurir', null, 'TOP_UP', 560000, 'DEMO-1', '', 'demo', now() - interval '2 days'),
   ('demo-kurir', null, 'CORRECTION', -5000, 'DEMO-2', 'Salah catat isi saldo', 'demo', now() - interval '1 day'),
   ('demo-kurir', null, 'PAYOUT', -50000, 'DEMO-3', 'Saldo ditarik', 'demo', now() - interval '20 hours'),
-  ('demo-kurir-siap', null, 'TOP_UP', 200000, 'DEMO-9', '', 'demo', now() - interval '1 day'),
+  ('demo-kurir-siap', null, 'TOP_UP', 275000, 'DEMO-9', '', 'demo', now() - interval '1 day'),
   ('demo-kurir-minus', null, 'TOP_UP', 50000, 'DEMO-4', '', 'demo', now() - interval '3 days'),
   ('demo-kurir-minus', null, 'CORRECTION', -62500, 'DEMO-5', 'Transfer dibatalkan bank', 'demo', now() - interval '1 day'),
   (null, '20000000-0000-0000-0000-000000000001', 'SALE', 640000, 'DEMO-6', 'Pesanan minggu lalu', 'demo', now() - interval '6 days'),
   (null, '20000000-0000-0000-0000-000000000001', 'PAYOUT', -544000, 'DEMO-7', 'Transfer Senin', 'demo', now() - interval '3 days'),
   (null, '20000000-0000-0000-0000-000000000001', 'CORRECTION', 10000, 'DEMO-8', 'Komisi dikembalikan', 'demo', now() - interval '2 days'),
   (null, '20000000-0000-0000-0000-000000000005', 'CORRECTION', -100000, 'DEMO-10', 'Refund ke pelanggan, Order lama', 'demo', now() - interval '1 day');
+
+-- Withdrawals, for the console's queue and for the app of each: two to approve, one of a courier who has spent it since, one to
+-- transfer to an account in another name, and three that ended. Rio and the laundry have not read theirs yet.
+insert into public.balance_entries (driver_id, partner_id, kind, amount, reference, recorded_by, created_at) values
+  ('demo-kurir-stop', null, 'TOP_UP', 150000, 'DEMO-11', 'demo', now() - interval '8 days');
+insert into public.withdrawals
+  (id, driver_id, partner_id, name, phone, amount, bank, account_number, account_owner, status, reference, reason, seen, settled_by, settled_at, created_at)
+select w.id::uuid, w.driver_id, w.partner_id::uuid, coalesce(d.name, p.name), coalesce(d.phone, p.phone), w.amount, w.bank, w.account_number,
+  w.account_owner, w.status, w.reference, w.reason, w.seen, case when w.ended is not null then 'demo' end, now() - w.ended, now() - w.asked
+from (values
+  ('de3a0001-0000-0000-0000-000000000000', 'demo-kurir-minus', null, 40000, 'BNI', '0287712345', 'Jefri Lasut', 'PENDING', '', '', false, interval '26 hours', null::interval),
+  ('de3a0002-0000-0000-0000-000000000000', 'demo-kurir-siap', null, 75000, 'BCA', '7890123456', 'Rina Pangkey', 'APPROVED', '', '', false, interval '20 hours', null),
+  ('de3a0003-0000-0000-0000-000000000000', null, '20000000-0000-0000-0000-000000000001', 100000, 'Bank SulutGo', '01102030405060', 'Maria Rumengan', 'PENDING', '', '', false, interval '3 hours', null),
+  ('de3a0004-0000-0000-0000-000000000000', 'demo-kurir', null, 80000, 'BRI', '512301004567890', 'Kiki Rumondor', 'PENDING', '', '', false, interval '25 minutes', null),
+  ('de3a0005-0000-0000-0000-000000000000', 'demo-kurir', null, 60000, 'BRI', '512301004567890', 'Kiki Rumondor', 'PAID', 'DEMO-TF-1', '', true, interval '6 days', interval '5 days'),
+  ('de3a0006-0000-0000-0000-000000000000', 'demo-kurir-stop', null, 150000, 'Mandiri', '1500012345678', 'Rio Mandagi', 'PAID', 'DEMO-TF-2', '', false, interval '2 days', interval '1 day'),
+  ('de3a0007-0000-0000-0000-000000000000', null, '20000000-0000-0000-0000-000000000003', 25000, 'BRI', '51230100', 'Laundry Wangi', 'REJECTED', '', 'Nomor rekening tidak ditemukan', false, interval '30 hours', interval '28 hours')
+) w(id, driver_id, partner_id, amount, bank, account_number, account_owner, status, reference, reason, seen, asked, ended)
+left join public.drivers d on d.id = w.driver_id left join public.partners p on p.id = w.partner_id::uuid;
+insert into public.balance_entries (driver_id, partner_id, kind, amount, reference, recorded_by, created_at)
+select driver_id, partner_id, 'WITHDRAWAL', -amount, id::text, 'demo', created_at + interval '10 minutes'
+from public.withdrawals where id::text like 'de3a%' and status in ('APPROVED', 'PAID');
 
 update public.balance_entries e set order_number = o.number from public.orders o, shop where o.id = e.order_id and o.partner_id = shop.id;
 

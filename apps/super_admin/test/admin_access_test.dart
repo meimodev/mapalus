@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
@@ -89,6 +91,71 @@ class _App extends Fake implements AppRepo {
 }
 
 class _Balances extends Fake implements BalanceRepo {
+  final _live = StreamController<void>.broadcast();
+  var withdrawals = [
+    for (final (id, name, owner, at) in [
+      ('w2', 'Kiki', 'Kiki', 2),
+      ('w1', 'Stevanus', 'Maria', 1),
+    ])
+      Withdrawal(
+        id: id,
+        driverId: name,
+        name: name,
+        phone: '+6281200000002',
+        // The balance of everyone here is 18000.
+        amount: at == 1 ? 15000 : 125000,
+        bank: 'BCA',
+        accountNumber: '123456789$at',
+        accountOwner: owner,
+        status: WithdrawalStatus.pending,
+        createdAt: _now.add(Duration(hours: at)),
+      ),
+  ];
+  @override
+  Stream<List<Withdrawal>> watchWithdrawals({
+    BalanceOwner? owner,
+    List<WithdrawalStatus> statuses = WithdrawalStatus.values,
+    int limit = 0,
+  }) async* {
+    List<Withdrawal> rows() => [
+      for (final w in withdrawals)
+        if (statuses.contains(w.status)) w,
+    ];
+    yield rows();
+    yield* _live.stream.map((_) => rows());
+  }
+
+  void _change(String id, Withdrawal Function(Withdrawal) change) {
+    withdrawals = [for (final w in withdrawals) w.id == id ? change(w) : w];
+    _live.add(null);
+  }
+
+  void _settle(String id, Withdrawal Function(Withdrawal) change) =>
+      _change(id, (w) => change(w).copyWith(settledAt: _now));
+
+  @override
+  Future<void> approveWithdrawal(String id) async =>
+      _change(id, (w) => w.copyWith(status: WithdrawalStatus.approved));
+
+  @override
+  Future<void> completeWithdrawal(
+    String id, {
+    required String reference,
+  }) async {
+    if (reference.isEmpty) throw const AppException('reference_required');
+    _settle(
+      id,
+      (w) => w.copyWith(status: WithdrawalStatus.paid, reference: reference),
+    );
+  }
+
+  @override
+  Future<void> rejectWithdrawal(String id, {required String reason}) async =>
+      _settle(
+        id,
+        (w) => w.copyWith(status: WithdrawalStatus.rejected, reason: reason),
+      );
+
   final recorded = <(String, BalanceOwner, BalanceKind, double, String)>[];
   Object? refuse;
   @override
@@ -432,6 +499,78 @@ void main() {
     await tester.pumpAndSettle();
     expect(balances.recorded.last.$2, (driverId: null, partnerId: 'a'));
     expect(balances.recorded.last.$4, -4500);
+  });
+
+  testWidgets('withdrawals: the oldest first, approved and paid, or rejected', (
+    tester,
+  ) async {
+    await start(tester);
+    await signedIn(tester, true);
+    await tester.tap(find.text('Tinjau (2)'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Stevanus')).dy,
+      lessThan(tester.getTopLeft(find.text('Kiki')).dy),
+    );
+    // Only where the account is in another name.
+    expect(find.textContaining('Nama rekening berbeda'), findsOneWidget);
+    await expectLater(
+      find.byType(AdminApp),
+      matchesGoldenFile('goldens/withdrawals.png'),
+    );
+
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await tester.tap(find.byTooltip('Salin nomor rekening').first);
+    await tester.pump();
+    expect(copied, '1234567891');
+
+    // Kiki has spent it since: only a rejection is left.
+    expect(find.textContaining('tidak cukup lagi'), findsOneWidget);
+    await tester.tap(find.text('Setujui').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Siap ditransfer'), findsNothing);
+    expect(find.text('Catat transfer'), findsNothing); // not before approval
+    await tester.tap(find.text('Setujui').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Siap ditransfer'), findsOneWidget);
+    await tester.tap(find.text('Catat transfer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Catat Rp. 15.000'));
+    await tester.pumpAndSettle();
+    expect(find.text('Isi nomor referensi bank'), findsOneWidget);
+    final field = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field, 'FT1');
+    await tester.tap(find.text('Catat Rp. 15.000'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.textContaining('Ref FT1'), findsOneWidget);
+
+    await tester.tap(find.text('Tolak'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field, 'Nomor salah');
+    await tester.tap(find.text('Tolak penarikan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ditolak'), findsOneWidget);
+    expect(
+      find.text('Tidak ada penarikan yang perlu diproses.'),
+      findsOneWidget,
+    );
+    expect(
+      [for (final w in balances.withdrawals) w.status],
+      [WithdrawalStatus.rejected, WithdrawalStatus.paid],
+    );
   });
 
   testWidgets('the fees: loaded, checked and saved', (tester) async {

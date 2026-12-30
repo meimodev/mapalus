@@ -32,7 +32,8 @@ and Mapalus keeps 5,500. **A voucher larger than 15% of the food plus Rp 3,000 l
   it from the courier's balance. No payment provider is needed.
 - **Mapalus bears the loss when a customer does not pay** (2026-12-26), once an admin has checked with the customer. Repeat offenders
   are blocked. The courier gets back what was cut, plus the full ongkir.
-- **Unused courier balance** is transferred back by an admin on request (2026-12-26).
+- **Unused courier balance** is transferred back by an admin on request (2026-12-26). Since 2026-12-30 the courier asks in the app, not by WhatsApp,
+  and a shop can do the same between its Monday payouts ([ADR-0019](adr/0019-balance-withdrawals.md)).
 - **Top-ups** are Rp 50,000 at least and Rp 1,000,000 at most (2026-12-26).
 - **Every admin may record money** (2026-12-29). Each line shows who did it.
 

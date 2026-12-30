@@ -50,10 +50,21 @@ class _MyAppState extends ConsumerState<MyApp> {
       ..listen(_openNotification);
   }
 
-  /// Opens the notification's order, or the pool for a kurir.
+  /// Opens the notification's order, or for a kurir the pool, or the balance.
   void _openNotification(Map<String, dynamic> data) {
     final orderId = data['order_id'];
     final router = ref.read(appRouterProvider);
+    if (data['type'] == 'withdrawal') {
+      // One account that is both has two balances: the notice waits until they switch to the other service.
+      final mode = ref.read(partnerModeProvider);
+      if (data['partner_id'] != null) {
+        if (mode?.isMerchant ?? false) router.push('/balance');
+        return;
+      }
+      if (mode != PartnerMode.kurir) return;
+      ref.read(kurirTabProvider.notifier).open(3);
+      return router.go('/');
+    }
     if (orderId is! String || orderId.isEmpty) return;
     if (isAlarm(data)) {
       // A shop's own orders ring in kurir mode too; that account still has the shop. A kurir on duty
