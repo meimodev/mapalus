@@ -99,6 +99,7 @@ class _DashboardContent extends ConsumerWidget {
             ),
           ),
           Gap.h16,
+          const WithdrawalNotice(),
           const BalanceCard(),
           Gap.h24,
         ],

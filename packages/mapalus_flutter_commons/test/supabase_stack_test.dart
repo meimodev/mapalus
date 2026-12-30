@@ -858,6 +858,124 @@ void main() {
     }
   });
 
+  test('a courier withdraws: asked once, transferred or rejected', () async {
+    final BalanceOwner kurir = (driverId: courier.uid, partnerId: null);
+    await admin.balances.record(
+      const Uuid().v4(),
+      owner: kurir,
+      kind: BalanceKind.topUp,
+      amount: 60000,
+      reference: 'UJI-TARIK-$_run',
+    );
+    final balance = Live(courier.balances.watch(kurir));
+    final mine = Live(courier.balances.watchWithdrawals(owner: kurir));
+    final queue = Live(
+      admin.balances.watchWithdrawals(
+        statuses: const [WithdrawalStatus.pending, WithdrawalStatus.approved],
+      ),
+    );
+    await Future.wait([
+      for (final live in [balance, mine, queue]) live.settle(),
+    ]);
+    final start = balance.latest!.amount;
+
+    Future<void> ask(String id) => courier.balances.requestWithdrawal(
+      id,
+      amount: 50000,
+      bank: 'BCA',
+      accountNumber: '1234567890',
+      accountOwner: 'Kurir Uji',
+    );
+    Withdrawal own(String id) => mine.latest!.singleWhere((w) => w.id == id);
+
+    final paid = const Uuid().v4();
+    await ask(paid);
+    await ask(paid); // sent again after a lost answer
+    await expectLater(ask(const Uuid().v4()), fails('withdrawal_pending'));
+    await queue.until((all) => all.any((w) => w.id == paid), 'in the queue');
+    expect(
+      queue.latest!.singleWhere((w) => w.id == paid).accountNumber,
+      '1234567890',
+    );
+    expect(await rival.balances.watchWithdrawals().first, isEmpty);
+    await expectLater(
+      courier.balances.completeWithdrawal(paid, reference: 'X'),
+      fails('not_admin'),
+    );
+    expect((await courier.balances.watch(kurir).first).amount, start);
+    await admin.balances.approveWithdrawal(paid);
+    await balance.until((b) => b.amount == start - 50000, 'taken now');
+    await mine.until(
+      (all) => all.any((w) => w.status == WithdrawalStatus.approved),
+      'approved',
+    );
+    await admin.balances.completeWithdrawal(paid, reference: 'UJI-TF-$_run');
+    await mine.until(
+      (all) => all.any((w) => w.id == paid && !w.seen && w.settledAt != null),
+      'told that it was transferred',
+    );
+    expect(own(paid).status, WithdrawalStatus.paid);
+    expect(own(paid).reference, 'UJI-TF-$_run');
+    await queue.until((all) => all.every((w) => w.id != paid), 'out of it');
+    await courier.balances.markWithdrawalSeen(paid);
+    await mine.until((all) => all.any((w) => w.id == paid && w.seen), 'read');
+
+    final rejected = const Uuid().v4();
+    await admin.balances.record(
+      const Uuid().v4(),
+      owner: kurir,
+      kind: BalanceKind.topUp,
+      amount: 50000,
+      reference: 'UJI-TARIK2-$_run',
+    );
+    await ask(rejected);
+    await admin.balances.approveWithdrawal(rejected);
+    await admin.balances.rejectWithdrawal(rejected, reason: 'Nomor salah');
+    await mine.until(
+      (all) => all.any((w) => w.id == rejected && w.reason == 'Nomor salah'),
+      'told why not',
+    );
+    await balance.until((b) => b.amount == start, 'the money is back');
+
+    // A shop, from its own balance.
+    final BalanceOwner toko = (driverId: null, partnerId: shop.id);
+    await admin.balances.record(
+      const Uuid().v4(),
+      owner: toko,
+      kind: BalanceKind.correction,
+      amount: 20000,
+      note: 'Uji',
+    );
+    final shops = Live(merchant.balances.watchWithdrawals(owner: toko));
+    await shops.settle();
+    final ofShop = const Uuid().v4();
+    await merchant.balances.requestWithdrawal(
+      ofShop,
+      amount: 20000,
+      bank: 'BRI',
+      accountNumber: '1234567890',
+      accountOwner: 'Toko Uji',
+      partnerId: shop.id,
+    );
+    await admin.balances.approveWithdrawal(ofShop);
+    await admin.balances.completeWithdrawal(ofShop, reference: 'UJI-TK-$_run');
+    await shops.until(
+      (all) =>
+          all.any((w) => w.id == ofShop && w.status == WithdrawalStatus.paid),
+      'the shop is told',
+    );
+    await merchant.balances.markWithdrawalSeen(ofShop);
+    await shops.until(
+      (all) => all.any((w) => w.id == ofShop && w.seen),
+      'read',
+    );
+    await shops.cancel();
+    for (final live in [balance, mine, queue]) {
+      expect(live.errors, isEmpty);
+      await live.cancel();
+    }
+  });
+
   test('a customer cancels until the merchant accepts', () async {
     final accepted = await place(1);
     await merchant.orders.acceptOrder(accepted.id);

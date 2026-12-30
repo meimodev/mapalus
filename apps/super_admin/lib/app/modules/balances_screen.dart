@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import '../../shared/list_window.dart';
+import 'withdrawals_view.dart';
 
 /// Saldo — what Mapalus holds for couriers and shops (ADR-0014). Orders move balances by themselves;
 /// an admin records what went through the bank, and corrections.
@@ -26,7 +27,7 @@ final _accountsProvider = StreamProvider.autoDispose
 
 String _listOf(int tab) => 'balances-$tab';
 
-final _ownerBalanceProvider = StreamProvider.autoDispose
+final ownerBalanceProvider = StreamProvider.autoDispose
     .family<BalanceView, BalanceOwner>(
       (ref, owner) => ref.watch(balanceRepoProvider).watch(owner),
     );
@@ -35,20 +36,26 @@ final _ownerBalanceProvider = StreamProvider.autoDispose
 const _minimumPayout = 50000;
 
 class BalancesScreen extends ConsumerStatefulWidget {
-  const BalancesScreen({super.key});
+  const BalancesScreen({super.key, this.withdrawals = false});
+
+  /// Opens on Penarikan.
+  final bool withdrawals;
 
   @override
   ConsumerState<BalancesScreen> createState() => _BalancesScreenState();
 }
 
 class _BalancesScreenState extends ConsumerState<BalancesScreen> {
-  int _tab = 0; // 0 = Kurir, 1 = Toko, 2 = Pengaturan
+  // 0 = Kurir, 1 = Toko, 2 = Penarikan, 3 = Pengaturan
+  late int _tab = widget.withdrawals ? 2 : 0;
   BalanceAccount? _selected;
 
   @override
   Widget build(BuildContext context) {
     final Widget body;
     if (_tab == 2) {
+      body = const WithdrawalsView();
+    } else if (_tab == 3) {
       body = const _Settings();
     } else {
       final accountsAsync = ref.watch(_accountsProvider(_tab));
@@ -81,10 +88,14 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
               _tab = i;
               _selected = null;
             }),
-            segments: const [
-              AdminSegment('Kurir'),
-              AdminSegment('Toko'),
-              AdminSegment('Pengaturan'),
+            segments: [
+              const AdminSegment('Kurir'),
+              const AdminSegment('Toko'),
+              AdminSegment(
+                'Penarikan',
+                count: ref.watch(openWithdrawalsProvider).value?.length,
+              ),
+              const AdminSegment('Pengaturan'),
             ],
           ),
           const SizedBox(height: AdminSpace.x5),
@@ -259,7 +270,7 @@ class _AccountDetail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final balance = ref.watch(_ownerBalanceProvider(this.account.owner));
+    final balance = ref.watch(ownerBalanceProvider(this.account.owner));
     final account = (
       owner: this.account.owner,
       name: this.account.name,
@@ -347,7 +358,11 @@ class _EntryRow extends StatelessWidget {
                   [
                     entry.createdAt.toStringFormatted('dd/MM/yyyy HH:mm'),
                     if (entry.orderNumber case final number?) 'Order #$number',
-                    if (entry.reference.isNotEmpty) 'Ref ${entry.reference}',
+                    // Of a withdrawal it is only our own id; the bank's is under Penarikan.
+                    if (entry.reference.isNotEmpty &&
+                        entry.kind != BalanceKind.withdrawal &&
+                        entry.kind != BalanceKind.withdrawalReturn)
+                      'Ref ${entry.reference}',
                     if (entry.note.isNotEmpty) entry.note,
                     if (entry.orderId == null)
                       'oleh ${entry.recordedBy ?? '-'}',
@@ -400,7 +415,7 @@ class _RecordDialogState extends ConsumerState<_RecordDialog> {
     final typed = parseRupiah(_amount.text);
     final amount = typed == null || !_subtract ? typed : -typed;
 
-    return _FormDialog(
+    return FormDialog(
       title: '${widget.kind.label} · ${widget.account.name}',
       // The amount on the button is the last look before it counts.
       confirm: amount == null || amount == 0
@@ -478,7 +493,7 @@ class _CloseUnpaidDialogState extends ConsumerState<CloseUnpaidDialog> {
   Widget build(BuildContext context) {
     final order = widget.order;
     final cut = order.courierCut;
-    return _FormDialog(
+    return FormDialog(
       title: 'Pelanggan tidak membayar · ${order.partnerName}',
       confirm: 'Tutup order',
       onConfirm: () =>
@@ -501,8 +516,9 @@ class _CloseUnpaidDialogState extends ConsumerState<CloseUnpaidDialog> {
 }
 
 /// Stays open and says why when it fails.
-class _FormDialog extends StatefulWidget {
-  const _FormDialog({
+class FormDialog extends StatefulWidget {
+  const FormDialog({
+    super.key,
     required this.title,
     required this.children,
     required this.confirm,
@@ -517,10 +533,10 @@ class _FormDialog extends StatefulWidget {
   final Future<void> Function() onConfirm;
 
   @override
-  State<_FormDialog> createState() => _FormDialogState();
+  State<FormDialog> createState() => _FormDialogState();
 }
 
-class _FormDialogState extends State<_FormDialog> {
+class _FormDialogState extends State<FormDialog> {
   bool _busy = false;
   String? _error;
 

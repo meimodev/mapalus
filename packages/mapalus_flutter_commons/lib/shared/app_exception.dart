@@ -71,6 +71,14 @@ class AppException implements Exception {
     'voucher_used': 'Voucher ini sudah pernah Anda pakai',
     'order_not_available': 'Status pesanan ini sudah berubah',
     'balance_too_low': 'Saldo tidak cukup',
+    'withdrawal_amount_invalid': 'Jumlah penarikan tidak valid',
+    'bank_account_invalid':
+        'Periksa nama bank, nomor rekening, dan nama pemiliknya',
+    'withdrawal_pending': 'Masih ada penarikan yang belum selesai',
+    'withdrawal_not_approved': 'Setujui penarikan ini dulu',
+    'balance_owner_not_found': 'Kurir atau mitra ini tidak ditemukan',
+    'withdrawal_not_found': 'Penarikan ini tidak ditemukan',
+    'withdrawal_settled': 'Penarikan ini sudah diselesaikan',
 
     // Products
     'stock_changed': 'Stok baru saja berubah. Cek jumlahnya, lalu simpan lagi',

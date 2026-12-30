@@ -22,11 +22,7 @@ class BalanceRepo {
 
   /// The balance and its newest [limit] lines.
   Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) {
-    final where = switch (owner) {
-      (driverId: final id?, partnerId: _) => ('driver_id', id),
-      (driverId: _, partnerId: final id?) => ('partner_id', id),
-      _ => throw ArgumentError.value(owner),
-    };
+    final where = _of(owner);
     return _db.watch('balance_entries', () async {
       final own = {where.$1: where.$2};
       final (rows, sums) = await (
@@ -40,6 +36,12 @@ class BalanceRepo {
       );
     }, where: where);
   }
+
+  static (String, String) _of(BalanceOwner owner) => switch (owner) {
+    (driverId: final id?, partnerId: _) => ('driver_id', id),
+    (driverId: _, partnerId: final id?) => ('partner_id', id),
+    _ => throw ArgumentError.value(owner),
+  };
 
   /// Admin: the first [limit] shops or couriers, the highest balance first, and what everyone is owed
   /// together.
@@ -97,4 +99,60 @@ class BalanceRepo {
     });
     return BalanceEntry.fromJson(row as Map<String, dynamic>);
   }
+
+  // ── Withdrawals (ADR-0019) ─────────────────────────────────────────────────
+
+  /// Newest first; those of one [owner], or for an admin of everyone. No [limit] gives all of them.
+  Stream<List<Withdrawal>> watchWithdrawals({
+    BalanceOwner? owner,
+    List<WithdrawalStatus> statuses = WithdrawalStatus.values,
+    int limit = 0,
+  }) {
+    final where = owner == null ? null : _of(owner);
+    return _db.watch('withdrawals', () async {
+      final rows = await _db.select(
+        'withdrawals',
+        equals: {?where?.$1: ?where?.$2},
+        oneOf: {
+          'status': [for (final status in statuses) status.name.toUpperCase()],
+        },
+        limit: limit,
+      );
+      return rows.map(Withdrawal.fromJson).toList();
+    }, where: where);
+  }
+
+  /// Asks for [amount] of the courier's own balance, or of their shop's with [partnerId]. It stays in the balance
+  /// until an admin approves. Send the same [id] again after a lost answer: it is asked once.
+  Future<void> requestWithdrawal(
+    String id, {
+    required double amount,
+    required String bank,
+    required String accountNumber,
+    required String accountOwner,
+    String? partnerId,
+  }) => _db.rpc('request_withdrawal', {
+    'p_id': id,
+    'p_amount': amount,
+    'p_bank': bank,
+    'p_account_number': accountNumber,
+    'p_account_owner': accountOwner,
+    'p_partner_id': ?partnerId,
+  });
+
+  /// Whoever asked has read how it ended.
+  Future<void> markWithdrawalSeen(String id) =>
+      _db.update('withdrawals', id, {'seen': true});
+
+  /// Admin, before the transfer: takes the money from the balance. Refused when too little is left.
+  Future<void> approveWithdrawal(String id) =>
+      _db.rpc('approve_withdrawal', {'p_id': id});
+
+  /// Admin: the money is transferred. Tells whoever asked.
+  Future<void> completeWithdrawal(String id, {required String reference}) =>
+      _db.rpc('complete_withdrawal', {'p_id': id, 'p_reference': reference});
+
+  /// Admin: gives back what was taken, and tells whoever asked why.
+  Future<void> rejectWithdrawal(String id, {required String reason}) =>
+      _db.rpc('reject_withdrawal', {'p_id': id, 'p_reason': reason});
 }

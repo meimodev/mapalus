@@ -70,6 +70,7 @@ class MToast extends StatelessWidget {
           ),
           if (onClose != null)
             IconButton(
+              tooltip: 'Tutup',
               icon: Icon(Icons.close_rounded, size: 16.sp),
               color: context.colors.inkLo,
               onPressed: onClose,

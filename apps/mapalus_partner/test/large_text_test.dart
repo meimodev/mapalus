@@ -204,6 +204,30 @@ class _App extends Fake implements AppRepo {
 }
 
 class _Balances extends Fake implements BalanceRepo {
+  _Balances(this.withdrawal);
+  final WithdrawalStatus? withdrawal;
+  @override
+  Stream<List<Withdrawal>> watchWithdrawals({
+    BalanceOwner? owner,
+    List<WithdrawalStatus> statuses = WithdrawalStatus.values,
+    int limit = 0,
+  }) => Stream.value([
+    if (withdrawal case final status?)
+      Withdrawal(
+        id: 'w',
+        driverId: owner!.driverId,
+        partnerId: owner.partnerId,
+        amount: 912500,
+        bank: 'Bank SulutGo',
+        accountNumber: '01234567890123',
+        accountOwner: 'Stevanus Christian Lumentut',
+        status: status,
+        reference: 'FT26365ABCDEF',
+        reason: 'Nama rekening berbeda dari nama kurir',
+        createdAt: _now,
+      ),
+  ]);
+
   @override
   Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) =>
       Stream.value((
@@ -288,6 +312,7 @@ typedef _Case = ({
   Widget screen,
   DriverStatus? driver,
   String? tap,
+  WithdrawalStatus? withdrawal,
 });
 
 _Case _as(
@@ -295,7 +320,14 @@ _Case _as(
   Widget screen, {
   DriverStatus? driver = DriverStatus.approved,
   String? tap,
-}) => (user: user, screen: screen, driver: driver, tap: tap);
+  WithdrawalStatus? withdrawal,
+}) => (
+  user: user,
+  screen: screen,
+  driver: driver,
+  tap: tap,
+  withdrawal: withdrawal,
+);
 
 // Not pumpAndSettle: a loading shimmer never stops.
 Future<void> _settle(WidgetTester tester) async {
@@ -326,7 +358,7 @@ Future<void> _pumpCase(WidgetTester tester, _Case c) async {
         userRepoProvider.overrideWithValue(_Users()),
         pushServiceProvider.overrideWithValue(_Push()),
         orderRepoProvider.overrideWithValue(_Orders()),
-        balanceRepoProvider.overrideWithValue(_Balances()),
+        balanceRepoProvider.overrideWithValue(_Balances(c.withdrawal)),
         appRepoProvider.overrideWithValue(_App()),
         productRepoProvider.overrideWithValue(_Products()),
         partnerRepoProvider.overrideWithValue(_Shops()),
@@ -416,6 +448,44 @@ void main() {
     'courier, balance': _as(_courier, kurir, tap: 'Saldo'),
     'balance, courier': _as(_courier, const BalanceScreen()),
     'balance, shop': _as(_merchant, const BalanceScreen()),
+    for (final status in WithdrawalStatus.values)
+      'withdrawal, ${status.name}': _as(
+        _courier,
+        const BalanceScreen(),
+        withdrawal: status,
+      ),
+    'withdrawal, on the dashboard': _as(
+      _courier,
+      kurir,
+      withdrawal: WithdrawalStatus.paid,
+    ),
+    'withdrawal, on the shop dashboard': _as(
+      _merchant,
+      const DashboardScreen(),
+      withdrawal: WithdrawalStatus.rejected,
+    ),
+    'withdrawal, shop': _as(
+      _merchant,
+      const BalanceScreen(),
+      withdrawal: WithdrawalStatus.approved,
+    ),
+    'withdrawal, suspended': _as(
+      _courier,
+      kurir,
+      driver: DriverStatus.suspended,
+      withdrawal: WithdrawalStatus.paid,
+    ),
+    'withdraw, first time': _as(
+      _courier,
+      const BalanceScreen(),
+      tap: 'Tarik saldo',
+    ),
+    'withdraw, again': _as(
+      _courier,
+      const BalanceScreen(),
+      tap: 'Tarik saldo',
+      withdrawal: WithdrawalStatus.paid,
+    ),
     'courier sign-up': _as(_courier, const KurirOnboardingScreen()),
   };
 
@@ -468,6 +538,12 @@ void main() {
     ('courier, duty', 'kurir_duty_sheet'),
     ('courier, queue', 'kurir_queue_tab'),
     ('courier, history', 'kurir_history_tab'),
+    ('withdrawal, pending', 'withdrawal_pending'),
+    ('withdrawal, shop', 'withdrawal_shop'),
+    ('withdrawal, on the shop dashboard', 'withdrawal_shop_dashboard'),
+    ('withdrawal, on the dashboard', 'withdrawal_paid'),
+    ('withdraw, first time', 'withdraw_sheet'),
+    ('withdraw, again', 'withdraw_sheet_again'),
     ('settings, merchant', 'settings_screen'),
     ('shop profile', 'shop_profile_screen'),
   ]) {

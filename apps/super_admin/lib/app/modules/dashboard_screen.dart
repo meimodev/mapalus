@@ -6,6 +6,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import 'driver_approval_screen.dart' show pendingDriversProvider;
+import 'withdrawals_view.dart' show openWithdrawalsProvider;
 
 /// Ringkasan operasional — the operator's at-a-glance overview plus a "Perlu
 /// tindakan" surface (see CONTEXT.md "Perlu tindakan"). Metrics are passive;
@@ -47,11 +48,15 @@ class DashboardScreen extends ConsumerWidget {
     final partners = partnersAsync.value ?? const <Partner>[];
     final pendingAsync = ref.watch(pendingDriversProvider);
     final pending = pendingAsync.value ?? const <Driver>[];
+    final withdrawalsAsync = ref.watch(openWithdrawalsProvider);
     final ordersAsync = ref.watch(recentOrdersProvider);
     final orders = ordersAsync.value ?? const <OrderApp>[];
 
     final error =
-        partnersAsync.error ?? pendingAsync.error ?? ordersAsync.error;
+        partnersAsync.error ??
+        pendingAsync.error ??
+        withdrawalsAsync.error ??
+        ordersAsync.error;
     // A number that is not known yet must not read as zero.
     String known(AsyncValue<Object?> source, int count) =>
         source.hasValue ? '$count' : '—';
@@ -123,7 +128,26 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: AdminSpace.x6),
           Text('Perlu tindakan', style: context.adminText.h1),
           const SizedBox(height: AdminSpace.x4),
-          _KurirQueueCard(pending: pending, loading: !pendingAsync.hasValue),
+          _QueueCard(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'Penarikan saldo',
+            empty: 'Tidak ada penarikan yang perlu diproses.',
+            path: '/balances/withdrawals',
+            rows: [
+              for (final w in withdrawalsAsync.value ?? const <Withdrawal>[])
+                (w.name, w.amount.formatBalance()),
+            ],
+            loading: !withdrawalsAsync.hasValue,
+          ),
+          const SizedBox(height: AdminSpace.x4),
+          _QueueCard(
+            icon: Icons.verified_user_outlined,
+            title: 'Antrean verifikasi kurir',
+            empty: 'Tidak ada kurir menunggu verifikasi.',
+            path: '/drivers',
+            rows: [for (final d in pending) (d.name, d.phone)],
+            loading: !pendingAsync.hasValue,
+          ),
           const SizedBox(height: AdminSpace.x4),
           _StuckOrdersCard(
             stuck: stuck,
@@ -192,11 +216,24 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-// ── Antrean kurir ────────────────────────────────────────────────────────────
+// ── Antrean ──────────────────────────────────────────────────────────────────
 
-class _KurirQueueCard extends StatelessWidget {
-  const _KurirQueueCard({required this.pending, required this.loading});
-  final List<Driver> pending;
+/// Who waits for the operator, and the way to the page that settles it.
+class _QueueCard extends StatelessWidget {
+  const _QueueCard({
+    required this.icon,
+    required this.title,
+    required this.empty,
+    required this.path,
+    required this.rows,
+    required this.loading,
+  });
+
+  final IconData icon;
+  final String title;
+  final String empty;
+  final String path;
+  final List<(String, String)> rows;
   final bool loading;
 
   @override
@@ -207,44 +244,32 @@ class _KurirQueueCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.verified_user_outlined,
-                size: 18,
-                color: context.colors.inkLo,
-              ),
+              Icon(icon, size: 18, color: context.colors.inkLo),
               const SizedBox(width: AdminSpace.x2),
-              Text(
-                'Antrean verifikasi kurir',
-                style: context.adminText.bodyStrong,
-              ),
+              Text(title, style: context.adminText.bodyStrong),
               const Spacer(),
-              if (pending.isNotEmpty)
+              if (rows.isNotEmpty)
                 AdminButton(
-                  label: 'Tinjau (${pending.length})',
+                  label: 'Tinjau (${rows.length})',
                   variant: AdminButtonVariant.secondary,
-                  onPressed: () => context.go('/drivers'),
+                  onPressed: () => context.go(path),
                 ),
             ],
           ),
           const SizedBox(height: AdminSpace.x3),
           if (loading)
             Text('Memuat…', style: context.adminText.small)
-          else if (pending.isEmpty)
-            Text(
-              'Tidak ada kurir menunggu verifikasi.',
-              style: context.adminText.small,
-            )
+          else if (rows.isEmpty)
+            Text(empty, style: context.adminText.small)
           else
-            for (final d in pending.take(5))
+            for (final (name, detail) in rows.take(5))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: AdminSpace.x1),
                 child: Row(
                   children: [
-                    Expanded(
-                      child: Text(d.name, style: context.adminText.body),
-                    ),
+                    Expanded(child: Text(name, style: context.adminText.body)),
                     Text(
-                      d.phone,
+                      detail,
                       style: context.adminText.small.copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),

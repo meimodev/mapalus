@@ -230,7 +230,7 @@ class _ProductFormState extends ConsumerState<ProductForm> {
         controller: _price,
         leading: Text('Rp', style: context.text.bodyLg),
         keyboardType: TextInputType.number,
-        inputFormatters: [_Thousands()],
+        inputFormatters: [Thousands()],
         error: _tried ? _product.priceProblem : null,
         onChanged: (text) => _form.updateField(
           price: double.tryParse(text.replaceAll('.', '')) ?? 0,
@@ -279,7 +279,7 @@ final wholeNumber = [
 ];
 
 /// Shows 25000 as 25.000 while it is typed.
-class _Thousands extends TextInputFormatter {
+class Thousands extends TextInputFormatter {
   static final _notDigit = RegExp(r'\D');
 
   @override

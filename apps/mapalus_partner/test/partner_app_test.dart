@@ -208,9 +208,60 @@ class _App extends Fake implements AppRepo {
       BalanceSettings(active: balances);
 }
 
+const BalanceOwner _ofKiki = (driverId: 'kiki', partnerId: null);
+const BalanceOwner _ofWarung = (driverId: null, partnerId: 'warung');
+
 class _Balances extends Fake implements BalanceRepo {
   final asked = <BalanceOwner>[];
   final entries = <BalanceEntry>[];
+  final _live = StreamController<List<Withdrawal>>.broadcast();
+  Withdrawal? withdrawal;
+  final requested = <(String, double, String, String, String, String?)>[];
+  Object? refuse;
+
+  /// The database tells the app how it stands now.
+  void now(Withdrawal value) => _live.add([withdrawal = value]);
+
+  @override
+  Stream<List<Withdrawal>> watchWithdrawals({
+    BalanceOwner? owner,
+    List<WithdrawalStatus> statuses = WithdrawalStatus.values,
+    int limit = 0,
+  }) async* {
+    expect(owner, anyOf(_ofKiki, _ofWarung));
+    yield [?withdrawal];
+    yield* _live.stream;
+  }
+
+  @override
+  Future<void> requestWithdrawal(
+    String id, {
+    required double amount,
+    required String bank,
+    required String accountNumber,
+    required String accountOwner,
+    String? partnerId,
+  }) async {
+    requested.add((id, amount, bank, accountNumber, accountOwner, partnerId));
+    if (refuse case final error?) throw error;
+    now(
+      Withdrawal(
+        id: id,
+        driverId: partnerId == null ? _courier.id : null,
+        partnerId: partnerId,
+        amount: amount,
+        bank: bank,
+        accountNumber: accountNumber,
+        accountOwner: accountOwner,
+        status: WithdrawalStatus.pending,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+
+  @override
+  Future<void> markWithdrawalSeen(String id) async =>
+      now(withdrawal!.copyWith(seen: true));
 
   @override
   Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) {
@@ -1148,6 +1199,186 @@ void main() {
     expect(find.textContaining('#656231 · Refund'), findsOneWidget);
     expect(find.textContaining('setiap Senin'), findsOneWidget);
     expect(balances.asked.toSet(), {(driverId: null, partnerId: 'warung')});
+  });
+
+  group('a kurir withdraws their balance', () {
+    final topUp = BalanceEntry(
+      id: 't',
+      kind: BalanceKind.topUp,
+      amount: 1250000,
+      createdAt: DateTime.now(),
+    );
+    final driver = Driver(
+      id: 'kiki',
+      name: 'Kiki',
+      status: DriverStatus.approved,
+      createdAt: DateTime.now(),
+    );
+
+    testWidgets('asks once, waits, and reads in the app that it was paid', (
+      tester,
+    ) async {
+      await start(tester, _courier, PartnerMode.kurir, [topUp]);
+      drivers.live.add(driver);
+      orders.mine.add([]);
+      orders.pool.add([]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Saldo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tarik saldo'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(BottomSheet);
+      final fields = find.descendant(
+        of: sheet,
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(fields.at(0), '1250001');
+      await tester.enterText(fields.at(1), 'BCA');
+      await tester.enterText(fields.at(2), '1234567890');
+      await tester.enterText(fields.at(3), 'Kiki Lumentut');
+      await tester.pump();
+      expect(find.text('Paling banyak Rp. 1.250.000'), findsOneWidget);
+      // Nothing to send yet.
+      await tester.tap(
+        find.descendant(of: sheet, matching: find.text('Tarik saldo')).last,
+      );
+      expect(balances.requested, isEmpty);
+
+      await tester.tap(find.text('Tarik semua'));
+      await tester.pump();
+      balances.refuse = const AppException('network');
+      await tester.tap(find.text('Tarik Rp. 1.250.000'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Koneksi internet'), findsOneWidget);
+      balances.refuse = null;
+      await tester.tap(find.text('Tarik Rp. 1.250.000'));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      final [first, second] = balances.requested;
+      expect(second, first); // the same id, so it is asked once
+      expect(
+        (first.$2, first.$3, first.$4, first.$5, first.$6),
+        (1250000, 'BCA', '1234567890', 'Kiki Lumentut', null),
+      );
+
+      expect(find.text('Menunggu persetujuan'), findsOneWidget);
+      for (final status in [
+        WithdrawalStatus.pending,
+        WithdrawalStatus.approved,
+      ]) {
+        balances.now(balances.withdrawal!.copyWith(status: status));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tarik saldo')); // one at a time
+        await tester.pumpAndSettle();
+        expect(sheet, findsNothing);
+      }
+      expect(find.text('Disetujui'), findsOneWidget);
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+      expect(find.text('Disetujui'), findsNothing);
+
+      // No push needed: the card comes with the live update.
+      balances.now(
+        balances.withdrawal!.copyWith(
+          status: WithdrawalStatus.paid,
+          reference: 'FT1',
+          settledAt: DateTime.now(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rp. 1.250.000 sudah ditransfer'), findsOneWidget);
+      await tester.tap(find.text('Saldo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nomor referensi bank: FT1'), findsOneWidget);
+      await tester.tap(find.text('Oke, mengerti'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sudah ditransfer'), findsNothing);
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MToast), findsNothing);
+
+      // Next time only the amount is left to fill in.
+      await tester.tap(find.text('Saldo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tarik saldo'));
+      await tester.pumpAndSettle();
+      expect(fields, findsOneWidget);
+      expect(find.text('BCA 1234567890'), findsOneWidget);
+      await tester.tap(find.text('Ubah'));
+      await tester.pumpAndSettle();
+      expect(fields, findsNWidgets(4));
+    });
+
+    testWidgets('the push opens the balance', (tester) async {
+      wholeApp = true;
+      addTearDown(() => wholeApp = false);
+      await start(tester, _courier, PartnerMode.kurir, [topUp]);
+      drivers.live.add(driver);
+      orders.mine.add([]);
+      orders.pool.add([]);
+      balances.now(
+        Withdrawal(
+          id: 'w',
+          driverId: 'kiki',
+          amount: 50000,
+          status: WithdrawalStatus.rejected,
+          reason: 'Nomor salah',
+          createdAt: DateTime.now(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      push.open({'type': 'withdrawal', 'withdrawal_id': 'w'});
+      await tester.pumpAndSettle();
+      expect(find.text('Tarik saldo'), findsOneWidget);
+      expect(find.text('Alasan: Nomor salah'), findsOneWidget);
+    });
+
+    testWidgets('a shop asks the same way, and its push opens its balance', (
+      tester,
+    ) async {
+      wholeApp = true;
+      addTearDown(() => wholeApp = false);
+      await start(tester, _merchant, PartnerMode.foodGroceries, [topUp]);
+      // Of the kurir's balance, which this mode does not show.
+      push.open({'type': 'withdrawal', 'withdrawal_id': 'w'});
+      await tester.pumpAndSettle();
+      expect(find.text('Tarik saldo'), findsNothing);
+      push.open({
+        'type': 'withdrawal',
+        'withdrawal_id': 'w',
+        'partner_id': 'warung',
+      });
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tarik saldo'));
+      await tester.pumpAndSettle();
+      final fields = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      );
+      for (final (i, text) in [
+        '50000',
+        'BRI',
+        '1234567890',
+        'Mia Rumengan',
+      ].indexed) {
+        await tester.enterText(fields.at(i), text);
+      }
+      await tester.pump();
+      await tester.tap(find.text('Tarik Rp. 50.000'));
+      await tester.pumpAndSettle();
+      expect(balances.requested.single.$6, 'warung');
+      expect(find.text('Menunggu persetujuan'), findsOneWidget);
+    });
+
+    testWidgets('a suspended one still gets to their money', (tester) async {
+      await start(tester, _courier, PartnerMode.kurir, [topUp]);
+      drivers.live.add(driver.copyWith(status: DriverStatus.suspended));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('SALDO'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tarik saldo'), findsOneWidget);
+    });
   });
 
   testWidgets('every place that says to contact Mapalus opens WhatsApp', (

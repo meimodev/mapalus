@@ -54,6 +54,10 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           _menuPage('/partners', const PartnersScreen()),
           _menuPage('/orders', const OrdersScreen()),
           _menuPage('/balances', const BalancesScreen()),
+          _menuPage(
+            '/balances/withdrawals',
+            const BalancesScreen(withdrawals: true),
+          ),
         ],
       ),
     ],
