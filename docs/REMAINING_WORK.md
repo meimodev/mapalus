@@ -28,12 +28,10 @@ change that finishes it.
 - Order numbers, shop hours (ADR-0016) and the order alarm (ADR-0017) are on the hosted project since 2026-12-29: four
   migrations and the new `push`. A partner app from before that has no switch for "Siap terima pesanan", so its courier is not
   told of "Antar sekarang" orders: give couriers only the new version.
-- Couriers and shops ask for their balance in the app, and an admin approves, transfers and records it (ADR-0019). The migration
-  `20261230090000_withdrawals.sql` is on the hosted database since 2026-12-30. `20261230120000_withdrawal_hold.sql`, which takes the
-  amount when it is asked for, is **not yet**. Put it there before the new console and partner app go out.
-- Couriers and shops top up in the app with a photo of the transfer, and an admin confirms it (ADR-0020). `20261230150000_top_up_requests.sql`
-  and `20261230210000_shop_top_ups.sql` are **not yet** on the hosted database; they go with the one above. So does
-  `20261230180000_courier_bank_account.sql`: without it the new partner app cannot sign up a courier, and the console cannot save one. Then fill in Mapalus's bank account in the console, Saldo → Pengaturan.
+- Couriers and shops ask for their balance in the app, and an admin approves, transfers and records it (ADR-0019). They top up there
+  with a photo of the transfer, which an admin confirms (ADR-0020). Couriers give their bank account at sign-up. The five migrations are
+  on the hosted database since 2026-12-30. **Still to do:** fill in Mapalus's bank account in the console,
+  Saldo → Pengaturan. Nobody can top up without it.
 
 ## A. Code work, done 2026-12-25
 
