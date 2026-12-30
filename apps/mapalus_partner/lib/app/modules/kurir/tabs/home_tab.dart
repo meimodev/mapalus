@@ -55,6 +55,7 @@ class HomeTab extends ConsumerWidget {
           _Header(driver),
           Gap.h16,
           if (driver.onDuty) const AlarmPermissionCard(),
+          const TopUpNotice(),
           const WithdrawalNotice(),
           if (!orders.hasValue)
             orders.hasError

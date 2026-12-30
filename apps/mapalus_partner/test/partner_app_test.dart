@@ -202,10 +202,22 @@ class _Output extends Fake implements ReportOutput {
 }
 
 class _App extends Fake implements AppRepo {
-  static bool balances = true;
+  static const _on = BalanceSettings(
+    active: true,
+    bank: 'BCA',
+    accountNumber: '9988776655',
+    accountOwner: 'Mapalus',
+  );
+  static BalanceSettings settings = _on;
+
+  /// For one test.
+  static void use(BalanceSettings value) {
+    settings = value;
+    addTearDown(() => settings = _on);
+  }
+
   @override
-  Future<BalanceSettings> getBalanceSettings() async =>
-      BalanceSettings(active: balances);
+  Future<BalanceSettings> getBalanceSettings() async => settings;
 }
 
 const BalanceOwner _ofKiki = (driverId: 'kiki', partnerId: null);
@@ -244,6 +256,16 @@ class _Balances extends Fake implements BalanceRepo {
   }) async {
     requested.add((id, amount, bank, accountNumber, accountOwner, partnerId));
     if (refuse case final error?) throw error;
+    entries.insert(
+      0,
+      BalanceEntry(
+        id: 'w$id',
+        kind: BalanceKind.withdrawal,
+        amount: -amount,
+        reference: id,
+        createdAt: DateTime.now(),
+      ),
+    );
     now(
       Withdrawal(
         id: id,
@@ -263,13 +285,58 @@ class _Balances extends Fake implements BalanceRepo {
   Future<void> markWithdrawalSeen(String id) async =>
       now(withdrawal!.copyWith(seen: true));
 
+  final _liveTopUps = StreamController<List<TopUp>>.broadcast();
+  TopUp? topUp;
+  final sent = <(String, BalanceOwner, double)>[];
+
+  /// As [now], for a top-up.
+  void nowTopUp(TopUp value) => _liveTopUps.add([topUp = value]);
+
   @override
-  Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) {
+  Stream<List<TopUp>> watchTopUps({
+    BalanceOwner? owner,
+    List<TopUpStatus> statuses = TopUpStatus.values,
+    int limit = 0,
+  }) async* {
+    expect(owner, anyOf(_ofKiki, _ofWarung));
+    yield [?topUp];
+    yield* _liveTopUps.stream;
+  }
+
+  @override
+  Future<void> requestTopUp(
+    String id, {
+    required BalanceOwner owner,
+    required double amount,
+    required File proof,
+  }) async {
+    sent.add((id, owner, amount));
+    if (refuse case final error?) throw error;
+    nowTopUp(
+      TopUp(
+        id: id,
+        driverId: owner.driverId,
+        partnerId: owner.partnerId,
+        amount: amount,
+        status: TopUpStatus.pending,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+
+  @override
+  Future<void> markTopUpSeen(String id) async =>
+      nowTopUp(topUp!.copyWith(seen: true));
+
+  @override
+  Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) async* {
     asked.add(owner);
-    return Stream.value((
+    BalanceView view() => (
       amount: entries.fold<double>(0, (sum, e) => sum + e.amount),
       entries: entries.take(limit).toList(),
-    ));
+    );
+    yield view();
+    yield* _live.stream.map((_) => view());
   }
 }
 
@@ -487,8 +554,7 @@ void main() {
   testWidgets('without a shop: sign up as courier, then take an order', (
     tester,
   ) async {
-    _App.balances = false;
-    addTearDown(() => _App.balances = true);
+    _App.use(const BalanceSettings());
     await start(tester, _courier);
     expect(find.text('Makanan & Minuman'), findsNothing);
     expect(find.text('Laundry'), findsNothing);
@@ -500,16 +566,20 @@ void main() {
 
     // Name and phone come from the profile. The ID photos are still missing.
     final submit = find.widgetWithText(MButton, 'Daftar');
-    Future<void> toSubmit() => tester.scrollUntilVisible(
-      submit,
-      200,
-      scrollable: find
-          .descendant(
-            of: find.byType(KurirOnboardingScreen),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
+    Future<void> toSubmit() async {
+      await tester.scrollUntilVisible(
+        submit,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(KurirOnboardingScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.pumpAndSettle();
+    }
+
     for (final photo in IdPhoto.values) {
       await toSubmit();
       expect(tester.widget<MButton>(submit).onPressed, isNull);
@@ -520,6 +590,31 @@ void main() {
       tester
           .widget<PhotoField>(field)
           .onPicked(File('assets/icons/icon-1024x1024.png'));
+      await tester.pumpAndSettle();
+    }
+    await toSubmit();
+    expect(tester.widget<MButton>(submit).onPressed, isNull);
+    // Still missing: the bank account.
+    for (final (label, text) in [
+      ('Bank', 'BRI'),
+      ('Nomor rekening', '5123-0100'),
+      ('Nama pemilik rekening', 'Kiki Rumondor'),
+    ]) {
+      final field = find.widgetWithText(MField, label);
+      await tester.scrollUntilVisible(
+        field,
+        -200,
+        scrollable: find
+            .descendant(
+              of: find.byType(KurirOnboardingScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.enterText(
+        find.descendant(of: field, matching: find.byType(TextField)),
+        text,
+      );
       await tester.pumpAndSettle();
     }
     // A refusal must not look like success.
@@ -537,6 +632,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(drivers.registered.single.id, 'kiki');
     expect(drivers.registered.single.phone, '+6281234567890');
+    expect(drivers.registered.single.bank, 'BRI');
+    expect(drivers.registered.single.accountNumber, '51230100');
+    expect(drivers.registered.single.accountOwner, 'Kiki Rumondor');
     expect(find.text('Menunggu verifikasi'), findsOneWidget);
 
     drivers.live.add(
@@ -680,7 +778,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('+Rp. 50.000'), findsOneWidget);
     expect(find.text('-Rp. 33.000'), findsOneWidget);
-    expect(find.text('Isi saldo lewat WhatsApp'), findsOneWidget);
+    expect(find.text('ID kurir kiki'), findsOneWidget);
     expect(balances.asked.toSet(), {(driverId: 'kiki', partnerId: null)});
   });
 
@@ -1140,7 +1238,7 @@ void main() {
     expect(find.textContaining('Saldo kamu -Rp. 12.500'), findsOneWidget);
     await tester.tap(find.text('Isi saldo'));
     await tester.pumpAndSettle();
-    expect(find.text('Isi saldo lewat WhatsApp'), findsOneWidget);
+    expect(find.text('ID kurir kiki'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget); // the tab, not a page
 
     orders.pool.add([
@@ -1263,16 +1361,14 @@ void main() {
       );
 
       expect(find.text('Menunggu persetujuan'), findsOneWidget);
-      for (final status in [
-        WithdrawalStatus.pending,
-        WithdrawalStatus.approved,
-      ]) {
-        balances.now(balances.withdrawal!.copyWith(status: status));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Tarik saldo')); // one at a time
-        await tester.pumpAndSettle();
-        expect(sheet, findsNothing);
-      }
+      expect(find.text('-Rp. 1.250.000'), findsOneWidget); // in the history
+      await tester.tap(find.text('Tarik saldo')); // nothing is left
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      balances.now(
+        balances.withdrawal!.copyWith(status: WithdrawalStatus.approved),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Disetujui'), findsOneWidget);
       await tester.tap(find.text('Dashboard'));
       await tester.pumpAndSettle();
@@ -1291,6 +1387,7 @@ void main() {
       await tester.tap(find.text('Saldo'));
       await tester.pumpAndSettle();
       expect(find.text('Nomor referensi bank: FT1'), findsOneWidget);
+      balances.entries.insert(0, topUp); // filled again, for the next time
       await tester.tap(find.text('Oke, mengerti'));
       await tester.pumpAndSettle();
       expect(find.text('Sudah ditransfer'), findsNothing);
@@ -1308,6 +1405,34 @@ void main() {
       await tester.tap(find.text('Ubah'));
       await tester.pumpAndSettle();
       expect(fields, findsNWidgets(4));
+    });
+
+    testWidgets('the first time to the account of the sign-up', (tester) async {
+      await start(tester, _courier, PartnerMode.kurir, [topUp]);
+      drivers.live.add(
+        driver.copyWith(
+          bank: 'BRI',
+          accountNumber: '51230100',
+          accountOwner: 'Kiki Rumondor',
+        ),
+      );
+      orders.mine.add([]);
+      orders.pool.add([]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Saldo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tarik saldo'));
+      await tester.pumpAndSettle();
+      expect(find.text('BRI 51230100'), findsOneWidget);
+      await tester.tap(find.text('Tarik semua'));
+      await tester.pump();
+      await tester.tap(find.text('Tarik Rp. 1.250.000'));
+      await tester.pumpAndSettle();
+      final asked = balances.requested.single;
+      expect(
+        (asked.$3, asked.$4, asked.$5),
+        ('BRI', '51230100', 'Kiki Rumondor'),
+      );
     });
 
     testWidgets('the push opens the balance', (tester) async {
@@ -1369,6 +1494,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(balances.requested.single.$6, 'warung');
       expect(find.text('Menunggu persetujuan'), findsOneWidget);
+      expect(find.text('Rp. 1.200.000'), findsOneWidget); // taken at once
+      for (final status in [
+        WithdrawalStatus.pending,
+        WithdrawalStatus.approved,
+      ]) {
+        balances.now(balances.withdrawal!.copyWith(status: status));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Tarik saldo')); // one at a time
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsNothing);
+      }
     });
 
     testWidgets('a suspended one still gets to their money', (tester) async {
@@ -1378,6 +1514,206 @@ void main() {
       await tester.tap(find.text('SALDO'));
       await tester.pumpAndSettle();
       expect(find.text('Tarik saldo'), findsOneWidget);
+    });
+  });
+
+  group('topping up', () {
+    final driver = Driver(
+      id: 'kiki',
+      name: 'Kiki',
+      status: DriverStatus.approved,
+      createdAt: DateTime.now(),
+    );
+    Future<void> openBalance(WidgetTester tester) async {
+      await start(tester, _courier, PartnerMode.kurir);
+      drivers.live.add(driver);
+      orders.mine.add([]);
+      orders.pool.add([]);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Saldo'));
+      await tester.pumpAndSettle();
+    }
+
+    final sheet = find.byType(BottomSheet);
+
+    testWidgets('sends the proof once, waits, and reads how it ended', (
+      tester,
+    ) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      await openBalance(tester);
+      await tester.tap(find.byTooltip('Salin ID kurir'));
+      await tester.pumpAndSettle();
+      expect(copied, 'kiki'); // without the label
+      expect(find.byTooltip('Tersalin'), findsOneWidget);
+
+      await tester.tap(find.text('Isi saldo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Transfer ke BCA'), findsOneWidget);
+      expect(find.text('a.n. Mapalus'), findsOneWidget);
+      await tester.tap(find.byTooltip('Salin nomor rekening'));
+      await tester.pump();
+      expect(copied, '9988776655');
+
+      final amount = find.descendant(
+        of: sheet,
+        matching: find.byType(TextField),
+      );
+      MButton button() => tester.widget<MButton>(
+        find.descendant(of: sheet, matching: find.byType(MButton)).last,
+      );
+      await tester.enterText(amount, '100000');
+      await tester.pump();
+      expect(button().onPressed, isNull); // no proof yet
+      tester
+          .widget<PhotoField>(find.byType(PhotoField))
+          .onPicked(File('assets/icons/icon-1024x1024.png'));
+      await tester.pump();
+      for (final wrong in ['49999', '1000001']) {
+        await tester.enterText(amount, wrong);
+        await tester.pump();
+        expect(button().onPressed, isNull);
+      }
+      expect(find.text('Paling banyak Rp. 1.000.000'), findsOneWidget);
+      await tester.enterText(amount, '100000');
+      await tester.pumpAndSettle();
+
+      final send = find.text('Kirim bukti Rp. 100.000');
+      await tester.ensureVisible(send);
+      balances.refuse = const AppException('network');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Koneksi internet'), findsOneWidget);
+      balances.refuse = null;
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      final [first, second] = balances.sent;
+      expect(second, first); // the same id, so it is asked once
+      expect((first.$2, first.$3), (_ofKiki, 100000));
+
+      expect(find.text('Isi saldo sedang dicek'), findsOneWidget);
+      expect(find.text('Rp. 0'), findsOneWidget); // nothing is added yet
+      await tester.tap(find.text('Isi saldo')); // one at a time
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+
+      await tester.tap(find.text('Dashboard'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MToast), findsNothing);
+      balances.nowTopUp(
+        balances.topUp!.copyWith(
+          status: TopUpStatus.rejected,
+          reason: 'Uang belum masuk',
+          settledAt: DateTime.now(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Isi saldo Rp. 100.000 ditolak'), findsOneWidget);
+      await tester.tap(find.text('Saldo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Alasan: Uang belum masuk'), findsOneWidget);
+      await tester.tap(find.text('Oke, mengerti'));
+      await tester.pumpAndSettle();
+      expect(find.text('Isi saldo ditolak'), findsNothing);
+      await tester.tap(find.text('Isi saldo')); // and again
+      await tester.pumpAndSettle();
+      expect(sheet, findsOneWidget);
+    });
+
+    testWidgets('fills it before balances are switched on', (tester) async {
+      _App.use(_App._on.copyWith(active: false));
+      await openBalance(tester);
+      await tester.tap(find.text('Isi saldo'));
+      await tester.pumpAndSettle();
+      expect(find.text('9988776655'), findsOneWidget);
+    });
+
+    testWidgets('not without an account to transfer to', (tester) async {
+      _App.use(const BalanceSettings(active: true));
+      await openBalance(tester);
+      await tester.tap(find.text('Isi saldo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('belum diatur admin'), findsOneWidget);
+      expect(find.byType(PhotoField), findsNothing);
+
+      // Filled in since.
+      _App.settings = _App._on;
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('9988776655'), findsOneWidget);
+    });
+
+    testWidgets('the push opens the balance', (tester) async {
+      wholeApp = true;
+      addTearDown(() => wholeApp = false);
+      await start(tester, _courier, PartnerMode.kurir);
+      drivers.live.add(driver);
+      orders.mine.add([]);
+      orders.pool.add([]);
+      balances.nowTopUp(
+        TopUp(
+          id: 't',
+          driverId: 'kiki',
+          amount: 50000,
+          status: TopUpStatus.confirmed,
+          createdAt: DateTime.now(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Rp. 50.000 masuk ke saldo'), findsOneWidget);
+      push.open({'type': 'top_up', 'top_up_id': 't'});
+      await tester.pumpAndSettle();
+      expect(find.text('Isi saldo berhasil'), findsOneWidget);
+    });
+
+    testWidgets('a shop does the same, and its push opens its balance', (
+      tester,
+    ) async {
+      wholeApp = true;
+      addTearDown(() => wholeApp = false);
+      await start(tester, _merchant, PartnerMode.foodGroceries);
+      push.open({'type': 'top_up', 'top_up_id': 't', 'partner_id': 'warung'});
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Isi saldo'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: sheet, matching: find.byType(TextField)),
+        '60000',
+      );
+      tester
+          .widget<PhotoField>(find.byType(PhotoField))
+          .onPicked(File('assets/icons/icon-1024x1024.png'));
+      await tester.pumpAndSettle();
+      final send = find.text('Kirim bukti Rp. 60.000');
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(
+        (balances.sent.single.$2, balances.sent.single.$3),
+        (_ofWarung, 60000),
+      );
+      expect(find.text('Isi saldo sedang dicek'), findsOneWidget);
+      await tester.tap(find.text('Isi saldo')); // one at a time
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      balances.nowTopUp(
+        balances.topUp!.copyWith(
+          status: TopUpStatus.confirmed,
+          settledAt: DateTime.now(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Isi saldo berhasil'), findsOneWidget);
     });
   });
 

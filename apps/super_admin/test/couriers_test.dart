@@ -1,13 +1,31 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:super_admin/app/modules/couriers_screen.dart';
 import 'package:super_admin/shared/admin_theme.dart';
+import 'package:super_admin/shared/admin_widgets.dart';
 
 final _now = DateTime(2026);
 
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9'
+  'awAAAABJRU5ErkJggg==',
+);
+
 class _Drivers extends Fake implements DriverRepo {
+  final photosOf = {'kiki'};
+
+  @override
+  Future<Uint8List?> idPhoto(String id, IdPhoto photo) async =>
+      photosOf.contains(id) ? _png : null;
+
+  @override
+  Future<void> deleteIdPhotos(String id) async => photosOf.remove(id);
+
   final saved = <Driver>[];
   final decided = <(String, DriverStatus)>[];
 
@@ -121,7 +139,24 @@ void main() {
     expect(drivers.saved, isEmpty);
 
     await tester.enterText(phone, '0812 0000 0000');
-    await tester.enterText(find.byType(TextField).last, 'DB 1 AB');
+    Finder field(String label) => find.descendant(
+      of: find.widgetWithText(AdminTextField, label),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field('Plat'), 'DB 1 AB');
+    await tester.enterText(field('Nomor rekening'), '1234-5678 90');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Lengkapi bank'), findsOneWidget);
+    expect(drivers.saved, isEmpty);
+    await tester.enterText(field('Bank'), 'B' * 41);
+    await tester.enterText(field('Nama pemilik rekening'), 'Rio Mandagi');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('paling banyak 40'), findsOneWidget);
+    expect(drivers.saved, isEmpty);
+    await tester.enterText(field('Bank'), 'BRI');
+    await tester.enterText(field('Nama pemilik rekening'), 'Rio Mandagi');
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     final saved = drivers.saved.single;
@@ -129,10 +164,40 @@ void main() {
       (saved.id, saved.phone, saved.plate),
       ('rio', '+6281200000000', 'DB 1 AB'),
     );
+    expect(
+      (saved.bank, saved.accountNumber, saved.accountOwner),
+      ('BRI', '1234567890', 'Rio Mandagi'),
+    );
 
     await tester.tap(find.text('Aktifkan'));
     await tester.pumpAndSettle();
     expect(drivers.decided, [('rio', DriverStatus.approved)]);
+  });
+
+  testWidgets('the ID photos stay until the kurir asks to delete them', (
+    tester,
+  ) async {
+    final drivers = await open(tester);
+    final delete = find.text('Hapus foto KTP');
+    await tester.tap(find.text('Rio')); // has none
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada foto'), findsNWidgets(2));
+    expect(delete, findsNothing);
+
+    await tester.tap(find.text('Kiki'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada foto'), findsNothing);
+    for (final answer in ['Batal', 'Hapus foto']) {
+      expect(drivers.photosOf, {'kiki'});
+      await tester.ensureVisible(delete);
+      await tester.tap(delete);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+    }
+    expect(drivers.photosOf, isEmpty);
+    expect(find.text('Tidak ada foto'), findsNWidgets(2));
+    expect(delete, findsNothing);
   });
 
   testWidgets('suspending warns about an order on the way', (tester) async {

@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
@@ -7,6 +5,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import '../../shared/list_window.dart';
+import 'id_photos.dart';
 
 /// Verifikasi kurir — two views over the same Driver population (see CONTEXT.md
 /// "Antrean vs Riwayat"). **Antrean**: the live `pending` vetting queue, worked
@@ -25,12 +24,6 @@ final _historyProvider = StreamProvider.autoDispose<ListPage<Driver>>((ref) {
       .watchDecided(latest: true, limit: window.rows + 1)
       .map((loaded) => pageOf(loaded, window));
 });
-
-/// Null if the kurir sent none, as with an older partner app.
-final idPhotoProvider = FutureProvider.autoDispose
-    .family<Uint8List?, (String, IdPhoto)>(
-      (ref, key) => ref.watch(driverRepoProvider).idPhoto(key.$1, key.$2),
-    );
 
 class DriverApprovalScreen extends ConsumerStatefulWidget {
   const DriverApprovalScreen({super.key});
@@ -205,22 +198,27 @@ class _DriverDetail extends ConsumerWidget {
                   AdminField(label: 'Telepon', value: driver.phone),
                   AdminField(label: 'Kendaraan', value: driver.vehicle),
                   AdminField(label: 'Plat', value: driver.plate),
-                  const SizedBox(height: AdminSpace.x5),
-                  Wrap(
-                    spacing: AdminSpace.x4,
-                    runSpacing: AdminSpace.x4,
-                    children: [
-                      for (final photo in IdPhoto.values)
-                        _IdPhoto(driverId: driver.id, photo: photo),
-                    ],
+                  // For the transfer when they withdraw. None from an older partner app.
+                  AdminField(
+                    label: 'Rekening',
+                    value: driver.bank.isEmpty
+                        ? ''
+                        : '${driver.bank} ${driver.accountNumber} a.n. ${driver.accountOwner}',
                   ),
+                  if (driver.bank.isNotEmpty)
+                    OtherNameWarning(
+                      name: driver.name,
+                      owner: driver.accountOwner,
+                    ),
+                  const SizedBox(height: AdminSpace.x5),
+                  IdPhotos(driverId: driver.id),
                 ],
               ),
             ),
           ),
           const SizedBox(height: AdminSpace.x3),
           Text(
-            'Foto dihapus permanen begitu kamu menolak atau menyetujui.',
+            'Foto disimpan sampai kurir minta dihapus atau menghapus akunnya.',
             style: context.adminText.small,
           ),
           const SizedBox(height: AdminSpace.x5),
@@ -240,62 +238,6 @@ class _DriverDetail extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _IdPhoto extends ConsumerWidget {
-  const _IdPhoto({required this.driverId, required this.photo});
-  final String driverId;
-  final IdPhoto photo;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final key = idPhotoProvider((driverId, photo));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(photo.label, style: context.adminText.label),
-        const SizedBox(height: AdminSpace.x2),
-        Container(
-          width: 280,
-          height: 200,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: context.colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(AdminRadius.md),
-          ),
-          child: ref
-              .watch(key)
-              .when(
-                loading: () => const CircularProgressIndicator(),
-                error: (e, _) => AdminButton(
-                  label: 'Gagal memuat, coba lagi',
-                  variant: AdminButtonVariant.secondary,
-                  onPressed: () => ref.invalidate(key),
-                ),
-                data: (bytes) => bytes == null
-                    ? Text('Tidak ada foto', style: context.adminText.body)
-                    : InkWell(
-                        onTap: () => showDialog<void>(
-                          context: context,
-                          builder: (_) => Dialog(
-                            child: InteractiveViewer(
-                              maxScale: 6,
-                              child: Image.memory(bytes),
-                            ),
-                          ),
-                        ),
-                        child: Image.memory(
-                          bytes,
-                          width: 280,
-                          height: 200,
-                          semanticLabel: '${photo.label}, perbesar',
-                        ),
-                      ),
-              ),
-        ),
-      ],
     );
   }
 }

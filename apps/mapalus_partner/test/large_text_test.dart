@@ -30,7 +30,7 @@ const _merchant = UserApp(
   partnerId: 'warung',
 );
 const _courier = UserApp(
-  id: 'kurir',
+  id: 'Xk3QvB9wZr7TnLm2YcHd5PsGa8Ue', // as long as a real one
   name: 'Stevanus Lumentut',
   phone: '+6281234567890',
 );
@@ -199,13 +199,36 @@ class _Products extends Fake implements ProductRepo {
 
 class _App extends Fake implements AppRepo {
   @override
-  Future<BalanceSettings> getBalanceSettings() async =>
-      const BalanceSettings(active: true);
+  Future<BalanceSettings> getBalanceSettings() async => const BalanceSettings(
+    active: true,
+    bank: 'Bank SulutGo',
+    accountNumber: '01234567890123',
+    accountOwner: 'PT Mapalus Karya Bersama',
+  );
 }
 
 class _Balances extends Fake implements BalanceRepo {
-  _Balances(this.withdrawal);
+  _Balances(this.withdrawal, this.topUp);
   final WithdrawalStatus? withdrawal;
+  final TopUpStatus? topUp;
+  @override
+  Stream<List<TopUp>> watchTopUps({
+    BalanceOwner? owner,
+    List<TopUpStatus> statuses = TopUpStatus.values,
+    int limit = 0,
+  }) => Stream.value([
+    if (topUp case final status?)
+      TopUp(
+        id: 't',
+        driverId: owner!.driverId,
+        partnerId: owner.partnerId,
+        amount: 1000000,
+        status: status,
+        reason: 'Uang yang masuk Rp 50.000. Kirim ulang dengan jumlah itu',
+        createdAt: _now,
+      ),
+  ]);
+
   @override
   Stream<List<Withdrawal>> watchWithdrawals({
     BalanceOwner? owner,
@@ -313,6 +336,7 @@ typedef _Case = ({
   DriverStatus? driver,
   String? tap,
   WithdrawalStatus? withdrawal,
+  TopUpStatus? topUp,
 });
 
 _Case _as(
@@ -321,12 +345,14 @@ _Case _as(
   DriverStatus? driver = DriverStatus.approved,
   String? tap,
   WithdrawalStatus? withdrawal,
+  TopUpStatus? topUp,
 }) => (
   user: user,
   screen: screen,
   driver: driver,
   tap: tap,
   withdrawal: withdrawal,
+  topUp: topUp,
 );
 
 // Not pumpAndSettle: a loading shimmer never stops.
@@ -358,7 +384,7 @@ Future<void> _pumpCase(WidgetTester tester, _Case c) async {
         userRepoProvider.overrideWithValue(_Users()),
         pushServiceProvider.overrideWithValue(_Push()),
         orderRepoProvider.overrideWithValue(_Orders()),
-        balanceRepoProvider.overrideWithValue(_Balances(c.withdrawal)),
+        balanceRepoProvider.overrideWithValue(_Balances(c.withdrawal, c.topUp)),
         appRepoProvider.overrideWithValue(_App()),
         productRepoProvider.overrideWithValue(_Products()),
         partnerRepoProvider.overrideWithValue(_Shops()),
@@ -371,9 +397,9 @@ Future<void> _pumpCase(WidgetTester tester, _Case c) async {
   await loadGoldenFonts(tester, settle: false);
   await _settle(tester);
   if (c.tap case final label?) {
-    await tester.ensureVisible(find.text(label));
+    await tester.ensureVisible(find.text(label).first);
     await tester.pump();
-    await tester.tap(find.text(label));
+    await tester.tap(find.text(label).first);
     await _settle(tester);
   }
 }
@@ -475,6 +501,28 @@ void main() {
       driver: DriverStatus.suspended,
       withdrawal: WithdrawalStatus.paid,
     ),
+    for (final status in TopUpStatus.values)
+      'top-up, ${status.name}': _as(
+        _courier,
+        const BalanceScreen(),
+        topUp: status,
+      ),
+    'top-up, on the dashboard': _as(
+      _courier,
+      kurir,
+      topUp: TopUpStatus.rejected,
+    ),
+    'top-up, shop': _as(
+      _merchant,
+      const BalanceScreen(),
+      topUp: TopUpStatus.pending,
+    ),
+    'top-up, on the shop dashboard': _as(
+      _merchant,
+      const DashboardScreen(),
+      topUp: TopUpStatus.rejected,
+    ),
+    'top up': _as(_courier, const BalanceScreen(), tap: 'Isi saldo'),
     'withdraw, first time': _as(
       _courier,
       const BalanceScreen(),
@@ -542,6 +590,9 @@ void main() {
     ('withdrawal, shop', 'withdrawal_shop'),
     ('withdrawal, on the shop dashboard', 'withdrawal_shop_dashboard'),
     ('withdrawal, on the dashboard', 'withdrawal_paid'),
+    ('top-up, pending', 'top_up_pending'),
+    ('top-up, on the shop dashboard', 'top_up_shop_dashboard'),
+    ('top up', 'top_up_sheet'),
     ('withdraw, first time', 'withdraw_sheet'),
     ('withdraw, again', 'withdraw_sheet_again'),
     ('settings, merchant', 'settings_screen'),

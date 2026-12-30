@@ -54,7 +54,7 @@ class _MyAppState extends ConsumerState<MyApp> {
   void _openNotification(Map<String, dynamic> data) {
     final orderId = data['order_id'];
     final router = ref.read(appRouterProvider);
-    if (data['type'] == 'withdrawal') {
+    if (data['type'] == 'withdrawal' || data['type'] == 'top_up') {
       // One account that is both has two balances: the notice waits until they switch to the other service.
       final mode = ref.read(partnerModeProvider);
       if (data['partner_id'] != null) {

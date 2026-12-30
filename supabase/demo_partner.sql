@@ -12,6 +12,7 @@ select ('20000000-0000-0000-0000-00000000000' || n)::uuid as id, n from generate
 
 delete from public.balance_entries where driver_id like 'demo-%' or partner_id in (select id from shop);
 delete from public.withdrawals where driver_id like 'demo-%' or partner_id in (select id from shop);
+delete from public.top_ups where driver_id like 'demo-%' or partner_id in (select id from shop);
 delete from public.order_declines where driver_id like 'demo-%';
 delete from public.orders where partner_id in (select id from shop);
 delete from public.products where partner_id in (select id from shop);
@@ -73,6 +74,14 @@ insert into public.drivers (id, name, status) values ('demo-kurir-lama', 'Ferry 
 update public.drivers set decided_by = 'admin@example.com',
   decided_at = now() - case id when 'demo-kurir' then interval '9 days' when 'demo-kurir-minus' then interval '3 days' else interval '2 hours' end
 where id in ('demo-kurir', 'demo-kurir-minus', 'demo-kurir-stop');
+
+-- The bank account of the sign-up; the others signed up before it was asked for. One is in another name.
+update public.drivers d set bank = a.bank, account_number = a.number, account_owner = a.owner
+from (values
+  ('demo-kurir', 'BRI', '512301004567890', 'Kiki Rumondor'), ('demo-kurir-minus', 'BNI', '0287712345', 'Jefri Lasut'),
+  ('demo-kurir-menunggu', 'Bank SulutGo', '01102030409999', 'Stenly Wowor'), ('demo-antre-1', 'BCA', '7890001112', 'Fransiska Wilhelmina Mangindaan-Rumengan'),
+  ('demo-antre-2', 'BRI', '512301009876543', 'Ivonne Pontoh')
+) a(id, bank, number, owner) where d.id = a.id;
 
 -- Who the console opens as, and a login that a new shop cannot take: 0812 0000 001.
 insert into public.admins values ('demo-admin') on conflict do nothing;
@@ -234,7 +243,7 @@ from public.orders o, (values ('CLAIM', -1, interval '30 sec'), ('RELEASE', 1, i
 where o.id = 'de300014-0000-0000-0000-000000000000';
 
 insert into public.balance_entries (driver_id, partner_id, kind, amount, reference, note, recorded_by, created_at) values
-  ('demo-kurir', null, 'TOP_UP', 560000, 'DEMO-1', '', 'demo', now() - interval '2 days'),
+  ('demo-kurir', null, 'TOP_UP', 640000, 'DEMO-1', '', 'demo', now() - interval '2 days'),
   ('demo-kurir', null, 'CORRECTION', -5000, 'DEMO-2', 'Salah catat isi saldo', 'demo', now() - interval '1 day'),
   ('demo-kurir', null, 'PAYOUT', -50000, 'DEMO-3', 'Saldo ditarik', 'demo', now() - interval '20 hours'),
   ('demo-kurir-siap', null, 'TOP_UP', 275000, 'DEMO-9', '', 'demo', now() - interval '1 day'),
@@ -245,10 +254,11 @@ insert into public.balance_entries (driver_id, partner_id, kind, amount, referen
   (null, '20000000-0000-0000-0000-000000000001', 'CORRECTION', 10000, 'DEMO-8', 'Komisi dikembalikan', 'demo', now() - interval '2 days'),
   (null, '20000000-0000-0000-0000-000000000005', 'CORRECTION', -100000, 'DEMO-10', 'Refund ke pelanggan, Order lama', 'demo', now() - interval '1 day');
 
--- Withdrawals, for the console's queue and for the app of each: two to approve, one of a courier who has spent it since, one to
--- transfer to an account in another name, and three that ended. Rio and the laundry have not read theirs yet.
+-- Withdrawals, for the console's queue and for the app of each: three to approve, one of them of a courier whose balance fell below
+-- zero since, one to transfer to an account in another name, and three that ended. Rio and the laundry have not read theirs yet.
 insert into public.balance_entries (driver_id, partner_id, kind, amount, reference, recorded_by, created_at) values
-  ('demo-kurir-stop', null, 'TOP_UP', 150000, 'DEMO-11', 'demo', now() - interval '8 days');
+  ('demo-kurir-stop', null, 'TOP_UP', 150000, 'DEMO-11', 'demo', now() - interval '8 days'),
+  ('demo-kurir-minus', null, 'TOP_UP', 40000, 'DEMO-12', 'demo', now() - interval '8 days');
 insert into public.withdrawals
   (id, driver_id, partner_id, name, phone, amount, bank, account_number, account_owner, status, reference, reason, seen, settled_by, settled_at, created_at)
 select w.id::uuid, w.driver_id, w.partner_id::uuid, coalesce(d.name, p.name), coalesce(d.phone, p.phone), w.amount, w.bank, w.account_number,
@@ -264,8 +274,29 @@ from (values
 ) w(id, driver_id, partner_id, amount, bank, account_number, account_owner, status, reference, reason, seen, asked, ended)
 left join public.drivers d on d.id = w.driver_id left join public.partners p on p.id = w.partner_id::uuid;
 insert into public.balance_entries (driver_id, partner_id, kind, amount, reference, recorded_by, created_at)
-select driver_id, partner_id, 'WITHDRAWAL', -amount, id::text, 'demo', created_at + interval '10 minutes'
-from public.withdrawals where id::text like 'de3a%' and status in ('APPROVED', 'PAID');
+select driver_id, partner_id, 'WITHDRAWAL', -amount, id::text, 'demo', created_at
+from public.withdrawals where id::text like 'de3a%'
+union all
+select driver_id, partner_id, 'WITHDRAWAL_RETURN', amount, id::text, 'demo', settled_at
+from public.withdrawals where id::text like 'de3a%' and status = 'REJECTED';
+
+-- Top-ups, for the console's queue and for the app of each: three to check, one of them of a shop that pays back what it owes,
+-- and two that ended. Rio has not read his yet. demo.sh adds the photo of the first two; the last has none.
+insert into public.top_ups (id, driver_id, partner_id, name, phone, amount, status, reason, seen, settled_by, settled_at, created_at)
+select t.id::uuid, t.driver_id, t.partner_id::uuid, coalesce(d.name, p.name), coalesce(d.phone, p.phone), t.amount, t.status, t.reason, t.seen, case when t.ended is not null then 'demo' end, now() - t.ended, now() - t.asked
+from (values
+  ('de3b0001-0000-0000-0000-000000000000', 'demo-kurir-siap', null, 200000, 'PENDING', '', false, interval '5 hours', null::interval),
+  ('de3b0005-0000-0000-0000-000000000000', null, '20000000-0000-0000-0000-000000000005', 100000, 'PENDING', '', false, interval '2 hours', null),
+  ('de3b0002-0000-0000-0000-000000000000', 'demo-kurir-minus', null, 100000, 'PENDING', '', false, interval '40 minutes', null),
+  ('de3b0003-0000-0000-0000-000000000000', 'demo-kurir', null, 640000, 'CONFIRMED', '', true, interval '50 hours', interval '2 days'),
+  ('de3b0004-0000-0000-0000-000000000000', 'demo-kurir-stop', null, 75000, 'REJECTED', 'Uang yang masuk Rp 50.000. Kirim ulang dengan jumlah itu', false, interval '7 hours', interval '6 hours')
+) t(id, driver_id, partner_id, amount, status, reason, seen, asked, ended)
+left join public.drivers d on d.id = t.driver_id left join public.partners p on p.id = t.partner_id::uuid;
+update public.balance_entries set id = 'de3b0003-0000-0000-0000-000000000000' where reference = 'DEMO-1';
+
+-- Where couriers and shops transfer to, unless someone has filled it in already.
+update public.app_config set value = value || '{"bank": "Bank Contoh", "account_number": "0001112223334", "account_owner": "Mapalus Contoh"}'
+where key = 'balance' and coalesce(value ->> 'account_number', '') = '';
 
 update public.balance_entries e set order_number = o.number from public.orders o, shop where o.id = e.order_id and o.partner_id = shop.id;
 

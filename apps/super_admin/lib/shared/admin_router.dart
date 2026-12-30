@@ -11,6 +11,8 @@ import '../app/modules/driver_approval_screen.dart';
 import '../app/modules/orders_screen.dart';
 import '../app/modules/partners_screen.dart';
 import '../app/modules/slot_settings_screen.dart';
+import '../app/modules/top_ups_screen.dart';
+import '../app/modules/withdrawals_screen.dart';
 import '../app/shell/console_shell.dart';
 
 /// Bridges [adminAccessProvider] to GoRouter's refreshListenable
@@ -54,10 +56,8 @@ final adminRouterProvider = Provider<GoRouter>((ref) {
           _menuPage('/partners', const PartnersScreen()),
           _menuPage('/orders', const OrdersScreen()),
           _menuPage('/balances', const BalancesScreen()),
-          _menuPage(
-            '/balances/withdrawals',
-            const BalancesScreen(withdrawals: true),
-          ),
+          _menuPage('/top-ups', const TopUpsScreen()),
+          _menuPage('/withdrawals', const WithdrawalsScreen()),
         ],
       ),
     ],

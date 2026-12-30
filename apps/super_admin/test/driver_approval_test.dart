@@ -19,7 +19,14 @@ class _Drivers extends Fake implements DriverRepo {
 
   @override
   Stream<List<Driver>> watchDrivers({DriverStatus? status}) => Stream.value([
-    Driver(id: 'kiki', name: 'Kiki', createdAt: DateTime(2026)),
+    Driver(
+      id: 'kiki',
+      name: 'Kiki',
+      bank: 'BRI',
+      accountNumber: '512301004567890',
+      accountOwner: 'Kiki Rumondor',
+      createdAt: DateTime(2026),
+    ),
   ]);
 
   @override
@@ -68,6 +75,8 @@ void main() {
   ) async {
     final drivers = await open(tester, const Size(1400, 1000));
     expect(find.text('Tidak ada foto'), findsOneWidget); // the selfie
+    expect(find.text('BRI 512301004567890 a.n. Kiki Rumondor'), findsOneWidget);
+    expect(find.textContaining('Nama rekening berbeda'), findsOneWidget);
 
     drivers.refuse = null;
     await tester.tap(find.text('Gagal memuat, coba lagi'));

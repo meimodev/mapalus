@@ -59,7 +59,7 @@ class Phone {
   late final addresses = AddressRepo(db);
   late final notifications = NotificationRepo(db);
   late final app = AppRepo(db, logger: _logger);
-  late final balances = BalanceRepo(db);
+  late final balances = BalanceRepo(db, storage);
 
   String get uid => login.uid;
 
@@ -482,9 +482,17 @@ void main() {
     final photos = {for (final photo in IdPhoto.values) photo: file};
     for (final phone in [courier, courier2]) {
       final driver = await phone.drivers.register(
-        Driver(id: phone.uid, name: 'Kurir', createdAt: DateTime.now()),
+        Driver(
+          id: phone.uid,
+          name: 'Kurir',
+          bank: 'BRI',
+          accountNumber: '5123010045',
+          accountOwner: 'Kurir Uji',
+          createdAt: DateTime.now(),
+        ),
         photos,
       );
+      expect(driver.accountNumber, '5123010045');
       expect(driver.status, DriverStatus.pending);
     }
     final pending = await admin.drivers
@@ -500,7 +508,7 @@ void main() {
       }),
       isEmpty,
     );
-    // Only the kurir and an admin can open the ID photos, and a decision deletes them.
+    // Only the kurir and an admin can open the ID photos, and after the decision only the admin.
     for (final photo in IdPhoto.values) {
       Future<List<int>?> seenBy(Phone who) =>
           who.drivers.idPhoto(courier.uid, photo);
@@ -513,7 +521,12 @@ void main() {
     for (final phone in [courier, courier2]) {
       await admin.drivers.setStatus(phone.uid, DriverStatus.approved);
     }
-    expect(await admin.drivers.idPhoto(courier.uid, IdPhoto.ktp), isNull);
+    expect(await courier.drivers.idPhoto(courier.uid, IdPhoto.ktp), isNull);
+    expect(await admin.drivers.idPhoto(courier2.uid, IdPhoto.ktp), isNotNull);
+    await admin.drivers.deleteIdPhotos(courier.uid); // they asked for it
+    for (final photo in IdPhoto.values) {
+      expect(await admin.drivers.idPhoto(courier.uid, photo), isNull);
+    }
     await expectLater(
       courier.storage.uploadPrivate(
         file,
@@ -528,6 +541,9 @@ void main() {
       id: courier.uid,
       name: 'Kurir',
       vehicle: 'Honda Beat',
+      bank: 'BCA',
+      accountNumber: '1234567890',
+      accountOwner: 'Kurir Uji',
       createdAt: DateTime.now(),
     );
     await expectLater(
@@ -535,7 +551,10 @@ void main() {
       throwsA(isA<AppException>()),
     );
     await admin.drivers.updateDetails(motor);
-    await live.until((d) => d?.vehicle == 'Honda Beat', 'the new motorcycle');
+    await live.until(
+      (d) => d?.vehicle == 'Honda Beat' && d?.bank == 'BCA',
+      'the new motorcycle and bank account',
+    );
     // Lists: the search takes the text as it is, and the last decision is first.
     final name = '100%_"K\\,$_run"';
     await admin.drivers.updateDetails(motor.copyWith(name: name));
@@ -858,6 +877,123 @@ void main() {
     }
   });
 
+  test('a courier tops up: with a proof, confirmed or rejected', () async {
+    final BalanceOwner kurir = (driverId: courier.uid, partnerId: null);
+    final proof = File('${Directory.systemTemp.path}/mapalus-proof-$_run.jpg')
+      ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0]);
+    addTearDown(proof.deleteSync);
+    final balance = Live(courier.balances.watch(kurir));
+    final mine = Live(courier.balances.watchTopUps(owner: kurir));
+    final queue = Live(
+      admin.balances.watchTopUps(statuses: const [TopUpStatus.pending]),
+    );
+    await Future.wait([
+      for (final live in [balance, mine, queue]) live.settle(),
+    ]);
+    final start = balance.latest!.amount;
+    Future<void> ask(String id) => courier.balances.requestTopUp(
+      id,
+      owner: kurir,
+      amount: 50000,
+      proof: proof,
+    );
+    TopUp own(String id) => mine.latest!.singleWhere((t) => t.id == id);
+    Future<TopUp> queued(String id) async {
+      await queue.until((all) => all.any((t) => t.id == id), 'in the queue');
+      return queue.latest!.singleWhere((t) => t.id == id);
+    }
+
+    final first = const Uuid().v4();
+    await ask(first);
+    await ask(first); // sent again after a lost answer
+    final waiting = await queued(first);
+    expect(await admin.balances.topUpProof(kurir), hasLength(4));
+    expect(await rival.balances.topUpProof(kurir), isNull);
+    expect(await rival.balances.watchTopUps().first, isEmpty);
+    // The proof of a request that waits cannot be replaced.
+    await expectLater(ask(const Uuid().v4()), throwsA(isA<AppException>()));
+    await expectLater(
+      courier.balances.confirmTopUp(waiting, reference: 'X'),
+      fails('not_admin'),
+    );
+    await expectLater(
+      admin.balances.confirmTopUp(waiting, reference: ''),
+      fails('reference_required'),
+    );
+    expect(await admin.balances.topUpProof(kurir), isNotNull);
+    await admin.balances.confirmTopUp(waiting, reference: 'UJI-ISI-$_run');
+    await balance.until((b) => b.amount == start + 50000, 'added, once');
+    await mine.until(
+      (all) => all.any((t) => t.id == first && t.settledAt != null),
+      'told that it was added',
+    );
+    expect(own(first).status, TopUpStatus.confirmed);
+    expect(await admin.balances.topUpProof(kurir), isNull);
+    await courier.balances.markTopUpSeen(first);
+    await mine.until((all) => all.any((t) => t.id == first && t.seen), 'read');
+
+    final second = const Uuid().v4();
+    await ask(second);
+    await admin.balances.rejectTopUp(
+      await queued(second),
+      reason: 'Uang belum masuk',
+    );
+    await mine.until(
+      (all) => all.any((t) => t.id == second && t.reason == 'Uang belum masuk'),
+      'told why not',
+    );
+    expect(balance.latest!.amount, start + 50000);
+    // As it was, for the tests after this one.
+    await admin.balances.record(
+      const Uuid().v4(),
+      owner: kurir,
+      kind: BalanceKind.payout,
+      amount: 50000,
+      reference: 'UJI-ISI2-$_run',
+    );
+    for (final live in [balance, mine, queue]) {
+      expect(live.errors, isEmpty);
+      await live.cancel();
+    }
+  });
+
+  test('a shop tops up the same way', () async {
+    final BalanceOwner toko = (driverId: null, partnerId: shop.id);
+    final proof = File('${Directory.systemTemp.path}/mapalus-toko-$_run.jpg')
+      ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0xE0]);
+    addTearDown(proof.deleteSync);
+    final mine = Live(merchant.balances.watchTopUps(owner: toko));
+    await mine.settle();
+    final before = (await merchant.balances.watch(toko).first).amount;
+    final id = const Uuid().v4();
+    Future<void> ask(Phone who) =>
+        who.balances.requestTopUp(id, owner: toko, amount: 50000, proof: proof);
+    await expectLater(ask(rival), throwsA(isA<AppException>()));
+    await ask(merchant);
+    await ask(merchant); // sent again after a lost answer
+    await mine.until((all) => all.any((t) => t.id == id), 'asked');
+    expect(await rival.balances.topUpProof(toko), isNull);
+    expect(await admin.balances.topUpProof(toko), hasLength(4));
+    final waiting = mine.latest!.singleWhere((t) => t.id == id);
+    await admin.balances.confirmTopUp(waiting, reference: 'UJI-TOKO-$_run');
+    await mine.until(
+      (all) => all.any((t) => t.id == id && t.settledAt != null),
+      'told that it was added',
+    );
+    expect(await admin.balances.topUpProof(toko), isNull);
+    expect((await merchant.balances.watch(toko).first).amount, before + 50000);
+    // As it was, for the tests after this one.
+    await admin.balances.record(
+      const Uuid().v4(),
+      owner: toko,
+      kind: BalanceKind.payout,
+      amount: 50000,
+      reference: 'UJI-TOKO2-$_run',
+    );
+    expect(mine.errors, isEmpty);
+    await mine.cancel();
+  });
+
   test('a courier withdraws: asked once, transferred or rejected', () async {
     final BalanceOwner kurir = (driverId: courier.uid, partnerId: null);
     await admin.balances.record(
@@ -902,9 +1038,8 @@ void main() {
       courier.balances.completeWithdrawal(paid, reference: 'X'),
       fails('not_admin'),
     );
-    expect((await courier.balances.watch(kurir).first).amount, start);
+    await balance.until((b) => b.amount == start - 50000, 'taken, once');
     await admin.balances.approveWithdrawal(paid);
-    await balance.until((b) => b.amount == start - 50000, 'taken now');
     await mine.until(
       (all) => all.any((w) => w.status == WithdrawalStatus.approved),
       'approved',
@@ -1089,6 +1224,25 @@ void main() {
     final user = await phone.users.register(name: 'Uji', phone: '08123456789');
     expect(user.phone, '+628123456789');
     expect(phone.users.session.status, SessionStatus.signedIn);
+  });
+
+  test('deleting the account of a decided kurir deletes their KTP', () async {
+    final phone = Phone('leaver', '818');
+    addTearDown(phone.close);
+    await phone.signUp('Pamit');
+    final file = File('${Directory.systemTemp.path}/mapalus-leaver-$_run.jpg')
+      ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 1]);
+    addTearDown(file.deleteSync);
+    await phone.drivers.register(
+      Driver(id: phone.uid, name: 'Pamit', createdAt: DateTime.now()),
+      {for (final photo in IdPhoto.values) photo: file},
+    );
+    await admin.drivers.setStatus(phone.uid, DriverStatus.suspended);
+    expect(await admin.drivers.idPhoto(phone.uid, IdPhoto.ktp), isNotNull);
+    await phone.users.deleteAccount();
+    for (final photo in IdPhoto.values) {
+      expect(await admin.drivers.idPhoto(phone.uid, photo), isNull);
+    }
   });
 
   test('deleting an account needs a fresh login and no open order', () async {

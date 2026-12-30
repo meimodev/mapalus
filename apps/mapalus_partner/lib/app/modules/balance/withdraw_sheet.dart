@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/balance/balance_controller.dart';
+import 'package:mapalus_partner/app/modules/balance/bank_account_fields.dart';
 import 'package:mapalus_partner/app/modules/home/products/product_form.dart'
     show Thousands;
+import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:uuid/uuid.dart';
 
 /// Asks an admin to transfer some or all of the balance to a bank account.
@@ -20,12 +21,27 @@ class _WithdrawSheetState extends ConsumerState<WithdrawSheet> {
   final _id = const Uuid().v4();
   final _amount = TextEditingController();
 
-  /// The account of last time: then only the amount is left to fill in.
-  late final _last = ref.read(myWithdrawalsProvider).value?.firstOrNull;
-  late final _bank = TextEditingController(text: _last?.bank);
-  late final _number = TextEditingController(text: _last?.accountNumber);
-  late final _owner = TextEditingController(text: _last?.accountOwner);
-  late bool _editAccount = _last == null;
+  /// The account of last time, or else the one a kurir signed up with: then only the amount is left to fill in.
+  late final _account = _known();
+  late bool _editAccount = !_account.isComplete;
+
+  BankAccountInput _known() {
+    if (ref.read(myWithdrawalsProvider).value?.firstOrNull case final last?) {
+      return BankAccountInput(
+        bank: last.bank,
+        number: last.accountNumber,
+        owner: last.accountOwner,
+      );
+    }
+    // Not for the balance of a shop that the same person runs.
+    final kurir = ref.read(balanceOwnerProvider)?.driverId != null;
+    final driver = kurir ? ref.read(currentDriverProvider).value : null;
+    return BankAccountInput(
+      bank: driver?.bank,
+      number: driver?.accountNumber,
+      owner: driver?.accountOwner,
+    );
+  }
 
   bool _sending = false;
   String? _error;
@@ -33,9 +49,7 @@ class _WithdrawSheetState extends ConsumerState<WithdrawSheet> {
   @override
   void dispose() {
     _amount.dispose();
-    _bank.dispose();
-    _number.dispose();
-    _owner.dispose();
+    _account.dispose();
     super.dispose();
   }
 
@@ -53,9 +67,9 @@ class _WithdrawSheetState extends ConsumerState<WithdrawSheet> {
           .requestWithdrawal(
             _id,
             amount: amount,
-            bank: _bank.text.trim(),
-            accountNumber: _number.text,
-            accountOwner: _owner.text.trim(),
+            bank: _account.bank,
+            accountNumber: _account.number,
+            accountOwner: _account.owner,
             partnerId: ref.read(balanceOwnerProvider)?.partnerId,
           );
       if (mounted) navigator.pop();
@@ -72,12 +86,7 @@ class _WithdrawSheetState extends ConsumerState<WithdrawSheet> {
     final balance = ref.watch(myBalanceProvider).value?.amount ?? 0;
     final amount = double.tryParse(_amount.text.replaceAll('.', '')) ?? 0;
     final tooMuch = amount > balance;
-    final complete =
-        amount > 0 &&
-        !tooMuch &&
-        _bank.text.trim().isNotEmpty &&
-        _number.text.length >= 6 &&
-        _owner.text.trim().isNotEmpty;
+    final complete = amount > 0 && !tooMuch && _account.isComplete;
 
     return SingleChildScrollView(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -116,41 +125,16 @@ class _WithdrawSheetState extends ConsumerState<WithdrawSheet> {
                   onChanged: _changed,
                 ),
                 Gap.h16,
-                if (_editAccount) ...[
-                  MField(
-                    label: 'Bank',
-                    placeholder: 'Contoh: BRI',
-                    controller: _bank,
+                if (_editAccount)
+                  BankAccountFields(
+                    _account,
                     enabled: !_sending,
-                    textInputAction: TextInputAction.next,
-                    inputFormatters: [LengthLimitingTextInputFormatter(40)],
                     onChanged: _changed,
-                  ),
-                  Gap.h16,
-                  MField(
-                    label: 'Nomor rekening',
-                    controller: _number,
-                    enabled: !_sending,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(20),
-                    ],
-                    onChanged: _changed,
-                  ),
-                  Gap.h16,
-                  MField(
-                    label: 'Nama pemilik rekening',
-                    hint: 'Sama seperti di buku rekening',
-                    controller: _owner,
-                    enabled: !_sending,
-                    inputFormatters: [LengthLimitingTextInputFormatter(100)],
-                    onChanged: _changed,
-                  ),
-                ] else
+                  )
+                else
                   _Account(
-                    title: '${_bank.text} ${_number.text}',
-                    owner: _owner.text,
+                    title: '${_account.bank} ${_account.number}',
+                    owner: _account.owner,
                     onEdit: _sending
                         ? null
                         : () => setState(() => _editAccount = true),

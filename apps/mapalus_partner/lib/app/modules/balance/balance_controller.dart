@@ -41,12 +41,17 @@ const balanceList = 'balance';
 Future<BalanceSettings> balanceSettings(Ref ref) =>
     ref.watch(appRepoProvider).getBalanceSettings();
 
-/// Whether there is a balance to show: not before Mapalus uses balances.
+/// Whether there is a balance to show: not before Mapalus uses balances. A courier fills theirs before that, as soon
+/// as there is an account to transfer to.
 @riverpod
 bool balanceInUse(Ref ref) {
-  final active = ref.watch(balanceSettingsProvider).value?.active ?? false;
+  final settings = ref.watch(balanceSettingsProvider).value;
+  final kurir = ref.watch(balanceOwnerProvider)?.driverId != null;
   final balance = ref.watch(myBalanceProvider).value;
-  return balance != null && (active || balance.entries.rows.isNotEmpty);
+  return balance != null &&
+      ((settings?.active ?? false) ||
+          (kurir && (settings?.canTopUp ?? false)) ||
+          balance.entries.rows.isNotEmpty);
 }
 
 /// The withdrawals of the service in use, newest first (ADR-0019).
@@ -64,5 +69,23 @@ Stream<List<Withdrawal>> myWithdrawals(Ref ref) {
 @riverpod
 Withdrawal? currentWithdrawal(Ref ref) {
   final last = ref.watch(myWithdrawalsProvider).value?.firstOrNull;
+  return last == null || last.seen ? null : last;
+}
+
+/// The newest top-up of the service in use (ADR-0020).
+@Riverpod(retry: _noRetry)
+Stream<TopUp?> latestTopUp(Ref ref) {
+  final owner = ref.watch(balanceOwnerProvider);
+  if (owner == null) return Stream.value(null);
+  return ref
+      .watch(balanceRepoProvider)
+      .watchTopUps(owner: owner, limit: 1)
+      .map((topUps) => topUps.firstOrNull);
+}
+
+/// The one that waits for an admin, or else the last one while they have not read how it ended.
+@riverpod
+TopUp? currentTopUp(Ref ref) {
+  final last = ref.watch(latestTopUpProvider).value;
   return last == null || last.seen ? null : last;
 }

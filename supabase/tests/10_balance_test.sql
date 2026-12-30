@@ -57,7 +57,6 @@ select is(tests.record('10', 'TOP_UP', 1000001), 'balance_amount_invalid', 'over
 select is(tests.record('10', 'TOP_UP', 50000.5), 'balance_amount_invalid', 'part of a rupiah');
 select is(tests.record('10', 'TOP_UP', null), 'balance_amount_invalid', 'no amount');
 select is(tests.record('10', 'TOP_UP', 50000, p_reference => ' '), 'reference_required', 'no bank reference');
-select is(tests.record('10', 'TOP_UP', 50000, 'shop'), 'balance_entry_invalid', 'a shop does not top up');
 select is(tests.record('10', 'TOP_UP', 50000, 'consumer'), 'balance_entry_invalid', 'someone who is no courier');
 select is(tests.record('10', 'SALE', 50000), 'balance_entry_invalid', 'only an order makes a sale');
 select is(tests.record('10', 'TOP_UP', 50000, p_reference => 'ab 1'), 'ok', 'a top-up');
@@ -174,6 +173,8 @@ select is(tests.accounts('admin', true, '', 9), '101000: Shop B=0 Shop C=0 Shop 
 select is(tests.accounts('admin', false, '', 1), '101000: courier-2=101000', 'the first one, and still the whole sum');
 select is(tests.accounts('admin', true, 'shop c', 9), '101000: Shop C=0', 'by name');
 select is(tests.accounts('admin', false, '100000002', 9), '101000: courier=-3000', 'by phone');
+select is(tests.accounts('admin', false, 'COURIER-2', 9), '101000: courier-2=101000', 'by a courier''s ID, in any case');
+select is(tests.accounts('admin', false, 'ourier-2', 9), '101000: ', 'from the start of the ID');
 select is(tests.accounts('admin', true, '%', 9), '101000: ', 'the text as it is');
 select is(tests.accounts('merchant-a', false, '', 9), '0: ', 'no courier for a shop');
 select is(tests.accounts('courier', false, '', 9), '0: courier=-3000', 'only themself for a courier');

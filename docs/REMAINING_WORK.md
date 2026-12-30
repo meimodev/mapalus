@@ -29,7 +29,11 @@ change that finishes it.
   migrations and the new `push`. A partner app from before that has no switch for "Siap terima pesanan", so its courier is not
   told of "Antar sekarang" orders: give couriers only the new version.
 - Couriers and shops ask for their balance in the app, and an admin approves, transfers and records it (ADR-0019). The migration
-  `20261230090000_withdrawals.sql` is on the hosted database since 2026-12-30.
+  `20261230090000_withdrawals.sql` is on the hosted database since 2026-12-30. `20261230120000_withdrawal_hold.sql`, which takes the
+  amount when it is asked for, is **not yet**. Put it there before the new console and partner app go out.
+- Couriers and shops top up in the app with a photo of the transfer, and an admin confirms it (ADR-0020). `20261230150000_top_up_requests.sql`
+  and `20261230210000_shop_top_ups.sql` are **not yet** on the hosted database; they go with the one above. So does
+  `20261230180000_courier_bank_account.sql`: without it the new partner app cannot sign up a courier, and the console cannot save one. Then fill in Mapalus's bank account in the console, Saldo → Pengaturan.
 
 ## A. Code work, done 2026-12-25
 
@@ -56,7 +60,7 @@ change that finishes it.
 - [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for the customer app's ID.
 - **B3. iPhone Maps key.** Dropped: only the partner app needed it. See "Not planned".
 - [ ] **B4. Legal pages.** Fill in the start date (both pages) and the NIB (terms) in `site/`, get a legal review, which must
-  now cover the courier ID photos (ADR-0018), and confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
+  now cover the courier ID photos and that they are kept (ADR-0018), and confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
   activid.id/terms and /privacy, which mention Mapalus only in their menus, and add Mapalus to /account-deletion.
 - [ ] **B5. Clean the Firebase project.** Delete the Firestore data, Storage files, test accounts and test phone
   numbers. Test logins are still needed for section D, so delete those last.
@@ -68,8 +72,8 @@ change that finishes it.
 
 ## C. Decisions, made 2026-12-29
 
-- [x] **C1. Courier ID photos.** Signing up as a courier needs a photo of the KTP and a selfie with it, deleted once an admin approves
-  or rejects (ADR-0018). The migration `20261229090000_courier_id_photos.sql` is on the hosted database since 2026-12-29.
+- [x] **C1. Courier ID photos.** Signing up as a courier needs a photo of the KTP and a selfie with it, kept until the courier
+  asks to delete them or deletes the account (ADR-0018, changed 2026-12-30). The migration `20261229090000_courier_id_photos.sql` is on the hosted database since 2026-12-29.
 - [ ] **C2. Crash reporting: at the release.** Add Crashlytics to both mobile apps, with a line in the privacy policy. The
   Crashlytics line in `apps/mapalus/android/settings.gradle` stays for that.
 - [x] **C3. App icon and splash.** The artwork is final: the customer icon keeps the full word. Both apps have an Android

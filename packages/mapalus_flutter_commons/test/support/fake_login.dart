@@ -238,8 +238,14 @@ const budiRow = {'id': 'budi', 'name': 'Budi', 'phone': '+62812'};
 
 /// The database, as far as signing in needs it.
 class FakeOnlineStorage extends Fake implements OnlineStorageService {
+  FakeOnlineStorage([this.calls]);
+
+  /// Where to note what is removed, such as between the calls of [FakeDb].
+  final List<String>? calls;
+
   @override
-  Future<void> remove(String bucket, List<String> paths) async {}
+  Future<void> remove(String bucket, List<String> paths) async =>
+      calls?.addAll(paths);
 }
 
 class FakeDb extends Fake implements SupabaseService {

@@ -58,7 +58,7 @@ select is(tests.ask('10', 1000, p_owner => ''), 'bank_account_invalid', 'no owne
 select is(tests.left_of('courier'), 100000, 'a refused request takes nothing');
 select is(tests.ask('10', 60000), 'ok', 'asked');
 select is(tests.ask('10', 60000), 'ok', 'sent again after a lost answer');
-select is(tests.left_of('courier'), 100000, 'asking takes nothing');
+select is(tests.left_of('courier'), 40000, 'asking takes it at once, and once');
 select is(tests.ask('10', 70000), 'withdrawal_pending', 'the same id does not change the amount');
 select is(tests.ask('11', 1000), 'withdrawal_pending', 'one at a time');
 select is(tests.ask('10', 1000, 'courier-2'),
@@ -66,16 +66,12 @@ select is(tests.ask('10', 1000, 'courier-2'),
   'nobody gets at the request of another');
 select results_eq($$ select status, account_number, name, phone from public.withdrawals $$,
   $$ values ('PENDING', '1234567890', 'Courier', '+6281100000002') $$, 'what the admin needs');
-select is(tests.owed(), '140000', 'all of it is owed');
+select is(tests.owed(), '140000', 'it is still owed until it is transferred');
 
--- Until it is approved it can still be spent, and then it cannot be approved.
 update public.app_config set value = '{"active": true, "service_fee": 0, "commission_rate": 0}' where key = 'balance';
 select tests.order('ACCEPTED', p_id => tests.id('e1'));
 update public.orders set total_amount = 55000 where id = tests.id('e1'); -- with 5000 ongkir
-select is(tests.as_user('courier', $$ select public.claim_order(tests.id('e1')) $$), 'ok', 'spent on an order');
-select is(tests.approve('10'), 'balance_too_low 10000', 'too little is left to approve it');
-select is(tests.left_of('courier'), 50000, 'which takes nothing');
-select is(tests.as_user('courier', $$ select public.release_order(tests.id('e1')) $$), 'ok', 'given back');
+select is(tests.as_user('courier', $$ select public.claim_order(tests.id('e1')) $$), 'balance_too_low 10000', 'it cannot also pay for an order');
 
 -- ── Approved ──
 select is(tests.approve('10', 'courier'), 'not_admin', 'nobody approves their own');
@@ -83,10 +79,9 @@ select is(tests.approve('99'), 'withdrawal_not_found', 'an unknown one');
 select is(tests.pay('10', 'B1'), 'withdrawal_not_approved', 'no transfer before the approval');
 select is(tests.approve('10'), 'ok', 'approved');
 select is(tests.approve('10'), 'ok', 'sent again after a lost answer');
-select is(tests.left_of('courier'), 40000, 'now the money leaves the balance, once');
+select is(tests.left_of('courier'), 40000, 'which takes nothing more');
 select is(tests.owed(), '140000', 'still owed until it is transferred');
 select is(tests.ask('11', 1000), 'withdrawal_pending', 'still one at a time');
-select is(tests.as_user('courier', $$ select public.claim_order(tests.id('e1')) $$), 'balance_too_low 10000', 'it cannot be spent any more');
 select is((select count(*)::int from public.notifications where type = 'system'), 0, 'nobody is told before the transfer');
 
 -- ── Transferred ──
@@ -109,13 +104,15 @@ select is(tests.as_user('admin', $$ select public.record_balance(tests.id('20'),
   'reference_used', 'and it is not recorded again as a payout');
 
 -- ── Rejected ──
+select is(tests.ask('11', 40001), 'balance_too_low 1', 'never more than what is left');
 select is(tests.ask('11', 40000), 'ok', 'all that is left');
+select is(tests.left_of('courier'), 0, 'which leaves nothing, never less');
 select is(tests.reject('11', ' '), 'reason_required', 'with a reason');
 select is(tests.reject('11', 'Nama rekening berbeda'), 'ok', 'rejected before the approval');
-select is(tests.left_of('courier'), 40000, 'gives nothing back, as nothing was taken');
+select is(tests.left_of('courier'), 40000, 'which gives it back');
 select is(tests.approve('11'), 'withdrawal_settled', 'and not approved after all');
 select is((select body from public.notifications where title = 'Penarikan saldo ditolak'),
-  'Rp 40.000 tidak jadi ditarik dan ada di saldo kamu. Alasan: Nama rekening berbeda', 'the courier hears why');
+  'Rp 40.000 sudah kembali ke saldo kamu. Alasan: Nama rekening berbeda', 'the courier hears why');
 select is(tests.ask('14', 40000), 'ok', 'asked again');
 select is(tests.approve('14'), 'ok', 'approved');
 select is(tests.left_of('courier'), 0, 'nothing left');
@@ -137,8 +134,8 @@ select is(tests.ask('30', 80001, 'merchant-a', p_shop => 'a0000000-0000-0000-000
 select is(tests.ask('30', 70000, 'merchant-a', p_shop => 'a0000000-0000-0000-0000-000000000000'), 'ok', 'a shop asks');
 select is(tests.ask('31', 1000, 'merchant-a2', p_shop => 'a0000000-0000-0000-0000-000000000000'), 'withdrawal_pending', 'one at a time for the whole shop');
 select is((select name from public.withdrawals where id = tests.id('30')), 'Shop A', 'in the name of the shop');
+select is(tests.left_of('a0000000-0000-0000-0000-000000000000'), 10000, 'taken from the shop at once');
 select is(tests.approve('30'), 'ok', 'approved');
-select is(tests.left_of('a0000000-0000-0000-0000-000000000000'), 10000, 'taken from the shop');
 select is(tests.owed(), '190000', 'still owed');
 select is(tests.pay('30', 'B9'), 'ok', 'transferred');
 select is(tests.owed(), '120000', 'no longer owed');
@@ -152,17 +149,13 @@ select is(tests.approve('32'), 'ok', 'approved');
 -- ── Suspended, and leaving ──
 update public.drivers set status = 'SUSPENDED' where id = 'courier-2';
 select is(tests.ask('12', 40000, 'courier-2'), 'ok', 'a suspended courier gets their money too');
-select is(tests.approve('12'), 'ok', 'approved');
 select is(tests.left_of('courier-2'), 0, 'which leaves nothing');
-select is(tests.as_user('courier-2', 'select public.delete_my_account()'), 'balance_left', 'but nobody leaves while it is on its way');
+select is(tests.as_user('courier-2', 'select public.delete_my_account()'), 'balance_left', 'but nobody leaves while it waits');
+select is(tests.approve('12'), 'ok', 'approved');
+select is(tests.as_user('courier-2', 'select public.delete_my_account()'), 'balance_left', '… or is on its way');
 select is(tests.pay('12', 'B4'), 'ok', 'transferred');
-insert into public.withdrawals (id, driver_id, name, phone, amount, bank, account_number, account_owner)
-values (tests.id('16'), 'courier-2', 'Courier 2', '', 40000, 'BCA', '1234567890', 'Courier 2'); -- spent since
 select is(tests.as_user('courier-2', 'select public.delete_my_account()'), 'ok', 'now they can');
-select results_eq($$ select id, status, name || phone || bank || account_number || account_owner from public.withdrawals
-    where id in (tests.id('12'), tests.id('16')) order by 1 $$,
-  $$ values (tests.id('12'), 'PAID', ''), (tests.id('16'), 'REJECTED', '') $$,
-  'the bank account is gone, and what nobody approved has ended');
+select is((select name || phone || bank || account_number || account_owner from public.withdrawals where id = tests.id('12')), '', 'and the bank account is gone');
 update public.orders set status = 'CANCELED' where id = tests.id('e1');
 select is(tests.as_user('merchant-a2', 'select public.delete_my_account()'), 'ok', 'one of two may leave a shop');
 select is((select name from public.withdrawals where id = tests.id('32')), 'Shop A', 'which keeps its withdrawals');
@@ -175,7 +168,7 @@ select is((select count(*)::int from public.withdrawals where partner_id is not 
 select is(tests.ask('13', 5000), 'ok', 'one that waits');
 select is(tests.ask('33', 5000, 'merchant-b', p_shop => 'b0000000-0000-0000-0000-000000000000'), 'ok', 'and one of a shop');
 select is((select string_agg(actor || '=' || tests.attempt(actor, 'select 1 from public.withdrawals'), ' ' order by actor collate "C") from tests.actors),
-  'admin=9 consumer=0 courier=4 courier-2=2 courier-new=0 guest=denied merchant-a=0 merchant-b=1 stranger=0', 'own requests only, and admin all');
+  'admin=8 consumer=0 courier=4 courier-2=1 courier-new=0 guest=denied merchant-a=0 merchant-b=1 stranger=0', 'own requests only, and admin all');
 select is(tests.attempt('courier', $$ update public.withdrawals set seen = true $$), '3', 'the courier marks how theirs ended as seen, not the one that waits');
 select is(tests.attempt('courier', $$ update public.withdrawals set status = 'PAID' $$), 'denied', '… and nothing else');
 select is(tests.attempt('courier', $$ update public.withdrawals set account_number = '1' $$), 'denied', '… nor the account');

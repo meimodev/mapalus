@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import 'package:mapalus_partner/app/modules/balance/balance_controller.dart';
+import 'package:mapalus_partner/app/modules/balance/copy_line.dart';
+import 'package:mapalus_partner/app/modules/balance/top_up_card.dart';
+import 'package:mapalus_partner/app/modules/balance/top_up_sheet.dart';
 import 'package:mapalus_partner/app/modules/balance/withdraw_sheet.dart';
 import 'package:mapalus_partner/app/modules/balance/withdrawal_card.dart';
 import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
@@ -68,12 +71,13 @@ class BalanceScreen extends ConsumerWidget {
         ref.watch(myWithdrawalsProvider).value ?? const <Withdrawal>[];
     final open = withdrawals.any((w) => w.status.isOpen);
     final amount = ref.watch(myBalanceProvider).value?.amount ?? 0;
-    final contact = MButton(
-      label: kurir ? 'Isi saldo lewat WhatsApp' : 'Hubungi admin',
-      variant: kurir ? MButtonVariant.primary : MButtonVariant.secondary,
-      full: true,
-      onPressed: contactAdmin,
-    );
+    final driverId = ref.watch(balanceOwnerProvider)?.driverId;
+    final waiting =
+        ref.watch(currentTopUpProvider)?.status == TopUpStatus.pending;
+    const howToTopUp =
+        'Untuk isi saldo, transfer Rp 50.000 sampai Rp 1.000.000 ke rekening '
+        'Mapalus lalu kirim buktinya. Saldo bertambah setelah admin '
+        'mengonfirmasi.';
     final withdraw = MButton(
       label: 'Tarik saldo',
       variant: kurir ? MButtonVariant.secondary : MButtonVariant.primary,
@@ -85,6 +89,22 @@ class BalanceScreen extends ConsumerWidget {
               context: context,
               builder: (_) => const WithdrawSheet(),
             ),
+    );
+    final topUp = MButton(
+      label: 'Isi saldo',
+      variant: kurir ? MButtonVariant.primary : MButtonVariant.secondary,
+      full: true,
+      // One at a time, as with a withdrawal.
+      onPressed: waiting
+          ? null
+          : () {
+              // The account to transfer to may have changed.
+              ref.invalidate(balanceSettingsProvider);
+              showMSheet<void>(
+                context: context,
+                builder: (_) => const TopUpSheet(),
+              );
+            },
     );
     return Scaffold(
       backgroundColor: context.colors.canvas,
@@ -120,33 +140,39 @@ class BalanceScreen extends ConsumerWidget {
                       color: balance.amount < 0 ? context.colors.danger : null,
                     ),
                   ),
+                  // For the admin, who finds them by it.
+                  if (driverId != null)
+                    CopyLine(
+                      driverId,
+                      label: 'ID kurir ',
+                      tooltip: 'Salin ID kurir',
+                      style: context.text.small.copyWith(
+                        color: context.colors.inkLo,
+                      ),
+                    ),
                   Gap.h16,
+                  const TopUpCard(),
                   const WithdrawalCard(),
-                  // A kurir mostly fills it, a shop only takes from it.
-                  if (kurir) ...[
-                    contact,
-                    Gap.h12,
-                    withdraw,
-                  ] else ...[
-                    withdraw,
-                    Gap.h12,
-                    contact,
-                  ],
+                  // A kurir mostly fills it, a shop mostly takes from it.
+                  if (kurir) topUp else withdraw,
+                  Gap.h12,
+                  if (kurir) withdraw else topUp,
                   Gap.h16,
                   Text(
                     kurir
                         ? 'Saat kamu mengambil pesanan, saldo dipotong sebesar '
                               'tagihan pelanggan dikurangi ongkir. Pelanggan lalu '
                               'membayar kamu saat pesanan tiba.\n\n'
-                              'Untuk isi saldo, transfer Rp 50.000 sampai '
-                              'Rp 1.000.000 lalu kirim buktinya lewat WhatsApp. '
+                              '$howToTopUp '
                               'Saldo yang tidak dipakai bisa kamu tarik ke '
                               'rekeningmu.'
                         : 'Harga produk masuk ke saldo saat kurir mengambil '
                               'pesanan, dikurangi komisi Mapalus. Saldo ditransfer '
                               'ke rekening toko setiap Senin, mulai Rp 50.000. '
                               'Di bawah itu, ikut minggu berikutnya. Perlu lebih '
-                              'cepat? Tarik saldo kapan saja.',
+                              'cepat? Tarik saldo kapan saja.\n\n'
+                              'Saldo minus bisa kamu lunasi dengan isi saldo. '
+                              '$howToTopUp',
                     style: context.text.small.copyWith(
                       color: context.colors.inkLo,
                     ),
@@ -206,7 +232,7 @@ class _EntryRow extends StatelessWidget {
                     if (entry.note.isNotEmpty) entry.note,
                     if (withdrawal case final w?)
                       switch (w.status) {
-                        WithdrawalStatus.pending ||
+                        WithdrawalStatus.pending => 'Menunggu persetujuan',
                         WithdrawalStatus.approved => 'Menunggu transfer',
                         WithdrawalStatus.paid =>
                           'Sudah ditransfer, ref ${w.reference}',

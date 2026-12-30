@@ -20,8 +20,8 @@ select is_empty($$ select p.proname from pg_proc p where p.pronamespace in ('pub
   and not coalesce(p.proconfig::text like '%search_path=%', false) $$, 'every function pins its search path');
 select is_empty($$ select table_name || ' ' || privilege_type from information_schema.role_table_grants
   where table_schema = 'public' and grantee = 'authenticated'
-  and table_name in ('orders', 'balance_entries', 'withdrawals', 'admins', 'vouchers', 'partner_invites') and (table_name not in ('orders', 'balance_entries', 'withdrawals') or privilege_type <> 'SELECT') $$,
-  'orders, balances and withdrawals are read-only, and admins, vouchers and invites are out of reach');
+  and table_name in ('orders', 'balance_entries', 'withdrawals', 'top_ups', 'admins', 'vouchers', 'partner_invites') and (table_name not in ('orders', 'balance_entries', 'withdrawals', 'top_ups') or privilege_type <> 'SELECT') $$,
+  'orders, balances, withdrawals and top-ups are read-only, and admins, vouchers and invites are out of reach');
 
 -- ── Reading: rows each actor sees ──
 insert into public.addresses (user_id, label) values ('consumer', 'Rumah');
@@ -122,6 +122,9 @@ insert into tests.writes values
   ('courier-new', 'sets own rating', 'denied', $$ update public.drivers set rating = 5 $$),
   ('courier', 'edits the details the admin checked', '0', $$ update public.drivers set plate = 'DB 1' $$),
   ('admin', 'puts the details of a courier right', '1', $$ update public.drivers set name = 'X', phone = '1', vehicle = 'X', plate = 'DB 1' where id = 'courier' $$),
+  ('consumer', 'registers as courier with a bank account', '1', $$ insert into public.drivers (id, name, bank, account_number, account_owner) values ('consumer', 'X', 'BRI', '123456', 'X') $$),
+  ('courier', 'edits the bank account the admin checked', '0', $$ update public.drivers set account_number = '999999' $$),
+  ('admin', 'puts the bank account of a courier right', '1', $$ update public.drivers set bank = 'BCA', account_number = '1234567890', account_owner = 'X' where id = 'courier' $$),
   ('admin', 'sets the rating of a courier', 'denied', $$ update public.drivers set rating = 5 $$),
   ('admin', 'approves without the RPC', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
   ('consumer', 'places an order directly', 'denied', $$ insert into public.orders (id) values (gen_random_uuid()) $$),
@@ -159,6 +162,9 @@ insert into public.addresses (label, is_primary) values ('Dua', true);
 select results_eq($$ select label from public.addresses where is_primary $$, $$ values ('Dua') $$, 'the newest Utama replaces the old one');
 
 reset role;
+select throws_ok($$ update public.drivers set bank = 'BCA', account_number = '1234567890' where id = 'courier' $$, '23514', null, 'a bank account is whole');
+select throws_ok($$ update public.drivers set bank = 'BCA', account_number = '12-34567', account_owner = 'X' where id = 'courier' $$, '23514', null, '… with a number of digits');
+
 -- ── Images: a partner may only touch its own folder ──
 insert into storage.objects (bucket_id, name) values ('partners', 'b0000000-0000-0000-0000-000000000000/logo.jpg');
 select is(tests.attempt('merchant-a', $$ insert into storage.objects (bucket_id, name) values ('products', 'a0000000-0000-0000-0000-000000000000/x.jpg') $$), '1', 'own folder');

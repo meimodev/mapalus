@@ -254,7 +254,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   (`super_admin`) approves it; an unapproved kurir's dashboard shows "menunggu
   verifikasi." Approval is a vetting gate because a kurir physically holds
   customers' goods. The registration asks for a photo of the KTP and a selfie
-  with it, which are deleted at the decision (ADR-0018).
+  with it, which are kept until the kurir asks to delete them or deletes the account
+  (ADR-0018), and for the bank account
+  that a Penarikan saldo is transferred to.
 - **Only kurir deliver** — a merchant never delivers an order (ADR-0013).
   Accepting an order puts it in the kurir pool; there is no other path.
 - **Bayar ke kurir** — the consumer pays the kurir on arrival, in cash or by
@@ -342,8 +344,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 
 - **Saldo** — what Mapalus holds for a kurir or a shop: the sum of its lines, which
   are only ever added. One account that is both has two. See ADR-0014.
-- **Isi saldo (top-up)** — a kurir transfers money to Mapalus's bank account and an
-  admin records it.
+- **Isi saldo (top-up)** — a kurir or a shop transfers money to Mapalus's bank account and
+  sends the proof in the app. A shop does it to pay back what it owes. The saldo goes up when an admin has seen the money and confirms it, or
+  says no with a reason. One at a time. See ADR-0020.
 - **Potongan (cut)** — what a claim takes from the kurir's saldo: the order total
   minus the ongkir. A Lepas gives it back.
 - **Biaya layanan (service fee)** — what the customer pays Mapalus per order. It is
@@ -354,9 +357,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   show, never the total the customer pays.
 - **Transfer keluar (payout)** — saldo sent to a bank account: a shop's every Monday.
 - **Penarikan saldo (withdrawal)** — a kurir or a shop asks for their saldo on their bank
-  account. An admin approves it (*Disetujui*), which takes it from the saldo, then transfers
-  and records it (*Sudah ditransfer*), or says no with a reason (*Ditolak*), which gives back
-  what was taken. One at a time. See ADR-0019.
+  account. The amount leaves the saldo at once. An admin approves it (*Disetujui*), then
+  transfers and records it (*Sudah ditransfer*), or says no with a reason (*Ditolak*), which
+  gives it back. One at a time. See ADR-0019.
 - **Koreksi (correction)** — an admin's line with a reason, such as a refund. It may
   take a saldo below zero.
 - **Pesanan tidak dibayar (unpaid order)** — closed by an admin as `canceled`. The
@@ -365,9 +368,10 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 ## Perlu tindakan (admin action queue)
 
 - **Perlu tindakan** — the dashboard's "needs action" surface: the things an
-  operator must look at, distinct from passive metrics. Three kinds today:
+  operator must look at, distinct from passive metrics. Four kinds today:
+  - **Isi saldo** — transfers of kurir and shops to check (deep-links to Isi saldo).
   - **Penarikan saldo** — withdrawals to approve or to transfer (deep-links to
-    Saldo → Penarikan).
+    Penarikan).
   - **Antrean kurir** — pending kurir verifications (the actionable queue; deep-
     links to Verifikasi kurir).
   - **Order tersendat (stuck order)** — an order still `placed` with no

@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import 'admin_theme.dart';
@@ -313,7 +316,7 @@ class AdminField extends StatelessWidget {
             child: Text(label, style: context.adminText.label),
           ),
           Expanded(
-            child: Text(
+            child: SelectableText(
               value.isEmpty ? '—' : value,
               style: context.adminText.body,
             ),
@@ -486,9 +489,14 @@ class AdminActiveBadge extends StatelessWidget {
 
 typedef DirectoryEntry = ({String id, String name, String phone, bool active});
 
-/// Search by name or phone.
+/// Search by name or phone, or what [hint] says.
 class AdminSearchField extends StatelessWidget {
-  const AdminSearchField({super.key, required this.onChanged});
+  const AdminSearchField({
+    super.key,
+    required this.onChanged,
+    this.hint = 'Cari nama atau telepon',
+  });
+  final String hint;
   final ValueChanged<String> onChanged;
 
   @override
@@ -497,7 +505,7 @@ class AdminSearchField extends StatelessWidget {
       onChanged: onChanged,
       style: context.adminText.body,
       decoration: InputDecoration(
-        hintText: 'Cari nama atau telepon',
+        hintText: hint,
         hintStyle: context.adminText.body.copyWith(color: context.colors.inkLo),
         prefixIcon: Icon(Icons.search, size: 18, color: context.colors.inkLo),
         filled: true,
@@ -607,4 +615,166 @@ class AdminDirectory extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A photo only an admin may open. A tap makes it larger.
+class PrivatePhoto extends StatelessWidget {
+  const PrivatePhoto({
+    super.key,
+    required this.label,
+    required this.photo,
+    required this.onRetry,
+  });
+
+  final String label;
+
+  /// Null if there is none.
+  final AsyncValue<Uint8List?> photo;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: context.adminText.label),
+      const SizedBox(height: AdminSpace.x2),
+      Container(
+        width: 280,
+        height: 200,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: context.colors.surfaceAlt,
+          borderRadius: BorderRadius.circular(AdminRadius.md),
+        ),
+        child: photo.when(
+          loading: () => const CircularProgressIndicator(),
+          error: (e, _) => AdminButton(
+            label: 'Gagal memuat, coba lagi',
+            variant: AdminButtonVariant.secondary,
+            onPressed: onRetry,
+          ),
+          data: (bytes) => bytes == null
+              ? Text('Tidak ada foto', style: context.adminText.body)
+              : InkWell(
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => Dialog(
+                      child: InteractiveViewer(
+                        maxScale: 6,
+                        child: Image.memory(bytes),
+                      ),
+                    ),
+                  ),
+                  child: Image.memory(
+                    bytes,
+                    width: 280,
+                    height: 200,
+                    semanticLabel: '$label, perbesar',
+                  ),
+                ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// A top-up or withdrawal that an admin has finished.
+class SettledRow extends StatelessWidget {
+  const SettledRow({
+    super.key,
+    required this.name,
+    required this.details,
+    required this.success,
+    required this.amount,
+  });
+
+  /// Empty once they have deleted their account.
+  final String name;
+  final String details;
+
+  /// What it is called when it went through, or null if it was rejected.
+  final String? success;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AdminSpace.x3),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name.isEmpty ? 'Akun dihapus' : name,
+                style: context.adminText.bodyStrong,
+              ),
+              SelectableText(details, style: context.adminText.small),
+            ],
+          ),
+        ),
+        const SizedBox(width: AdminSpace.x3),
+        success != null
+            ? AdminStatusBadge(
+                label: success!,
+                icon: Icons.check_circle_outline,
+                color: context.colors.success,
+                soft: context.colors.successSoft,
+              )
+            : AdminStatusBadge(
+                label: 'Ditolak',
+                icon: Icons.cancel_outlined,
+                color: context.colors.danger,
+                soft: context.colors.dangerSoft,
+              ),
+        SizedBox(
+          width: 140,
+          child: Text(
+            amount,
+            textAlign: TextAlign.right,
+            style: context.adminText.bodyStrong.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What is wrong with a bank account, or null. All three empty is fine: none is known.
+String? bankAccountProblem(String bank, String number, String owner) {
+  if ('$bank$number$owner'.isEmpty) return null;
+  if (bank.isEmpty || number.isEmpty || owner.isEmpty) {
+    return 'Lengkapi bank, nomor rekening dan nama pemiliknya';
+  }
+  if (!RegExp(r'^\d{6,20}$').hasMatch(number)) {
+    return 'Nomor rekening harus 6 sampai 20 angka';
+  }
+  // As the database has it.
+  return bank.length > 40 || owner.length > 100
+      ? 'Nama bank paling banyak 40 huruf, nama pemilik 100'
+      : null;
+}
+
+/// An account number as typed: people copy it with spaces and dashes.
+String plainAccountNumber(String text) =>
+    text.replaceAll(RegExp(r'[\s.-]'), '');
+
+/// Under a kurir's bank account: says so when it is in another [name].
+class OtherNameWarning extends StatelessWidget {
+  const OtherNameWarning({super.key, required this.name, required this.owner});
+  final String name;
+  final String owner;
+
+  @override
+  Widget build(BuildContext context) =>
+      name.trim().toLowerCase() == owner.trim().toLowerCase()
+      ? const SizedBox.shrink()
+      : Text(
+          'Nama rekening berbeda dari nama kurir. Pastikan dulu.',
+          style: context.adminText.small.copyWith(
+            color: context.colors.warning,
+          ),
+        );
 }
