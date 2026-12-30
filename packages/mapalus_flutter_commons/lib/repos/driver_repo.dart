@@ -25,13 +25,16 @@ class DriverRepo {
   static const _idBucket = 'courier-ids';
   static String _idPath(String id, IdPhoto photo) => '$id/${photo.name}.jpg';
 
-  /// Leaves nothing to find once an admin decided or the account is deleted (ADR-0018).
+  /// For when the account is deleted, or see [deleteIdPhotos] (ADR-0018).
   static Future<void> removeIdPhotos(OnlineStorageService storage, String id) =>
       storage.remove(_idBucket, [
         for (final photo in IdPhoto.values) _idPath(id, photo),
       ]);
 
-  /// Admin: null if the kurir sent none.
+  /// Admin: when the kurir asks for it. They stay registered.
+  Future<void> deleteIdPhotos(String id) => removeIdPhotos(_storage, id);
+
+  /// Admin: null if there is none.
   Future<Uint8List?> idPhoto(String id, IdPhoto photo) =>
       _storage.download(_idBucket, _idPath(id, photo));
 
@@ -93,17 +96,25 @@ class DriverRepo {
         'image': driver.image,
         'vehicle': driver.vehicle,
         'plate': driver.plate,
+        ..._account(driver),
       }),
     );
   }
 
-  /// Admin: puts the name, phone, vehicle and plate right. Orders already claimed keep the old ones.
+  static Map<String, String> _account(Driver driver) => {
+    'bank': driver.bank,
+    'account_number': driver.accountNumber,
+    'account_owner': driver.accountOwner,
+  };
+
+  /// Admin: puts the name, phone, vehicle, plate and bank account right. Orders already claimed keep the old ones.
   Future<Driver> updateDetails(Driver driver) async => Driver.fromJson(
     await _db.update('drivers', driver.id, {
       'name': driver.name,
       'phone': driver.phone,
       'vehicle': driver.vehicle,
       'plate': driver.plate,
+      ..._account(driver),
     }),
   );
 
@@ -114,9 +125,8 @@ class DriverRepo {
   }
 
   /// Admin verification decision: approved or suspended. The database records who decided and when.
-  /// See ADR-0008. The ID photos go first: if that fails, the kurir stays in the queue to try again.
+  /// See ADR-0008.
   Future<Driver> setStatus(String driverId, DriverStatus status) async {
-    await removeIdPhotos(_storage, driverId);
     final row = await _db.rpc('set_driver_status', {
       'p_id': driverId,
       'p_status': status.name.toUpperCase(),

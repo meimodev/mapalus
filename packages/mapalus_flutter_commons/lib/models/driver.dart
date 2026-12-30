@@ -21,6 +21,11 @@ abstract class Driver with _$Driver {
     @Default('') String image,
     @Default('') String vehicle,
     @Default('') String plate,
+
+    /// Where their money goes. Empty for a kurir who signed up before it was asked for.
+    @Default('') String bank,
+    @Default('') String accountNumber,
+    @Default('') String accountOwner,
     @Default(DriverStatus.pending) DriverStatus status,
     @Default(0) double rating,
 

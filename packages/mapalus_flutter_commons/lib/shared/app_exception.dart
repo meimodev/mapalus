@@ -42,8 +42,8 @@ class AppException implements Exception {
     'active_order':
         'Masih ada pesanan yang berjalan. Selesaikan dulu sebelum menghapus akun',
     'balance_left':
-        'Saldo Anda belum nol. Hubungi admin untuk menyelesaikannya sebelum '
-        'menghapus akun',
+        'Masih ada saldo, atau isi saldo atau penarikan yang belum selesai. '
+        'Hubungi admin sebelum menghapus akun',
     'login_not_removed':
         'Data akun sudah dihapus, tetapi login belum. Untuk menghapusnya, masuk '
         'dan daftar lagi, lalu pilih Hapus akun',
@@ -79,6 +79,10 @@ class AppException implements Exception {
     'balance_owner_not_found': 'Kurir atau mitra ini tidak ditemukan',
     'withdrawal_not_found': 'Penarikan ini tidak ditemukan',
     'withdrawal_settled': 'Penarikan ini sudah diselesaikan',
+    'top_up_pending': 'Isi saldo sebelumnya masih dicek admin',
+    'top_up_not_found': 'Permintaan isi saldo ini tidak ditemukan',
+    'top_up_settled': 'Permintaan isi saldo ini sudah diselesaikan',
+    'proof_required': 'Tambahkan foto bukti transfer',
 
     // Products
     'stock_changed': 'Stok baru saja berubah. Cek jumlahnya, lalu simpan lagi',

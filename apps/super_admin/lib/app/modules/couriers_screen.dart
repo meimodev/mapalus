@@ -5,6 +5,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import '../../shared/list_window.dart';
+import 'id_photos.dart';
 
 final _couriersProvider = StreamProvider.autoDispose<ListPage<Driver>>((ref) {
   final window = ref.watch(listWindowProvider('couriers'));
@@ -20,7 +21,8 @@ final _courierProvider = StreamProvider.autoDispose.family<Driver?, String>(
 );
 
 /// Manajemen kurir — every kurir a decision was made on: put their details right, suspend or reactivate them.
-/// One who still waits is in Verifikasi kurir, with the ID photos. There is no "create": a kurir signs up
+/// Also shows the ID photos, and deletes them when the kurir asks for it (ADR-0018). One who still waits is in
+/// Verifikasi kurir. There is no "create": a kurir signs up
 /// themself (CONTEXT.md "Pendaftaran kurir").
 class CouriersScreen extends ConsumerStatefulWidget {
   const CouriersScreen({super.key});
@@ -120,6 +122,11 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
   late final _phone = TextEditingController(text: widget.courier.phone);
   late final _vehicle = TextEditingController(text: widget.courier.vehicle);
   late final _plate = TextEditingController(text: widget.courier.plate);
+  late final _bank = TextEditingController(text: widget.courier.bank);
+  late final _number = TextEditingController(
+    text: widget.courier.accountNumber,
+  );
+  late final _owner = TextEditingController(text: widget.courier.accountOwner);
 
   bool _saving = false;
   String? _error;
@@ -130,6 +137,9 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
     _phone.dispose();
     _vehicle.dispose();
     _plate.dispose();
+    _bank.dispose();
+    _number.dispose();
+    _owner.dispose();
     super.dispose();
   }
 
@@ -159,11 +169,14 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
     final phone = _phone.text.trim();
     // An old record may have no phone, and stays editable.
     final samePhone = phone == widget.courier.phone;
+    final bank = _bank.text.trim();
+    final number = plainAccountNumber(_number.text);
+    final owner = _owner.text.trim();
     final problem = name.isEmpty
         ? 'Nama kurir wajib diisi.'
         : !samePhone && !phone.isValidIdMobileNational
         ? const AppException('invalid-phone-number').message
-        : null;
+        : bankAccountProblem(bank, number, owner);
     if (problem != null) {
       setState(() => _error = problem);
       return;
@@ -178,6 +191,9 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
               phone: samePhone ? phone : phone.phoneCleanUseCountryCode,
               vehicle: _vehicle.text.trim(),
               plate: _plate.text.trim(),
+              bank: bank,
+              accountNumber: number,
+              accountOwner: owner,
             ),
           ),
     );
@@ -202,6 +218,22 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
             active ? DriverStatus.suspended : DriverStatus.approved,
           ),
     );
+  }
+
+  Future<void> _deletePhotos() async {
+    final sure = await _confirm(
+      title: 'Hapus foto KTP?',
+      text:
+          'Foto KTP dan selfie ${widget.courier.name} dihapus permanen dan '
+          'tidak bisa diminta lagi lewat aplikasi. Hapus hanya jika kurir '
+          'memintanya.',
+      action: 'Hapus foto',
+    );
+    if (sure != true || !mounted) return;
+    await _run('Foto dihapus', () async {
+      await ref.read(driverRepoProvider).deleteIdPhotos(widget.courier.id);
+      ref.invalidate(idPhotoProvider);
+    });
   }
 
   /// The orders the kurir carries now. Null if that is not known.
@@ -230,39 +262,48 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
         ? ''
         : ' Ia sedang membawa order ${trips.join(', ')} dan tidak bisa '
               'menyelesaikannya lagi di aplikasi. Hubungi dulu kurirnya.';
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: ctx.colors.surface,
-        title: Text('Nonaktifkan kurir?', style: ctx.adminText.h2),
-        content: Text(
+    return _confirm(
+      title: 'Nonaktifkan kurir?',
+      text:
           '${courier.name} tidak bisa mengambil order sampai diaktifkan '
           'kembali.$warning',
-          style: ctx.adminText.body,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Batal', style: ctx.adminText.bodyStrong),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Nonaktifkan',
-              style: ctx.adminText.bodyStrong.copyWith(
-                color: ctx.colors.danger,
-              ),
-            ),
-          ),
-        ],
-      ),
+      action: 'Nonaktifkan',
     );
   }
+
+  Future<bool?> _confirm({
+    required String title,
+    required String text,
+    required String action,
+  }) => showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: ctx.colors.surface,
+      title: Text(title, style: ctx.adminText.h2),
+      content: Text(text, style: ctx.adminText.body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text('Batal', style: ctx.adminText.bodyStrong),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(
+            action,
+            style: ctx.adminText.bodyStrong.copyWith(color: ctx.colors.danger),
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final courier = widget.courier;
     final active = courier.status == DriverStatus.approved;
+    final hasPhoto = IdPhoto.values.any(
+      (photo) => ref.watch(idPhotoProvider((courier.id, photo))).value != null,
+    );
     return AdminCard(
       child: SingleChildScrollView(
         child: Column(
@@ -318,6 +359,24 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
                 ),
               ],
             ),
+            const SizedBox(height: AdminSpace.x4),
+            Row(
+              children: [
+                Expanded(
+                  child: AdminTextField(controller: _bank, label: 'Bank'),
+                ),
+                const SizedBox(width: AdminSpace.x4),
+                Expanded(
+                  child: AdminTextField(
+                    controller: _number,
+                    label: 'Nomor rekening',
+                    keyboardType: TextInputType.number,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AdminSpace.x4),
+            AdminTextField(controller: _owner, label: 'Nama pemilik rekening'),
             const SizedBox(height: AdminSpace.x5),
             if (_error case final error?) ...[
               Text(
@@ -344,6 +403,16 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
                 ),
               ],
             ),
+            const SizedBox(height: AdminSpace.x6),
+            IdPhotos(driverId: courier.id),
+            if (hasPhoto) ...[
+              const SizedBox(height: AdminSpace.x4),
+              AdminButton(
+                label: 'Hapus foto KTP',
+                variant: AdminButtonVariant.danger,
+                onPressed: _saving ? null : _deletePhotos,
+              ),
+            ],
           ],
         ),
       ),

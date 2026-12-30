@@ -171,14 +171,19 @@ Used in a kitchen and on the road: high contrast, large targets, one main action
   order is theirs. "Ambil" goes to the Dashboard. Where balances are switched on, the card says what is taken from the balance,
   or how much it is short ([ADR-0014](adr/0014-courier-and-shop-balances.md)).
 - **Courier, Riwayat**: all earnings, then the finished and canceled trips by day.
-- **Courier and shop, Saldo**: the balance, then "Isi saldo lewat WhatsApp" (a shop: "Hubungi admin") and "Tarik saldo". The one they
-  use most is filled: a courier tops up, a shop withdraws. A withdrawal that waits, or whose end was not
+- **Courier and shop, Saldo**: the balance, then "Isi saldo" and "Tarik saldo". The one they
+  use most is filled and comes first: a courier tops up, a shop withdraws. A withdrawal that waits, or whose end was not
   read yet, is a card right under the balance; its status is the only color. The sheet asks for the amount ("Tarik semua" fills it)
   and the bank account, which is remembered for the next time. How it ended also shows as a small notice on the
   Dashboard until it is closed: above a courier's trip, or above a shop's balance ([ADR-0019](adr/0019-balance-withdrawals.md)).
-- **Console, Saldo → Penarikan**: the longest waiting first, each on a card with all the transfer needs: the amount and the account
+  "Isi saldo" opens a sheet with the account to transfer to and its copy button, the amount, and the photo of the proof. It then waits
+  and ends on the same card and notice ([ADR-0020](adr/0020-top-up-requests.md)). A courier's ID stands under the balance, with a copy button.
+- **Console, Saldo**: a courier shows with their ID, and is found by name, phone or the start of that ID.
+- **Console, Isi saldo**: its own item in the side rail, above Penarikan and with its own number. The longest waiting first, each with the amount, the
+  courier with their ID or the shop, and the photo of the proof, which a tap makes larger. "Konfirmasi" asks for the bank reference.
+- **Console, Penarikan**: its own item in the side rail, with the number that waits on it. The longest waiting first, each on a card with all the transfer needs: the amount and the account
   number with a copy button, and a warning when the account is in another name than the courier's. The one filled button is the next step: "Setujui",
-  then "Catat transfer". "Setujui" is off, with the reason, when the balance no longer covers it.
+  then "Catat transfer". The amount left the balance when it was asked for, so the card shows what is left, in red below zero.
 
 ## 5. States every screen needs
 

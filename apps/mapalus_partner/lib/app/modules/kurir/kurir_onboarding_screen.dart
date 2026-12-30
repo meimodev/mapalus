@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import '../../widgets/photo_field.dart';
+import '../balance/bank_account_fields.dart';
 
 /// Self-serve kurir registration. Creates a `pending` Driver; an admin approves
 /// before the kurir can claim. See CONTEXT.md "Pendaftaran kurir".
@@ -23,6 +24,7 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
   late final _phone = TextEditingController(text: _user?.phone);
   final _vehicle = TextEditingController();
   final _plate = TextEditingController();
+  final _account = BankAccountInput();
   final _photos = <IdPhoto, File>{};
   bool _submitting = false;
 
@@ -32,12 +34,14 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
     _phone.dispose();
     _vehicle.dispose();
     _plate.dispose();
+    _account.dispose();
     super.dispose();
   }
 
   bool get _valid =>
       _name.text.trim().isNotEmpty &&
       _phone.text.isValidIdMobileNational &&
+      _account.isComplete &&
       _photos.length == IdPhoto.values.length;
 
   Future<void> _submit() async {
@@ -49,6 +53,9 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
       phone: _phone.text.phoneCleanUseCountryCode,
       vehicle: _vehicle.text.trim(),
       plate: _plate.text.trim(),
+      bank: _account.bank,
+      accountNumber: _account.number,
+      accountOwner: _account.owner,
       createdAt: DateTime.now(),
     );
     final done = await tryOrTell(
@@ -93,8 +100,16 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
             MField(label: 'Plat nomor', controller: _plate),
             SizedBox(height: 20.h),
             Text(
-              'Hanya admin yang melihat foto KTP dan selfie, untuk memeriksa '
-              'pendaftaranmu. Keduanya dihapus begitu admin memutuskan.',
+              'Saldo yang kamu tarik ditransfer admin ke rekening ini.',
+              style: context.text.body.copyWith(color: context.colors.inkLo),
+            ),
+            SizedBox(height: 16.h),
+            BankAccountFields(_account, onChanged: (_) => setState(() {})),
+            SizedBox(height: 20.h),
+            Text(
+              'Hanya admin yang melihat foto KTP dan selfie, untuk memastikan '
+              'identitasmu. Keduanya disimpan sampai kamu minta dihapus atau '
+              'menghapus akunmu.',
               style: context.text.body.copyWith(color: context.colors.inkLo),
             ),
             for (final photo in IdPhoto.values) ...[

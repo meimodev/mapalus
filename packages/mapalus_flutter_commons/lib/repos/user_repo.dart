@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/repos/auth_repo.dart';
+import 'package:mapalus_flutter_commons/repos/balance_repo.dart';
 import 'package:mapalus_flutter_commons/repos/driver_repo.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
@@ -200,10 +201,23 @@ class UserRepo {
   Future<void> deleteAccount() async {
     await _auth.requireRecentLogin();
     final id = _auth.account?.uid;
+    if (_session.user?.partnerId case final shop?) {
+      // Before, as nobody can reach it once they have left the shop. One that belongs to a request stays.
+      await BalanceRepo.removeProof(_storage, (
+        driverId: null,
+        partnerId: shop,
+      ));
+    }
     await _db.rpc('delete_my_account');
     try {
-      // After the step that may refuse, so a refusal does not cost a waiting kurir their photos.
-      if (id != null) await DriverRepo.removeIdPhotos(_storage, id);
+      // After the step that may refuse, so a refusal does not delete the ID photos of a kurir who stays.
+      if (id != null) {
+        await DriverRepo.removeIdPhotos(_storage, id);
+        await BalanceRepo.removeProof(_storage, (
+          driverId: id,
+          partnerId: null,
+        ));
+      }
       await _auth.deleteAccount();
     } on AppException {
       await signOut();

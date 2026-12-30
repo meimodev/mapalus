@@ -6,7 +6,8 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import 'driver_approval_screen.dart' show pendingDriversProvider;
-import 'withdrawals_view.dart' show openWithdrawalsProvider;
+import 'top_ups_screen.dart' show openTopUpsProvider;
+import 'withdrawals_screen.dart' show openWithdrawalsProvider;
 
 /// Ringkasan operasional — the operator's at-a-glance overview plus a "Perlu
 /// tindakan" surface (see CONTEXT.md "Perlu tindakan"). Metrics are passive;
@@ -48,6 +49,7 @@ class DashboardScreen extends ConsumerWidget {
     final partners = partnersAsync.value ?? const <Partner>[];
     final pendingAsync = ref.watch(pendingDriversProvider);
     final pending = pendingAsync.value ?? const <Driver>[];
+    final topUpsAsync = ref.watch(openTopUpsProvider);
     final withdrawalsAsync = ref.watch(openWithdrawalsProvider);
     final ordersAsync = ref.watch(recentOrdersProvider);
     final orders = ordersAsync.value ?? const <OrderApp>[];
@@ -55,6 +57,7 @@ class DashboardScreen extends ConsumerWidget {
     final error =
         partnersAsync.error ??
         pendingAsync.error ??
+        topUpsAsync.error ??
         withdrawalsAsync.error ??
         ordersAsync.error;
     // A number that is not known yet must not read as zero.
@@ -129,10 +132,22 @@ class DashboardScreen extends ConsumerWidget {
           Text('Perlu tindakan', style: context.adminText.h1),
           const SizedBox(height: AdminSpace.x4),
           _QueueCard(
-            icon: Icons.account_balance_wallet_outlined,
+            icon: Icons.add_card_outlined,
+            title: 'Isi saldo',
+            empty: 'Tidak ada isi saldo yang perlu dicek.',
+            path: '/top-ups',
+            rows: [
+              for (final t in topUpsAsync.value ?? const <TopUp>[])
+                (t.name, t.amount.formatBalance()),
+            ],
+            loading: !topUpsAsync.hasValue,
+          ),
+          const SizedBox(height: AdminSpace.x4),
+          _QueueCard(
+            icon: Icons.payments_outlined,
             title: 'Penarikan saldo',
             empty: 'Tidak ada penarikan yang perlu diproses.',
-            path: '/balances/withdrawals',
+            path: '/withdrawals',
             rows: [
               for (final w in withdrawalsAsync.value ?? const <Withdrawal>[])
                 (w.name, w.amount.formatBalance()),

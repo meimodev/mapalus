@@ -97,8 +97,8 @@ can only be canceled while no courier has it. The courier stays able to see an o
 - The courier's row is locked while cutting, so two claims at once cannot spend the same money.
 - A courier reads only their own lines, a shop only its own. Admins read all.
 
-**Top-up, first version.** The courier transfers to the Mapalus bank account and sends the proof by WhatsApp. An admin checks the
-bank account and records it in the console, with the bank reference. The same reference cannot be used twice. No payment gateway yet.
+**Top-up, first version.** The courier, or since 2026-12-30 a shop, transfers to the Mapalus bank account and sends a photo of the proof in the app. An admin
+checks the bank account and confirms it in the console, with the bank reference ([ADR-0020](adr/0020-top-up-requests.md)). The same reference cannot be used twice. No payment gateway yet.
 
 ## What it collides with today
 

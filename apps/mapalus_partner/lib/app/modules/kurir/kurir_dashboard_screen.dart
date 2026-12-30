@@ -183,6 +183,7 @@ class _AwaitingVerification extends StatelessWidget {
                 onAction: contactAdmin,
               ),
               // Their money is still theirs to withdraw.
+              TopUpNotice(),
               WithdrawalNotice(),
               BalanceCard(),
             ],

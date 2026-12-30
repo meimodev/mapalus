@@ -6,7 +6,6 @@ import 'package:uuid/uuid.dart';
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import '../../shared/list_window.dart';
-import 'withdrawals_view.dart';
 
 /// Saldo — what Mapalus holds for couriers and shops (ADR-0014). Orders move balances by themselves;
 /// an admin records what went through the bank, and corrections.
@@ -36,26 +35,21 @@ final ownerBalanceProvider = StreamProvider.autoDispose
 const _minimumPayout = 50000;
 
 class BalancesScreen extends ConsumerStatefulWidget {
-  const BalancesScreen({super.key, this.withdrawals = false});
-
-  /// Opens on Penarikan.
-  final bool withdrawals;
+  const BalancesScreen({super.key});
 
   @override
   ConsumerState<BalancesScreen> createState() => _BalancesScreenState();
 }
 
 class _BalancesScreenState extends ConsumerState<BalancesScreen> {
-  // 0 = Kurir, 1 = Toko, 2 = Penarikan, 3 = Pengaturan
-  late int _tab = widget.withdrawals ? 2 : 0;
+  // 0 = Kurir, 1 = Toko, 2 = Pengaturan
+  int _tab = 0;
   BalanceAccount? _selected;
 
   @override
   Widget build(BuildContext context) {
     final Widget body;
     if (_tab == 2) {
-      body = const WithdrawalsView();
-    } else if (_tab == 3) {
       body = const _Settings();
     } else {
       final accountsAsync = ref.watch(_accountsProvider(_tab));
@@ -88,14 +82,10 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
               _tab = i;
               _selected = null;
             }),
-            segments: [
-              const AdminSegment('Kurir'),
-              const AdminSegment('Toko'),
-              AdminSegment(
-                'Penarikan',
-                count: ref.watch(openWithdrawalsProvider).value?.length,
-              ),
-              const AdminSegment('Pengaturan'),
+            segments: const [
+              AdminSegment('Kurir'),
+              AdminSegment('Toko'),
+              AdminSegment('Pengaturan'),
             ],
           ),
           const SizedBox(height: AdminSpace.x5),
@@ -133,6 +123,9 @@ class _BalancesScreenState extends ConsumerState<BalancesScreen> {
                   children: [
                     AdminSearchField(
                       key: ValueKey(_tab), // each tab has its own search
+                      hint: _tab == 0
+                          ? 'Cari nama, telepon, atau ID'
+                          : 'Cari nama atau telepon',
                       onChanged: ref
                           .read(listWindowProvider(_listOf(_tab)).notifier)
                           .search,
@@ -225,6 +218,8 @@ class _AccountList extends StatelessWidget {
                             Text(a.name, style: context.adminText.bodyStrong),
                             if (a.phone.isNotEmpty) // two can share a name
                               Text(a.phone, style: context.adminText.small),
+                            if (a.owner.driverId case final id?)
+                              Text('ID $id', style: context.adminText.small),
                             if (a.owner.partnerId != null &&
                                 a.amount >= _minimumPayout)
                               Text(
@@ -288,18 +283,19 @@ class _AccountDetail extends ConsumerWidget {
         children: [
           Text(account.name, style: context.adminText.h1),
           const SizedBox(height: AdminSpace.x4),
+          if (account.owner.driverId case final id?)
+            AdminField(label: 'ID kurir', value: id),
           AdminField(label: 'Telepon', value: account.phone),
           AdminField(label: 'Saldo', value: account.amount.formatBalance()),
           Wrap(
             spacing: AdminSpace.x3,
             runSpacing: AdminSpace.x3,
             children: [
-              if (account.owner.driverId != null)
-                AdminButton(
-                  label: 'Catat isi saldo',
-                  icon: Icons.add,
-                  onPressed: () => record(BalanceKind.topUp),
-                ),
+              AdminButton(
+                label: 'Catat isi saldo',
+                icon: Icons.add,
+                onPressed: () => record(BalanceKind.topUp),
+              ),
               AdminButton(
                 label: 'Catat transfer keluar',
                 variant: AdminButtonVariant.secondary,
@@ -515,6 +511,48 @@ class _CloseUnpaidDialogState extends ConsumerState<CloseUnpaidDialog> {
   }
 }
 
+/// A decision with one line to fill in: a bank reference, or a reason.
+class AskDialog extends StatefulWidget {
+  const AskDialog({
+    super.key,
+    required this.title,
+    required this.text,
+    required this.label,
+    required this.confirm,
+    required this.onConfirm,
+  });
+
+  final String title;
+  final String text;
+  final String label;
+  final String confirm;
+  final Future<void> Function(String answer) onConfirm;
+
+  @override
+  State<AskDialog> createState() => _AskDialogState();
+}
+
+class _AskDialogState extends State<AskDialog> {
+  final _answer = TextEditingController();
+
+  @override
+  void dispose() {
+    _answer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FormDialog(
+    title: widget.title,
+    confirm: widget.confirm,
+    onConfirm: () => widget.onConfirm(_answer.text),
+    children: [
+      Text(widget.text, style: context.adminText.small),
+      AdminTextField(controller: _answer, label: widget.label),
+    ],
+  );
+}
+
 /// Stays open and says why when it fails.
 class FormDialog extends StatefulWidget {
   const FormDialog({
@@ -608,6 +646,9 @@ class _Settings extends ConsumerStatefulWidget {
 class _SettingsState extends ConsumerState<_Settings> {
   final _fee = TextEditingController();
   final _percent = TextEditingController();
+  final _bank = TextEditingController();
+  final _number = TextEditingController();
+  final _owner = TextEditingController();
   bool _active = false;
   bool _loaded = false;
   bool _saving = false;
@@ -623,6 +664,9 @@ class _SettingsState extends ConsumerState<_Settings> {
   void dispose() {
     _fee.dispose();
     _percent.dispose();
+    _bank.dispose();
+    _number.dispose();
+    _owner.dispose();
     super.dispose();
   }
 
@@ -635,6 +679,9 @@ class _SettingsState extends ConsumerState<_Settings> {
         _active = now.active;
         _fee.text = now.serviceFee.toInt().toString();
         _percent.text = now.commissionPercent;
+        _bank.text = now.bank;
+        _number.text = now.accountNumber;
+        _owner.text = now.accountOwner;
         _loaded = true;
       });
     } catch (e) {
@@ -649,21 +696,33 @@ class _SettingsState extends ConsumerState<_Settings> {
       setState(() => _error = 'Isi biaya layanan dan komisi dengan angka');
       return;
     }
+    final settings = BalanceSettings(
+      active: _active,
+      serviceFee: fee,
+      commissionRate: percent / 100,
+      bank: _bank.text.trim(),
+      accountNumber: plainAccountNumber(_number.text),
+      accountOwner: _owner.text.trim(),
+    );
+    // Without an account couriers cannot fill their balance, and without a balance they cannot take orders.
+    final problem = _active && !settings.canTopUp
+        ? 'Lengkapi rekening untuk isi saldo'
+        : bankAccountProblem(
+            settings.bank,
+            settings.accountNumber,
+            settings.accountOwner,
+          );
+    if (problem != null) {
+      setState(() => _error = problem);
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
     });
     final saved = await tryOrTell(
       context,
-      () => ref
-          .read(appRepoProvider)
-          .setBalanceSettings(
-            BalanceSettings(
-              active: _active,
-              serviceFee: fee,
-              commissionRate: percent / 100,
-            ),
-          ),
+      () => ref.read(appRepoProvider).setBalanceSettings(settings),
     );
     if (!mounted) return;
     setState(() => _saving = false);
@@ -732,6 +791,25 @@ class _SettingsState extends ConsumerState<_Settings> {
                   controller: _percent,
                   label: 'Komisi dari harga produk, dibayar toko (%)',
                   keyboardType: TextInputType.number,
+                ),
+                const SizedBox(height: AdminSpace.x2),
+                Text('Rekening untuk isi saldo', style: context.adminText.h2),
+                Text(
+                  'Kurir dan toko melihat rekening ini di aplikasi dan mentransfer '
+                  'ke sini. '
+                  'Periksa sekali lagi sebelum menyimpan. Begitu diisi, kurir bisa isi '
+                  'saldo, juga sebelum saldo dinyalakan.',
+                  style: context.adminText.small,
+                ),
+                AdminTextField(controller: _bank, label: 'Bank'),
+                AdminTextField(
+                  controller: _number,
+                  label: 'Nomor rekening',
+                  keyboardType: TextInputType.number,
+                ),
+                AdminTextField(
+                  controller: _owner,
+                  label: 'Nama pemilik rekening',
                 ),
                 if (_error case final error?)
                   Text(

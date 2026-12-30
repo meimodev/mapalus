@@ -28,7 +28,13 @@ void main() {
     firebase = FakeFirebaseAuth();
     local = FakeLocalStorage();
     auth = AuthRepo(firebase, db, logger: logger);
-    users = UserRepo(db, auth, local, FakeOnlineStorage(), logger: logger);
+    users = UserRepo(
+      db,
+      auth,
+      local,
+      FakeOnlineStorage(db.calls),
+      logger: logger,
+    );
   }
 
   setUp(start);
@@ -139,6 +145,19 @@ void main() {
       ]);
       expect(users.signedUserOrNull!.notifyOrders, isFalse);
       expect(users.signedUserOrNull!.notifyPromo, isTrue);
+    });
+
+    test('a shop proof goes while the account still reaches it', () async {
+      db.profile = () async => [
+        {...budiRow, 'partner_id': 'warung'},
+      ];
+      final session = settled();
+      firebase.signInAs(FakeFirebaseUser('budi', phoneNumber: '+62812'));
+      await session;
+      await users.deleteAccount();
+      final gone = db.calls.indexOf('delete_my_account');
+      expect(db.calls.indexOf('warung/proof.jpg'), inInclusiveRange(0, gone));
+      expect(db.calls.indexOf('budi/proof.jpg'), greaterThan(gone));
     });
 
     test('a login that cannot be deleted is signed out', () async {

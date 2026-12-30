@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 import '../../shared/admin_theme.dart';
+import '../modules/top_ups_screen.dart' show openTopUpsProvider;
+import '../modules/withdrawals_screen.dart' show openWithdrawalsProvider;
 
 class AdminNavItem {
   const AdminNavItem(this.path, this.icon, this.label);
@@ -20,6 +22,8 @@ const kAdminNav = <AdminNavItem>[
   AdminNavItem('/partners', Icons.storefront_outlined, 'Partner'),
   AdminNavItem('/orders', Icons.receipt_long_outlined, 'Order'),
   AdminNavItem('/balances', Icons.account_balance_wallet_outlined, 'Saldo'),
+  AdminNavItem('/top-ups', Icons.add_card_outlined, 'Isi saldo'),
+  AdminNavItem('/withdrawals', Icons.payments_outlined, 'Penarikan'),
 ];
 
 /// Big-screen shell: an always-visible icon rail that flies out to reveal
@@ -129,6 +133,12 @@ class _RailContent extends ConsumerWidget {
             item: item,
             expanded: expanded,
             active: item.path == activePath,
+            count: switch (item.path) {
+              '/top-ups' => ref.watch(openTopUpsProvider).value?.length ?? 0,
+              '/withdrawals' =>
+                ref.watch(openWithdrawalsProvider).value?.length ?? 0,
+              _ => 0,
+            },
           ),
         const Spacer(),
         Divider(height: 1, color: context.colors.border),
@@ -167,12 +177,16 @@ class _RailTile extends StatelessWidget {
     required this.item,
     required this.expanded,
     required this.active,
+    this.count = 0,
     this.onTap,
   });
 
   final AdminNavItem item;
   final bool expanded;
   final bool active;
+
+  /// What waits there for an admin.
+  final int count;
   final VoidCallback? onTap;
 
   @override
@@ -194,10 +208,21 @@ class _RailTile extends StatelessWidget {
               children: [
                 SizedBox(
                   width: 48,
-                  child: Icon(
-                    item.icon,
-                    size: 20,
-                    color: active ? context.colors.brand : context.colors.inkLo,
+                  child: Center(
+                    child: Badge.count(
+                      count: count,
+                      isLabelVisible: count > 0,
+                      offset: const Offset(10, -8), // clear of the icon
+                      backgroundColor: context.colors.brand,
+                      textColor: context.colors.onBrand,
+                      child: Icon(
+                        item.icon,
+                        size: 20,
+                        color: active
+                            ? context.colors.brand
+                            : context.colors.inkLo,
+                      ),
+                    ),
                   ),
                 ),
                 if (expanded)

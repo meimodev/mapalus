@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
 
@@ -90,6 +91,11 @@ class _App extends Fake implements AppRepo {
       settings = value;
 }
 
+/// A picture of one dot.
+final _pixel = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
 class _Balances extends Fake implements BalanceRepo {
   final _live = StreamController<void>.broadcast();
   var withdrawals = [
@@ -102,7 +108,6 @@ class _Balances extends Fake implements BalanceRepo {
         driverId: name,
         name: name,
         phone: '+6281200000002',
-        // The balance of everyone here is 18000.
         amount: at == 1 ? 15000 : 125000,
         bank: 'BCA',
         accountNumber: '123456789$at',
@@ -124,6 +129,63 @@ class _Balances extends Fake implements BalanceRepo {
     yield rows();
     yield* _live.stream.map((_) => rows());
   }
+
+  var topUps = [
+    for (final (id, name, at) in [
+      ('t2', 'Warung Satu', 2),
+      ('t1', 'Stevanus', 1),
+    ])
+      TopUp(
+        id: id,
+        driverId: at == 1 ? 'id-$name' : null,
+        partnerId: at == 1 ? null : 'warung',
+        name: name,
+        phone: '+6281200000002',
+        amount: at * 100000,
+        status: TopUpStatus.pending,
+        createdAt: _now.add(Duration(hours: at)),
+      ),
+  ];
+  @override
+  Stream<List<TopUp>> watchTopUps({
+    BalanceOwner? owner,
+    List<TopUpStatus> statuses = TopUpStatus.values,
+    int limit = 0,
+  }) async* {
+    List<TopUp> rows() => [
+      for (final t in topUps)
+        if (statuses.contains(t.status)) t,
+    ];
+    yield rows();
+    yield* _live.stream.map((_) => rows());
+  }
+
+  /// Only Stevanus's is there.
+  @override
+  Future<Uint8List?> topUpProof(BalanceOwner owner) async =>
+      owner == (driverId: 'id-Stevanus', partnerId: null) ? _pixel : null;
+
+  void _settleTopUp(TopUp topUp, TopUpStatus status, [String reason = '']) {
+    topUps = [
+      for (final t in topUps)
+        t.id == topUp.id
+            ? t.copyWith(status: status, reason: reason, settledAt: _now)
+            : t,
+    ];
+    _live.add(null);
+  }
+
+  final references = <String>[];
+  @override
+  Future<void> confirmTopUp(TopUp topUp, {required String reference}) async {
+    if (reference.isEmpty) throw const AppException('reference_required');
+    references.add(reference);
+    _settleTopUp(topUp, TopUpStatus.confirmed);
+  }
+
+  @override
+  Future<void> rejectTopUp(TopUp topUp, {required String reason}) async =>
+      _settleTopUp(topUp, TopUpStatus.rejected, reason);
 
   void _change(String id, Withdrawal Function(Withdrawal) change) {
     withdrawals = [for (final w in withdrawals) w.id == id ? change(w) : w];
@@ -183,7 +245,10 @@ class _Balances extends Fake implements BalanceRepo {
   ));
   @override
   Stream<BalanceView> watch(BalanceOwner owner, {int limit = 100}) =>
-      Stream.value((amount: 18000, entries: const []));
+      Stream.value((
+        amount: owner.driverId == 'Kiki' ? -12500 : 18000,
+        entries: const [],
+      ));
   @override
   Future<BalanceEntry> record(
     String id, {
@@ -454,8 +519,11 @@ void main() {
 
     // Nobody is chosen for the admin, because the list reorders as money moves.
     expect(find.text('Pilih kurir'), findsOneWidget);
+    expect(find.text('ID kiki'), findsOneWidget);
+    expect(find.text('Cari nama, telepon, atau ID'), findsOneWidget);
     await tester.tap(find.text('Kiki'));
     await tester.pumpAndSettle();
+    expect(find.text('ID kurir'), findsOneWidget);
     // The account's own live amount, not the one from when it was chosen.
     expect(find.text('Rp. 18.000'), findsOneWidget);
     await tester.tap(find.text('Catat isi saldo'));
@@ -483,13 +551,14 @@ void main() {
     expect(first.$2, (driverId: 'kiki', partnerId: null));
     expect((first.$3, first.$4, first.$5), (BalanceKind.topUp, 50000, 'TRX1'));
 
-    // A correction can take off, and a shop has no top-up.
+    // A correction can take off.
     await tester.tap(find.text('Toko'));
     await tester.pumpAndSettle();
     expect(find.text('Koreksi'), findsNothing);
     await tester.tap(find.text('Warung Satu'));
     await tester.pumpAndSettle();
-    expect(find.text('Catat isi saldo'), findsNothing);
+    expect(find.text('ID kurir'), findsNothing);
+    expect(find.text('Catat isi saldo'), findsOneWidget);
     await tester.tap(find.text('Koreksi'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kurangi'));
@@ -506,7 +575,16 @@ void main() {
   ) async {
     await start(tester);
     await signedIn(tester, true);
-    await tester.tap(find.text('Tinjau (2)'));
+    // From the dashboard, and from the side rail, which counts what waits.
+    await tester.ensureVisible(find.text('Tinjau (2)').last);
+    await tester.tap(find.text('Tinjau (2)').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Selesai'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.dashboard_outlined));
+    await tester.pumpAndSettle();
+    final inRail = find.widgetWithIcon(Badge, Icons.payments_outlined);
+    expect(find.descendant(of: inRail, matching: find.text('2')), findsOne);
+    await tester.tap(inRail);
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Stevanus')).dy,
@@ -514,6 +592,8 @@ void main() {
     );
     // Only where the account is in another name.
     expect(find.textContaining('Nama rekening berbeda'), findsOneWidget);
+    // Only Kiki's.
+    expect(find.textContaining('Saldo di bawah nol'), findsOneWidget);
     await expectLater(
       find.byType(AdminApp),
       matchesGoldenFile('goldens/withdrawals.png'),
@@ -533,11 +613,6 @@ void main() {
     await tester.pump();
     expect(copied, '1234567891');
 
-    // Kiki has spent it since: only a rejection is left.
-    expect(find.textContaining('tidak cukup lagi'), findsOneWidget);
-    await tester.tap(find.text('Setujui').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Siap ditransfer'), findsNothing);
     expect(find.text('Catat transfer'), findsNothing); // not before approval
     await tester.tap(find.text('Setujui').first);
     await tester.pumpAndSettle();
@@ -568,8 +643,67 @@ void main() {
       findsOneWidget,
     );
     expect(
+      find.descendant(of: inRail, matching: find.byType(Text)),
+      findsNothing,
+    );
+    expect(
       [for (final w in balances.withdrawals) w.status],
       [WithdrawalStatus.rejected, WithdrawalStatus.paid],
+    );
+  });
+
+  testWidgets('top-ups: the oldest first, with the proof; confirmed or not', (
+    tester,
+  ) async {
+    await start(tester);
+    await signedIn(tester, true);
+    await tester.tap(find.text('Tinjau (2)').first); // above the withdrawals
+    await tester.pumpAndSettle();
+    final inRail = find.widgetWithIcon(Badge, Icons.add_card_outlined);
+    expect(find.descendant(of: inRail, matching: find.text('2')), findsOne);
+    expect(
+      tester.getTopLeft(find.text('Stevanus')).dy,
+      lessThan(tester.getTopLeft(find.text('Warung Satu')).dy),
+    );
+    expect(find.text('ID id-Stevanus'), findsOneWidget);
+    expect(find.text('Toko'), findsOneWidget);
+    expect(find.text('Tidak ada foto'), findsOneWidget); // only the shop's
+    await expectLater(
+      find.byType(AdminApp),
+      matchesGoldenFile('goldens/top_ups.png'),
+    );
+    await tester.tap(find.bySemanticsLabel('Bukti transfer, perbesar'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Konfirmasi').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tambah Rp. 100.000'));
+    await tester.pumpAndSettle();
+    expect(find.text('Isi nomor referensi bank'), findsOneWidget);
+    final field = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field, 'FT1');
+    await tester.tap(find.text('Tambah Rp. 100.000'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(balances.references, ['FT1']);
+    expect(find.text('Masuk saldo'), findsOneWidget);
+
+    await tester.tap(find.text('Tolak'));
+    await tester.pumpAndSettle();
+    await tester.enterText(field, 'Uang belum masuk');
+    await tester.tap(find.text('Tolak isi saldo'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Uang belum masuk'), findsOneWidget);
+    expect(find.text('Tidak ada isi saldo yang perlu dicek.'), findsOneWidget);
+    expect(
+      [for (final t in balances.topUps) t.status],
+      [TopUpStatus.rejected, TopUpStatus.confirmed],
     );
   });
 
@@ -580,21 +714,47 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pengaturan'));
     await tester.pumpAndSettle();
+    Future<void> save() async {
+      await tester.ensureVisible(find.text('Simpan'));
+      await tester.tap(find.text('Simpan'));
+      await tester.pumpAndSettle();
+    }
+
     expect(find.text('3000'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '15'), '120');
-    await tester.tap(find.text('Simpan'));
-    await tester.pumpAndSettle();
+    await save();
+    expect(find.textContaining('dengan angka'), findsOneWidget);
     expect(app.settings.commissionRate, 0.15);
     await tester.enterText(find.widgetWithText(TextField, '120'), '12,5');
+    await tester.ensureVisible(find.byType(Switch));
     await tester.tap(find.byType(Switch));
-    await tester.tap(find.text('Simpan'));
-    await tester.pumpAndSettle();
+    // Not on before couriers know where to transfer to.
+    await save();
+    expect(find.text('Lengkapi rekening untuk isi saldo'), findsOneWidget);
+    Finder field(String label) => find.descendant(
+      of: find.ancestor(
+        of: find.text(label),
+        matching: find.byType(AdminTextField),
+      ),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field('Bank'), 'BCA');
+    await tester.enterText(field('Nomor rekening'), '99 88');
+    await tester.enterText(field('Nama pemilik rekening'), 'Mapalus');
+    await save();
+    expect(find.textContaining('6 sampai 20 angka'), findsOneWidget);
+    expect(app.settings.active, false);
+    await tester.enterText(field('Nomor rekening'), '9988-776 655');
+    await save();
     expect(
       app.settings,
       const BalanceSettings(
         active: true,
         serviceFee: 3000,
         commissionRate: 0.125,
+        bank: 'BCA',
+        accountNumber: '9988776655',
+        accountOwner: 'Mapalus',
       ),
     );
   });

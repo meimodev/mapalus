@@ -18,7 +18,7 @@ begin
 end $$;
 
 -- Start empty, whatever seed.sql loaded.
-truncate public.partners, public.profiles, public.admins, public.vouchers, public.withdrawals cascade;
+truncate public.partners, public.profiles, public.admins, public.vouchers, public.withdrawals, public.top_ups cascade;
 
 -- Shop A (run by merchant-a), shop B (merchant-b), and shop C, which is switched off.
 insert into public.partners (id, name, location, is_active) values
