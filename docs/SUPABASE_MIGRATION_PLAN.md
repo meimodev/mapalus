@@ -488,7 +488,7 @@ list and the order index for lists that load in parts. Applied to hosted.
 **Long lists in the apps (2026-12-29):** `…_paged_app_lists.sql` has the courier's Riwayat. Applied to hosted.
 
 **Withdrawals (2026-12-30):** `…_withdrawals.sql` has the requests of couriers and shops, their four functions and the notices (ADR-0019).
-Not applied to hosted yet.
+Applied to hosted on 2026-12-30.
 
 Phase 1 can start alongside Phase 0: pgTAP tests set the token claims directly and need no real login.
 Phases 2 and 3 land together, because commons and the apps do not compile apart.
