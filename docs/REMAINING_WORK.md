@@ -29,7 +29,7 @@ change that finishes it.
   migrations and the new `push`. A partner app from before that has no switch for "Siap terima pesanan", so its courier is not
   told of "Antar sekarang" orders: give couriers only the new version.
 - Couriers and shops ask for their balance in the app, and an admin approves, transfers and records it (ADR-0019). The migration
-  `20261230090000_withdrawals.sql` is **not on the hosted database yet**. Put it there before the new console and partner app go out.
+  `20261230090000_withdrawals.sql` is on the hosted database since 2026-12-30.
 
 ## A. Code work, done 2026-12-25
 
