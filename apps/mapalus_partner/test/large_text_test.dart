@@ -288,8 +288,9 @@ class _Shops extends Fake implements PartnerRepo {
     id: id,
     name: 'Rumah Makan Tinutuan Wakeke',
     phone: '+6281200000000',
-    openHour: '07:00',
-    closeHour: '22:00',
+    // Around the clock, so the images are the same at any hour.
+    openHour: '00:00',
+    closeHour: '00:00',
     category: 'Makanan',
     location: const Location(
       latitude: 1.31,
