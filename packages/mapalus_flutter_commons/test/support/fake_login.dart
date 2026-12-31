@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 
@@ -48,8 +49,14 @@ class FakeFirebaseAuth extends Fake implements FirebaseAuth {
   /// Who the SMS code belongs to. The right code is always 123456.
   FakeFirebaseUser? phoneOwner;
 
+  /// Why Firebase does not send the SMS.
+  FirebaseAuthException? smsRefusal;
+
   /// Like Android reading the SMS by itself, before the code screen shows.
   bool readsCodeItself = false;
+
+  /// Makes Android read the SMS that was already sent, while the code is being typed.
+  void Function()? readCodeLater;
 
   @override
   Future<void> verifyPhoneNumber({
@@ -64,42 +71,38 @@ class FakeFirebaseAuth extends Fake implements FirebaseAuth {
     int? forceResendingToken,
     MultiFactorSession? multiFactorSession,
   }) async {
-    if (phoneNumber != phoneOwner?.phoneNumber) {
+    void readCode() => verificationCompleted(
+      PhoneAuthProvider.credential(verificationId: 'id', smsCode: '123456'),
+    );
+    if (smsRefusal case final refusal?) {
+      verificationFailed(refusal);
+    } else if (phoneNumber != phoneOwner?.phoneNumber) {
       verificationFailed(FirebaseAuthException(code: 'too-many-requests'));
     } else if (readsCodeItself) {
-      verificationCompleted(
-        PhoneAuthProvider.credential(verificationId: 'id', smsCode: '123456'),
-      );
+      readCode();
     } else {
+      readCodeLater = readCode;
       codeSent('id', 1);
     }
   }
 
   @override
   Future<UserCredential> signInWithCredential(AuthCredential credential) async {
-    if ((credential as PhoneAuthCredential).smsCode != '123456') {
-      throw FirebaseAuthException(code: 'invalid-verification-code');
+    if (credential is PhoneAuthCredential) {
+      if (credential.smsCode != '123456') {
+        throw FirebaseAuthException(code: 'invalid-verification-code');
+      }
+      signInAs(phoneOwner!);
+    } else {
+      signInAs(googleOwners[(credential as OAuthCredential).idToken]!);
     }
-    signInAs(phoneOwner!);
     return FakeCredential();
   }
 
-  /// Who the email belongs to. The right password is always `rahasia1`.
-  FakeFirebaseUser? emailOwner;
+  /// Who each Google token belongs to, see [FakeGoogle].
+  final googleOwners = <String, FakeFirebaseUser>{};
 
-  @override
-  Future<UserCredential> signInWithEmailAndPassword({
-    required String email,
-    required String password,
-  }) async {
-    if (email != emailOwner?.email || password != 'rahasia1') {
-      throw FirebaseAuthException(code: 'invalid-credential');
-    }
-    signInAs(emailOwner!);
-    return FakeCredential();
-  }
-
-  /// Who picks their account in the Google window. Null closes it.
+  /// Who picks their account in the console's Google window. Null closes it.
   FakeFirebaseUser? googleOwner;
   AuthProvider? popup;
 
@@ -110,15 +113,6 @@ class FakeFirebaseAuth extends Fake implements FirebaseAuth {
       throw FirebaseAuthException(code: 'popup-closed-by-user');
     }
     signInAs(googleOwner!);
-    return FakeCredential();
-  }
-
-  @override
-  Future<UserCredential> createUserWithEmailAndPassword({
-    required String email,
-    required String password,
-  }) async {
-    signInAs(emailOwner!);
     return FakeCredential();
   }
 
@@ -136,20 +130,18 @@ class FakeFirebaseUser extends Fake implements User {
     this.email,
     this.emailVerified = false,
     this.hasRole = true,
-    this.opensEmailLink = false,
   });
 
   @override
   final String uid;
   @override
-  final String? phoneNumber;
+  String? phoneNumber;
   @override
-  final String? email;
+  String? email;
   @override
-  bool emailVerified;
+  final bool emailVerified;
 
   bool hasRole;
-  bool opensEmailLink;
   DateTime signedInAt = DateTime.now();
   var refreshes = 0;
   var deleted = false;
@@ -178,14 +170,40 @@ class FakeFirebaseUser extends Fake implements User {
   }
 
   @override
-  Future<void> reload() async =>
-      emailVerified = emailVerified || opensEmailLink;
+  List<UserInfo> get providerData => [
+    if (email != null) FakeGoogleLogin(email),
+  ];
 
-  var verificationMails = 0;
+  /// The email behind the Google token that [linkWithCredential] gets.
+  String? googleEmail;
+
+  /// The number behind the SMS code that [linkWithCredential] gets. The right code is 123456.
+  String? smsPhone;
+
+  /// A number added on another phone, seen after [reload].
+  String? phoneElsewhere;
 
   @override
-  Future<void> sendEmailVerification([ActionCodeSettings? settings]) async =>
-      verificationMails++;
+  Future<void> reload() async => phoneNumber ??= phoneElsewhere;
+
+  @override
+  Future<UserCredential> linkWithCredential(AuthCredential credential) async {
+    if (credential is PhoneAuthCredential) {
+      if (credential.smsCode != '123456') {
+        throw FirebaseAuthException(code: 'invalid-verification-code');
+      }
+      if (phoneNumber != null) {
+        throw FirebaseAuthException(code: 'provider-already-linked');
+      }
+      phoneNumber = smsPhone;
+      return FakeCredential();
+    }
+    if (googleEmail == null) {
+      throw FirebaseAuthException(code: 'credential-already-in-use');
+    }
+    email = googleEmail;
+    return FakeCredential();
+  }
 
   /// Makes [delete] fail, like a connection that drops.
   var refusesDelete = false;
@@ -200,6 +218,55 @@ class FakeFirebaseUser extends Fake implements User {
 }
 
 class FakeCredential extends Fake implements UserCredential {}
+
+class FakeGoogleLogin extends Fake implements UserInfo {
+  FakeGoogleLogin(this.email);
+
+  @override
+  final String providerId = 'google.com';
+  @override
+  final String? email;
+}
+
+/// Google's own window. [picks] is the token of the chosen account; null closes the window.
+class FakeGoogle extends Fake implements GoogleSignIn {
+  String? picks;
+  final calls = <String>[];
+
+  @override
+  Future<void> initialize({
+    String? clientId,
+    String? serverClientId,
+    String? nonce,
+    String? hostedDomain,
+  }) async => calls.add('initialize');
+
+  @override
+  Future<GoogleSignInAccount> authenticate({
+    List<String> scopeHint = const [],
+  }) async {
+    calls.add('authenticate');
+    if (picks == null) {
+      throw const GoogleSignInException(
+        code: GoogleSignInExceptionCode.canceled,
+      );
+    }
+    return FakeGoogleAccount(picks!);
+  }
+
+  @override
+  Future<void> signOut() async => calls.add('signOut');
+}
+
+class FakeGoogleAccount extends Fake implements GoogleSignInAccount {
+  FakeGoogleAccount(this._token);
+
+  final String _token;
+
+  @override
+  GoogleSignInAuthentication get authentication =>
+      GoogleSignInAuthentication(idToken: _token);
+}
 
 class FakeToken extends Fake implements IdTokenResult {
   FakeToken({required this.claims, required this.authTime});
@@ -224,6 +291,13 @@ class FakeLocalStorage extends Fake implements LocalStorageService {
   void saveUser(UserApp user) => this.user = user;
   @override
   Future<void> deleteUser() async => user = null;
+
+  List<DateTime> sentCodes = [];
+
+  @override
+  List<DateTime> readSentCodes() => sentCodes;
+  @override
+  Future<void> saveSentCodes(List<DateTime> times) async => sentCodes = times;
 
   ThemeMode themeMode = ThemeMode.system;
 
@@ -252,6 +326,9 @@ class FakeDb extends Fake implements SupabaseService {
   /// Answer to `claim_profile`; replace it to delay or fail.
   Future<Object?> Function() profile = () async => [budiRow];
   void Function()? onSetRole;
+
+  /// What the registration sent.
+  DbRow? registered;
   final calls = <String>[];
 
   @override
@@ -261,6 +338,7 @@ class FakeDb extends Fake implements SupabaseService {
     Map<String, Object> equals = const {},
   ]) async {
     calls.add(name);
+    if (name == 'register_profile') registered = params;
     return switch (name) {
       'claim_profile' => await profile(),
       'register_profile' => {...budiRow, 'name': params['p_name']},

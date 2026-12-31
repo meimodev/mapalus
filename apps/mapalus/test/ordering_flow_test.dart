@@ -147,6 +147,47 @@ class _Vouchers extends Fake implements VoucherRepo {
   String? used;
 }
 
+class _SignedIn extends CurrentSession {
+  _SignedIn({
+    this.phone = '+62812',
+    this.verified = true,
+    this.preferredPaymentMethod,
+  });
+
+  /// Empty for a Google login that did not confirm the number of its SIM.
+  final String phone;
+  final bool verified;
+  final String? preferredPaymentMethod;
+
+  @override
+  Session build() => Session(
+    SessionStatus.signedIn,
+    user: UserApp(
+      id: 'budi',
+      name: 'Budi',
+      phone: phone,
+      preferredPaymentMethod: preferredPaymentMethod,
+    ),
+    account: AuthAccount(uid: 'budi', phone: verified ? phone : ''),
+  );
+}
+
+/// A Google login; its phone number was verified on another phone.
+class _Auth extends Fake implements AuthRepo {
+  @override
+  AuthAccount? account = const AuthAccount(uid: 'budi');
+  @override
+  Duration get codeWait => Duration.zero;
+  @override
+  Future<void> refreshAccount() async =>
+      account = const AuthAccount(uid: 'budi', phone: '+628123456789');
+}
+
+class _Users extends Fake implements UserRepo {
+  @override
+  Future<void> reload() async {}
+}
+
 void main() {
   useOfflineHttp();
 
@@ -160,9 +201,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
-            currentUserProvider.overrideWithValue(
-              const UserApp(id: 'budi', name: 'Budi', phone: '+62812'),
-            ),
+            currentSessionProvider.overrideWith(_SignedIn.new),
             orderRepoProvider.overrideWithValue(orders),
             productRepoProvider.overrideWithValue(_Products()),
             partnerRepoProvider.overrideWithValue(_Partners()),
@@ -499,14 +538,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          currentUserProvider.overrideWithValue(
+          currentSessionProvider.overrideWith(
             // Saved when transfer could still be chosen.
-            const UserApp(
-              id: 'budi',
-              name: 'Budi',
-              phone: '+62812',
-              preferredPaymentMethod: 'transfer',
-            ),
+            () => _SignedIn(preferredPaymentMethod: 'transfer'),
           ),
           orderRepoProvider.overrideWithValue(orders),
           productRepoProvider.overrideWithValue(_Products()),
@@ -726,6 +760,57 @@ void main() {
     expect(find.byType(StepMerchantList), findsOneWidget);
   });
 
+  testWidgets('a Google login orders once its phone is verified', (
+    tester,
+  ) async {
+    await setGoldenSurface(tester);
+    final orders = _Orders()..answers.add(const AppException('network'));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentSessionProvider.overrideWith(() => _SignedIn(phone: '')),
+          authRepoProvider.overrideWithValue(_Auth()),
+          userRepoProvider.overrideWithValue(_Users()),
+          orderRepoProvider.overrideWithValue(orders),
+          productRepoProvider.overrideWithValue(_Products()),
+          partnerRepoProvider.overrideWithValue(_Partners()),
+          appRepoProvider.overrideWithValue(_App()),
+          addressRepoProvider.overrideWithValue(_Addresses()),
+        ],
+        child: goldenApp(const OrderingFlowScreen(initialType: 'laundry')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Toko kilat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Express'));
+    await tester.enterText(find.byType(TextField), '2');
+    await tester.tap(find.text('Lanjut ke penjemputan'));
+    await tester.pumpAndSettle();
+    ProviderScope.containerOf(tester.element(find.byType(StepOrderSummary)))
+        .read(deliveryLocationProvider.notifier)
+        .pick(
+          const Location(latitude: 1.48, longitude: 124.85, place: 'Rumah'),
+        );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Pesan sekarang'));
+    await tester.pumpAndSettle();
+    expect(find.text('Verifikasi nomor HP'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Verifikasi nomor HP'), findsNothing);
+    expect(orders.sent, isEmpty);
+
+    await tester.tap(find.text('Pesan sekarang'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '08123456789');
+    await tester.pump();
+    await tester.tap(find.text('Kirim kode OTP'));
+    await tester.pumpAndSettle();
+    expect(orders.sent, hasLength(1));
+  });
+
   testWidgets('a food order as images: list, checkout and result', (
     tester,
   ) async {
@@ -734,8 +819,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          currentUserProvider.overrideWithValue(
-            const UserApp(id: 'budi', name: 'Budi', phone: '+62812'),
+          currentSessionProvider.overrideWith(
+            // Confirmed at a Google sign-up, so without an SMS code.
+            () => _SignedIn(verified: false),
           ),
           orderRepoProvider.overrideWithValue(orders),
           productRepoProvider.overrideWithValue(_Products()),

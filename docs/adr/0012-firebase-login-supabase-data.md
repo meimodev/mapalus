@@ -1,5 +1,17 @@
 # Login stays on Firebase, data lives on Supabase
 
+> **Changed 2026-12-31:** the two mobile apps sign in by phone OTP or with Google. Email and password is gone, and with it
+> the verification and reset emails, because Google has already verified the address. The phone apps use the `google_sign_in`
+> package; the console keeps Firebase's pop-up window. A Google login has no phone number, so before its first order or its
+> courier registration it adds one with an SMS code. `place_order` and the rule on `drivers` read the number from the login
+> token, never from the profile, which its owner can edit. An SMS costs money, so someone who only looks around is not asked.
+> **Loosened the same day for customers:** Google gives no phone number, but Android can give the number of the SIM. A customer
+> who confirms it at registration orders without an SMS code; another number, or an iPhone, still needs the code. The database
+> cannot tell a confirmed number from a typed one, so someone who goes around the app could order with a false number.
+> Accepted, because SMS is dear and failed in the first real test. Couriers still need the code.
+> The app sends one code a minute and five in four hours per phone (`AuthRepo.codeWait`). The SMS region policy in Firebase must
+> allow only Indonesia, as that also holds for someone who goes around the app.
+
 > **Changed 2026-12-29:** the admin console signs in with Google only. Phone and email stay the login of the two
 > mobile apps. The `admins` table still decides who gets in, by Firebase uid, whichever way they signed in.
 

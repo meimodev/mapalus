@@ -4,9 +4,10 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
 /// Profil — Edit. Maps to `screens-pesanan-profil.jsx` ScrProfileEdit.
 ///
-/// Persists name, phone and email via [UserRepo.updateProfile], which emits on
+/// Persists name and email via [UserRepo.updateProfile], which emits on
 /// the user stream so `currentUserProvider` (ADR-0004) refreshes everywhere
 /// without a re-login. Pre-fill reads `currentUserProvider` (no local copy).
+/// The phone is under "Cara masuk" on the profil hub, as only an SMS code may set it.
 class EditProfilScreen extends ConsumerStatefulWidget {
   const EditProfilScreen({super.key});
 
@@ -17,7 +18,6 @@ class EditProfilScreen extends ConsumerStatefulWidget {
 class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
   bool _initialized = false;
   bool _saving = false;
 
@@ -25,20 +25,13 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _phoneController.dispose();
     super.dispose();
   }
-
-  /// The number they sign in with, which only a new SMS code may change. Without one, the phone is
-  /// just a contact number for merchants and couriers.
-  String get _loginPhone =>
-      ref.read(currentSessionProvider).account?.phone ?? '';
 
   void _initFrom(UserApp? user) {
     if (_initialized || user == null) return;
     _nameController.text = user.name;
     _emailController.text = user.email;
-    _phoneController.text = _loginPhone.isEmpty ? user.phone : _loginPhone;
     _initialized = true;
   }
 
@@ -55,16 +48,10 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
 
   Future<void> _save() async {
     if (ref.read(currentUserProvider) == null) return;
-    final phone = _phoneController.text.trim();
-    final problem = _nameController.text.trim().isEmpty
-        ? 'Nama wajib diisi'
-        : _loginPhone.isEmpty && !phone.isValidIdMobileNational
-        ? 'Nomor telepon tidak valid'
-        : null;
-    if (problem != null) {
+    if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(problem)));
+      ).showSnackBar(const SnackBar(content: Text('Nama wajib diisi')));
       return;
     }
     final navigator = Navigator.of(context);
@@ -77,7 +64,6 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
           .updateProfile(
             (user) => user.copyWith(
               name: _nameController.text.trim(),
-              phone: phone.isEmpty ? '' : phone.phoneCleanUseCountryCode,
               email: _emailController.text.trim(),
             ),
           ),
@@ -138,16 +124,6 @@ class _EditProfilScreenState extends ConsumerState<EditProfilScreen> {
           SizedBox(height: 24.h),
 
           MField(label: 'Nama lengkap', controller: _nameController),
-          SizedBox(height: 14.h),
-          MField(
-            label: 'Nomor telepon',
-            controller: _phoneController,
-            keyboardType: TextInputType.phone,
-            enabled: _loginPhone.isEmpty,
-            trailing: _loginPhone.isEmpty
-                ? null
-                : const Icon(Icons.verified_rounded),
-          ),
           SizedBox(height: 14.h),
           MField(
             label: 'Email',

@@ -151,7 +151,10 @@ class _Guest extends CurrentSession {
   Session build() => const Session(SessionStatus.guest);
 }
 
-class _Auth extends Fake implements AuthRepo {}
+class _Auth extends Fake implements AuthRepo {
+  @override
+  Duration get codeWait => Duration.zero;
+}
 
 class _Users extends Fake implements UserRepo {
   _Users(this.session);

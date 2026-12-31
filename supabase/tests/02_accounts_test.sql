@@ -13,6 +13,10 @@ select tests.login('mail', '{"email": "Mail@Example.com", "email_verified": fals
 select throws_ok($$ select public.register_profile('X') $$, '42501', 'contact_not_verified', 'an unverified email may not register');
 select tests.login('mail', '{"email": "Mail@Example.com", "email_verified": true}');
 select is((public.register_profile('X', '0812')).email, 'mail@example.com', 'a verified email may');
+select tests.login('mail', '{"email": "Mail@Example.com", "email_verified": true, "phone_number": "+6281200000009"}');
+select is((select phone from public.claim_profile()), '+6281200000009', 'a phone verified later replaces the typed one');
+select tests.login('mail', '{"email": "Mail@Example.com", "email_verified": true}');
+select is((select phone from public.claim_profile()), '+6281200000009', 'a login without one leaves it');
 
 -- ── Merchant invites ──
 select tests.login('admin', '{"email": "admin@example.com"}');

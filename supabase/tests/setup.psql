@@ -3,7 +3,8 @@ create extension if not exists pgtap with schema extensions;
 create schema tests;
 grant usage on schema tests to anon, authenticated;
 
-create function tests.login(p_uid text, p_claims jsonb default '{}') returns void language plpgsql as $$
+-- With a verified phone, unless the test gives its own claims.
+create function tests.login(p_uid text, p_claims jsonb default '{"phone_number": "+6281100000001"}') returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', (jsonb_build_object(
     'iss', 'https://securetoken.google.com/mapalus-a26af', 'aud', 'mapalus-a26af',

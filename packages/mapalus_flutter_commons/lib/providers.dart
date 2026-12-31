@@ -1,11 +1,16 @@
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:firebase_messaging/firebase_messaging.dart'
     show FirebaseMessaging;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart' show ThemeMode;
+import 'package:google_sign_in/google_sign_in.dart' show GoogleSignIn;
 import 'package:mapalus_flutter_commons/models/models.dart';
 import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
+import 'package:mapalus_flutter_commons/shared/shared.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:smart_auth/smart_auth.dart' show SmartAuth;
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
 part 'providers.g.dart';
@@ -69,11 +74,28 @@ AuthRepo authRepo(Ref ref) {
   final repo = AuthRepo(
     FirebaseAuth.instance,
     ref.watch(supabaseServiceProvider),
+    ref.watch(localStorageServiceProvider),
     logger: ref.watch(loggingServiceProvider).logger(LogCategory.auth),
+    google: kIsWeb ? null : GoogleSignIn.instance,
   );
   ref.onDispose(repo.dispose);
   return repo;
 }
+
+/// Lets them pick the number of a SIM in this phone, `+62…`. Empty if they pick none. Null if the phone
+/// cannot tell: an iPhone never can, and many SIMs do not know their own number.
+@riverpod
+Future<String?> Function() pickSimNumber(Ref ref) => () async {
+  if (defaultTargetPlatform != TargetPlatform.android) return null;
+  final picked = await SmartAuth.instance.requestPhoneNumberHint();
+  if (picked.isCanceled) return '';
+  final number = picked.data;
+  if (number == null) return null;
+  final foreign = number.startsWith('+') && !number.startsWith('+62');
+  return !foreign && number.isValidIdMobileNational
+      ? number.phoneCleanUseCountryCode
+      : '';
+};
 
 @Riverpod(keepAlive: true)
 UserRepo userRepo(Ref ref) {

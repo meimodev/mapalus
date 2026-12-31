@@ -19,20 +19,34 @@ void main() {
 
   late FakeDb db;
   late FakeFirebaseAuth firebase;
+  late FakeGoogle google;
   late ProviderContainer container;
+  String? simNumber;
+  late DateTime time;
 
   /// Called inside each test, so that its fake clock also runs the login's streams.
   void signedOut() {
+    simNumber = null;
     final logger = LoggingService(
       minimumLevel: LogLevel.error,
     ).logger(LogCategory.auth);
     db = FakeDb()..profile = () async => [];
     firebase = FakeFirebaseAuth();
-    final auth = AuthRepo(firebase, db, logger: logger);
+    google = FakeGoogle();
+    time = DateTime(2026, 12, 31, 10);
+    final local = FakeLocalStorage();
+    final auth = AuthRepo(
+      firebase,
+      db,
+      local,
+      logger: logger,
+      google: google,
+      now: () => time,
+    );
     final users = UserRepo(
       db,
       auth,
-      FakeLocalStorage(),
+      local,
       FakeOnlineStorage(),
       logger: logger,
     );
@@ -40,6 +54,7 @@ void main() {
       overrides: [
         authRepoProvider.overrideWithValue(auth),
         userRepoProvider.overrideWithValue(users),
+        pickSimNumberProvider.overrideWithValue(() async => simNumber),
       ],
     );
     addTearDown(() {
@@ -67,7 +82,10 @@ void main() {
           designSize: const Size(360, 800),
           builder: (_, _) => MaterialApp(
             theme: appDarkTheme,
-            home: const SignInScreen(title: 'Masuk ke Mapalus'),
+            home: const SignInScreen(
+              title: 'Masuk ke Mapalus',
+              asksSimNumber: true,
+            ),
           ),
         ),
       ),
@@ -105,10 +123,15 @@ void main() {
     await settle(tester);
     expect(find.textContaining('Kode OTP salah'), findsOneWidget);
 
+    expect(find.textContaining('Kirim lagi dalam 60 detik'), findsOneWidget);
+    time = time.add(const Duration(seconds: 60));
+    await settle(tester);
+    await tap(tester, 'Tidak terima kode? Kirim ulang');
+    expect(find.textContaining('Kirim lagi dalam 60 detik'), findsOneWidget);
+
     await tester.enterText(find.byType(EditableText).last, '123456');
     await settle(tester);
     expect(find.text('Hampir selesai'), findsOneWidget);
-    expect(field('Nomor telepon yang bisa dihubungi'), findsNothing);
 
     await tester.enterText(field('Nama'), 'Budi');
     await tester.pump();
@@ -142,41 +165,34 @@ void main() {
     container.read(authRepoProvider).dispose();
   });
 
-  testWidgets('by email, someone new verifies it and gives a phone number', (
-    tester,
-  ) async {
+  testWidgets('with Google, someone new only gives a name', (tester) async {
     signedOut();
-    final siti = firebase.emailOwner = FakeFirebaseUser(
+    firebase.googleOwners['siti-token'] = FakeFirebaseUser(
       'siti',
-      email: 'siti@example.com',
+      email: 'siti@gmail.com',
+      emailVerified: true,
     );
     await open(tester);
-    await tap(tester, 'Masuk dengan email');
 
-    await tester.enterText(field('Email'), 'siti@example.com');
-    await tester.enterText(field('Kata sandi'), 'salah');
-    await tester.pump();
-    await tap(tester, 'Masuk');
-    expect(find.text('Email atau kata sandi salah'), findsOneWidget);
+    await tap(tester, 'Masuk dengan Google');
+    expect(find.textContaining('ditutup'), findsOneWidget);
+    expect(
+      tester.widget<MField>(find.widgetWithText(MField, 'Nomor telepon')).error,
+      isEmpty,
+      reason: 'it is not about the phone number',
+    );
 
-    await tap(tester, 'Belum punya akun? Daftar');
-    expect(find.text('Email atau kata sandi salah'), findsNothing);
-    await tester.enterText(field('Kata sandi'), 'rahasia1');
-    await tester.pump();
-    await tap(tester, 'Daftar');
-    expect(find.text('Cek email kamu'), findsOneWidget);
-    expect(siti.verificationMails, 1);
-
-    await tap(tester, 'Sudah saya buka');
-    expect(find.textContaining('Verifikasi nomor HP'), findsOneWidget);
-    siti.opensEmailLink = true;
-    await tap(tester, 'Sudah saya buka');
+    google.picks = 'siti-token';
+    await tap(tester, 'Masuk dengan Google');
+    expect(find.text('Hampir selesai'), findsOneWidget);
+    expect(find.textContaining('kode SMS'), findsOneWidget);
+    expect(
+      find.text('Pakai nomor SIM'),
+      findsNothing,
+      reason: 'this phone cannot tell',
+    );
 
     await tester.enterText(field('Nama'), 'Siti');
-    await tester.enterText(
-      field('Nomor telepon yang bisa dihubungi'),
-      '08123456789',
-    );
     await tester.pump();
     await tester.tap(find.text('Daftar & masuk'));
     await tester.pump();
@@ -185,16 +201,74 @@ void main() {
     container.read(authRepoProvider).dispose();
   });
 
+  testWidgets('with Google, the number of the SIM is confirmed or not', (
+    tester,
+  ) async {
+    signedOut();
+    firebase.googleOwners['siti-token'] = FakeFirebaseUser(
+      'siti',
+      email: 'siti@gmail.com',
+      emailVerified: true,
+    );
+    google.picks = 'siti-token';
+    simNumber = '+628123456789';
+    await open(tester);
+    await tap(tester, 'Masuk dengan Google');
+    expect(find.text('+628123456789'), findsOneWidget);
+    expect(find.textContaining('Sudah benar?'), findsOneWidget);
+
+    await tap(tester, 'Pakai nomor lain');
+    expect(find.text('+628123456789'), findsNothing);
+    expect(find.textContaining('kode SMS'), findsOneWidget);
+
+    await tap(tester, 'Pakai nomor SIM');
+    await tester.enterText(field('Nama'), 'Siti');
+    await tester.pump();
+    await tap(tester, 'Daftar & masuk');
+    expect(db.registered, {'p_name': 'Siti', 'p_phone': '+628123456789'});
+    container.read(authRepoProvider).dispose();
+  });
+
+  test('the number of a SIM: only an Indonesian one', () async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    const channel = BasicMessageChannel<Object?>(
+      'dev.flutter.pigeon.smart_auth.SmartAuthApi.requestPhoneNumberHint',
+      StandardMessageCodec(),
+    );
+    addTearDown(
+      () => messenger.setMockDecodedMessageHandler<Object?>(channel, null),
+    );
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    for (final (sim, number) in [
+      ('+628123456789', '+628123456789'),
+      ('08123456789', '+628123456789'),
+      ('+819012345678', ''),
+    ]) {
+      messenger.setMockDecodedMessageHandler<Object?>(
+        channel,
+        (_) async => [sim],
+      );
+      expect(await container.read(pickSimNumberProvider)(), number);
+    }
+    messenger.setMockDecodedMessageHandler<Object?>(
+      channel,
+      (_) async => ['Exception', 'No phone number is found', null],
+    );
+    expect(await container.read(pickSimNumberProvider)(), isNull);
+  });
+
   testWidgets('back on a later step signs out and starts over', (tester) async {
     signedOut();
-    firebase.emailOwner = FakeFirebaseUser('siti', email: 'siti@example.com');
+    firebase.googleOwners['siti-token'] = FakeFirebaseUser(
+      'siti',
+      email: 'siti@gmail.com',
+    );
+    google.picks = 'siti-token';
     await open(tester);
-    await tap(tester, 'Masuk dengan email');
-    await tester.enterText(field('Email'), 'siti@example.com');
-    await tester.enterText(field('Kata sandi'), 'rahasia1');
-    await tester.pump();
-    await tap(tester, 'Masuk');
-    expect(find.text('Cek email kamu'), findsOneWidget);
+    await tap(tester, 'Masuk dengan Google');
+    expect(find.text('Hampir selesai'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Kembali'));
     await settle(tester);

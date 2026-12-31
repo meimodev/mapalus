@@ -2,38 +2,45 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mapalus_flutter_commons/services/services.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
 
 /// The Firebase login behind the current user. Their name and settings are in `UserApp`.
 class AuthAccount {
-  const AuthAccount({
-    required this.uid,
-    this.phone = '',
-    this.email = '',
-    this.emailVerified = false,
-  });
+  const AuthAccount({required this.uid, this.phone = '', this.email = ''});
 
   final String uid;
 
-  /// Verified by SMS, `+62…`. Empty for an email login.
+  /// Verified by SMS, `+62…`. Empty for a Google login.
   final String phone;
-  final String email;
-  final bool emailVerified;
 
-  /// The database lets nobody register without one of these.
-  bool get isVerified => phone.isNotEmpty || emailVerified;
+  /// Of the Google account they sign in with. Empty for a phone login.
+  final String email;
 }
 
-/// Login by phone code, by email and password, or with Google (ADR-0012). The only file that may import
-/// `firebase_auth`. Failures are thrown as [AppException].
+/// Login by phone code or with Google (ADR-0012). The only file that may use `firebase_auth` and
+/// `google_sign_in`. Failures are thrown as [AppException].
 class AuthRepo {
-  AuthRepo(this._auth, this._db, {required ScopedLogger logger})
-    : _log = logger;
+  AuthRepo(
+    this._auth,
+    this._db,
+    this._local, {
+    required ScopedLogger logger,
+    GoogleSignIn? google,
+    this.now = DateTime.now,
+  }) : _log = logger,
+       _google = google;
 
   final FirebaseAuth _auth;
+
+  /// Null on the web, where Firebase opens Google's window itself.
+  final GoogleSignIn? _google;
+  late final Future<void>? _googleReady = _google?.initialize();
   final SupabaseService _db;
+  final LocalStorageService _local;
   final ScopedLogger _log;
+  final DateTime Function() now;
 
   Timer? _renewal;
   String? _verificationId;
@@ -56,8 +63,12 @@ class AuthRepo {
       : AuthAccount(
           uid: user.uid,
           phone: user.phoneNumber ?? '',
-          email: user.email ?? '',
-          emailVerified: user.emailVerified,
+          email:
+              user.providerData
+                  .where((login) => login.providerId == 'google.com')
+                  .firstOrNull
+                  ?.email ??
+              '',
         );
 
   void dispose() => _renewal?.cancel();
@@ -101,45 +112,93 @@ class AuthRepo {
 
   // ── Phone ──────────────────────────────────────────────────────────────────
 
+  /// Limits per phone, whatever number is typed. An SMS costs money, and Firebase itself only limits
+  /// each number (5 in 4 hours) and each IP address. This stops people, not someone who goes around the
+  /// app: for that there is the SMS region policy in the Firebase console.
+  static const _codePause = Duration(minutes: 1);
+  static const _codeWindow = Duration(hours: 4);
+  static const _codesPerWindow = 5;
+
+  /// Oldest first. Times in the future, from a clock that was set back, do not count.
+  List<DateTime> _recentCodes() {
+    final time = now();
+    return _local
+        .readSentCodes()
+        .where((at) => !at.isAfter(time) && time.difference(at) < _codeWindow)
+        .toList();
+  }
+
+  /// How long until [sendCode] may send again.
+  Duration get codeWait {
+    final sent = _recentCodes();
+    if (sent.isEmpty) return Duration.zero;
+    final next = sent.length < _codesPerWindow
+        ? sent.last.add(_codePause)
+        : sent[sent.length - _codesPerWindow].add(_codeWindow);
+    final wait = next.difference(now());
+    return wait.isNegative ? Duration.zero : wait;
+  }
+
+  /// Counts the code before it is sent, so that two at once cannot both pass. One that failed to send
+  /// does not count.
+  Future<void> _countingCode(Future<void> Function() send) async {
+    if (codeWait > Duration.zero) throw const AppException('code_wait');
+    final at = now();
+    await _local.saveSentCodes([..._recentCodes(), at]);
+    try {
+      await send();
+    } catch (_) {
+      await _local.saveSentCodes(_recentCodes()..remove(at));
+      rethrow;
+    }
+  }
+
   /// Completes when the code is sent, or when Android read it by itself and is already signed in.
-  /// With [link], the number is added to the current account instead.
-  Future<void> sendCode(String phone, {bool link = false}) =>
-      _guard('sendCode', () async {
-        final number = phone.phoneCleanUseCountryCode;
-        _linking = link;
-        await _auth.setLanguageCode('id');
-        if (kIsWeb) {
-          _webCode = link
-              ? await _requireUser().linkWithPhoneNumber(number)
-              : await _auth.signInWithPhoneNumber(number);
-          return;
-        }
-        final sent = Completer<void>();
-        sent.future.ignore(); // it may fail before we get to await it below
-        await _auth.verifyPhoneNumber(
-          phoneNumber: number,
-          forceResendingToken: _resendToken,
-          verificationCompleted: (credential) async {
-            try {
-              await _usePhone(credential);
-              if (!sent.isCompleted) sent.complete();
-            } catch (e, st) {
-              _log.error('automatic code', error: e, stackTrace: st);
-              if (!sent.isCompleted) sent.completeError(e, st);
-            }
-          },
-          verificationFailed: (e) {
-            if (!sent.isCompleted) sent.completeError(e);
-          },
-          codeSent: (id, resendToken) {
-            _verificationId = id;
-            _resendToken = resendToken;
-            if (!sent.isCompleted) sent.complete();
-          },
-          codeAutoRetrievalTimeout: (id) => _verificationId = id,
-        );
-        return sent.future;
-      });
+  /// With [link], the number is added to the current account instead, and [onReadLater] runs if
+  /// Android does that by itself after the code was sent. Refused with `code_wait` during [codeWait].
+  Future<void> sendCode(
+    String phone, {
+    bool link = false,
+    void Function()? onReadLater,
+  }) => _guard(
+    'sendCode',
+    () => _countingCode(() async {
+      final number = phone.phoneCleanUseCountryCode;
+      _linking = link;
+      await _auth.setLanguageCode('id');
+      if (kIsWeb) {
+        _webCode = link
+            ? await _requireUser().linkWithPhoneNumber(number)
+            : await _auth.signInWithPhoneNumber(number);
+        return;
+      }
+      final sent = Completer<void>();
+      sent.future.ignore(); // it may fail before we get to await it below
+      await _auth.verifyPhoneNumber(
+        phoneNumber: number,
+        forceResendingToken: _resendToken,
+        verificationCompleted: (credential) async {
+          try {
+            await _usePhone(credential);
+            sent.isCompleted ? onReadLater?.call() : sent.complete();
+          } catch (e, st) {
+            _log.error('automatic code', error: e, stackTrace: st);
+            if (!sent.isCompleted) sent.completeError(e, st);
+          }
+        },
+        verificationFailed: (e) {
+          if (!sent.isCompleted) sent.completeError(e);
+        },
+        codeSent: (id, resendToken) {
+          _verificationId = id;
+          _resendToken = resendToken;
+          if (!sent.isCompleted) sent.complete();
+        },
+        codeAutoRetrievalTimeout: (id) => _verificationId = id,
+      );
+      return sent.future;
+    }),
+  );
 
   Future<void> confirmCode(String code) => _guard('confirmCode', () async {
     if (kIsWeb) {
@@ -162,69 +221,48 @@ class AuthRepo {
       return;
     }
     final user = _requireUser();
-    await user.linkWithCredential(credential);
+    // Android may have read the code while it was typed.
+    if ((user.phoneNumber ?? '').isEmpty) {
+      await user.linkWithCredential(credential);
+    }
     await user.getIdToken(true); // now with the phone number in it
   }
 
-  // ── Email ──────────────────────────────────────────────────────────────────
-
-  Future<void> signInWithEmail(String email, String password) => _guard(
-    'signInWithEmail',
-    () => _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
-    ),
-  );
-
-  Future<void> signUpWithEmail(String email, String password) =>
-      _guard('signUpWithEmail', () async {
-        await _auth.createUserWithEmailAndPassword(
-          email: email.trim(),
-          password: password,
-        );
-        await sendEmailVerification();
-      });
-
-  /// Adds an email login to the current (phone) account. Call [sendEmailVerification] next; it is
-  /// apart because the email stays linked when that mail cannot be sent.
-  Future<void> linkEmail(String email, String password) => _guard(
-    'linkEmail',
-    () => _requireUser().linkWithCredential(
-      EmailAuthProvider.credential(email: email.trim(), password: password),
-    ),
-  );
-
-  Future<void> sendEmailVerification() =>
-      _guard('sendEmailVerification', () async {
-        await _auth.setLanguageCode('id');
-        await _requireUser().sendEmailVerification();
-      });
-
-  /// Asks Firebase whether the link in the email was opened.
-  Future<bool> checkEmailVerified() => _guard('checkEmailVerified', () async {
+  /// Reads the login again, as a phone number may have been added to it on another phone.
+  Future<void> refreshAccount() => _guard('refreshAccount', () async {
     await _requireUser().reload();
-    final user = _requireUser();
-    if (!user.emailVerified) return false;
-    await user.getIdToken(true); // the database reads it from the token
-    return true;
+    await _requireUser().getIdToken(true);
   });
-
-  Future<void> sendPasswordReset(String email) =>
-      _guard('sendPasswordReset', () async {
-        await _auth.setLanguageCode('id');
-        await _auth.sendPasswordResetEmail(email: email.trim());
-      });
 
   // ── Google ─────────────────────────────────────────────────────────────────
 
-  /// Web only, for the admin console. Always asks which account, or "Ganti akun" would come back
-  /// with the same one.
-  Future<void> signInWithGoogle() => _guard(
-    'signInWithGoogle',
-    () => _auth.signInWithPopup(
-      GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}),
-    ),
-  );
+  /// Always asks which account, or "Ganti akun" would come back with the same one.
+  Future<void> signInWithGoogle() => _guard('signInWithGoogle', () async {
+    final google = _google;
+    if (google == null) {
+      await _auth.signInWithPopup(
+        GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}),
+      );
+    } else {
+      await _auth.signInWithCredential(await _pickAccount(google));
+    }
+  });
+
+  /// Adds a Google login to the current (phone) account. For the phone apps only.
+  Future<void> linkGoogle() => _guard('linkGoogle', () async {
+    final user = _requireUser();
+    await user.linkWithCredential(await _pickAccount(_google!));
+    await user.getIdToken(true); // now with the email in it
+  });
+
+  Future<OAuthCredential> _pickAccount(GoogleSignIn google) async {
+    await _googleReady;
+    final account = await google.authenticate();
+    final idToken = account.authentication.idToken;
+    // Firebase keeps the login from here on, so Google's own session is not needed.
+    await google.signOut();
+    return GoogleAuthProvider.credential(idToken: idToken);
+  }
 
   // ───────────────────────────────────────────────────────────────────────────
 
@@ -261,7 +299,18 @@ class AuthRepo {
       return await body();
     } on FirebaseException catch (e, st) {
       _log.error(operation, error: e, stackTrace: st);
-      Error.throwWithStackTrace(AppException(e.code, detail: e.message), st);
+      // Firebase has no name for this one: it does not send to this number, for some operators never.
+      final code = (e.message ?? '').contains('Error code:39')
+          ? 'sms_refused'
+          : e.code;
+      Error.throwWithStackTrace(AppException(code, detail: e.message), st);
+    } on GoogleSignInException catch (e, st) {
+      _log.error(operation, error: e, stackTrace: st);
+      // Android also says canceled when the app's SHA-1 is missing in Firebase.
+      final code = e.code == GoogleSignInExceptionCode.canceled
+          ? 'popup-closed-by-user'
+          : 'login_failed';
+      Error.throwWithStackTrace(AppException(code, detail: e.description), st);
     }
   }
 }

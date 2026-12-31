@@ -202,6 +202,28 @@ void main() {
     await tapButton('Daftar kurir');
     await pumpUntil(tester, find.byType(KurirOnboardingScreen));
     await pumpFor(tester, const Duration(milliseconds: 600)); // animations
+    for (final (label, text) in [
+      ('Bank', 'BRI'),
+      ('Nomor rekening', '1234567890'),
+      ('Nama pemilik rekening', 'Kiki'),
+    ]) {
+      final field = find.descendant(
+        of: find.widgetWithText(MField, label),
+        matching: find.byType(EditableText),
+      );
+      await tester.scrollUntilVisible(
+        field,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(KurirOnboardingScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.enterText(field, text);
+      await tester.pump();
+    }
     final id = File('${Directory.systemTemp.path}/ktp.jpg');
     final jpeg = await rootBundle.load('assets/images/category-buah.jpeg');
     await id.writeAsBytes(jpeg.buffer.asUint8List());

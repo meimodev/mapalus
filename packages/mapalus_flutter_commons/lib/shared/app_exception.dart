@@ -37,7 +37,7 @@ class AppException implements Exception {
 
     // Account
     'contact_not_verified':
-        'Verifikasi nomor HP atau email Anda terlebih dahulu',
+        'Masuk dengan nomor HP atau akun Google terlebih dahulu',
     'name_required': 'Nama wajib diisi',
     'active_order':
         'Masih ada pesanan yang berjalan. Selesaikan dulu sebelum menghapus akun',
@@ -47,14 +47,12 @@ class AppException implements Exception {
     'login_not_removed':
         'Data akun sudah dihapus, tetapi login belum. Untuk menghapusnya, masuk '
         'dan daftar lagi, lalu pilih Hapus akun',
-    'email_not_sent':
-        'Email terhubung, tetapi tautan verifikasi gagal dikirim. Ketuk Email '
-        'di Profil untuk mengirim ulang',
     'contact_already_linked':
         'Nomor HP atau email ini sudah dipakai mitra lain',
 
     // Orders
     'profile_required': 'Lengkapi pendaftaran Anda terlebih dahulu',
+    'phone_not_verified': 'Verifikasi nomor HP Anda dulu di Profil',
     'cart_invalid': 'Isi keranjang tidak valid',
     'multiple_partners': 'Satu pesanan hanya bisa dari satu mitra',
     'product_unavailable': 'Ada produk yang sudah tidak tersedia',
@@ -104,22 +102,21 @@ class AppException implements Exception {
     'invalid-verification-code':
         'Kode OTP salah, silakan periksa dan coba lagi',
     'session-expired': 'Kode OTP kedaluwarsa, silakan kirim ulang',
+    'code_wait': 'Tunggu dulu sebelum minta kode OTP lagi',
+    'sms_refused':
+        'SMS belum bisa dikirim ke nomor ini. Coba nomor dari operator lain',
     'too-many-requests': 'Terlalu banyak percobaan, silakan coba lagi nanti',
     'quota-exceeded': 'Terlalu banyak percobaan, silakan coba lagi nanti',
-    'invalid-email': 'Email tidak valid',
-    'invalid-credential': 'Email atau kata sandi salah',
-    'wrong-password': 'Email atau kata sandi salah',
-    'user-not-found': 'Email atau kata sandi salah',
     'user-disabled': 'Akun ini dinonaktifkan',
-    'weak-password': 'Kata sandi terlalu lemah, gunakan minimal 6 karakter',
-    'email-already-in-use': 'Email ini sudah terdaftar, silakan masuk',
+    'email-already-in-use': 'Akun Google ini sudah punya akun Mapalus lain',
     'credential-already-in-use':
-        'Nomor HP atau email ini sudah punya akun lain',
+        'Nomor HP atau akun Google ini sudah punya akun Mapalus lain. Masuk '
+        'dengan akun itu',
     'popup-closed-by-user': 'Jendela Google ditutup sebelum selesai',
     'popup-blocked':
         'Browser memblokir jendela Google. Izinkan pop-up, lalu coba lagi',
     'operation-not-allowed': 'Cara masuk ini belum diaktifkan',
-    'provider-already-linked': 'Akun ini sudah punya nomor HP atau email',
+    'provider-already-linked': 'Akun ini sudah punya nomor HP atau akun Google',
     'requires-recent-login':
         'Demi keamanan, silakan masuk ulang lalu coba lagi',
   };

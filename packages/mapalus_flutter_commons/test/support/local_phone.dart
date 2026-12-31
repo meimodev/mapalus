@@ -72,6 +72,7 @@ class _LocalPhoneState extends State<LocalPhone> {
         final repo = AuthRepo(
           _firebase,
           ref.watch(supabaseServiceProvider),
+          FakeLocalStorage(), // the others in the test send codes too
           logger: _logger,
         );
         ref.onDispose(repo.dispose);

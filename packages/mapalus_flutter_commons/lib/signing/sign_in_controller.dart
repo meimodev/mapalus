@@ -31,7 +31,6 @@ class SignInController extends _$SignInController {
       SessionStatus.loading => state.step,
       SessionStatus.guest =>
         state.step == SignInStep.code ? SignInStep.code : SignInStep.contact,
-      SessionStatus.verifyEmail => SignInStep.verifyEmail,
       SessionStatus.register => SignInStep.register,
       SessionStatus.failed => SignInStep.failed,
       SessionStatus.signedIn => SignInStep.done,
@@ -52,44 +51,14 @@ class SignInController extends _$SignInController {
 
   Future<void> confirmCode(String code) => _run(() => _auth.confirmCode(code));
 
-  Future<void> signInWithEmail(String email, String password) =>
-      _run(() => _auth.signInWithEmail(email, password));
-
-  Future<void> signUpWithEmail(String email, String password) =>
-      _run(() => _auth.signUpWithEmail(email, password));
-
-  /// The admin console's only way in.
   Future<void> signInWithGoogle() => _run(_auth.signInWithGoogle);
 
-  /// True if the mail was sent.
-  Future<bool> sendPasswordReset(String email) =>
-      _run(() => _auth.sendPasswordReset(email));
-
-  Future<bool> resendVerification() => _run(_auth.sendEmailVerification);
-
-  /// After the user says they opened the link.
-  Future<void> checkEmail() => _run(() async {
-    if (!await _auth.checkEmailVerified()) {
-      throw const AppException('contact_not_verified');
-    }
-    await _users.reload();
-  });
-
-  Future<void> register(String name, {String phone = ''}) => _run(() async {
-    final verified = state.session.account?.phone ?? '';
-    // Merchants and couriers call this number, so an email login must give one.
-    if (verified.isEmpty && !phone.isValidIdMobileNational) {
-      throw const AppException('invalid-phone-number');
-    }
-    await _users.register(name: name, phone: phone);
-  });
+  Future<void> register(String name, {String phone = ''}) =>
+      _run(() => _users.register(name: name, phone: phone));
 
   Future<void> retry() => _run(_users.reload);
 
-  /// When switching between phone and email, so one's error does not show at the other.
-  void clearError() => state = state.copyWith(error: '');
-
-  /// Back to choosing a phone or email, signing out if needed.
+  /// Back to choosing phone or Google, signing out if needed.
   Future<void> startOver() => _run(() async {
     if (_auth.account != null) await _auth.signOut();
     if (ref.mounted) {

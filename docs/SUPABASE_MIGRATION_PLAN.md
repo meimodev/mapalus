@@ -94,26 +94,30 @@ authorizes on.
 
 ### The shared login
 
+Changed on 2026-12-31: Google replaced email and password in the two mobile apps (ADR-0012). The notes on email login, verification
+and reset below are history. A Google login confirms the number of its SIM at registration (Android), or verifies one by SMS
+before its first order; a courier always verifies (this replaces D8).
+
 The admin console changed on 2026-12-29: it signs in with Google only, in a pop-up window (`signInWithPopup`).
 
 | Step | Behaviour, same in both mobile apps |
 |---|---|
-| Choose | "Nomor HP" or "Email" |
+| Choose | Phone number or "Masuk dengan Google" |
 | Phone | SMS code. `verifyPhoneNumber` |
-| Email | Email and password, with "Lupa kata sandi" and email verification |
+| Google | The Google account window. `google_sign_in`, then `signInWithCredential` |
 | After sign-in | `claim_profile()` returns the profile, or nothing if the person is new |
 
 What differs is only what happens to someone new:
 
 | App | New person | Known person without access |
 |---|---|---|
-| `mapalus` | Register: name + contact number | – |
+| `mapalus` | Register: name, and the SIM number after a Google login | – |
 | `mapalus_partner` | Courier registration (D2) | No partner and no driver: offer courier registration |
 | `super_admin` | No registration | Not in `admins`: "Akun ini bukan admin", then sign out |
 
 ### Rules
 
-- **Registration** calls `register_profile(name, phone)`. The server refuses unless the token has a
+- **Registration** calls `register_profile(name, phone)`. The phone is the SIM number that a Google login confirmed, or empty. The server refuses unless the token has a
   `phone_number`, or an email with `email_verified = true`. The app must refresh the token after the
   user verifies.
 - **Merchant invites (ADR-0009).** The admin calls `provision_partner(...)`, which creates the partner
@@ -122,7 +126,7 @@ What differs is only what happens to someone new:
   anyone could take over a shop by typing its number. This runs on every sign-in, so it also covers
   merchants who already had an account.
 - **One person, two methods.** Phone login and email login create two separate Firebase accounts, so
-  order history would split. Profil gets "Hubungkan nomor HP / email" (Firebase account linking). If the
+  order history would split. Profil gets "Hubungkan nomor HP / akun Google" (Firebase account linking). If the
   other method already has its own account, we show a message; we do not merge.
 - **Admins:** a row in `admins(user_id)`, added by hand. This replaces ADR-0007's "any account that can
   sign in is an admin", which cannot survive open email sign-up.

@@ -14,6 +14,7 @@ void main() {
       HiveKeys.boxUserApp,
       HiveKeys.boxPartner,
       HiveKeys.boxTheme,
+      HiveKeys.boxSentCodes,
     ]) {
       await Hive.openBox<String>(name, bytes: Uint8List(0)); // in memory
     }
@@ -26,6 +27,8 @@ void main() {
 
     // What a logout clears; see UserRepo and LocalStorageService.
     final storage = first.read(localStorageServiceProvider);
+    final sent = [DateTime(2026, 12, 31, 10), DateTime(2026, 12, 31, 11)];
+    await storage.saveSentCodes(sent);
     await storage.deleteUser();
     await storage.deletePartner();
     storage.deleteProductOrders();
@@ -33,6 +36,8 @@ void main() {
 
     final restarted = ProviderContainer.test();
     expect(restarted.read(currentThemeModeProvider), ThemeMode.light);
+    final again = restarted.read(localStorageServiceProvider);
+    expect(again.readSentCodes(), sent, reason: 'or a restart sends more SMS');
   });
 
   testWidgets('an open sheet, the page and the clock follow the choice', (

@@ -40,7 +40,7 @@ void main() {
   }
 
   test('only a finished sign-in registers, and only once', () async {
-    expect(await after(const Session(SessionStatus.verifyEmail)), isEmpty);
+    expect(await after(const Session(SessionStatus.register)), isEmpty);
     expect(
       await after(Session(SessionStatus.loading, user: user('budi'))),
       isEmpty,

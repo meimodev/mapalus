@@ -133,11 +133,16 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 
 ## Nomor telepon (Phone)
 
-- **Masuk (login)** — the same in both mobile apps: phone OTP **or** email and
-  password. The admin console takes a Google account only. An account is known
+- **Masuk (login)** — the same in both mobile apps: phone OTP **or** a
+  Google account. The admin console takes a Google account only. An account is known
   by its login id, not by its phone or email, and needs a verified phone or email
-  before it can register a profile. Someone who logs in by email still gives a
-  phone number, because merchants and kurir call it.
+  before it can register a profile. Someone who logs in with Google gives
+  a name, and on Android may confirm the number of the SIM.
+- **Nomor terverifikasi (verified phone)** — a number proven with an SMS code, by logging in
+  with it or by adding it to a Google login. A **pendaftaran kurir** needs one.
+- **Nomor SIM (confirmed phone)** — the number Android gives for the SIM in the phone, which
+  someone confirms when they register with Google. Good enough to order, without an SMS
+  code. Whoever wants another number, or has an iPhone, verifies it at the first order.
 - **Nomor telepon** — a user's phone number. The canonical
   form is **E.164** (`+62…`). At sign-in the user types only the national part
   (the `+62` is a fixed prefix); any shape they enter (leading `0`, leading `62`,

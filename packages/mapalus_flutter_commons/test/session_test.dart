@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart' show GoogleAuthProvider;
+import 'package:firebase_auth/firebase_auth.dart'
+    show FirebaseAuthException, GoogleAuthProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mapalus_flutter_commons/models/models.dart';
@@ -27,7 +28,7 @@ void main() {
     db = FakeDb();
     firebase = FakeFirebaseAuth();
     local = FakeLocalStorage();
-    auth = AuthRepo(firebase, db, logger: logger);
+    auth = AuthRepo(firebase, db, local, logger: logger);
     users = UserRepo(
       db,
       auth,
@@ -243,6 +244,54 @@ void main() {
     expect(state().step, SignInStep.done);
   });
 
+  test('phone: an operator that Firebase does not send to', () async {
+    final (controller, state, _) = signIn();
+    await pumpEventQueue();
+    firebase.smsRefusal = FirebaseAuthException(
+      code: 'unknown',
+      message: 'An internal error has occurred. [ Error code:39 ]',
+    );
+    await controller.sendCode('0895 1234 5678');
+    expect(state().error, contains('operator lain'));
+    expect(auth.codeWait, Duration.zero);
+  });
+
+  test('codes: one a minute, five in four hours, on this phone', () async {
+    const wrong = '+628999999999';
+    const right = '+628123456789';
+    var time = DateTime(2026, 12, 31, 10);
+    AuthRepo restarted() =>
+        AuthRepo(firebase, db, local, logger: logger, now: () => time);
+    var phone = restarted();
+    firebase.phoneOwner = FakeFirebaseUser('budi', phoneNumber: right);
+    final refused = throwsA(
+      isA<AppException>().having((e) => e.code, 'code', 'code_wait'),
+    );
+
+    await expectLater(phone.sendCode(wrong), throwsA(isA<AppException>()));
+    expect(phone.codeWait, Duration.zero, reason: 'nothing was sent');
+
+    final both = [phone.sendCode(right), phone.sendCode(right)];
+    await expectLater(both.last, refused);
+    await both.first;
+    expect(phone.codeWait, const Duration(minutes: 1));
+    phone = restarted();
+    await expectLater(phone.sendCode(wrong), refused, reason: 'any number');
+
+    for (var i = 0; i < 4; i++) {
+      time = time.add(const Duration(minutes: 1));
+      await phone.sendCode(right);
+    }
+    time = time.add(const Duration(minutes: 1));
+    await expectLater(phone.sendCode(right), refused);
+    expect(phone.codeWait, const Duration(hours: 3, minutes: 55));
+    time = time.add(phone.codeWait);
+    await phone.sendCode(right);
+
+    time = time.subtract(const Duration(days: 1));
+    expect(phone.codeWait, Duration.zero, reason: 'the clock was set back');
+  });
+
   test('phone: Android reads the code itself', () async {
     final (controller, state, _) = signIn();
     await pumpEventQueue();
@@ -264,31 +313,11 @@ void main() {
     expect(state().busy, isFalse);
 
     db.profile = () async => const <Object>[];
-    final login = FakeFirebaseUser('budi', email: 'budi@example.com');
-    firebase.signInAs(login);
-    await pumpEventQueue();
-    expect(state().step, SignInStep.verifyEmail);
-
-    await controller.checkEmail();
-    expect(state().step, SignInStep.verifyEmail);
-    expect(state().error, contains('Verifikasi'));
-
-    login.opensEmailLink = true;
-    final answer = Completer<Object?>();
-    db.profile = () => answer.future;
-    final checking = controller.checkEmail();
-    await pumpEventQueue();
-    expect(state().busy, isTrue);
-    expect(state().step, SignInStep.verifyEmail, reason: 'no flash back');
-    answer.complete(const <Object>[]);
-    await checking;
+    firebase.signInAs(FakeFirebaseUser('budi', email: 'budi@example.com'));
     await pumpEventQueue();
     expect(state().step, SignInStep.register);
-    expect(state().error, isEmpty);
 
     await controller.register('Budi');
-    expect(state().error, 'Nomor HP tidak valid');
-    await controller.register('Budi', phone: '081234567890');
     await pumpEventQueue();
     expect(state().step, SignInStep.done);
     expect(container.read(currentUserProvider)?.name, 'Budi');
@@ -299,7 +328,70 @@ void main() {
     expect(container.read(currentUserProvider), isNull);
   });
 
-  test('Google: window closed, then an account chosen', () async {
+  group('Google on a phone', () {
+    late FakeGoogle google;
+
+    setUp(() {
+      google = FakeGoogle();
+      users.dispose();
+      auth.dispose();
+      auth = AuthRepo(firebase, db, local, logger: logger, google: google);
+      users = UserRepo(db, auth, local, FakeOnlineStorage(), logger: logger);
+    });
+
+    test('closed, then an account chosen', () async {
+      final (controller, state, _) = signIn();
+      await pumpEventQueue();
+      await controller.signInWithGoogle();
+      expect(state().error, contains('ditutup'));
+      expect(state().busy, isFalse);
+
+      firebase.googleOwners['token'] = FakeFirebaseUser(
+        'budi',
+        email: 'budi@gmail.com',
+      );
+      google.picks = 'token';
+      await controller.signInWithGoogle();
+      await pumpEventQueue();
+      expect(state().step, SignInStep.done);
+      expect(auth.account?.email, 'budi@gmail.com');
+      expect(google.calls, [
+        'initialize',
+        'authenticate',
+        'authenticate',
+        'signOut',
+      ]);
+    });
+
+    test('linked to a phone login', () async {
+      final login = FakeFirebaseUser('budi', phoneNumber: '+62812');
+      firebase.signInAs(login);
+      google.picks = 'token';
+      await expectLater(
+        auth.linkGoogle(),
+        throwsA(
+          isA<AppException>().having(
+            (e) => e.message,
+            'message',
+            contains('akun Mapalus lain'),
+          ),
+        ),
+      );
+      expect(auth.account?.email, isEmpty);
+
+      login.googleEmail = 'budi@gmail.com';
+      final before = login.refreshes;
+      await auth.linkGoogle();
+      expect(auth.account?.email, 'budi@gmail.com');
+      expect(
+        login.refreshes,
+        before + 1,
+        reason: 'the database reads the token',
+      );
+    });
+  });
+
+  test('Google in the console: window closed, then chosen', () async {
     final (controller, state, _) = signIn();
     await pumpEventQueue();
     await controller.signInWithGoogle();

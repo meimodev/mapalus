@@ -50,7 +50,7 @@ class Phone {
   );
   late final db = SupabaseService(client, logger: _logger);
   late final storage = OnlineStorageService(client, db);
-  late final auth = AuthRepo(firebase, db, logger: _logger);
+  late final auth = AuthRepo(firebase, db, local, logger: _logger);
   late final users = UserRepo(db, auth, local, storage, logger: _logger);
   late final orders = OrderRepo(db: db, localStorageService: local);
   late final partners = PartnerRepo(db, storage);
@@ -485,6 +485,7 @@ void main() {
         Driver(
           id: phone.uid,
           name: 'Kurir',
+          phone: phone.login.phoneNumber!,
           bank: 'BRI',
           accountNumber: '5123010045',
           accountOwner: 'Kurir Uji',
@@ -1208,22 +1209,41 @@ void main() {
     await products.cancel();
   });
 
-  test('email: verify first, then register', () async {
-    final phone = Phone('email', '', email: 'uji$_run@example.com');
-    addTearDown(phone.close);
-    expect((await phone.signIn()).status, SessionStatus.verifyEmail);
+  test('only a verified email may register', () async {
+    final email = 'uji$_run@example.com';
+    final stranger = Phone('unverified', '', email: email);
+    addTearDown(stranger.close);
+    await stranger.signIn();
     await expectLater(
-      phone.users.register(name: 'Uji'),
+      stranger.users.register(name: 'Uji'),
       fails('contact_not_verified'),
     );
-    expect(await phone.auth.checkEmailVerified(), isFalse);
-    phone.login.opensEmailLink = true;
-    expect(await phone.auth.checkEmailVerified(), isTrue);
-    await phone.users.reload();
-    expect(phone.users.session.status, SessionStatus.register);
-    final user = await phone.users.register(name: 'Uji', phone: '08123456789');
-    expect(user.phone, '+628123456789');
+
+    final phone = Phone('email', '', email: email, verified: true);
+    addTearDown(phone.close);
+    expect((await phone.signIn()).status, SessionStatus.register);
+    final user = await phone.users.register(name: 'Uji');
+    expect(user.phone, isEmpty);
     expect(phone.users.session.status, SessionStatus.signedIn);
+
+    // Like a Google login that confirmed no number.
+    PostOrderRequest order() => PostOrderRequest(order: cart(1));
+    await expectLater(
+      phone.orders.createOrder(order()),
+      fails('phone_not_verified'),
+    );
+    // With the number of the SIM, confirmed at registration, it orders without a code …
+    await phone.users.register(name: 'Uji', phone: '+62818$_run');
+    final confirmed = await phone.orders.createOrder(order());
+    expect(confirmed.orderBy.phone, '+62818$_run');
+
+    // … and a verified number replaces it.
+    phone.login.phoneNumber = '+62819$_run';
+    await phone.users.reload();
+    expect(phone.users.signedUserOrNull?.phone, '+62819$_run');
+    final placed = await phone.orders.createOrder(order());
+    expect(placed.orderBy.phone, '+62819$_run');
+    await phone.users.deleteAccount(); // or the next test finds their order
   });
 
   test('deleting the account of a decided kurir deletes their KTP', () async {
@@ -1234,7 +1254,12 @@ void main() {
       ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 1]);
     addTearDown(file.deleteSync);
     await phone.drivers.register(
-      Driver(id: phone.uid, name: 'Pamit', createdAt: DateTime.now()),
+      Driver(
+        id: phone.uid,
+        name: 'Pamit',
+        phone: phone.login.phoneNumber!,
+        createdAt: DateTime.now(),
+      ),
       {for (final photo in IdPhoto.values) photo: file},
     );
     await admin.drivers.setStatus(phone.uid, DriverStatus.suspended);
