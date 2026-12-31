@@ -18,6 +18,7 @@ class LocalStorageService {
   final _boxUser = Hive.box<String>(HiveKeys.boxUserApp);
   final _boxPartner = Hive.box<String>(HiveKeys.boxPartner);
   final _boxTheme = Hive.box<String>(HiveKeys.boxTheme);
+  final _boxSentCodes = Hive.box<String>(HiveKeys.boxSentCodes);
 
   String _safeEncode(dynamic object) {
     return jsonEncode(
@@ -113,6 +114,17 @@ class LocalStorageService {
 
   Future<void> saveThemeMode(ThemeMode mode) =>
       _boxTheme.put(HiveKeys.themeMode, mode.name);
+
+  /// When this phone asked for an SMS code. In its own box for the same reason: signing out must not
+  /// clear it.
+  List<DateTime> readSentCodes() => [
+    for (final at in _boxSentCodes.values) DateTime.parse(at),
+  ];
+
+  Future<void> saveSentCodes(List<DateTime> times) async {
+    await _boxSentCodes.clear();
+    await _boxSentCodes.addAll([for (final at in times) at.toIso8601String()]);
+  }
 }
 
 class HiveKeys {
@@ -121,6 +133,7 @@ class HiveKeys {
   static const String boxUserApp = "box_user_app";
   static const String boxPartner = "box_partner";
   static const String boxTheme = "box_theme";
+  static const String boxSentCodes = "box_sent_codes";
 
   static const String productOrders = "product_orders";
   static const String note = "note";
@@ -137,6 +150,7 @@ class HiveService {
     await Hive.openBox<String>(HiveKeys.boxUserApp);
     await Hive.openBox<String>(HiveKeys.boxPartner);
     await Hive.openBox<String>(HiveKeys.boxTheme);
+    await Hive.openBox<String>(HiveKeys.boxSentCodes);
   }
 
   Future<void> close() async {

@@ -12,10 +12,7 @@ enum SessionStatus {
   loading,
   guest,
 
-  /// Signed in with an email whose verification link was not opened yet.
-  verifyEmail,
-
-  /// Verified, but has no profile yet.
+  /// Signed in, but has no profile yet.
   register,
   signedIn,
 
@@ -79,8 +76,8 @@ class UserRepo {
   Stream<UserApp?> get userAppStream =>
       sessionStream.map((session) => session.user).distinct();
 
-  /// Reads the profile again. Runs by itself on sign-in and sign-out; call it after the email was
-  /// verified, or to retry when the session [SessionStatus.failed]. Without a connection it tries again
+  /// Reads the profile again. Runs by itself on sign-in and sign-out; call it after a second login was
+  /// linked, or to retry when the session [SessionStatus.failed]. Without a connection it tries again
   /// by itself, because someone already known here sees no error to act on.
   Future<void> reload() async {
     _retry?.cancel();
@@ -104,14 +101,7 @@ class UserRepo {
         _signedIn(UserApp.fromJson(rows.first as DbRow));
       } else {
         await _local.deleteUser();
-        _emit(
-          Session(
-            account.isVerified
-                ? SessionStatus.register
-                : SessionStatus.verifyEmail,
-            account: account,
-          ),
-        );
+        _emit(Session(SessionStatus.register, account: account));
       }
     } catch (e, st) {
       _log.error('reload', error: e, stackTrace: st);
@@ -143,12 +133,12 @@ class UserRepo {
     if (!_sessions.isClosed) _sessions.add(session);
   }
 
-  /// [phone] is a contact number for merchants and couriers; it proves nothing. Defaults to the
-  /// phone the user signed in with.
+  /// A verified phone comes from the login. A Google login has none; [phone] is the number of the SIM
+  /// that they confirmed, if any.
   Future<UserApp> register({required String name, String phone = ''}) async {
     final row = await _db.rpc('register_profile', {
       'p_name': name,
-      'p_phone': phone.isEmpty ? '' : phone.phoneCleanUseCountryCode,
+      'p_phone': phone,
     });
     final user = UserApp.fromJson(row as DbRow);
     _signedIn(user);
@@ -173,7 +163,6 @@ class UserRepo {
     final changes = {
       for (final column in const [
         'name',
-        'phone',
         'email',
         'profile_image',
         'notify_orders',

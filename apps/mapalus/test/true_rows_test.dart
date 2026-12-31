@@ -41,7 +41,10 @@ OrderApp _order(String shop, [List<String> foods = const []]) {
   );
 }
 
-class _Auth extends Fake implements AuthRepo {}
+class _Auth extends Fake implements AuthRepo {
+  @override
+  Duration get codeWait => Duration.zero;
+}
 
 class _Users extends Fake implements UserRepo {
   @override

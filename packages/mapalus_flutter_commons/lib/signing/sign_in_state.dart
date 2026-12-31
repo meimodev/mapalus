@@ -5,17 +5,14 @@ part 'sign_in_state.freezed.dart';
 
 /// What the sign-in screen should show.
 enum SignInStep {
-  /// Choose phone, or email and password.
+  /// Choose phone or Google.
   contact,
 
   /// Type the SMS code.
   code,
 
-  /// Open the link in the email, then [SignInController.checkEmail].
-  verifyEmail,
-
-  /// New here: ask for a name, and a contact number after an email login. The partner app and the
-  /// admin console may do something else at this point.
+  /// New here: ask for a name, and after a Google login whether the number of the SIM is right. The
+  /// partner app and the admin console may do something else at this point.
   register,
 
   /// Signed in, but the profile could not be read: offer [SignInController.retry].

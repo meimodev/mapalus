@@ -313,10 +313,17 @@ class _Session extends CurrentSession {
   Session build() => Session(
     user == null ? SessionStatus.guest : SessionStatus.signedIn,
     user: user,
+    account: switch (user) {
+      final user? => AuthAccount(uid: user.id, phone: user.phone),
+      null => null,
+    },
   );
 }
 
-class _Auth extends Fake implements AuthRepo {}
+class _Auth extends Fake implements AuthRepo {
+  @override
+  Duration get codeWait => Duration.zero;
+}
 
 class _Push extends Fake implements PushService {
   @override

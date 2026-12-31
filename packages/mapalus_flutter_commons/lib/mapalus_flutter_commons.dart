@@ -32,6 +32,7 @@ export 'providers.dart';
 export 'repos/repos.dart';
 export 'services/services.dart';
 export 'shared/shared.dart';
+export 'signing/link_phone_sheet.dart';
 export 'signing/sign_in_controller.dart';
 export 'signing/sign_in_screen.dart';
 export 'supabase.dart';

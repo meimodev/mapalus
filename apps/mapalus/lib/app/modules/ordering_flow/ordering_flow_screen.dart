@@ -90,6 +90,11 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
     _goToStep(step);
   }
 
+  /// The order is sent as soon as its step opens.
+  void _sendOrder(int step) async {
+    if (await requirePhone(context, ref) && mounted) _goToStep(step);
+  }
+
   /// Opens the food basket. Behind it comes the menu of the shop it is from, which may not
   /// be the one last looked at.
   void _openBasket() {
@@ -140,7 +145,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
           onBack: () => _goToStep(1),
         ),
         StepOrderSummary(
-          onNext: () => _goToStep(4),
+          onNext: () => _sendOrder(4),
           onBack: () => _goToStep(2),
         ),
         _processing(3),
@@ -156,7 +161,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
           onNext: () => _goToSummary(2),
         ),
         StepOrderSummary(
-          onNext: () => _goToStep(3),
+          onNext: () => _sendOrder(3),
           onBack: () => _goToStep(1),
         ),
         _processing(2),
@@ -170,7 +175,7 @@ class _OrderingFlowScreenState extends ConsumerState<OrderingFlowScreen> {
         onNext: () => _goToStep(1),
       ),
       StepCartReview(onNext: () => _goToSummary(2), onBack: () => _goToStep(0)),
-      StepOrderSummary(onNext: () => _goToStep(3), onBack: () => _goToStep(1)),
+      StepOrderSummary(onNext: () => _sendOrder(3), onBack: () => _goToStep(1)),
       _processing(2),
     ];
   }

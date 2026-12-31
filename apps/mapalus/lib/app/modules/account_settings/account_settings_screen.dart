@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mapalus/app/modules/account_settings/account_settings_controller.dart';
-import 'package:mapalus/app/modules/account_settings/widgets/link_login_sheet.dart';
 import 'package:mapalus/shared/shared.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 
@@ -28,28 +27,13 @@ class AccountSettingsScreen extends ConsumerWidget {
     });
   }
 
-  /// The person comes back here after opening the link in the email, or asks for a new one.
-  Future<void> _checkEmail(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
+  /// Adds Google as a second way to sign in to the same account.
+  Future<void> _linkGoogle(BuildContext context, WidgetRef ref) async {
     final auth = ref.read(authRepoProvider);
     final users = ref.read(userRepoProvider);
     await tryOrTell(context, () async {
-      final verified = await auth.checkEmailVerified();
-      if (verified) {
-        await users.reload();
-      } else {
-        await auth.sendEmailVerification();
-      }
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            verified
-                ? 'Email terverifikasi'
-                : 'Buka tautan di email verifikasi yang baru kami kirim, '
-                      'lalu ketuk lagi di sini',
-          ),
-        ),
-      );
+      await auth.linkGoogle();
+      await users.reload();
     });
   }
 
@@ -171,22 +155,22 @@ class AccountSettingsScreen extends ConsumerWidget {
                       ? 'Hubungkan nomor HP'
                       : account.phone,
                   onTap: account.phone.isEmpty
-                      ? () => showLinkLoginSheet(context, byPhone: true)
+                      ? () => showLinkPhoneSheet(
+                          context,
+                          reason:
+                              'Setelah ini kamu juga bisa masuk dengan kode SMS.',
+                        )
                       : null,
                 ),
                 ProfilRow(
                   icon: Icons.mail_outline_rounded,
-                  label: 'Email',
+                  label: 'Google',
                   detail: account.email.isEmpty
-                      ? 'Hubungkan email'
-                      : account.emailVerified
-                      ? account.email
-                      : '${account.email} · belum diverifikasi',
+                      ? 'Hubungkan akun Google'
+                      : account.email,
                   onTap: account.email.isEmpty
-                      ? () => showLinkLoginSheet(context, byPhone: false)
-                      : account.emailVerified
-                      ? null
-                      : () => _checkEmail(context, ref),
+                      ? () => _linkGoogle(context, ref)
+                      : null,
                 ),
               ],
             ),

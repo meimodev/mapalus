@@ -23,6 +23,22 @@ Future<bool> requireLogin(
   return ref.read(currentUserProvider) != null;
 }
 
+/// Phone gate — an order needs a number, because the shop and the courier call it: verified by SMS, or of
+/// the SIM and confirmed at a Google sign-up. The database refuses the order otherwise. Returns `true`
+/// if the caller may proceed.
+Future<bool> requirePhone(BuildContext context, WidgetRef ref) async {
+  final Session(:account, :user) = ref.read(currentSessionProvider);
+  if ((account?.phone ?? '').isNotEmpty || (user?.phone ?? '').isNotEmpty) {
+    return true;
+  }
+  return showLinkPhoneSheet(
+    context,
+    reason:
+        'Penjual dan kurir menghubungi nomor ini soal pesananmu. Kami kirim '
+        'kode SMS untuk memastikan nomornya aktif, cukup sekali.',
+  );
+}
+
 Future<bool?> _showLoginGateSheet(BuildContext context, String message) {
   return showMSheet<bool>(
     context: context,

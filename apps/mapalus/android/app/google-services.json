@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "342086903599-4hkguu9eeh1oj2vdnis97l3ks7pt82ne.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.meimodev.mapaluspos2.mapalus_pos_2",
+            "certificate_hash": "8aad771dc211193999f54347cf6ceda9e30ba201"
+          }
+        },
+        {
           "client_id": "342086903599-6g7f2oijqkhlc6o4k04gs4jf956mnip3.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -22,7 +30,7 @@
           }
         },
         {
-          "client_id": "342086903599-c6kr6f12l72duk60vcke0sfs15q42rrh.apps.googleusercontent.com",
+          "client_id": "342086903599-19tfm2mke5cne5nc3msgt94fcnr28t0s.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
@@ -35,14 +43,14 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "342086903599-c6kr6f12l72duk60vcke0sfs15q42rrh.apps.googleusercontent.com",
+              "client_id": "342086903599-19tfm2mke5cne5nc3msgt94fcnr28t0s.apps.googleusercontent.com",
               "client_type": 3
             },
             {
-              "client_id": "342086903599-lcvmngkbd93uivgp6tqe2khd68adhflo.apps.googleusercontent.com",
+              "client_id": "342086903599-q3kinoaoub8fi30arvkitatld4rioojc.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.meimodev."
+                "bundle_id": "com.meimodev.mapalusPartner"
               }
             }
           ]
@@ -58,7 +66,23 @@
       },
       "oauth_client": [
         {
-          "client_id": "342086903599-c6kr6f12l72duk60vcke0sfs15q42rrh.apps.googleusercontent.com",
+          "client_id": "342086903599-9cm6kte927qf542nvod1iu5nr385elb3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.meimodev.revamp.mapalus",
+            "certificate_hash": "8aad771dc211193999f54347cf6ceda9e30ba201"
+          }
+        },
+        {
+          "client_id": "342086903599-n0dhsfdhotath49stjpop7onhr5i6t4c.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.meimodev.revamp.mapalus",
+            "certificate_hash": "b398c2edb28a55c115866765efc493c7c80ecd9e"
+          }
+        },
+        {
+          "client_id": "342086903599-19tfm2mke5cne5nc3msgt94fcnr28t0s.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
@@ -71,14 +95,14 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "342086903599-c6kr6f12l72duk60vcke0sfs15q42rrh.apps.googleusercontent.com",
+              "client_id": "342086903599-19tfm2mke5cne5nc3msgt94fcnr28t0s.apps.googleusercontent.com",
               "client_type": 3
             },
             {
-              "client_id": "342086903599-lcvmngkbd93uivgp6tqe2khd68adhflo.apps.googleusercontent.com",
+              "client_id": "342086903599-q3kinoaoub8fi30arvkitatld4rioojc.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.meimodev."
+                "bundle_id": "com.meimodev.mapalusPartner"
               }
             }
           ]
@@ -94,7 +118,31 @@
       },
       "oauth_client": [
         {
-          "client_id": "342086903599-c6kr6f12l72duk60vcke0sfs15q42rrh.apps.googleusercontent.com",
+          "client_id": "342086903599-9e2gdectggh2avss75mvtb3j4olcah07.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.meimodev.revamp.mapalus_partner",
+            "certificate_hash": "f2bf12cf601aa76195ed636898035fd729d012f5"
+          }
+        },
+        {
+          "client_id": "342086903599-ilit54sojhd1mm309c0ltl7h18cmki3i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.meimodev.revamp.mapalus_partner",
+            "certificate_hash": "b903a95d39b53d9e2acc8ddc6bfc3fc740164307"
+          }
+        },
+        {
+          "client_id": "342086903599-qdqsujrmjs0o9mqmubf2a61kojs4phbb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.meimodev.revamp.mapalus_partner",
+            "certificate_hash": "8aad771dc211193999f54347cf6ceda9e30ba201"
+          }
+        },
+        {
+          "client_id": "342086903599-19tfm2mke5cne5nc3msgt94fcnr28t0s.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
@@ -107,14 +155,14 @@
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "342086903599-c6kr6f12l72duk60vcke0sfs15q42rrh.apps.googleusercontent.com",
+              "client_id": "342086903599-19tfm2mke5cne5nc3msgt94fcnr28t0s.apps.googleusercontent.com",
               "client_type": 3
             },
             {
-              "client_id": "342086903599-lcvmngkbd93uivgp6tqe2khd68adhflo.apps.googleusercontent.com",
+              "client_id": "342086903599-q3kinoaoub8fi30arvkitatld4rioojc.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.meimodev."
+                "bundle_id": "com.meimodev.mapalusPartner"
               }
             }
           ]

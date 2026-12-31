@@ -440,11 +440,24 @@ class _Session extends CurrentSession {
   _Session(this.start);
   final UserApp start;
   @override
-  Session build() => Session(SessionStatus.signedIn, user: start);
+  Session build() => Session(
+    SessionStatus.signedIn,
+    user: start,
+    account: AuthAccount(uid: start.id, phone: start.phone),
+  );
   void set(UserApp? user) => state = Session(
     user == null ? SessionStatus.guest : SessionStatus.signedIn,
     user: user,
+    account: switch (user) {
+      final user? => AuthAccount(uid: user.id, phone: user.phone),
+      null => null,
+    },
   );
+}
+
+class _Auth extends Fake implements AuthRepo {
+  @override
+  Duration get codeWait => Duration.zero;
 }
 
 class _Users extends Fake implements UserRepo {
@@ -520,6 +533,7 @@ void main() {
           balanceRepoProvider.overrideWithValue(balances),
           appRepoProvider.overrideWithValue(_App()),
           userRepoProvider.overrideWithValue(users),
+          authRepoProvider.overrideWithValue(_Auth()),
           partnerRepoProvider.overrideWithValue(shops),
           reportOutputProvider.overrideWithValue(output),
           pushServiceProvider.overrideWithValue(push),
@@ -551,6 +565,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a Google login verifies its phone to sign up as courier', (
+    tester,
+  ) async {
+    await start(tester, _courier.copyWith(phone: ''), PartnerMode.kurir);
+    unawaited(
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        MaterialPageRoute<void>(builder: (_) => const KurirOnboardingScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Verifikasi nomor HP'), findsOneWidget);
+    session.set(_courier);
+    await tester.pumpAndSettle();
+    expect(find.text('Verifikasi nomor HP'), findsNothing);
+    expect(find.text(_courier.phone), findsOneWidget);
+  });
+
   testWidgets('without a shop: sign up as courier, then take an order', (
     tester,
   ) async {
@@ -564,7 +595,7 @@ void main() {
     await tester.tap(find.text('Daftar kurir'));
     await tester.pumpAndSettle();
 
-    // Name and phone come from the profile. The ID photos are still missing.
+    // The name comes from the profile, the phone from the login. The ID photos are still missing.
     final submit = find.widgetWithText(MButton, 'Daftar');
     Future<void> toSubmit() async {
       await tester.scrollUntilVisible(

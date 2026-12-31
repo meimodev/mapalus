@@ -21,7 +21,6 @@ class KurirOnboardingScreen extends ConsumerStatefulWidget {
 class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
   late final _user = ref.read(currentUserProvider);
   late final _name = TextEditingController(text: _user?.name);
-  late final _phone = TextEditingController(text: _user?.phone);
   final _vehicle = TextEditingController();
   final _plate = TextEditingController();
   final _account = BankAccountInput();
@@ -31,16 +30,18 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _phone.dispose();
     _vehicle.dispose();
     _plate.dispose();
     _account.dispose();
     super.dispose();
   }
 
+  /// Verified by SMS, or empty. The database refuses any other number.
+  String get _phone => ref.read(currentSessionProvider).account?.phone ?? '';
+
   bool get _valid =>
       _name.text.trim().isNotEmpty &&
-      _phone.text.isValidIdMobileNational &&
+      _phone.isNotEmpty &&
       _account.isComplete &&
       _photos.length == IdPhoto.values.length;
 
@@ -50,7 +51,7 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
     final driver = Driver(
       id: _user!.id,
       name: _name.text.trim(),
-      phone: _phone.text.phoneCleanUseCountryCode,
+      phone: _phone,
       vehicle: _vehicle.text.trim(),
       plate: _plate.text.trim(),
       bank: _account.bank,
@@ -69,6 +70,7 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(currentSessionProvider);
     return Scaffold(
       backgroundColor: context.colors.canvas,
       appBar: const MAppBar(title: 'Daftar kurir'),
@@ -88,11 +90,22 @@ class _KurirOnboardingScreenState extends ConsumerState<KurirOnboardingScreen> {
               onChanged: (_) => setState(() {}),
             ),
             SizedBox(height: 12.h),
-            MField(
-              label: 'Nomor telepon',
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              onChanged: (_) => setState(() {}),
+            ProfilGroup(
+              children: [
+                ProfilRow(
+                  icon: Icons.phone_rounded,
+                  label: 'Nomor telepon',
+                  detail: _phone.isEmpty ? 'Verifikasi nomor HP' : _phone,
+                  onTap: _phone.isEmpty
+                      ? () => showLinkPhoneSheet(
+                          context,
+                          reason:
+                              'Pelanggan dan admin menghubungi nomor ini. Kami '
+                              'kirim kode SMS untuk memastikan nomornya aktif.',
+                        )
+                      : null,
+                ),
+              ],
             ),
             SizedBox(height: 12.h),
             MField(label: 'Kendaraan (mis. Honda Beat)', controller: _vehicle),

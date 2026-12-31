@@ -33,7 +33,7 @@ change that finishes it.
   on the hosted database since 2026-12-30. **Still to do:** fill in Mapalus's bank account in the console,
   Saldo → Pengaturan. Nobody can top up without it.
 
-## A. Code work, done 2026-12-25
+## A. Code work
 
 - [x] **A1. `melos` commands.** Melos 7 reads scripts from the root `pubspec.yaml`, so they moved there from `melos.yaml`.
 - [x] **A2. Format.** Six Dart files in `super_admin` and commons were unformatted.
@@ -48,6 +48,8 @@ change that finishes it.
 - [x] **A7. iPhone push settings.** Both apps have the push entitlement and the `remote-notification` background mode.
   Receiving a push stays unchecked until B2.
 - [x] **A8. Unused code.** `onPressedSeeTransferStatus` is gone from the customer app.
+- [ ] **A9. Change a verified phone number.** Nobody can replace a number in the app, for example after losing the SIM. Someone who
+  signs in only by phone is then locked out; someone with Google keeps the old number on their orders. Build it before launch.
 
 ## B. Only the owner can do
 
@@ -55,15 +57,25 @@ change that finishes it.
   still deployed. The project now has no functions.
 - [ ] **B1. Android signing.** Create the release key and `key.properties`, then add the release and Google Play
   fingerprints to Firebase and to the Maps key. Without them, maps and phone login can fail in the published apps.
+- [ ] **B9. Google sign-in on Android.** The debug key is in Firebase, the new `google-services.json` is in both apps, and Google's
+  account window opens in both on a Samsung (2026-12-31). Still to do: turn off "Email/Password" under Authentication →
+  Sign-in method; at the release, add the release and Google Play keys (B1) and download the files again.
+- [x] **B11. Verified phone on the hosted database.** `20261231090000_verified_phone.sql` is there since 2026-12-31.
+- [x] **B12. Confirmed SIM number on the hosted database.** `20261231120000_confirmed_phone.sql` is there since 2026-12-31.
+  On the first real phone (Galaxy A54, Tri) Android had no number for the SIM, so such customers still need the SMS.
+- [ ] **B10. Sign in with Apple.** Apple asks for a login like it next to Google (App Review guideline 4.8). Decide before the
+  customer app goes to the App Store: build it, or leave Google out on iPhone.
 - [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for the customer app's ID.
 - **B3. iPhone Maps key.** Dropped: only the partner app needed it. See "Not planned".
 - [ ] **B4. Legal pages.** Fill in the start date (both pages) and the NIB (terms) in `site/`, get a legal review, which must
-  now cover the courier ID photos and that they are kept (ADR-0018), and confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
+  now cover the courier ID photos and that they are kept (ADR-0018), and the number of the SIM that Android gives the app, and confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
   activid.id/terms and /privacy, which mention Mapalus only in their menus, and add Mapalus to /account-deletion.
 - [ ] **B5. Clean the Firebase project.** Delete the Firestore data, Storage files, test accounts and test phone
   numbers. Test logins are still needed for section D, so delete those last.
-- [ ] **B6. Accounts and billing.** Firebase Blaze plan (needed for real SMS), SMS limited to Indonesia, a budget alert,
-  and Supabase Pro.
+- [ ] **B6. Accounts and billing.** Firebase Blaze plan (on), a budget alert, and Supabase Pro. In Firebase: Authentication >
+  Settings > SMS region policy, allow only Indonesia; on 2026-12-31 it also allowed countries nearby. The apps send one code a
+  minute and five in four hours per phone, but someone who goes around the app is stopped only by Firebase: this policy, its app
+  check, and its own limits.
 - [ ] **B7. Console domain.** Choose where it is hosted and add that domain to Firebase's authorized domains.
 - [ ] **B8. Full-screen alarm.** Fill in Google Play's declaration for `USE_FULL_SCREEN_INTENT` for the partner app. Without
   it the order alarm is only a banner.
@@ -95,7 +107,17 @@ change that finishes it.
   the phone locked, asleep for 8 minutes, and in deep sleep with the app closed.
 - [ ] The order alarm on other phone brands, on older Android, and after days without opening the app; the shop's alarm from a
   real push
-- [ ] Real SMS; verification and password reset emails; linking a second login
+- [x] Google sign-in and registration on a real phone. Done 2026-12-31 on a Samsung (Galaxy A54), customer app, with the hosted project. The
+  phone sheet refused a wrong code and a number that another account has.
+- [ ] **Real SMS: unresolved, waits for a number that is not Tri.** Firebase refused both tries on 2026-12-31, both to a Tri number
+  (0895), with `17499 Error code:39`, after the app's own checks passed. Firebase does not document this error, but its FAQ says that some
+  carriers are unavailable in a region because of poor delivery. The SMS region policy allows Indonesia, so that is probably not it.
+  - **Next:** in the customer app, Profil > "Hubungkan nomor HP", send one code to a Telkomsel, Indosat or XL number.
+  - **It arrives:** keep SMS, and find another way for Tri numbers, such as a code by WhatsApp.
+  - **Same refusal:** ask Firebase support, with the project ID, and plan another way to send codes for everyone.
+  - Solve it before launch: without the SMS nobody can sign in by phone or become a courier, and on an iPhone nobody with a Google
+    login can order.
+- [ ] A phone number that is accepted on a real phone, and the sheet at the first order (the hosted database has no shops yet)
 - [ ] The customer app on a real iPhone, including push (after B2)
 - [ ] Login and a whole order in a signed release build (after B1)
 - [ ] A real admin working in the console

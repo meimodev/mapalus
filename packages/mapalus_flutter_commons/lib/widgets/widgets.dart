@@ -10,6 +10,7 @@ export 'location_picker/location_picker_controller.dart';
 export 'location_picker/location_picker_screen.dart';
 export 'location_picker/location_picker_state.dart';
 export 'mapalus_ds/mapalus_ds.dart';
+export 'phone_field.dart';
 export 'pin_picker_widget.dart';
 export 'profil_widgets.dart';
 export 'screen_wrapper.dart';

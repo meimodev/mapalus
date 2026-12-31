@@ -12,6 +12,6 @@ class SigningScreen extends ConsumerWidget {
     ref.listen(currentUserProvider, (before, user) {
       if (before == null && user != null && context.canPop()) context.pop();
     });
-    return const SignInScreen(title: 'Masuk ke Mapalus');
+    return const SignInScreen(title: 'Masuk ke Mapalus', asksSimNumber: true);
   }
 }

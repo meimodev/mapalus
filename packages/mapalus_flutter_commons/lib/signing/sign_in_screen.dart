@@ -2,22 +2,33 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:mapalus_flutter_commons/providers.dart';
 import 'package:mapalus_flutter_commons/repos/repos.dart';
 import 'package:mapalus_flutter_commons/shared/shared.dart';
+import 'package:mapalus_flutter_commons/signing/code_wait.dart';
 import 'package:mapalus_flutter_commons/signing/sign_in_controller.dart';
 import 'package:mapalus_flutter_commons/widgets/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Sign-in for both mobile apps: by phone code or by email and password. It shows whatever step the
+/// Sign-in for both mobile apps: by phone code or with Google. It shows whatever step the
 /// person is on, also after a restart, and never leaves by itself: the app does that once
 /// `currentUserProvider` has a user. The admin console draws its own.
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key, required this.title, this.icon});
+  const SignInScreen({
+    super.key,
+    required this.title,
+    this.icon,
+    this.asksSimNumber = false,
+  });
 
   final String title;
 
   /// Shown above the title, to tell the partner app from the consumer app.
   final IconData? icon;
+
+  /// Whether someone new with a Google login may confirm the number of their SIM, to order without an
+  /// SMS code. Not for couriers, who need a verified number.
+  final bool asksSimNumber;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -25,54 +36,67 @@ class SignInScreen extends ConsumerStatefulWidget {
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _phone = TextEditingController();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
   final _code = TextEditingController();
   final _name = TextEditingController();
-  bool _byEmail = false;
-  bool _newAccount = false;
+
+  /// Which way was tried last, to show its error in the right place.
+  bool _byGoogle = false;
+
+  /// Of the SIM, once picked. See [pickSimNumber].
+  String? _simNumber;
+  bool _askedSim = false;
 
   SignInController get _controller =>
       ref.read(signInControllerProvider.notifier);
 
   @override
   void dispose() {
-    for (final field in [_phone, _email, _password, _code, _name]) {
+    for (final field in [_phone, _code, _name]) {
       field.dispose();
     }
     super.dispose();
   }
 
-  void _say(String message) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message)));
-
   Future<void> _sendCode(String phone) async {
     FocusScope.of(context).unfocus();
     _code.clear();
+    setState(() => _byGoogle = false);
     await _controller.sendCode(phone);
   }
 
-  Future<void> _resetPassword() async {
-    final sent = await _controller.sendPasswordReset(_email.text);
-    if (sent && mounted) {
-      _say('Tautan untuk mengganti kata sandi dikirim ke ${_email.text}');
-    }
+  Future<void> _signInWithGoogle() async {
+    FocusScope.of(context).unfocus();
+    setState(() => _byGoogle = true);
+    await _controller.signInWithGoogle();
   }
 
-  Future<void> _resendVerification() async {
-    final sent = await _controller.resendVerification();
-    if (sent && mounted) _say('Email verifikasi dikirim ulang');
+  Future<void> _pickSimNumber() async {
+    final number = await ref.read(pickSimNumberProvider)();
+    if (mounted) setState(() => _simNumber = number);
   }
+
+  /// Asks once by itself, also after a restart on this step.
+  void _askSimNumber(SignInState state) {
+    if (state.step == SignInStep.contact) {
+      _askedSim = false;
+      _simNumber = null;
+    }
+    if (_askedSim || !_needsNumber(state)) return;
+    _askedSim = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pickSimNumber());
+  }
+
+  bool _needsNumber(SignInState state) =>
+      widget.asksSimNumber &&
+      state.step == SignInStep.register &&
+      (state.session.account?.phone ?? '').isEmpty;
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(signInControllerProvider);
+    _askSimNumber(state);
     ref.listen(signInControllerProvider.select((s) => s.step), (_, step) {
-      if (step == SignInStep.contact) {
-        _code.clear();
-        _password.clear();
-      }
+      if (step == SignInStep.contact) _code.clear();
     });
     final atStart =
         state.step == SignInStep.contact || state.step == SignInStep.done;
@@ -106,10 +130,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: switch (state.step) {
-                      SignInStep.contact =>
-                        _byEmail ? _emailStep(state) : _phoneStep(state),
+                      SignInStep.contact => _contactStep(state),
                       SignInStep.code => _codeStep(state),
-                      SignInStep.verifyEmail => _verifyEmailStep(state),
                       SignInStep.register => _registerStep(state),
                       SignInStep.failed => _failedStep(state),
                       SignInStep.done => const [
@@ -128,93 +150,41 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   // ── Steps ──────────────────────────────────────────────────────────────────
 
-  List<Widget> _phoneStep(SignInState state) => [
+  List<Widget> _contactStep(SignInState state) => [
     _brand(),
     ..._heading(
       widget.title,
       'Masukkan nomor telepon kamu, kami akan kirim kode OTP via SMS.',
     ),
-    _PhoneField(
+    PhoneField(
       controller: _phone,
       label: 'Nomor telepon',
-      error: state.error,
+      error: _byGoogle ? '' : state.error,
       onSubmitted: _sendCode,
     ),
     const Spacer(),
     SizedBox(height: 24.h),
-    ListenableBuilder(
-      listenable: _phone,
-      builder: (_, _) => _submit(
-        'Kirim kode OTP',
-        state,
-        _phone.text.isValidIdMobileNational
-            ? () => _sendCode(_phone.text)
-            : null,
-      ),
-    ),
-    SizedBox(height: 8.h),
-    _other('Masuk dengan email', state, () => _switchTo(byEmail: true)),
-    const _Terms(),
-  ];
-
-  List<Widget> _emailStep(SignInState state) => [
-    _brand(),
-    ..._heading(
-      _newAccount ? 'Buat akun' : widget.title,
-      _newAccount
-          ? 'Kami akan kirim email untuk memastikan alamat ini milikmu.'
-          : 'Masukkan email dan kata sandi kamu.',
-    ),
-    MField(
-      label: 'Email',
-      placeholder: 'nama@email.com',
-      controller: _email,
-      keyboardType: TextInputType.emailAddress,
-      textInputAction: TextInputAction.next,
-    ),
-    SizedBox(height: 14.h),
-    MField(
-      label: 'Kata sandi',
-      placeholder: 'Minimal 6 karakter',
-      controller: _password,
-      obscureText: true,
-      textInputAction: TextInputAction.done,
-      error: state.error,
-      onSubmitted: (_) => _submitEmail(),
-    ),
-    if (!_newAccount)
-      Align(
-        alignment: Alignment.centerRight,
-        child: ListenableBuilder(
-          listenable: _email,
-          builder: (_, _) => _link(
-            'Lupa kata sandi?',
-            state.busy || _email.text.trim().isEmpty ? null : _resetPassword,
-          ),
+    CodeWait(
+      builder: (_, wait) => ListenableBuilder(
+        listenable: _phone,
+        builder: (_, _) => _submit(
+          wait ?? 'Kirim kode OTP',
+          state,
+          wait == null && _phone.text.isValidIdMobileNational && !state.busy
+              ? () => _sendCode(_phone.text)
+              : null,
+          loading: state.busy && !_byGoogle,
         ),
       ),
-    const Spacer(),
-    SizedBox(height: 24.h),
-    ListenableBuilder(
-      listenable: Listenable.merge([_email, _password]),
-      builder: (_, _) => _submit(
-        _newAccount ? 'Daftar' : 'Masuk',
-        state,
-        _email.text.trim().isEmpty || _password.text.isEmpty
-            ? null
-            : _submitEmail,
-      ),
     ),
     SizedBox(height: 8.h),
-    _other(
-      _newAccount ? 'Sudah punya akun? Masuk' : 'Belum punya akun? Daftar',
-      state,
-      () => _switchTo(newAccount: !_newAccount),
-    ),
-    _other(
-      'Masuk dengan nomor telepon',
-      state,
-      () => _switchTo(byEmail: false),
+    if (_byGoogle && state.error.isNotEmpty) Center(child: _error(state)),
+    MButton(
+      label: 'Masuk dengan Google',
+      variant: MButtonVariant.tertiary,
+      full: true,
+      loading: state.busy && _byGoogle,
+      onPressed: state.busy ? null : _signInWithGoogle,
     ),
     const _Terms(),
   ];
@@ -232,9 +202,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     ),
     SizedBox(height: 12.h),
     Center(
-      child: _link(
-        'Tidak terima kode? Kirim ulang',
-        state.busy ? null : () => _sendCode(state.phone),
+      child: CodeWait(
+        builder: (_, wait) => _link(
+          'Tidak terima kode? ${wait ?? 'Kirim ulang'}',
+          wait != null || state.busy ? null : () => _sendCode(state.phone),
+        ),
       ),
     ),
     const Spacer(),
@@ -251,62 +223,71 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     ),
   ];
 
-  List<Widget> _verifyEmailStep(SignInState state) => [
+  List<Widget> _registerStep(SignInState state) => [
     ..._heading(
-      'Cek email kamu',
-      'Buka tautan yang kami kirim ke ${state.session.account?.email ?? ''}, '
-          'lalu kembali ke sini.',
+      'Hampir selesai',
+      'Masukkan nama untuk mempermudah pengantaran.',
     ),
-    _error(state),
+    MField(
+      label: 'Nama',
+      placeholder: 'Nama lengkap',
+      controller: _name,
+      textInputAction: TextInputAction.done,
+      error: state.error,
+    ),
+    if (_needsNumber(state)) ..._simNumberPart(state),
     const Spacer(),
-    _submit('Sudah saya buka', state, _controller.checkEmail),
-    SizedBox(height: 8.h),
-    _other('Kirim ulang email', state, _resendVerification),
+    SizedBox(height: 24.h),
+    ListenableBuilder(
+      listenable: _name,
+      builder: (_, _) => _submit(
+        'Daftar & masuk',
+        state,
+        _name.text.trim().isEmpty
+            ? null
+            : () => _controller.register(
+                _name.text.trim(),
+                phone: _simNumber ?? '',
+              ),
+      ),
+    ),
   ];
 
-  List<Widget> _registerStep(SignInState state) {
-    // The number is already known after signing in with it.
-    final needsPhone = (state.session.account?.phone ?? '').isEmpty;
-    return [
-      ..._heading(
-        'Hampir selesai',
-        'Masukkan nama untuk mempermudah pengantaran.',
+  List<Widget> _simNumberPart(SignInState state) => [
+    SizedBox(height: 16.h),
+    if (_simNumber case final number? when number.isNotEmpty) ...[
+      ProfilGroup(
+        children: [
+          ProfilRow(
+            icon: Icons.sim_card_rounded,
+            label: number,
+            detail: 'Nomor SIM di HP ini',
+          ),
+        ],
       ),
-      MField(
-        label: 'Nama',
-        placeholder: 'Nama lengkap',
-        controller: _name,
-        textInputAction: needsPhone
-            ? TextInputAction.next
-            : TextInputAction.done,
-        error: needsPhone ? null : state.error,
+      SizedBox(height: 8.h),
+      Text(
+        'Sudah benar? Penjual dan kurir akan menghubungi nomor ini.',
+        style: context.text.caption.copyWith(color: context.colors.inkLo),
       ),
-      if (needsPhone) ...[
-        SizedBox(height: 14.h),
-        _PhoneField(
-          controller: _phone,
-          label: 'Nomor telepon yang bisa dihubungi',
-          error: state.error,
-        ),
-      ],
-      const Spacer(),
-      SizedBox(height: 24.h),
-      ListenableBuilder(
-        listenable: Listenable.merge([_name, _phone]),
-        builder: (_, _) => _submit(
-          'Daftar & masuk',
-          state,
-          _name.text.trim().isEmpty ||
-                  (needsPhone && !_phone.text.isValidIdMobileNational)
+    ] else
+      Text(
+        'Nomor HP diverifikasi dengan kode SMS saat pesanan pertama.',
+        style: context.text.caption.copyWith(color: context.colors.inkLo),
+      ),
+    if (_simNumber case final number?)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: _link(
+          number.isEmpty ? 'Pakai nomor SIM' : 'Pakai nomor lain',
+          state.busy
               ? null
-              : () => _controller.register(
-                  _name.text.trim(),
-                  phone: needsPhone ? _phone.text : '',
-                ),
+              : number.isEmpty
+              ? _pickSimNumber
+              : () => setState(() => _simNumber = ''),
         ),
       ),
-    ];
-  }
+  ];
 
   List<Widget> _failedStep(SignInState state) => [
     ..._heading('Belum bisa masuk', 'Akun kamu belum bisa dimuat.'),
@@ -316,21 +297,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   ];
 
   // ── Parts ──────────────────────────────────────────────────────────────────
-
-  void _switchTo({bool? byEmail, bool newAccount = false}) {
-    _controller.clearError();
-    setState(() {
-      _byEmail = byEmail ?? _byEmail;
-      _newAccount = newAccount;
-    });
-  }
-
-  void _submitEmail() {
-    FocusScope.of(context).unfocus();
-    _newAccount
-        ? _controller.signUpWithEmail(_email.text, _password.text)
-        : _controller.signInWithEmail(_email.text, _password.text);
-  }
 
   Widget _brand() => widget.icon == null
       ? const SizedBox.shrink()
@@ -360,22 +326,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     style: context.text.body.copyWith(color: context.colors.danger),
   );
 
-  Widget _submit(String label, SignInState state, VoidCallback? onPressed) =>
-      MButton(
-        label: label,
-        size: MButtonSize.lg,
-        full: true,
-        loading: state.busy,
-        onPressed: onPressed,
-      );
-
-  Widget _other(String label, SignInState state, VoidCallback onPressed) =>
-      MButton(
-        label: label,
-        variant: MButtonVariant.tertiary,
-        full: true,
-        onPressed: state.busy ? null : onPressed,
-      );
+  Widget _submit(
+    String label,
+    SignInState state,
+    VoidCallback? onPressed, {
+    bool? loading,
+  }) => MButton(
+    label: label,
+    size: MButtonSize.lg,
+    full: true,
+    loading: loading ?? state.busy,
+    onPressed: onPressed,
+  );
 
   Widget _link(String label, VoidCallback? onPressed) => TextButton(
     onPressed: onPressed,
@@ -386,45 +348,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ? context.colors.inkDim
             : context.colors.brandInk,
       ),
-    ),
-  );
-}
-
-class _PhoneField extends StatelessWidget {
-  const _PhoneField({
-    required this.controller,
-    required this.label,
-    required this.error,
-    this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String error;
-  final ValueChanged<String>? onSubmitted;
-
-  @override
-  Widget build(BuildContext context) => MField(
-    label: label,
-    placeholder: '812 3456 7890',
-    controller: controller,
-    keyboardType: TextInputType.phone,
-    textInputAction: TextInputAction.done,
-    inputFormatters: const [IndonesianPhoneInputFormatter()],
-    error: error,
-    onSubmitted: onSubmitted,
-    leading: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('🇮🇩', style: TextStyle(fontSize: 16.sp)),
-        SizedBox(width: 6.w),
-        Text(
-          '+62',
-          style: context.text.bodyMedium.copyWith(color: context.colors.inkHi),
-        ),
-        SizedBox(width: 8.w),
-        Container(width: 1, height: 18.h, color: context.colors.border),
-      ],
     ),
   );
 }
