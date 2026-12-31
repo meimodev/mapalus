@@ -58,7 +58,8 @@ opened to everyone, and the others go on. The numbers above are in `app_config`,
 
 - An order that none of the best three answers takes 90 seconds longer to reach everyone than before.
 - **Once balances are on, the Mapalus couriers need a topped-up balance**, or the last attempt fails.
-- Android can stop the app in the background. Then the position gets old and the courier only gets phase 2.
+- A locked phone keeps sending its position. An app that the courier swipes away, or that Android stops, does not: the position gets old, the
+  courier only gets phase 2, and one notification asks to open the app. Tested on a Galaxy A54 on 2026-12-31.
 - Google Play wants a declaration for the location service, and the privacy policy must name it.
 - An older partner app keeps working, but sends no position and rings 45 seconds.
 

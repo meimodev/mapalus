@@ -113,7 +113,11 @@ change that finishes it.
   the phone locked, asleep for 8 minutes, and in deep sleep with the app closed.
 - [ ] The order alarm on other phone brands, on older Android, and after days without opening the app; the shop's alarm from a
   real push
-- [ ] A courier's position on a real phone: an hour on duty with the screen locked, and with the app swiped away
+- [x] A courier's position on a real phone. Done 2026-12-31 on a Samsung (Galaxy A54), local database.
+  **Screen locked:** a position every 5 minutes until the phone left the Wi-Fi after 37 minutes. The app stayed alive without a network for
+  almost 4 hours and sent its position by itself within about a minute of being back. **App swiped away:** Android ends it and the
+  position stops until the courier opens the app again (ADR-0021).
+- [ ] A courier's position on other phone brands, while riding on mobile data, and the "Buka Mapalus Partner" notification on a real phone
 - [ ] Travel times from Google with a real key
 - [x] Google sign-in and registration on a real phone. Done 2026-12-31 on a Samsung (Galaxy A54), customer app, with the hosted project. The
   phone sheet refused a wrong code and a number that another account has.
