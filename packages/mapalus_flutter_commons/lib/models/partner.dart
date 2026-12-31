@@ -43,6 +43,9 @@ abstract class Partner with _$Partner {
     @Default('') String category,
     @Default(true) bool isActive,
     @Default(0) double rating,
+
+    /// How long it took to get the last order ready, as the shop said. Accepting an order changes it.
+    @Default(10) int readyMinutes,
   }) = _Partner;
 
   factory Partner.fromJson(Map<String, Object?> json) =>

@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- The place of a kurir on duty, with the screen locked. Google Play asks for a declaration; see ADR-0021. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Added by the camera plugin; photos only, no sound. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />

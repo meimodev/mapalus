@@ -111,9 +111,17 @@ class _Orders extends Fake implements OrderRepo {
     _order(OrderStatus.delivered),
   ]);
   @override
-  Stream<OrderApp> readOrderDetailStream(String id) => Stream.value(
-    _order(OrderStatus.values.firstWhere((s) => id.startsWith(s.name))),
-  );
+  Stream<OrderApp> readOrderDetailStream(String id) {
+    final order = _order(
+      OrderStatus.values.firstWhere((s) => id.startsWith(s.name)),
+    );
+    if (!id.endsWith('sekarang')) return Stream.value(order);
+    final now = DeliveryTimeConfig.fallback().toDeliveryTimes().first;
+    return Stream.value(
+      order.copyWith(delivery: order.delivery!.copyWith(selectedTime: now)),
+    );
+  }
+
   @override
   Stream<List<PoolOrder>> readDriverPoolStream() => Stream.value(_pool);
   @override
@@ -144,6 +152,9 @@ class _Orders extends Fake implements OrderRepo {
             ? DeliveryTimeConfig.fallback().toDeliveryTimes().first
             : _order(OrderStatus.accepted).delivery!.selectedTime,
         selectedDate: _now,
+        readyAt: _now,
+        due: id == 'sekarang',
+        joins: id == 'sekarang' ? 647977 : null,
       ),
   ];
   @override
@@ -473,7 +484,7 @@ void main() {
     'order alarm': _as(
       _merchant,
       const OrderAlarmScreen(
-        data: {'type': shopAlarmType, 'order_id': 'placed'},
+        data: {'type': shopAlarmType, 'order_id': 'placed sekarang'},
       ),
     ),
     'courier, queue': _as(_courier, kurir, tap: 'Antrean'),

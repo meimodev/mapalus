@@ -58,6 +58,19 @@ OrderApp _order(
   ),
 );
 
+OrderDelivery _delivery(DateTime day, [int slot = 0]) => OrderDelivery(
+  id: 'd',
+  orderId: 'o',
+  weight: 1,
+  price: 5000,
+  distance: 1,
+  status: DeliveryStatus.values.first,
+  selectedTime: DeliveryTimeConfig.fallback().toDeliveryTimes()[slot],
+  selectedDate: day,
+  lastUpdate: day,
+  destination: const Location(place: 'Rumah'),
+);
+
 class _Drivers extends Fake implements DriverRepo {
   final live = StreamController<Driver?>();
   final registered = <Driver>[];
@@ -83,6 +96,14 @@ class _Drivers extends Fake implements DriverRepo {
     return driver;
   }
 
+  final positions = <double>[];
+
+  @override
+  Future<void> setPosition(double latitude, double longitude) async {
+    if (refuse case final error?) throw error;
+    positions.add(latitude);
+  }
+
   @override
   Future<Driver> register(Driver driver, Map<IdPhoto, File> photos) async {
     if (refuse case final error?) throw error;
@@ -91,6 +112,42 @@ class _Drivers extends Fake implements DriverRepo {
     live.add(driver);
     return driver;
   }
+}
+
+class _Phone extends Fake implements LocationRepo {
+  /// Made again for each time the phone is followed.
+  late StreamController<Position> places;
+  int asked = 0;
+  bool followed = false;
+
+  @override
+  Stream<Position> follow({required String title, required String text}) {
+    places = StreamController(
+      onListen: () => followed = true,
+      onCancel: () => followed = false,
+    );
+    return places.stream;
+  }
+
+  @override
+  Future<bool> requestLocationPermission() async => ++asked > 0;
+  @override
+  Future<void> allow() async => asked++;
+
+  void at(double latitude, DateTime time) => places.add(
+    Position(
+      latitude: latitude,
+      longitude: 124.84,
+      timestamp: time,
+      accuracy: 0,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    ),
+  );
 }
 
 class _Orders extends Fake implements OrderRepo {
@@ -168,7 +225,8 @@ class _Orders extends Fake implements OrderRepo {
   @override
   Future<OrderApp> markDelivered(String id) => _call('deliver $id');
   @override
-  Future<OrderApp> acceptOrder(String id) => _call('accept $id');
+  Future<OrderApp> acceptOrder(String id, {int? readyMinutes}) =>
+      _call(['accept $id', ?readyMinutes].join(' '));
   @override
   Future<OrderApp> rejectOrder(String id, String reason) =>
       _call('reject $id $reason');
@@ -494,6 +552,7 @@ void main() {
   late _Shops shops;
   late _Output output;
   late _Push push;
+  late _Phone phone;
   late ProviderContainer container;
 
   /// With `main.dart`, which decides what a push opens.
@@ -520,6 +579,7 @@ void main() {
     shops = _Shops();
     output = _Output();
     push = _Push();
+    phone = _Phone();
     await tester.pumpWidget(
       ProviderScope(
         retry: retryNetwork,
@@ -529,6 +589,7 @@ void main() {
             (_, _) => ThemeMode.system,
           ),
           driverRepoProvider.overrideWithValue(drivers),
+          locationRepoProvider.overrideWithValue(phone),
           orderRepoProvider.overrideWithValue(orders),
           balanceRepoProvider.overrideWithValue(balances),
           appRepoProvider.overrideWithValue(_App()),
@@ -829,6 +890,75 @@ void main() {
     );
   }
 
+  testWidgets('on duty the database hears where the kurir is, now and then', (
+    tester,
+  ) async {
+    listenToPhone(tester);
+    await start(tester, _courier, PartnerMode.kurir);
+    orders
+      ..mine.add([])
+      ..pool.add([]);
+    await drivers.setOnDuty(false);
+    await tester.pumpAndSettle();
+    expect(phone.followed, isFalse);
+    await drivers.setOnDuty(true);
+    await tester.pumpAndSettle();
+    expect(phone.followed, isTrue);
+
+    final start0 = DateTime(2026);
+    DateTime after(int minutes) => start0.add(Duration(minutes: minutes));
+    phone.at(1.4700, after(0));
+    phone.at(1.4705, after(1)); // 55 m
+    phone.at(1.4720, after(2)); // 220 m
+    phone.at(1.4720, after(6));
+    phone.at(1.4720, after(7)); // 5 minutes after the last one
+    await tester.pumpAndSettle();
+    expect(drivers.positions, [1.4700, 1.4720, 1.4720]);
+    drivers.refuse = const AppException('offline');
+    phone.at(1.4800, after(8));
+    await tester.pumpAndSettle();
+    drivers.refuse = null;
+    phone.at(1.4800, after(9));
+    await tester.pumpAndSettle();
+    expect(drivers.positions.last, 1.4800);
+
+    phone.places.addError(const LocationServiceDisabledException());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aktifkan lokasi'));
+    await tester.pumpAndSettle();
+    expect(phone.asked, 1);
+    expect(find.text('Aktifkan lokasi'), findsNothing);
+    expect(phone.followed, isTrue);
+
+    await drivers.setOnDuty(false);
+    await tester.pumpAndSettle();
+    expect(phone.followed, isFalse);
+  });
+
+  testWidgets('one of Mapalus own has no switch and is not followed', (
+    tester,
+  ) async {
+    listenToPhone(tester);
+    await start(tester, _courier, PartnerMode.kurir);
+    orders
+      ..mine.add([])
+      ..pool.add([]);
+    drivers.live.add(
+      Driver(
+        id: 'kiki',
+        name: 'Kiki',
+        status: DriverStatus.approved,
+        createdAt: DateTime.now(),
+        onDuty: true,
+        isBackup: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Kurir Mapalus'), findsOneWidget);
+    expect(find.byTooltip('Siap terima pesanan'), findsNothing);
+    expect(phone.followed, isFalse);
+  });
+
   group('an order for now', () {
     final now = PoolOrder(
       id: 'cepat',
@@ -838,6 +968,9 @@ void main() {
       deliveryFee: 9000,
       selectedTime: DeliveryTimeConfig.fallback().toDeliveryTimes().first,
       selectedDate: DateTime.now(),
+      readyAt: DateTime(2026, 12, 31, 12, 15),
+      joins: 123,
+      due: true,
     );
     const later = PoolOrder(
       id: 'nanti',
@@ -846,7 +979,6 @@ void main() {
     );
 
     Future<void> ring(WidgetTester tester, {bool there = true}) async {
-      expect(now.isOnDemand, isTrue);
       listenToPhone(tester);
       await Jiffy.setLocale('id');
       await start(tester, _courier, PartnerMode.kurir);
@@ -860,6 +992,7 @@ void main() {
         'type': orderAlarmType,
         'order_id': 'cepat',
         'body': 'Dapur Mia · Ongkir Rp 9.000',
+        'seconds': '30',
       });
       // Not pumpAndSettle, which would let the time run out.
       await tester.pump();
@@ -872,7 +1005,12 @@ void main() {
     ) async {
       await ring(tester);
       final alarm = find.byType(OrderAlarmScreen);
-      for (final text in ['Dapur Mia', 'Diantar 2.4 km dari toko']) {
+      for (final text in [
+        'Dapur Mia',
+        'Satu jalan dengan #123',
+        'Pesanan siap 12.15',
+        'Diantar 2.4 km dari toko',
+      ]) {
         expect(
           find.descendant(of: alarm, matching: find.text(text)),
           findsOneWidget,
@@ -909,7 +1047,7 @@ void main() {
       tester,
     ) async {
       await ring(tester);
-      await tester.pump(const Duration(seconds: 40));
+      await tester.pump(const Duration(seconds: 25));
       expect(find.text('Tolak'), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
@@ -1031,6 +1169,7 @@ void main() {
         ..queue.add([])
         ..detail = _order('baru', OrderStatus.placed).copyWith(
           note: 'Rumah cat hijau',
+          delivery: _delivery(DateTime.now()),
           products: const [
             ProductOrder(
               product: Product(id: 'n', name: 'Nasi', price: 15000),
@@ -1061,9 +1200,15 @@ void main() {
       expect(find.textContaining('cat hijau'), findsNothing);
       expect(find.text('Ada catatan dari pelanggan'), findsOneWidget);
       expect(find.text(orders.detail!.orderBy.name), findsNothing);
+      bool chosen(String label) =>
+          tester.widget<MChip>(find.widgetWithText(MChip, label)).active;
+      expect(chosen('10 mnt'), isTrue); // the shop's last answer
+      await tester.tap(find.text('20 mnt'));
+      await tester.pump();
+      expect((chosen('10 mnt'), chosen('20 mnt')), (false, true));
       await tester.tap(find.text('Terima & panggil kurir'));
       await tester.pumpAndSettle();
-      expect(orders.calls, ['accept baru']);
+      expect(orders.calls, ['accept baru 20']);
       expect(push.stops, 1);
       expect(native, ['shown', 'leave']);
       expect(find.byType(OrderAlarmScreen), findsNothing);
@@ -1944,10 +2089,17 @@ void main() {
       _merchant,
       PartnerMode.kurir,
     ); // both roles in one account
-    await openOrder(tester, _order('a', OrderStatus.placed));
+    await openOrder(
+      tester,
+      _order(
+        'a',
+        OrderStatus.placed,
+      ).copyWith(delivery: _delivery(DateTime.now(), 1)),
+    );
     await tester.tap(find.text('Terima Pesanan'));
     await tester.pumpAndSettle();
     expect(find.text('Antar sendiri'), findsNothing);
+    expect(find.text('Siap diambil dalam'), findsNothing); // the slot says it
     await tester.tap(find.text('Terima & panggil kurir'));
     await tester.pumpAndSettle();
     expect(orders.calls, ['accept a']);

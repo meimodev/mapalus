@@ -18,6 +18,8 @@ begin
   return v;
 end $$;
 delete from realtime.messages;
+-- No order here is due, whatever the time: any courier can take it. 12_order_alarm_test.sql is about the others.
+update public.app_config set value = value || '{"due_before": -100000}' where key = 'dispatch';
 
 select tests.order('PLACED', p_id => 'f1000000-0000-0000-0000-000000000000');
 select is((select body from public.notifications), 'Rp 20.000 - 1 produk', 'the new-order text says the price of the food');
@@ -36,7 +38,7 @@ select is(tests.pings(), 'kurir-pool kurir:courier', 'the pool and that courier 
 -- The 20-minute timer
 select private.release_stale_claims();
 select is((select status from public.orders), 'CLAIMED', 'a fresh claim is left alone');
-update public.orders set claimed_at = now() - interval '21 minutes';
+update public.orders set claimed_at = now() - interval '21 minutes', ready_at = now() - interval '21 minutes';
 update public.orders set delivery = delivery || jsonb_build_object('selected_date', now() - interval '19 minutes');
 select private.release_stale_claims();
 select is((select status from public.orders), 'CLAIMED', 'an order for later is held until 20 minutes into its slot');
@@ -137,7 +139,7 @@ select results_eq($$ select topic, string_agg(actor, ' ' order by actor) from te
 select is(tests.attempt('courier', $$ insert into realtime.messages (topic, extension, event, private) values ('kurir-pool', 'broadcast', 'x', true) $$), 'denied', 'users cannot send pings');
 
 select results_eq($$ select jobname::text collate "default", schedule::text collate "default" from cron.job order by 1 $$,
-  $$ values ('finish-delivered-orders', '0 * * * *'), ('release-stale-claims', '*/15 * * * *'), ('ring-couriers', '* * * * *'), ('ring-shops', '* * * * *'), ('unclaimed-orders', '*/10 * * * *') $$, 'the timers are scheduled');
+  $$ values ('dispatch-orders', '5 seconds'), ('finish-delivered-orders', '0 * * * *'), ('release-stale-claims', '*/15 * * * *'), ('ring-shops', '* * * * *'), ('trim-job-log', '30 3 * * *'), ('unclaimed-orders', '*/10 * * * *') $$, 'the timers are scheduled');
 select results_eq($$ select tablename::text collate "default" from pg_publication_tables where pubname = 'supabase_realtime' order by 1 $$,
   $$ values ('balance_entries'), ('drivers'), ('notifications'), ('orders'), ('partners'), ('products'), ('top_ups'), ('withdrawals') $$, 'live updates cover exactly these tables');
 

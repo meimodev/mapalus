@@ -45,7 +45,7 @@ class HomeTab extends ConsumerWidget {
         });
 
     final pool = ref.watch(kurirPoolProvider).value ?? const [];
-    final now = pool.where((order) => order.isOnDemand).toList();
+    final now = pool.where((order) => order.due).toList();
 
     return ScreenWrapper(
       padding: EdgeInsets.zero,
@@ -54,7 +54,8 @@ class HomeTab extends ConsumerWidget {
         children: [
           _Header(driver),
           Gap.h16,
-          if (driver.onDuty) const AlarmPermissionCard(),
+          if (driver.onDuty || driver.isBackup) const AlarmPermissionCard(),
+          const LocationCard(),
           const TopUpNotice(),
           const WithdrawalNotice(),
           if (!orders.hasValue)
@@ -129,7 +130,11 @@ class _Header extends StatelessWidget {
           ),
         ),
         Gap.w12,
-        DutyButton(on: driver.onDuty),
+        // Theirs is no choice: they ring when nobody else takes the order.
+        if (driver.isBackup)
+          const MBadge(label: 'Kurir Mapalus', tone: MBadgeTone.brand)
+        else
+          DutyButton(on: driver.onDuty),
         Gap.w8,
         const SettingsGearButton(),
       ],
@@ -144,9 +149,7 @@ class _NoTrip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final pool = [
-      ...?ref.watch(kurirPoolProvider).value?.where((o) => !o.isOnDemand),
-    ];
+    final pool = [...?ref.watch(kurirPoolProvider).value?.where((o) => !o.due)];
     final balance = ref.watch(myBalanceProvider).value?.amount;
     // The queue is no use then: every order in it asks for more.
     final broke =
@@ -276,7 +279,10 @@ class _TripCard extends ConsumerWidget {
               TripStop(
                 icon: Icons.trip_origin_rounded,
                 active: true,
-                label: 'Toko',
+                label: [
+                  'Toko',
+                  if (order.readyAt case final at?) readyLabel(at),
+                ].join(' · '),
                 location: shop.value?.location,
                 text: shop.isLoading
                     ? 'Memuat alamat…'

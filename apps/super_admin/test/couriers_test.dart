@@ -157,8 +157,12 @@ void main() {
     expect(drivers.saved, isEmpty);
     await tester.enterText(field('Bank'), 'BRI');
     await tester.enterText(field('Nama pemilik rekening'), 'Rio Mandagi');
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.tap(find.byType(Switch));
+    await tester.ensureVisible(find.text('Simpan'));
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
+    expect(drivers.saved.single.isBackup, isTrue);
     final saved = drivers.saved.single;
     expect(
       (saved.id, saved.phone, saved.plate),

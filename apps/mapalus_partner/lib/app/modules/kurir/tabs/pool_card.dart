@@ -85,7 +85,10 @@ class PoolCard extends ConsumerWidget {
             TripStop(
               icon: Icons.trip_origin_rounded,
               active: true,
-              label: 'Ambil di toko',
+              label: [
+                'Ambil di toko',
+                if (order.readyAt case final at?) readyLabel(at),
+              ].join(' · '),
               location: shop,
               next: order.distance != null,
             ),

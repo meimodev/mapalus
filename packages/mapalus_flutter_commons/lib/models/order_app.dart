@@ -38,6 +38,9 @@ abstract class OrderApp with _$OrderApp {
     @Default('') String driverName,
     @Default('') String driverPhone,
     @TimestampToDateTimeConverter() DateTime? confirmedAt,
+
+    /// When the shop said it is ready for the kurir.
+    @TimestampToDateTimeConverter() DateTime? readyAt,
     @TimestampToDateTimeConverter() DateTime? claimedAt,
     @TimestampToDateTimeConverter() DateTime? pickedUpAt,
     @TimestampToDateTimeConverter() DateTime? deliveredAt,

@@ -5,7 +5,7 @@ import 'package:mapalus_partner/app/modules/balance/balance.dart';
 import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 import 'package:mapalus_partner/app/modules/kurir/tabs/pool_card.dart';
 
-/// The orders for later that no kurir has yet, and the balance that pays for them. "Antar sekarang"
+/// The orders for later that no kurir has yet, and the balance that pays for them. One that is due
 /// rings instead, and waits on the Dashboard.
 class QueueTab extends ConsumerWidget {
   const QueueTab({super.key, required this.onClaimed, required this.onTopUp});
@@ -48,7 +48,7 @@ class QueueTab extends ConsumerWidget {
           Expanded(
             child: ref
                 .watch(kurirPoolProvider)
-                .whenData((pool) => [...pool.where((o) => !o.isOnDemand)])
+                .whenData((pool) => [...pool.where((o) => !o.due)])
                 .when(
                   skipError: true, // keep what we have while it retries
                   loading: () => const TabSkeleton(),

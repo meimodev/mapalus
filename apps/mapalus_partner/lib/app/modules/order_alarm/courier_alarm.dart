@@ -7,7 +7,7 @@ import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:mapalus_partner/app/modules/order_alarm/order_alarm_screen.dart';
 import 'package:mapalus_partner/app/widgets/widgets.dart';
 
-/// An "antar sekarang" order: take it or not. Everyone on duty gets it at once and the first one has it.
+/// An order that needs a kurir now: take it or not. The best kurir gets it first, alone. ADR-0021.
 class CourierAlarm extends ConsumerStatefulWidget {
   const CourierAlarm({super.key, required this.data});
   final Map<String, dynamic> data;
@@ -17,7 +17,9 @@ class CourierAlarm extends ConsumerStatefulWidget {
 }
 
 class _CourierAlarmState extends AlarmState<CourierAlarm> {
-  late final _id = widget.data['order_id'] as String;
+  @override
+  Map<String, dynamic> get data => widget.data;
+  late final _id = data['order_id'] as String;
 
   /// Null until it is read.
   PoolOrder? _order;
@@ -70,7 +72,7 @@ class _CourierAlarmState extends AlarmState<CourierAlarm> {
     });
 
     return frame(
-      title: 'Pesanan antar sekarang',
+      title: 'Pesanan perlu kurir',
       goneText: 'Kurir lain lebih cepat, atau pesanan dibatalkan.',
       facts: _facts,
       actions: [
@@ -89,7 +91,7 @@ class _CourierAlarmState extends AlarmState<CourierAlarm> {
     if (order == null) {
       return [
         Text(
-          widget.data['body'] as String? ?? '',
+          data['body'] as String? ?? '',
           style: context.text.h1,
           textAlign: TextAlign.center,
         ),
@@ -104,7 +106,14 @@ class _CourierAlarmState extends AlarmState<CourierAlarm> {
       ),
       Gap.h4,
       for (final fact in [
+        if (order.joins case final number?) 'Satu jalan dengan #$number',
         ?order.partnerLocation?.place,
+        if (order case PoolOrder(
+          :final selectedTime?,
+          :final selectedDate?,
+        ) when !selectedTime.isNow)
+          slotLabel(selectedTime, selectedDate),
+        if (order.readyAt case final at?) 'Pesanan ${readyLabel(at)}',
         if (order.distance case final km?)
           'Diantar ${km.toStringAsFixed(1)} km dari toko',
       ])

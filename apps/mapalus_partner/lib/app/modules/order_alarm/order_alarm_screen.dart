@@ -50,7 +50,7 @@ abstract final class AlarmWindow {
 class OrderAlarmScreen extends StatelessWidget {
   const OrderAlarmScreen({super.key, required this.data});
 
-  /// Of the push: `type`, `order_id`, `title` and `body`.
+  /// Of the push: `type`, `order_id`, `title`, `body` and `seconds`.
   final Map<String, dynamic> data;
 
   @override
@@ -64,10 +64,13 @@ class OrderAlarmScreen extends StatelessWidget {
 abstract class AlarmState<W extends ConsumerStatefulWidget>
     extends ConsumerState<W>
     with SingleTickerProviderStateMixin<W> {
+  /// Of the push.
+  Map<String, dynamic> get data;
+
   late final _push = ref.read(pushServiceProvider);
   late final AnimationController _time = AnimationController(
     vsync: this,
-    duration: orderAlarmDuration,
+    duration: alarmDuration(data),
   );
   bool _silent = false;
   bool _gone = false;

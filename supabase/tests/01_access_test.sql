@@ -77,7 +77,7 @@ select results_eq('select to_jsonb(p) - ''number'' from public.courier_pool() p'
   $$ values ('{"id": "f9000000-0000-0000-0000-000000000000", "partner_name": "Shop A",
     "partner_location": {"latitude": 1.4748, "longitude": 124.8421, "place": "Manado"}, "distance": null,
     "products": [{"product": {"name": "Nasi"}, "quantity": 0}], "weight": null, "total": 25000,
-    "delivery_fee": 5000, "amount": 0, "selected_time": null, "selected_date": null}'::jsonb) $$,
+    "delivery_fee": 5000, "amount": 0, "selected_time": null, "selected_date": null, "ready_at": null, "due": false, "joins": null}'::jsonb) $$,
   'the pool has no name, phone, note or address of the customer');
 select is_empty('select 1 from public.orders where id = ''f9000000-0000-0000-0000-000000000000''', 'and the order itself is hidden');
 select public.claim_order('f9000000-0000-0000-0000-000000000000');
@@ -126,6 +126,10 @@ insert into tests.writes values
   ('consumer', 'registers as courier with a bank account', '1', $$ insert into public.drivers (id, name, phone, bank, account_number, account_owner) values ('consumer', 'X', '+6281100000001', 'BRI', '123456', 'X') $$),
   ('courier', 'edits the bank account the admin checked', '0', $$ update public.drivers set account_number = '999999' $$),
   ('admin', 'puts the bank account of a courier right', '1', $$ update public.drivers set bank = 'BCA', account_number = '1234567890', account_owner = 'X' where id = 'courier' $$),
+  ('consumer', 'registers as a courier of Mapalus', 'denied', $$ insert into public.drivers (id, name, phone, is_backup) values ('consumer', 'X', '+6281100000001', true) $$),
+  ('courier', 'makes themselves a courier of Mapalus', '0', $$ update public.drivers set is_backup = true $$),
+  ('courier', 'forgets the offers they missed', 'denied', $$ update public.drivers set missed_offers = 0 $$),
+  ('admin', 'marks a courier of Mapalus', '1', $$ update public.drivers set is_backup = true where id = 'courier' $$),
   ('admin', 'sets the rating of a courier', 'denied', $$ update public.drivers set rating = 5 $$),
   ('admin', 'approves without the RPC', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
   ('consumer', 'places an order directly', 'denied', $$ insert into public.orders (id) values (gen_random_uuid()) $$),

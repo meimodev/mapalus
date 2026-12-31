@@ -19,13 +19,17 @@ class ShopAlarm extends ConsumerStatefulWidget {
 class _ShopAlarmState extends AlarmState<ShopAlarm> {
   static const _maxItems = 5;
 
-  late final _id = widget.data['order_id'] as String;
+  @override
+  Map<String, dynamic> get data => widget.data;
+  late final _id = data['order_id'] as String;
+
+  int? _ready;
 
   /// With the reason sheet open, their own rejection is not somebody else's answer.
   bool _choosing = false;
 
   Future<void> _accept() async {
-    await answer((repo) => repo.acceptOrder(_id));
+    await answer((repo) => repo.acceptOrder(_id, readyMinutes: _ready));
     // No unlocking: the next order may ring already. The details wait behind the lock screen.
     await AlarmWindow.leave();
     if (mounted) context.pushReplacement('/order-detail', extra: _id);
@@ -61,6 +65,13 @@ class _ShopAlarmState extends AlarmState<ShopAlarm> {
       goneText: 'Pesanan sudah dijawab di HP lain, atau dibatalkan pelanggan.',
       facts: (context) => _facts(context, order),
       actions: [
+        if (order.value case final order?
+            when order.delivery?.selectedTime.isNow ?? false)
+          ReadyTime(
+            partnerId: order.partnerId,
+            minutes: _ready,
+            onChanged: (minutes) => setState(() => _ready = minutes),
+          ),
         AsyncButton(label: 'Terima & panggil kurir', action: _accept),
         MButton(
           label: 'Tolak',
@@ -77,7 +88,7 @@ class _ShopAlarmState extends AlarmState<ShopAlarm> {
     if (order == null) {
       return [
         Text(
-          widget.data['body'] as String? ?? '',
+          data['body'] as String? ?? '',
           style: context.text.h1,
           textAlign: TextAlign.center,
         ),

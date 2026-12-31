@@ -267,18 +267,26 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
 - **Bayar ke kurir** — the consumer pays the kurir on arrival, in cash or by
   transfer. The app takes no payment itself.
 - **Pool & claim** — an accepted order sits claimable while `accepted` with no
-  driver yet. A kurir **claims** it (first-come), which stamps `driverId` and
-  flips status to `claimed`. There is no platform/merchant assignment and no
-  auto-dispatch; the kurir self-selects from the pool, or answers an **Alarm pesanan**.
+  driver yet. A kurir **claims** it, which stamps `driverId` and flips status to
+  `claimed`. Nobody is assigned: an order that is **due** is **offered** (below), one for
+  later is taken from the **Antrean** by whoever is first.
+- **Due** — an "Antar sekarang" order, or one whose slot starts within 30 minutes: it needs a kurir now.
+- **Penawaran (offer)** — a due order rings for the best three kurir one at a time, then for everyone who is
+  suitable, then for the **Kurir Mapalus** too (ADR-0021). Only who was offered it can see and claim it.
+- **Kurir Mapalus (cadangan)** — one of Mapalus' own kurir, marked by an admin on the **Kurir** page. They have no
+  switch: they ring only as the last attempt, in all operating hours.
+- **Siap diambil (ready time)** — in how many minutes the shop has the order ready, asked when it accepts.
+- **Satu jalan** — two orders of one shop that one kurir brings in one trip.
 - **Siap terima pesanan (on duty)** — the kurir's own switch, off by default, and turned off by
-  **Ganti layanan**. It decides only whether the phone rings; the pool is open either way.
+  **Ganti layanan**. It decides whether the phone rings, and while it is on the
+  database knows where the kurir is. Three offers in a row without an answer turn it off. The **Antrean** is open either way.
 - **Alarm pesanan (order alarm)** — a full-screen ring for an order that waits for an answer (ADR-0017). At the
   shop: every `placed` order, while the shop is open, until it is accepted, rejected or canceled. For
-  every kurir who is on duty, has no trip and has enough saldo: an "Antar sekarang" order. **Tolak** or **Lepas** stops
+  a kurir: a due order that is offered to them. **Tolak** or **Lepas** stops
   it for that kurir and that order; no answer does not. Until it is taken it stays on their Dashboard.
-- **Antrean** (kurir) — the orders in the pool for a later slot. "Antar sekarang" is never in it.
+- **Antrean** (kurir) — the orders in the pool that are not due yet.
 - **Belum ada kurir (unclaimed order)** — while nobody claims, kurir are asked again
-  during operating hours: every 10 minutes for a later slot, every 3 for "Antar sekarang". The merchant is told once.
+  during operating hours: every 10 minutes for one that is not due, every 3 for one that is. The merchant is told once.
   The merchant may **Batalkan** an order that is `accepted` and not yet claimed. After **3 hours** (counted from the delivery slot
   if that is later) it is canceled automatically and both sides are told.
 - **Order lifecycle** — `placed → accepted → claimed → inTransit →

@@ -171,6 +171,9 @@ DriverRepo driverRepo(Ref ref) => DriverRepo(
 );
 
 @riverpod
+LocationRepo locationRepo(Ref ref) => LocationRepo.instance;
+
+@riverpod
 BalanceRepo balanceRepo(Ref ref) => BalanceRepo(
   ref.watch(supabaseServiceProvider),
   ref.watch(onlineStorageServiceProvider),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/mode_gate/mode_gate_screen.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'kurir_controller.g.dart';
@@ -19,6 +20,51 @@ Stream<Driver?> currentDriver(Ref ref) {
   final id = ref.watch(_userIdProvider);
   if (id == null) return Stream.value(null);
   return ref.watch(driverRepoProvider).watchDriver(id);
+}
+
+/// Tells the database where this kurir is while they are on duty and in kurir mode: every 150 m, and every
+/// 5 minutes at rest. Has an error while the phone does not say where it is. ADR-0021.
+@Riverpod(retry: _noRetry)
+Stream<void> courierTracking(Ref ref) {
+  final tracked =
+      ref.watch(partnerModeProvider) == PartnerMode.kurir &&
+      ref.watch(
+        currentDriverProvider.select((driver) {
+          final me = driver.value;
+          return me != null && me.status.canClaim && me.onDuty && !me.isBackup;
+        }),
+      );
+  if (!tracked) return const Stream.empty();
+
+  final repo = ref.watch(driverRepoProvider);
+  Position? sent;
+  return ref
+      .watch(locationRepoProvider)
+      .follow(
+        title: 'Kamu siap terima pesanan',
+        text: 'Lokasimu dipakai untuk mencari pesanan terdekat.',
+      )
+      .asyncMap((now) async {
+        final last = sent;
+        if (last != null &&
+            now.timestamp.difference(last.timestamp) <
+                const Duration(minutes: 5) &&
+            Geolocator.distanceBetween(
+                  last.latitude,
+                  last.longitude,
+                  now.latitude,
+                  now.longitude,
+                ) <
+                150) {
+          return;
+        }
+        try {
+          await repo.setPosition(now.latitude, now.longitude);
+          sent = now;
+        } catch (_) {
+          // Offline, or just off duty: the next one is a minute away.
+        }
+      });
 }
 
 /// The open tab of the kurir's home, the Dashboard first.
@@ -56,10 +102,14 @@ Future<({CourierHistory history, bool more})> kurirHistory(Ref ref) async {
 
 const kurirHistoryList = 'kurir-history';
 
-/// Where the kurir collects the order. Null once the shop is switched off.
+/// The shop of an order. Null once the shop is switched off.
 @riverpod
 Future<Partner?> kurirShop(Ref ref, String partnerId) =>
     ref.watch(partnerRepoProvider).fetchPartner(partnerId);
+
+/// When the shop has the order ready.
+String readyLabel(DateTime at) =>
+    'siap ${DateFormat('HH.mm').format(at.toLocal())}';
 
 /// Whether [balance] pays for claiming [order]. The database has the last word.
 bool covers(double balance, PoolOrder order) =>

@@ -42,14 +42,12 @@ export async function handle(req: Request, tools: Tools): Promise<Response> {
 /** For a courier and for a shop. */
 const ALARMS = ["order_alarm", "shop_alarm"];
 
-/** How long the app rings for an order. After that the message is of no use to a phone that was offline. */
-const ALARM_TTL = "45s";
-
 /** The FCM message for one phone. A newer one with the same tag replaces the older on screen. */
 export const toMessage = ({ token, title, body, data, rings }: Push) => ({
+  // The app rings for `seconds`; after that the message is of no use to a phone that was offline.
   // Without `notification` the app is woken and rings itself, also when it is closed. ADR-0017.
   message: rings && ALARMS.includes(data.type)
-    ? { token, data: { ...data, title, body }, android: { priority: "HIGH", ttl: ALARM_TTL } }
+    ? { token, data: { ...data, title, body }, android: { priority: "HIGH", ttl: `${data.seconds ?? 45}s` } }
     : {
       token,
       notification: { title, body },

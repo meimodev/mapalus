@@ -48,6 +48,8 @@ class _MyAppState extends ConsumerState<MyApp> {
     ref.read(pushServiceProvider)
       ..followLogin('partner')
       ..listen(_openNotification);
+    // From here, because a screen under another one is paused.
+    ref.listenManual(courierTrackingProvider, (_, _) {});
   }
 
   /// Opens the notification's order, or for a kurir the pool, or the balance.

@@ -88,7 +88,7 @@ insert into public.admins values ('demo-admin') on conflict do nothing;
 insert into public.partner_invites (partner_id, phone, claimed_by)
 values ('20000000-0000-0000-0000-000000000001', '+628120000001', 'demo-toko');
 
--- The alarm rings for this one, for order 14, within a minute and then every 3 minutes until 19:00.
+-- The alarm rings for this one, for order 14, within seconds and then every 3 minutes until 19:00.
 insert into public.drivers (id, name, phone, vehicle, plate, status, on_duty) values
   ('demo-kurir-siap', 'Meidy Pangkey', '+628130000007', 'Honda Revo', 'DB 7788 IJ', 'APPROVED', true);
 

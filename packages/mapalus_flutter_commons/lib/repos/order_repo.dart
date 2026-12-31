@@ -118,9 +118,13 @@ class OrderRepo {
 
   // ── Merchant ───────────────────────────────────────────────────────────────
 
-  /// Accepts and asks for a kurir: a shop never delivers (ADR-0013).
-  Future<OrderApp> acceptOrder(String id) =>
-      _step('accept_order', id, {'p_fulfillment': 'NEEDS_DRIVER'});
+  /// Accepts and asks for a kurir: a shop never delivers (ADR-0013). Without [readyMinutes] it is the
+  /// shop's last answer.
+  Future<OrderApp> acceptOrder(String id, {int? readyMinutes}) => _step(
+    'accept_order',
+    id,
+    {'p_fulfillment': 'NEEDS_DRIVER', 'p_ready_minutes': readyMinutes},
+  );
 
   Future<OrderApp> rejectOrder(String id, String reason) =>
       _step('reject_order', id, {'p_reason': reason});
