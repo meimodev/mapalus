@@ -33,6 +33,9 @@ change that finishes it.
   on the hosted database since 2026-12-30. **Still to do:** fill in Mapalus's bank account in the console,
   Saldo → Pengaturan. Nobody can top up without it.
 
+- The best courier is asked first (ADR-0021, built 2026-12-31): `20261231150000_courier_dispatch.sql` and the new `push` are **not on
+  the hosted project yet**. See B13.
+
 ## A. Code work
 
 - [x] **A1. `melos` commands.** Melos 7 reads scripts from the root `pubspec.yaml`, so they moved there from `melos.yaml`.
@@ -68,7 +71,7 @@ change that finishes it.
 - [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for the customer app's ID.
 - **B3. iPhone Maps key.** Dropped: only the partner app needed it. See "Not planned".
 - [ ] **B4. Legal pages.** Fill in the start date (both pages) and the NIB (terms) in `site/`, get a legal review, which must
-  now cover the courier ID photos and that they are kept (ADR-0018), and the number of the SIM that Android gives the app, and confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
+  now cover the courier ID photos and that they are kept (ADR-0018), the location of couriers on duty (ADR-0021), and the number of the SIM that Android gives the app, and confirm that the data agreements with Supabase and Google cover these accounts. Then add the text to
   activid.id/terms and /privacy, which mention Mapalus only in their menus, and add Mapalus to /account-deletion.
 - [ ] **B5. Clean the Firebase project.** Delete the Firestore data, Storage files, test accounts and test phone
   numbers. Test logins are still needed for section D, so delete those last.
@@ -79,6 +82,9 @@ change that finishes it.
 - [ ] **B7. Console domain.** Choose where it is hosted and add that domain to Firebase's authorized domains.
 - [ ] **B8. Full-screen alarm.** Fill in Google Play's declaration for `USE_FULL_SCREEN_INTENT` for the partner app. Without
   it the order alarm is only a banner.
+- [ ] **B13. Courier dispatch.** Put the migration and `push` on the hosted project. Mark the two Mapalus couriers in the console (Kurir →
+  "Kurir Mapalus (cadangan)"). For travel times by road, make a Google key with only the Routes API and put it in the hosted Vault as
+  `routes_key`; without it the straight line is used. At the release, fill in Google Play's declaration for the location service.
 
 ## C. Decisions, made 2026-12-29
 
@@ -107,6 +113,12 @@ change that finishes it.
   the phone locked, asleep for 8 minutes, and in deep sleep with the app closed.
 - [ ] The order alarm on other phone brands, on older Android, and after days without opening the app; the shop's alarm from a
   real push
+- [x] A courier's position on a real phone. Done 2026-12-31 on a Samsung (Galaxy A54), local database.
+  **Screen locked:** a position every 5 minutes until the phone left the Wi-Fi after 37 minutes. The app stayed alive without a network for
+  almost 4 hours and sent its position by itself within about a minute of being back. **App swiped away:** Android ends it and the
+  position stops until the courier opens the app again (ADR-0021).
+- [ ] A courier's position on other phone brands, while riding on mobile data, and the "Buka Mapalus Partner" notification on a real phone
+- [ ] Travel times from Google with a real key
 - [x] Google sign-in and registration on a real phone. Done 2026-12-31 on a Samsung (Galaxy A54), customer app, with the hosted project. The
   phone sheet refused a wrong code and a number that another account has.
 - [ ] **Real SMS: unresolved, waits for a number that is not Tri.** Firebase refused both tries on 2026-12-31, both to a Tri number

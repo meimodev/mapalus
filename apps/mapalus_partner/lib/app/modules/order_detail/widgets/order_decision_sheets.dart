@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
+import 'package:mapalus_partner/app/modules/kurir/kurir_controller.dart';
 
 /// Terima: from here on the order is for a kurir. A shop never delivers (ADR-0013).
 void showAcceptSheet(BuildContext context, OrderApp order) => showMSheet(
@@ -117,18 +118,75 @@ class _AcceptSheet extends ConsumerStatefulWidget {
 }
 
 class _AcceptSheetState extends ConsumerState<_AcceptSheet> with _Deciding {
+  int? _ready;
+
   @override
   Widget build(BuildContext context) => layout(
     'Terima pesanan',
     'Kurir akan mengambil dan mengantar pesanan ini.',
+    children: [
+      if (widget.order.delivery?.selectedTime.isNow ?? false)
+        ReadyTime(
+          partnerId: widget.order.partnerId,
+          minutes: _ready,
+          onChanged: (minutes) => setState(() => _ready = minutes),
+        ),
+    ],
     button: MButton(
       label: 'Terima & panggil kurir',
       full: true,
       onPressed: busy
           ? null
-          : () => decide((repo) => repo.acceptOrder(widget.order.id)),
+          : () => decide(
+              (repo) => repo.acceptOrder(widget.order.id, readyMinutes: _ready),
+            ),
     ),
   );
+}
+
+/// In how many minutes the kurir can collect it. The shop's last answer until they choose, which is
+/// also what the database takes for null. Only for "antar sekarang": for later, the slot says it.
+class ReadyTime extends ConsumerWidget {
+  const ReadyTime({
+    super.key,
+    required this.partnerId,
+    required this.minutes,
+    required this.onChanged,
+  });
+  final String partnerId;
+  final int? minutes;
+  final ValueChanged<int> onChanged;
+
+  static const _choices = [5, 10, 20, 30];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chosen =
+        minutes ?? ref.watch(kurirShopProvider(partnerId)).value?.readyMinutes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Siap diambil dalam', style: context.text.bodyStrong),
+        Gap.h8,
+        Wrap(
+          spacing: 8.w,
+          runSpacing: 8.h,
+          children: [
+            for (final choice in _choices)
+              Semantics(
+                button: true,
+                selected: choice == chosen,
+                child: MChip(
+                  label: '$choice mnt',
+                  active: choice == chosen,
+                  onTap: () => onChanged(choice),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _ReasonSheet extends ConsumerStatefulWidget {

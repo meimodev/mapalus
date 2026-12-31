@@ -94,6 +94,32 @@ class LocationRepo extends LocationRepoContract {
     return await Geolocator.isLocationServiceEnabled();
   }
 
+  /// Where the phone is, about every minute, also with the screen locked: Android shows [title] and
+  /// [text] for as long as somebody listens. Starts only while the app is on screen. Android only.
+  Stream<Position> follow({required String title, required String text}) =>
+      Geolocator.getPositionStream(
+        locationSettings: AndroidSettings(
+          intervalDuration: const Duration(minutes: 1),
+          foregroundNotificationConfig: ForegroundNotificationConfig(
+            notificationTitle: title,
+            notificationText: text,
+            notificationChannelName: 'Lokasi saat bertugas',
+            notificationIcon: const AndroidResource(name: 'ic_notification'),
+            enableWakeLock: true,
+            setOngoing: true,
+          ),
+        ),
+      );
+
+  /// Asks for whatever keeps the phone from saying where it is, in its settings if it must be there.
+  Future<void> allow() async {
+    if (!await requestLocationPermission()) {
+      await Geolocator.openAppSettings();
+    } else if (!await isLocationServicesEnabled()) {
+      await Geolocator.openLocationSettings();
+    }
+  }
+
   Future<bool>? _asking;
 
   /// The phone refuses a second question while the first is open, so both wait for one answer.

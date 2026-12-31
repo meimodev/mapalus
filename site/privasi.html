@@ -21,7 +21,7 @@
 <ul>
   <li>Kami memakai datamu untuk menjalankan pesanan. Kami tidak menjual datamu dan tidak menampilkan iklan pihak lain.</li>
   <li>Toko dan kurir yang menangani pesananmu dapat melihat nama, nomor telepon, dan alamat pengantaranmu.</li>
-  <li>Lokasi hanya dibaca saat kamu melihat daftar toko, untuk menunjukkan jaraknya, dan saat kamu membuka peta untuk memilih titik. Kami tidak melacak lokasimu di latar belakang.</li>
+  <li>Lokasi hanya dibaca saat kamu melihat daftar toko, untuk menunjukkan jaraknya, dan saat kamu membuka peta untuk memilih titik. Lokasi pelanggan dan toko tidak dilacak di latar belakang. Lokasi kurir dibaca selama ia siap terima pesanan, juga saat aplikasi tidak dibuka.</li>
   <li>Kamu bisa menghapus akun kapan saja dari dalam aplikasi.</li>
 </ul>
 <h2 id="bagian-1">1. Siapa kami</h2>
@@ -61,12 +61,14 @@
   <tr><td>Nama, nomor telepon, jenis kendaraan, dan pelat nomor</td><td>Memeriksa pendaftaran dan mengenali kurir</td></tr>
   <tr><td>Foto KTP dan foto diri bersama KTP</td><td>Memastikan identitas saat pendaftaran dan jika kemudian ada masalah dengan pesanan atau uang. Disimpan sampai kamu meminta dihapus atau menghapus akunmu.</td></tr>
   <tr><td>Status pendaftaran, riwayat pengantaran, dan penilaian</td><td>Mengatur akses kurir dan menampilkan pendapatan</td></tr>
+  <tr><td>Lokasi terakhir selama kamu siap terima pesanan, juga saat aplikasi di latar belakang atau layar terkunci</td><td>Menawarkan pesanan kepada kurir yang paling cepat sampai di toko. Kami hanya menyimpan lokasi terakhir, tanpa riwayat, dan menghapusnya saat kamu berhenti menerima pesanan.</td></tr>
   <tr><td>Riwayat saldo, bukti transfer, serta nama bank, nomor rekening, dan nama pemiliknya</td><td>Mencatat isi saldo dan mentransfer kembali saldo yang tidak dipakai</td></tr>
 </table>
 <p>Saat ini pelanggan membayar langsung kepada kurir, secara tunai atau transfer. Aplikasi tidak memproses pembayaran itu. Kami tidak mengumpulkan data kartu, dan tidak mengumpulkan rekening bank pelanggan.</p>
 <h2 id="bagian-3">3. Izin di ponselmu</h2>
 <ul>
-  <li><strong>Lokasi:</strong> dibaca saat kamu melihat daftar toko, untuk menunjukkan jaraknya, dan saat kamu membuka peta untuk memilih titik, agar peta mulai dari posisimu. Jarak dihitung di ponselmu. Yang kami simpan hanya titik yang kamu pilih. Jika kamu menolak izin ini, jarak tidak tampil, tetapi kamu tetap bisa memesan dan memilih titik di peta.</li>
+  <li><strong>Lokasi:</strong> dibaca saat kamu melihat daftar toko, untuk menunjukkan jaraknya, dan saat kamu membuka peta untuk memilih titik, agar peta mulai dari posisimu. Jarak dihitung di ponselmu. Dari pembacaan ini kami hanya menyimpan titik yang kamu pilih. Jika kamu menolak izin ini, jarak tidak tampil, tetapi kamu tetap bisa memesan dan memilih titik di peta.</li>
+  <li><strong>Lokasi kurir:</strong> dibaca selama kamu mengaktifkan “Siap terima pesanan” di Mapalus Partner, juga saat layar terkunci. Ponselmu menampilkan notifikasi selama lokasi dibaca. Matikan “Siap terima pesanan” untuk menghentikannya. Jika kamu menolak izin ini, kamu tetap bisa menerima pesanan, tetapi kurir lain ditawari lebih dulu.</li>
   <li><strong>Kamera dan foto:</strong> dipakai saat toko mengambil atau memilih foto toko dan produk, dan saat calon kurir mengambil atau memilih foto KTP dan foto diri. Hanya foto itu yang diunggah.</li>
   <li><strong>Notifikasi:</strong> dipakai untuk kabar pesanan. Kamu bisa mematikannya kapan saja.</li>
 </ul>
@@ -93,6 +95,7 @@
   <tr><th scope="col">Penyedia</th><th scope="col">Peran</th></tr>
   <tr><td>Google (Firebase)</td><td>Masuk ke akun, SMS kode verifikasi, dan pengiriman notifikasi</td></tr>
   <tr><td>Google Maps</td><td>Menampilkan peta. Jika toko, kurir, atau kamu membuka alamat di Google Maps, titik lokasinya dikirim ke Google.</td></tr>
+  <tr><td>Google Routes</td><td>Menghitung waktu tempuh kurir ke toko. Hanya titik lokasi kurir dan toko yang dikirim, tanpa nama atau identitas.</td></tr>
   <tr><td>Apple (iPhone) atau Google (Android)</td><td>Mengubah titik yang kamu pilih di peta menjadi alamat. Hanya titik lokasinya yang dikirim.</td></tr>
   <tr><td>Google Fonts</td><td>Menyediakan huruf yang dipakai aplikasi</td></tr>
   <tr><td>Supabase</td><td>Menyimpan data akun, pesanan, dan foto</td></tr>
@@ -104,6 +107,7 @@
 <ul>
   <li><strong>Data akun, alamat, dan notifikasi:</strong> selama akunmu ada, atau sampai kamu menghapusnya.</li>
   <li><strong>Foto KTP dan foto diri kurir:</strong> sampai kamu memintanya dihapus lewat kontak di <a href="#bagian-1">bagian 1</a>, atau sampai akunmu dihapus. Ini juga berlaku jika pendaftaranmu ditolak.</li>
+  <li><strong>Lokasi kurir:</strong> hanya lokasi terakhir, sampai kamu berhenti menerima pesanan.</li>
   <li><strong>Riwayat pesanan:</strong> 10 tahun sejak pesanan dibuat, untuk catatan transaksi toko dan kewajiban hukum. Jika akunmu dihapus sebelum itu, pesanan tetap disimpan tanpa identitasmu seperti dijelaskan di <a href="#bagian-8">bagian 8</a>.</li>
   <li><strong>Riwayat saldo:</strong> 10 tahun sejak dicatat, sebagai catatan keuangan.</li>
   <li><strong>Data toko:</strong> selama toko terdaftar di Mapalus dan 5 tahun setelahnya.</li>

@@ -42,6 +42,9 @@ create function tests.step(p_actor text, p_step text, p_id text) returns text la
   select tests.as_user(p_actor, format('select public.%I(%L)', p_step, tests.id(p_id)))
 $$;
 
+-- No order here is due, whatever the time: any courier can take it. 12_order_alarm_test.sql is about the others.
+update public.app_config set value = value || '{"due_before": -100000}' where key = 'dispatch';
+
 -- ── Off, as it arrives ──
 select is((select value ->> 'active' from public.app_config where key = 'balance'), 'false', 'it starts switched off') where not exists
   (select 1 from public.app_config where key = 'balance' and value ->> 'active' = 'true'); -- the local seed turns it on
@@ -85,8 +88,8 @@ select results_eq($$ select kind, order_number from public.balance_entries where
 select is(tests.step('courier', 'release_order', 'e1'), 'order_not_available', 'a retry');
 select is(tests.step('courier', 'claim_order', 'e1'), 'ok', 'claimed again');
 select is(tests.left_of('courier'), 17000, 'and cut again');
-update public.orders set claimed_at = now() - interval '1 day', delivery = delivery || jsonb_build_object('selected_date', now() - interval '1 day')
-  where id = tests.id('e1');
+update public.orders set claimed_at = now() - interval '1 day', ready_at = now() - interval '1 day',
+  delivery = delivery || jsonb_build_object('selected_date', now() - interval '1 day') where id = tests.id('e1');
 select private.release_stale_claims();
 select private.release_stale_claims();
 select is(tests.left_of('courier'), 50000, 'the timer gives it back too, once');

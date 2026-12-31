@@ -83,4 +83,6 @@ Deno.test("an alarm is left to the app, and is not delivered late", () => {
       android: { priority: "HIGH", ttl: "45s" },
     },
   });
+  const short = { ...alarm, data: { ...alarm.data, seconds: "30" }, rings: true };
+  eq(toMessage(short).message.android, { priority: "HIGH", ttl: "30s" });
 });

@@ -111,9 +111,17 @@ class _Orders extends Fake implements OrderRepo {
     _order(OrderStatus.delivered),
   ]);
   @override
-  Stream<OrderApp> readOrderDetailStream(String id) => Stream.value(
-    _order(OrderStatus.values.firstWhere((s) => id.startsWith(s.name))),
-  );
+  Stream<OrderApp> readOrderDetailStream(String id) {
+    final order = _order(
+      OrderStatus.values.firstWhere((s) => id.startsWith(s.name)),
+    );
+    if (!id.endsWith('sekarang')) return Stream.value(order);
+    final now = DeliveryTimeConfig.fallback().toDeliveryTimes().first;
+    return Stream.value(
+      order.copyWith(delivery: order.delivery!.copyWith(selectedTime: now)),
+    );
+  }
+
   @override
   Stream<List<PoolOrder>> readDriverPoolStream() => Stream.value(_pool);
   @override
@@ -144,6 +152,9 @@ class _Orders extends Fake implements OrderRepo {
             ? DeliveryTimeConfig.fallback().toDeliveryTimes().first
             : _order(OrderStatus.accepted).delivery!.selectedTime,
         selectedDate: _now,
+        readyAt: _now,
+        due: id == 'sekarang',
+        joins: id == 'sekarang' ? 647977 : null,
       ),
   ];
   @override
@@ -277,8 +288,9 @@ class _Shops extends Fake implements PartnerRepo {
     id: id,
     name: 'Rumah Makan Tinutuan Wakeke',
     phone: '+6281200000000',
-    openHour: '07:00',
-    closeHour: '22:00',
+    // Around the clock, so the images are the same at any hour.
+    openHour: '00:00',
+    closeHour: '00:00',
     category: 'Makanan',
     location: const Location(
       latitude: 1.31,
@@ -473,7 +485,7 @@ void main() {
     'order alarm': _as(
       _merchant,
       const OrderAlarmScreen(
-        data: {'type': shopAlarmType, 'order_id': 'placed'},
+        data: {'type': shopAlarmType, 'order_id': 'placed sekarang'},
       ),
     ),
     'courier, queue': _as(_courier, kurir, tap: 'Antrean'),

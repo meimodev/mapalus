@@ -4,6 +4,9 @@ Every new order gave every courier the same quiet notice. For "Antar sekarang" t
 the courier's phone is in a pocket. A shop had the same problem with every new order: one notice, easily missed in a kitchen,
 and nothing after it.
 
+**For whom a courier's order rings, how long and how often is replaced by [ADR-0021](0021-courier-dispatch.md).** How it rings still holds, and
+all of it for a shop.
+
 ## Decision
 
 For both:

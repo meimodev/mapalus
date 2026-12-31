@@ -107,13 +107,14 @@ class DriverRepo {
     'account_owner': driver.accountOwner,
   };
 
-  /// Admin: puts the name, phone, vehicle, plate and bank account right. Orders already claimed keep the old ones.
+  /// Admin: puts the name, phone, vehicle, plate and bank account right, and says who is Mapalus' own. Orders already claimed keep the old ones.
   Future<Driver> updateDetails(Driver driver) async => Driver.fromJson(
     await _db.update('drivers', driver.id, {
       'name': driver.name,
       'phone': driver.phone,
       'vehicle': driver.vehicle,
       'plate': driver.plate,
+      'is_backup': driver.isBackup,
       ..._account(driver),
     }),
   );
@@ -123,6 +124,12 @@ class DriverRepo {
     final row = await _db.rpc('set_on_duty', {'p_on': on});
     return Driver.fromJson(row as Map<String, dynamic>);
   }
+
+  /// Where this kurir is. The database keeps only the last place, and only while they are on duty.
+  Future<void> setPosition(double latitude, double longitude) => _db.rpc(
+    'set_position',
+    {'p_latitude': latitude, 'p_longitude': longitude},
+  );
 
   /// Admin verification decision: approved or suspended. The database records who decided and when.
   /// See ADR-0008.

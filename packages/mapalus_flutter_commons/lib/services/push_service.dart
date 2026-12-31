@@ -8,7 +8,7 @@ import 'package:mapalus_flutter_commons/repos/user_repo.dart';
 import 'package:mapalus_flutter_commons/services/logging_service.dart';
 import 'package:mapalus_flutter_commons/services/supabase_service.dart';
 
-/// The `type` of a push that rings: an "antar sekarang" order for a kurir on duty. ADR-0017.
+/// The `type` of a push that rings: an order that needs a kurir now. ADR-0021.
 const orderAlarmType = 'order_alarm';
 
 /// The same for a new order at an open shop.
@@ -17,12 +17,13 @@ const shopAlarmType = 'shop_alarm';
 bool isAlarm(Map<String, dynamic> data) =>
     data['type'] == orderAlarmType || data['type'] == shopAlarmType;
 
-/// The `push` function lets the message expire after the same time.
-const orderAlarmDuration = Duration(seconds: 45);
+/// The database says how long. The `push` function lets the message expire after the same time.
+Duration alarmDuration(Map<String, dynamic> data) =>
+    Duration(seconds: int.tryParse('${data['seconds']}') ?? 45);
 
 const _alarmId = 1;
 
-/// Rings until it is answered or [orderAlarmDuration] is over, on the alarm volume. Android opens the
+/// Rings until it is answered or [alarmDuration] is over, on the alarm volume. Android opens the
 /// app over the lock screen; on a phone in use it shows a banner instead. Android only.
 Future<void> ringForOrder(Map<String, dynamic> data) async {
   if (defaultTargetPlatform != TargetPlatform.android) return;
@@ -47,7 +48,7 @@ Future<void> ringForOrder(Map<String, dynamic> data) async {
         sound: const RawResourceAndroidNotificationSound('order_alarm'),
         vibrationPattern: Int64List.fromList([0, 800, 400, 800, 400]),
         additionalFlags: Int32List.fromList([4]), // FLAG_INSISTENT: repeats
-        timeoutAfter: orderAlarmDuration.inMilliseconds,
+        timeoutAfter: alarmDuration(data).inMilliseconds,
         fullScreenIntent: true,
         ongoing: true,
       ),

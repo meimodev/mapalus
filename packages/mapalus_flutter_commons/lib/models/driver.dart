@@ -29,8 +29,11 @@ abstract class Driver with _$Driver {
     @Default(DriverStatus.pending) DriverStatus status,
     @Default(0) double rating,
 
-    /// Whether "antar sekarang" orders ring on this kurir's phone.
+    /// Whether orders that need a kurir now ring on this kurir's phone.
     @Default(false) bool onDuty,
+
+    /// One of Mapalus' own kurir: rings only when no other takes the order, whatever [onDuty] says.
+    @Default(false) bool isBackup,
     @TimestampToDateTimeConverter() required DateTime createdAt,
     // Verification decision provenance — stamped by the database when
     // an admin approves/suspends. Null while `pending` (and on drivers decided

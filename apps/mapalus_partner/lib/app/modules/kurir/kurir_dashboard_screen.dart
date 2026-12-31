@@ -73,7 +73,7 @@ class _KurirTabsState extends ConsumerState<_KurirTabs> {
   Widget build(BuildContext context) {
     final tab = ref.watch(kurirTabProvider);
     final pool = ref.watch(kurirPoolProvider).value ?? const [];
-    final waiting = pool.where((order) => !order.isOnDemand).length;
+    final waiting = pool.where((order) => !order.due).length;
     final hasBalance = ref.watch(balanceInUseProvider);
     void openBalance() => hasBalance ? _open(3) : context.pushNamed('balance');
     final tabs = [

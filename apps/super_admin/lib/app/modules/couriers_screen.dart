@@ -128,6 +128,8 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
   );
   late final _owner = TextEditingController(text: widget.courier.accountOwner);
 
+  late bool _backup = widget.courier.isBackup;
+
   bool _saving = false;
   String? _error;
 
@@ -194,6 +196,7 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
               bank: bank,
               accountNumber: number,
               accountOwner: owner,
+              isBackup: _backup,
             ),
           ),
     );
@@ -377,6 +380,37 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
             ),
             const SizedBox(height: AdminSpace.x4),
             AdminTextField(controller: _owner, label: 'Nama pemilik rekening'),
+            const SizedBox(height: AdminSpace.x4),
+            MergeSemantics(
+              child: Row(
+                children: [
+                  Switch(
+                    value: _backup,
+                    onChanged: _saving
+                        ? null
+                        : (on) => setState(() => _backup = on),
+                  ),
+                  const SizedBox(width: AdminSpace.x3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kurir Mapalus (cadangan)',
+                          style: context.adminText.bodyStrong,
+                        ),
+                        Text(
+                          'Berdering hanya jika tidak ada kurir lain yang '
+                          'mengambil, juga saat tidak bertugas. Saldonya harus '
+                          'selalu cukup.',
+                          style: context.adminText.small,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: AdminSpace.x5),
             if (_error case final error?) ...[
               Text(

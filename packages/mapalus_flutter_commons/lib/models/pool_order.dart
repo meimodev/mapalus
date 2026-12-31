@@ -4,11 +4,6 @@ import 'package:mapalus_flutter_commons/models/models.dart';
 part 'pool_order.freezed.dart';
 part 'pool_order.g.dart';
 
-extension XPoolOrder on PoolOrder {
-  /// "Antar sekarang": it rings, and is not in the queue. ADR-0017.
-  bool get isOnDemand => selectedTime?.isNow ?? false;
-}
-
 /// An order no kurir has claimed. All a kurir may know before claiming it: nothing of the customer.
 @freezed
 abstract class PoolOrder with _$PoolOrder {
@@ -37,6 +32,15 @@ abstract class PoolOrder with _$PoolOrder {
     @Default(0) double amount,
     DeliveryTime? selectedTime,
     @TimestampToDateTimeConverter() DateTime? selectedDate,
+
+    /// When the shop has it ready.
+    @TimestampToDateTimeConverter() DateTime? readyAt,
+
+    /// Needs a kurir now: it rings, and is not in the queue. ADR-0021.
+    @Default(false) bool due,
+
+    /// The number of the order this kurir already fetches from the same shop.
+    int? joins,
   }) = _PoolOrder;
 
   factory PoolOrder.fromJson(Map<String, Object?> json) =>

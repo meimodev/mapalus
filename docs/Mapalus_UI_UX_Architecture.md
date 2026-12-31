@@ -149,7 +149,8 @@ Used in a kitchen and on the road: high contrast, large targets, one main action
   product sold per kilogram asks no weight.
 - **Shop, order alarm**: while the shop is open, a new order rings and fills the screen, over the lock screen too,
   always dark. What the shop earns is the largest text, then the products with their quantity and the slot. Only that there is a
-  note, not what it says: nothing of the customer. "Terima & panggil kurir" above "Tolak", which asks for the reason, and a bar
+  note, not what it says: nothing of the customer. For an order for now "Siap diambil dalam" has four chips (5, 10, 20, 30 minutes) with
+  the shop's last answer chosen; the accept sheet of the order has them too. "Terima & panggil kurir" above "Tolak", which asks for the reason, and a bar
   for the 45 seconds left ([ADR-0017](adr/0017-order-alarm.md)). While the phone may not ring full screen, a card on the
   Dashboard asks for the permission.
 - **Courier, Dashboard**: answers "what do I do next?". The trip at hand is the one card on `brandTile`:
@@ -158,13 +159,14 @@ Used in a kitchen and on the road: high contrast, large targets, one main action
   before what still waits at a shop; the other trips follow under "Setelah itu". Without a trip the card
   leads to the queue, or to Saldo when the balance covers none of the orders in it. A bell
   beside the gear shows if orders for now ring on this phone (filled in brand: on duty); it opens a sheet where a slide
-  switches it on or off, so it does not change by accident. Under the card the orders for now that nobody took yet ("Butuh kurir sekarang") and the
+  switches it on or off, so it does not change by accident, and which says that the location is used while it is on. A card asks for the
+  location when the phone does not give it. A Mapalus courier has the badge "Kurir Mapalus" instead of the bell. Under the card the orders for now that nobody took yet ("Butuh kurir sekarang") and the
   numbers of today. A courier who is not approved yet sees why, without tabs; the gear to Settings is there
   in every state.
-- **Courier, order alarm**: an order for now rings and fills the screen, over the lock screen too, always
-  dark. The ongkir is the largest text, then the shop, its place, the distance and what the balance pays.
-  "Ambil pesanan" above "Tolak", and a bar for the 45 seconds left. Nothing of the customer
-  ([ADR-0017](adr/0017-order-alarm.md)).
+- **Courier, order alarm**: an order that needs a courier now rings and fills the screen, over the lock screen too, always
+  dark. The ongkir is the largest text, then the shop, the order it goes in one trip with, its place, when it is ready, the distance and what the
+  balance pays. "Ambil pesanan" above "Tolak", and a bar for the time left: 30 seconds when it is theirs alone, 45 when everyone hears it.
+  Nothing of the customer ([ADR-0017](adr/0017-order-alarm.md), [ADR-0021](adr/0021-courier-dispatch.md)).
 - **Courier, Antrean**: the orders for later, the soonest first. The card answers "is it worth it, and can I do it?": the
   slot and the order number, the shop and the ongkir, then the same two stops as the trip card with a button to the map for the
   shop, what to carry with its weight, and what to collect. Of the customer only the distance: the address shows once the
