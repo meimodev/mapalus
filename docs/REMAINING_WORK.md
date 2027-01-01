@@ -66,8 +66,10 @@ change that finishes it.
 - [x] **B11. Verified phone on the hosted database.** `20261231090000_verified_phone.sql` is there since 2026-12-31.
 - [x] **B12. Confirmed SIM number on the hosted database.** `20261231120000_confirmed_phone.sql` is there since 2026-12-31.
   On the first real phone (Galaxy A54, Tri) Android had no number for the SIM, so such customers still need the SMS.
-- [ ] **B14. Change of number on the hosted project.** Apply `20270101090000_change_phone.sql` and deploy the edge function
-  `change-phone` before an app or console with this change is given out. Then try both ways once with real logins: no test reaches Firebase itself.
+- [ ] **B14. Change of number on the hosted project.** Apply `20270101090000_change_phone.sql`, deploy the edge function
+  `change-phone` and put the new console out together: an older console can no longer save a courier's details, as it still sends the phone.
+  No test reaches Firebase itself, so then try with real logins: change a number in an app, also some days after signing in; try a number that
+  another account has; change one in the console, and then the same one again, which a broken-off change depends on.
 - [ ] **B10. Sign in with Apple.** Apple asks for a login like it next to Google (App Review guideline 4.8). Decide before the
   customer app goes to the App Store: build it, or leave Google out on iPhone.
 - [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for the customer app's ID.
