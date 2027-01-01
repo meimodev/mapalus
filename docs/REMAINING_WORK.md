@@ -33,8 +33,8 @@ change that finishes it.
   on the hosted database since 2026-12-30. **Still to do:** fill in Mapalus's bank account in the console,
   Saldo → Pengaturan. Nobody can top up without it.
 
-- The best courier is asked first (ADR-0021, built 2026-12-31): `20261231150000_courier_dispatch.sql` and the new `push` are **not on
-  the hosted project yet**. See B13.
+- The best courier is asked first (ADR-0021, built 2026-12-31): `20261231150000_courier_dispatch.sql` and the new `push` are on
+  the hosted project since 2026-12-31. **Still to do:** see B13.
 
 ## A. Code work
 
@@ -82,9 +82,8 @@ change that finishes it.
 - [ ] **B7. Console domain.** Choose where it is hosted and add that domain to Firebase's authorized domains.
 - [ ] **B8. Full-screen alarm.** Fill in Google Play's declaration for `USE_FULL_SCREEN_INTENT` for the partner app. Without
   it the order alarm is only a banner.
-- [ ] **B13. Courier dispatch.** Put the migration and `push` on the hosted project. Mark the two Mapalus couriers in the console (Kurir →
-  "Kurir Mapalus (cadangan)"). For travel times by road, make a Google key with only the Routes API and put it in the hosted Vault as
-  `routes_key`; without it the straight line is used. At the release, fill in Google Play's declaration for the location service.
+- [ ] **B13. Courier dispatch.** The migration, `push` and the Google key (`routes_key` in the Vault) are on the hosted project since
+  2026-12-31. Still to do: mark the two Mapalus couriers in the console (Kurir → "Kurir Mapalus (cadangan)"). At the release, fill in Google Play's declaration for the location service.
 
 ## C. Decisions, made 2026-12-29
 
@@ -118,7 +117,8 @@ change that finishes it.
   almost 4 hours and sent its position by itself within about a minute of being back. **App swiped away:** Android ends it and the
   position stops until the courier opens the app again (ADR-0021).
 - [ ] A courier's position on other phone brands, while riding on mobile data, and the "Buka Mapalus Partner" notification on a real phone
-- [ ] Travel times from Google with a real key
+- [x] Google accepts the key. Done 2026-12-31: one request from the hosted database, for two fixed points, came back with a travel time.
+- [ ] Travel times from Google in the ranking of a real order
 - [x] Google sign-in and registration on a real phone. Done 2026-12-31 on a Samsung (Galaxy A54), customer app, with the hosted project. The
   phone sheet refused a wrong code and a number that another account has.
 - [ ] **Real SMS: unresolved, waits for a number that is not Tri.** Firebase refused both tries on 2026-12-31, both to a Tri number
