@@ -107,11 +107,11 @@ class DriverRepo {
     'account_owner': driver.accountOwner,
   };
 
-  /// Admin: puts the name, phone, vehicle, plate and bank account right, and says who is Mapalus' own. Orders already claimed keep the old ones.
+  /// Admin: puts the name, vehicle, plate and bank account right, and says who is Mapalus' own. Orders already claimed
+  /// keep the old ones. The phone is their login: see [UserRepo.changeLoginPhone].
   Future<Driver> updateDetails(Driver driver) async => Driver.fromJson(
     await _db.update('drivers', driver.id, {
       'name': driver.name,
-      'phone': driver.phone,
       'vehicle': driver.vehicle,
       'plate': driver.plate,
       'is_backup': driver.isBackup,

@@ -98,7 +98,13 @@ class UserRepo {
       final rows = await _db.rpc('claim_profile') as List;
       if (round != _round) return;
       if (rows.isNotEmpty) {
-        _signedIn(UserApp.fromJson(rows.first as DbRow));
+        final user = UserApp.fromJson(rows.first as DbRow);
+        if (account.phone.isNotEmpty && account.phone != user.phone) {
+          // Changed on another phone or in the other app, which this login does not know yet.
+          await _auth.refreshAccount().onError<AppException>((_, _) {});
+          if (round != _round) return;
+        }
+        _signedIn(user);
       } else {
         await _local.deleteUser();
         _emit(Session(SessionStatus.register, account: account));
@@ -178,6 +184,20 @@ class UserRepo {
     // They may have signed out meanwhile.
     if (_session.user?.id == user.id) _signedIn(saved);
   }
+
+  /// Admin: who can sign in to this shop.
+  Future<List<UserApp>> readShopLogins(String partnerId) async {
+    final rows = await _db.select(
+      'profiles',
+      equals: {'partner_id': partnerId},
+    );
+    return rows.map(UserApp.fromJson).toList();
+  }
+
+  /// Admin: moves the login of a courier or shop that lost its number to [phone] (`+62…`), and signs out
+  /// all their phones. Nothing here checks who asks: the admin must.
+  Future<void> changeLoginPhone(String userId, String phone) =>
+      _db.invoke('change-phone', {'user_id': userId, 'phone': phone});
 
   /// For the admin console, which must turn everyone else away.
   Future<bool> isAdmin() async => await _db.rpc('is_admin') as bool;

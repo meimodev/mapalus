@@ -51,8 +51,8 @@ change that finishes it.
 - [x] **A7. iPhone push settings.** Both apps have the push entitlement and the `remote-notification` background mode.
   Receiving a push stays unchecked until B2.
 - [x] **A8. Unused code.** `onPressedSeeTransferStatus` is gone from the customer app.
-- [ ] **A9. Change a verified phone number.** Nobody can replace a number in the app, for example after losing the SIM. Someone who
-  signs in only by phone is then locked out; someone with Google keeps the old number on their orders. Build it before launch.
+- [x] **A9. Change a verified phone number.** Built 2027-01-01 (ADR-0022): in both apps with an SMS code to the new number, and by an
+  admin in the console for a courier or shop that lost the SIM. **Still to do:** see B14.
 
 ## B. Only the owner can do
 
@@ -66,6 +66,8 @@ change that finishes it.
 - [x] **B11. Verified phone on the hosted database.** `20261231090000_verified_phone.sql` is there since 2026-12-31.
 - [x] **B12. Confirmed SIM number on the hosted database.** `20261231120000_confirmed_phone.sql` is there since 2026-12-31.
   On the first real phone (Galaxy A54, Tri) Android had no number for the SIM, so such customers still need the SMS.
+- [ ] **B14. Change of number on the hosted project.** Apply `20270101090000_change_phone.sql` and deploy the edge function
+  `change-phone` before an app or console with this change is given out. Then try both ways once with real logins: no test reaches Firebase itself.
 - [ ] **B10. Sign in with Apple.** Apple asks for a login like it next to Google (App Review guideline 4.8). Decide before the
   customer app goes to the App Store: build it, or leave Google out on iPhone.
 - [ ] **B2. Apple.** Create a push key (APNs) and upload it to Firebase; turn on push for the customer app's ID.

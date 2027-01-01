@@ -1,5 +1,7 @@
 # Login stays on Firebase, data lives on Supabase
 
+> **Added 2027-01-01:** a verified number can be replaced (ADR-0022).
+
 > **Changed 2026-12-31:** the two mobile apps sign in by phone OTP or with Google. Email and password is gone, and with it
 > the verification and reset emails, because Google has already verified the address. The phone apps use the `google_sign_in`
 > package; the console keeps Firebase's pop-up window. A Google login has no phone number, so before its first order or its

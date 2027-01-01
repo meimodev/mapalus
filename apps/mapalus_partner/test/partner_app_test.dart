@@ -643,6 +643,19 @@ void main() {
     expect(find.text(_courier.phone), findsOneWidget);
   });
 
+  testWidgets('settings: the number can be changed, Google can be added', (
+    tester,
+  ) async {
+    await start(tester, _courier, PartnerMode.kurir);
+    await tester.tap(find.byType(SettingsGearButton));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('jika nomor hilang'), findsOneWidget);
+    await tester.tap(find.text('Nomor HP'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ganti nomor HP'), findsOneWidget);
+    expect(find.text('Nomor HP baru'), findsOneWidget);
+  });
+
   testWidgets('without a shop: sign up as courier, then take an order', (
     tester,
   ) async {
@@ -2431,11 +2444,16 @@ void main() {
   testWidgets('delete account: asks first, says why not, then signs out', (
     tester,
   ) async {
+    Future<void> tapDelete() async {
+      await tester.ensureVisible(find.text('Hapus akun'));
+      await tester.tap(find.text('Hapus akun'));
+      await tester.pumpAndSettle();
+    }
+
     Future<void> openSheet() async {
       await tester.tap(find.byType(SettingsGearButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Hapus akun'));
-      await tester.pumpAndSettle();
+      await tapDelete();
     }
 
     Future<void> confirm() async {
@@ -2451,16 +2469,14 @@ void main() {
     expect(users.deletions, 0);
 
     users.refuse = const AppException('active_order');
-    await tester.tap(find.text('Hapus akun'));
-    await tester.pumpAndSettle();
+    await tapDelete();
     await confirm();
     expect(find.textContaining('Masih ada pesanan'), findsOneWidget);
     expect(find.text('Hapus akun'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
     users.refuse = const AppException('login_again');
-    await tester.tap(find.text('Hapus akun'));
-    await tester.pumpAndSettle();
+    await tapDelete();
     await confirm();
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(find.textContaining('masuk ulang'), findsOneWidget);

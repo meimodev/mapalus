@@ -8,21 +8,24 @@ import 'package:mapalus_flutter_commons/signing/code_wait.dart';
 import 'package:mapalus_flutter_commons/widgets/widgets.dart';
 
 /// Verifies a phone number by SMS and adds it to the account, which can then also sign in with it.
-/// [reason] says why it is asked. Returns true once the number is verified.
+/// [reason] says why it is asked. With [replaces], the number they have now, they choose another one.
+/// Returns true once the number is verified.
 Future<bool> showLinkPhoneSheet(
   BuildContext context, {
   required String reason,
+  String replaces = '',
 }) async =>
     await showMSheet<bool>(
       context: context,
-      builder: (_) => LinkPhoneSheet(reason: reason),
+      builder: (_) => LinkPhoneSheet(reason: reason, replaces: replaces),
     ) ??
     false;
 
 class LinkPhoneSheet extends ConsumerStatefulWidget {
-  const LinkPhoneSheet({super.key, required this.reason});
+  const LinkPhoneSheet({super.key, required this.reason, this.replaces = ''});
 
   final String reason;
+  final String replaces;
 
   @override
   ConsumerState<LinkPhoneSheet> createState() => _LinkPhoneSheetState();
@@ -32,7 +35,9 @@ class _LinkPhoneSheetState extends ConsumerState<LinkPhoneSheet> {
   late final _auth = ref.read(authRepoProvider);
   late final _users = ref.read(userRepoProvider);
   late final _phone = TextEditingController(
-    text: PhoneField.textOf(ref.read(currentUserProvider)?.phone ?? ''),
+    text: _replaces
+        ? ''
+        : PhoneField.textOf(ref.read(currentUserProvider)?.phone ?? ''),
   );
   final _code = TextEditingController();
   bool _codeSent = false;
@@ -78,7 +83,18 @@ class _LinkPhoneSheetState extends ConsumerState<LinkPhoneSheet> {
     }
   }
 
-  bool get _isVerified => _auth.account?.phone.isNotEmpty ?? false;
+  bool get _replaces => widget.replaces.isNotEmpty;
+
+  bool get _isVerified {
+    final phone = _auth.account?.phone ?? '';
+    return _replaces
+        ? phone == _phone.text.phoneCleanUseCountryCode
+        : phone.isNotEmpty;
+  }
+
+  bool get _canSend =>
+      _phone.text.isValidIdMobileNational &&
+      _phone.text.phoneCleanUseCountryCode != widget.replaces;
 
   /// Once, as Android can read the code while it is also typed.
   Future<void> _finish() async {
@@ -95,7 +111,9 @@ class _LinkPhoneSheetState extends ConsumerState<LinkPhoneSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const MSheetHeader(title: 'Verifikasi nomor HP'),
+        MSheetHeader(
+          title: _replaces ? 'Ganti nomor HP' : 'Verifikasi nomor HP',
+        ),
         Padding(
           padding: EdgeInsets.fromLTRB(20.w, 0, 20.w, 20.h),
           child: Column(
@@ -108,7 +126,7 @@ class _LinkPhoneSheetState extends ConsumerState<LinkPhoneSheet> {
               ),
               SizedBox(height: 16.h),
               PhoneField(
-                label: 'Nomor HP',
+                label: _replaces ? 'Nomor HP baru' : 'Nomor HP',
                 controller: _phone,
                 enabled: !_codeSent,
                 error: _codeSent ? null : _error,
@@ -134,10 +152,7 @@ class _LinkPhoneSheetState extends ConsumerState<LinkPhoneSheet> {
                       size: MButtonSize.lg,
                       label: wait ?? 'Kirim kode OTP',
                       loading: _busy,
-                      onPressed:
-                          wait == null &&
-                              !_busy &&
-                              _phone.text.isValidIdMobileNational
+                      onPressed: wait == null && !_busy && _canSend
                           ? _sendCode
                           : null,
                     ),
@@ -168,7 +183,7 @@ class _LinkPhoneSheetState extends ConsumerState<LinkPhoneSheet> {
                 MButton(
                   full: true,
                   variant: MButtonVariant.tertiary,
-                  label: 'Ganti nomor',
+                  label: 'Ubah nomor',
                   onPressed: _busy
                       ? null
                       : () => setState(() {

@@ -25,3 +25,6 @@ jobs:
       - run: deno test
         if: ${{ !cancelled() }}
         working-directory: supabase/functions/set-role
+      - run: deno test
+        if: ${{ !cancelled() }}
+        working-directory: supabase/functions/change-phone

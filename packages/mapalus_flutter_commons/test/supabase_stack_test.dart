@@ -308,6 +308,9 @@ void main() {
     final session = await merchant.signIn();
     expect(session.status, SessionStatus.signedIn);
     expect(session.user!.partnerId, shop.id);
+    final logins = await admin.users.readShopLogins(shop.id);
+    expect(logins.map((u) => u.id), [merchant.uid]);
+    expect(await consumer.users.readShopLogins(shop.id), isEmpty);
 
     shop = await merchant.partners.updatePartner(
       UpdatePartnerRequest(

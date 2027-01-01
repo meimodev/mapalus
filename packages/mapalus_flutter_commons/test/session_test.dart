@@ -129,6 +129,17 @@ void main() {
       auth.dispose();
     });
 
+    test('a number changed in the other app reaches this login', () async {
+      final user = FakeFirebaseUser('budi', phoneNumber: '+62811')
+        ..phoneElsewhere = '+62812';
+      final session = settled();
+      firebase.signInAs(user);
+      expect((await session).account?.phone, '+62812');
+      expect(user.refreshes, 1);
+      await users.reload();
+      expect(user.refreshes, 1, reason: 'only when it differs');
+    });
+
     test('quick edits do not undo each other', () async {
       final session = settled();
       firebase.signInAs(FakeFirebaseUser('budi', phoneNumber: '+62812'));

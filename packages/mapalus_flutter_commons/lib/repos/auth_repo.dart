@@ -46,7 +46,9 @@ class AuthRepo {
   String? _verificationId;
   int? _resendToken;
   ConfirmationResult? _webCode;
-  bool _linking = false;
+
+  /// The number that the code on its way adds to this account. Null when it signs in.
+  String? _linking;
 
   /// Given to Supabase, which asks for it on every request. Null for a guest.
   static Future<String?> idToken() async =>
@@ -154,7 +156,7 @@ class AuthRepo {
   }
 
   /// Completes when the code is sent, or when Android read it by itself and is already signed in.
-  /// With [link], the number is added to the current account instead, and [onReadLater] runs if
+  /// With [link], it becomes the number of the current account instead, and [onReadLater] runs if
   /// Android does that by itself after the code was sent. Refused with `code_wait` during [codeWait].
   Future<void> sendCode(
     String phone, {
@@ -164,7 +166,7 @@ class AuthRepo {
     'sendCode',
     () => _countingCode(() async {
       final number = phone.phoneCleanUseCountryCode;
-      _linking = link;
+      _linking = link ? number : null;
       await _auth.setLanguageCode('id');
       if (kIsWeb) {
         _webCode = link
@@ -205,7 +207,7 @@ class AuthRepo {
       final sent = _webCode;
       if (sent == null) throw const AppException('session-expired');
       await sent.confirm(code);
-      if (_linking) await _requireUser().getIdToken(true);
+      if (_linking != null) await _requireUser().getIdToken(true);
       return;
     }
     final id = _verificationId;
@@ -216,19 +218,22 @@ class AuthRepo {
   });
 
   Future<void> _usePhone(PhoneAuthCredential credential) async {
-    if (!_linking) {
+    final number = _linking;
+    if (number == null) {
       await _auth.signInWithCredential(credential);
       return;
     }
     final user = _requireUser();
-    // Android may have read the code while it was typed.
     if ((user.phoneNumber ?? '').isEmpty) {
       await user.linkWithCredential(credential);
+    } else if (user.phoneNumber != number) {
+      // Otherwise Android read the code while it was typed.
+      await user.updatePhoneNumber(credential);
     }
     await user.getIdToken(true); // now with the phone number in it
   }
 
-  /// Reads the login again, as a phone number may have been added to it on another phone.
+  /// Reads the login again, as its phone number may have changed on another phone or in the other app.
   Future<void> refreshAccount() => _guard('refreshAccount', () async {
     await _requireUser().reload();
     await _requireUser().getIdToken(true);

@@ -140,6 +140,10 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   a name, and on Android may confirm the number of the SIM.
 - **Nomor terverifikasi (verified phone)** — a number proven with an SMS code, by logging in
   with it or by adding it to a Google login. A **pendaftaran kurir** needs one.
+- **Ganti nomor (change of number)** — someone who is signed in moves their login to another number
+  with an SMS code to the new one. Running orders follow, finished ones keep the old number. For a
+  kurir or merchant who lost the SIM and has no Google login, an admin does it. See
+  [ADR-0022](docs/adr/0022-change-login-number.md).
 - **Nomor SIM (confirmed phone)** — the number Android gives for the SIM in the phone, which
   someone confirms when they register with Google. Good enough to order, without an SMS
   code. Whoever wants another number, or has an iPhone, verifies it at the first order.
@@ -216,8 +220,9 @@ Canonical terms for the consumer app. Glossary only — no implementation detail
   Settings → "Verifikasi Kurir" entry.)
 - **Powers** — the operator-only acts the rest of the platform defers to:
   **Verifikasi kurir** (approve/suspend a `pending` Driver — see *Pendaftaran
-  kurir*), **Kurir** (put a kurir's name, phone, vehicle and plate right,
-  suspend and reactivate) and the slot **kill-switch** (toggle a Waktu pengantaran slot's
+  kurir*), **Kurir** (put a kurir's name, vehicle and plate right,
+  suspend and reactivate), **Ganti nomor login** (of a kurir or shop that lost its
+  number, after checking who it is) and the slot **kill-switch** (toggle a Waktu pengantaran slot's
   *Aktif* flag). These are the platform's vetting and configuration gates.
 - **Antrean vs Riwayat (verifikasi kurir)** — the Verifikasi kurir power has two
   views over the same Driver population. **Antrean** is the live vetting queue:

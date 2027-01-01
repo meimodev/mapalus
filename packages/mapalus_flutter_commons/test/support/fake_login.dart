@@ -180,11 +180,11 @@ class FakeFirebaseUser extends Fake implements User {
   /// The number behind the SMS code that [linkWithCredential] gets. The right code is 123456.
   String? smsPhone;
 
-  /// A number added on another phone, seen after [reload].
+  /// A number added or changed on another phone, seen after [reload].
   String? phoneElsewhere;
 
   @override
-  Future<void> reload() async => phoneNumber ??= phoneElsewhere;
+  Future<void> reload() async => phoneNumber = phoneElsewhere ?? phoneNumber;
 
   @override
   Future<UserCredential> linkWithCredential(AuthCredential credential) async {
@@ -203,6 +203,20 @@ class FakeFirebaseUser extends Fake implements User {
     }
     email = googleEmail;
     return FakeCredential();
+  }
+
+  /// Another account has the number behind the SMS code.
+  var smsPhoneTaken = false;
+
+  @override
+  Future<void> updatePhoneNumber(PhoneAuthCredential credential) async {
+    if (credential.smsCode != '123456') {
+      throw FirebaseAuthException(code: 'invalid-verification-code');
+    }
+    if (smsPhoneTaken) {
+      throw FirebaseAuthException(code: 'credential-already-in-use');
+    }
+    phoneNumber = smsPhone;
   }
 
   /// Makes [delete] fail, like a connection that drops.
@@ -363,7 +377,7 @@ class FakeDb extends Fake implements SupabaseService {
   }
 
   @override
-  Future<void> invoke(String name) async {
+  Future<void> invoke(String name, [DbRow? body]) async {
     calls.add(name);
     onSetRole?.call();
   }

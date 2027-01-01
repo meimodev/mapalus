@@ -9,7 +9,7 @@ Melos-managed Dart/Flutter monorepo (workspace declared in root `pubspec.yaml`):
 - `apps/mapalus` — consumer mobile app
 - `apps/mapalus_partner` — partner/merchant mobile app
 - `apps/super_admin` — admin web console
-- `supabase/` — database migrations, access rules, SQL tests and edge functions (`push`, `set-role`)
+- `supabase/` — database migrations, access rules, SQL tests and edge functions (`push`, `set-role`, `change-phone`)
 - `packages/mapalus_flutter_commons` — shared models, repos, services, theme, widgets, and Riverpod providers used by both apps
 - `docs/Mapalus_UI_UX_Architecture.md` — design tokens, navigation model, and per-screen UX spec; treat as source of truth for UI/UX decisions
 

@@ -142,7 +142,7 @@ void main() {
     container.read(authRepoProvider).dispose();
   });
 
-  testWidgets('the terms and the privacy policy open from sign-in', (
+  testWidgets('the terms, the privacy policy and help open from sign-in', (
     tester,
   ) async {
     signedOut();
@@ -162,6 +162,16 @@ void main() {
     await tester.tapOnText(find.textRange.ofSubstring('Kebijakan Privasi'));
     await settle(tester);
     expect(opened, ['https://activid.id/terms', 'https://activid.id/privacy']);
+
+    final lost = find.text('Nomor lama tidak aktif?');
+    await tester.ensureVisible(lost);
+    await tester.tap(lost);
+    await settle(tester);
+    expect(find.textContaining('masuk dengan Google lalu'), findsOneWidget);
+    expect(opened, hasLength(2), reason: 'first what they can do themselves');
+    await tester.tap(find.text('Hubungi kami'));
+    await settle(tester);
+    expect(opened.last, AppRepo.contactUrl.toString());
     container.read(authRepoProvider).dispose();
   });
 
