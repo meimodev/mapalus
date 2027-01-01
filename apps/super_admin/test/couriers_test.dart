@@ -64,6 +64,17 @@ class _Drivers extends Fake implements DriverRepo {
   }
 }
 
+class _Users extends Fake implements UserRepo {
+  final changed = <(String, String)>[];
+  Object? refuse;
+
+  @override
+  Future<void> changeLoginPhone(String userId, String phone) async {
+    if (refuse case final error?) throw error;
+    changed.add((userId, phone));
+  }
+}
+
 class _Orders extends Fake implements OrderRepo {
   Object? refuse;
   GetOrdersRequest? asked;
@@ -99,6 +110,7 @@ OrderApp _trip(int number, OrderStatus status) => OrderApp(
 
 void main() {
   late _Orders orders;
+  late _Users users;
 
   Future<_Drivers> open(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1400, 1000);
@@ -106,12 +118,14 @@ void main() {
     addTearDown(tester.view.reset);
     final drivers = _Drivers();
     orders = _Orders();
+    users = _Users();
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
         overrides: [
           driverRepoProvider.overrideWithValue(drivers),
           orderRepoProvider.overrideWithValue(orders),
+          userRepoProvider.overrideWithValue(users),
         ],
         child: MaterialApp(
           theme: adminDarkTheme,
@@ -132,13 +146,6 @@ void main() {
     await tester.tap(find.text('Rio'));
     await tester.pumpAndSettle();
 
-    final phone = find.byType(TextField).at(2); // after the search and the name
-    await tester.enterText(phone, '123');
-    await tester.tap(find.text('Simpan'));
-    await tester.pumpAndSettle();
-    expect(drivers.saved, isEmpty);
-
-    await tester.enterText(phone, '0812 0000 0000');
     Finder field(String label) => find.descendant(
       of: find.widgetWithText(AdminTextField, label),
       matching: find.byType(TextField),
@@ -164,10 +171,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(drivers.saved.single.isBackup, isTrue);
     final saved = drivers.saved.single;
-    expect(
-      (saved.id, saved.phone, saved.plate),
-      ('rio', '+6281200000000', 'DB 1 AB'),
-    );
+    expect((saved.id, saved.plate), ('rio', 'DB 1 AB'));
     expect(
       (saved.bank, saved.accountNumber, saved.accountOwner),
       ('BRI', '1234567890', 'Rio Mandagi'),
@@ -176,6 +180,36 @@ void main() {
     await tester.tap(find.text('Aktifkan'));
     await tester.pumpAndSettle();
     expect(drivers.decided, [('rio', DriverStatus.approved)]);
+  });
+
+  testWidgets('the login number is changed after a warning', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Kiki'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ganti nomor'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('foto KTP dan selfie, dan'), findsOneWidget);
+    final phone = find.widgetWithText(AdminTextField, 'Nomor baru');
+    final change = find.text('Ganti nomor login');
+
+    await tester.enterText(phone, '123');
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    expect(find.text('Nomor HP tidak valid'), findsOneWidget);
+
+    await tester.enterText(phone, '0812 0000 0000');
+    users.refuse = const AppException('phone_taken');
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('sudah dipakai akun'), findsOneWidget);
+    expect(users.changed, isEmpty);
+
+    users.refuse = null;
+    await tester.tap(change);
+    await tester.pumpAndSettle();
+    expect(users.changed, [('kiki', '+6281200000000')]);
+    expect(change, findsNothing);
+    expect(find.text('Nomor login diganti'), findsOneWidget);
   });
 
   testWidgets('the ID photos stay until the kurir asks to delete them', (

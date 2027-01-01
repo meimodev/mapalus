@@ -92,6 +92,8 @@ screen. See [ADR-0007](adr/0007-super-admin-web-console.md).
 | Partner, courier | Bottom tabs: Dashboard, Antrean (orders for later, with their number), Riwayat, Saldo (only where balances are in use) |
 | Console | Side rail that opens on hover |
 
+- "Cara masuk" is the same in both apps. A tap on the number opens the SMS sheet, as "Ganti nomor HP" if there is a
+  number already. "Nomor lama tidak aktif?" under the sign-in buttons says what someone can do without the SIM, and ends in WhatsApp.
 - A guest may browse and fill the cart. Pesanan, Profil and checkout ask to sign in, and then go on to
   where the guest was going.
 - A partner chooses a service (shop or courier) at the first start and changes it in Settings under
@@ -126,7 +128,8 @@ Used in a kitchen and on the road: high contrast, large targets, one main action
   A tap opens a sheet for those hours, and every sheet saves by itself.
 - **Pengaturan**: on top the shop with its photo, name and address, or the courier with name and number. The
   shop's card opens "Profil toko", where the save button stays in reach at the bottom, and says so when
-  the point on the map is not set. Then rows in groups, as on Profil: "Aplikasi" with the service and the
+  the point on the map is not set. Then rows in groups, as on Profil: "Cara masuk" with the phone number and
+  Google, "Aplikasi" with the service and the
   look, "Bantuan" with WhatsApp and the terms. "Keluar" and "Hapus akun" come last and quiet. All but the
   card shows in every state.
 - **Shop orders**: tabs "Baru" (with the number of new orders as a red badge),

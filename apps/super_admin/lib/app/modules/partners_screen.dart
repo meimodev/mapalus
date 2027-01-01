@@ -5,6 +5,7 @@ import 'package:mapalus_flutter_commons/mapalus_flutter_commons.dart';
 import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import '../../shared/list_window.dart';
+import 'login_phone.dart';
 
 /// Manajemen mitra — admin CRUD over Partners (see CONTEXT.md "Mitra (Partner) —
 /// admin sense"). Master-detail: a searchable partner list on the left, a
@@ -352,8 +353,11 @@ class _PartnerFormState extends ConsumerState<_PartnerForm> {
                 label: 'Email login',
                 keyboardType: TextInputType.emailAddress,
               ),
-            ] else
+            ] else ...[
               _ReadOnlyField(label: 'Telepon', value: p!.phone),
+              const SizedBox(height: AdminSpace.x4),
+              ShopLogins(p.id),
+            ],
             const SizedBox(height: AdminSpace.x4),
             AdminTextField(controller: _category, label: 'Kategori'),
             const SizedBox(height: AdminSpace.x4),

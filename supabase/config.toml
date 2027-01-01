@@ -22,6 +22,10 @@ project_id = "mapalus-a26af"
 # Called before the token has a role, so the function verifies the Firebase token itself.
 verify_jwt = false
 
+# The database function it calls verifies the Firebase token and that it is an admin's.
+[functions.change-phone]
+verify_jwt = false
+
 # Called by the database, which sends its own secret.
 [functions.push]
 verify_jwt = false

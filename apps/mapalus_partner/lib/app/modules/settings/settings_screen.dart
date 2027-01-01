@@ -306,6 +306,8 @@ class _OptionsState extends ConsumerState<_Options> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SignInMethods(),
+        Gap.h24,
         const ProfilSectionLabel('Aplikasi'),
         ProfilGroup(
           children: [

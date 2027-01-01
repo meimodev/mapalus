@@ -183,8 +183,8 @@ class SupabaseService {
   );
 
   /// Calls an Edge Function as the current user.
-  Future<void> invoke(String name) =>
-      run(name, () => _client.functions.invoke(name));
+  Future<void> invoke(String name, [DbRow? body]) =>
+      run(name, () => _client.functions.invoke(name, body: body));
 
   // ── Live data ──────────────────────────────────────────────────────────────
 
@@ -358,6 +358,10 @@ class SupabaseService {
     PostgrestException(:final message, :final details)
         when _raisedByUs.hasMatch(message) =>
       AppException(message, detail: details?.toString()),
+    FunctionException(details: {'error': final String code}) => AppException(
+      code,
+    ),
+    FunctionsFetchException() ||
     SocketException() ||
     ClientException() ||
     TimeoutException() => const AppException('network'),

@@ -15,12 +15,12 @@ select is_empty($$ select p.proname from pg_proc p where p.pronamespace in ('pub
   and has_function_privilege('anon', p.oid, 'execute') $$, 'guests may call no function');
 select results_eq($$ select p.proname::text collate "default" from pg_proc p where p.pronamespace = 'private'::regnamespace
   and has_function_privilege('authenticated', p.oid, 'execute') order by 1 $$,
-  $$ values ('is_admin'), ('is_approved_driver'), ('my_partner_id'), ('uid') $$, 'users may call only the four policy helpers');
+  $$ values ('is_admin'), ('is_approved_driver'), ('login_phone'), ('my_partner_id'), ('uid') $$, 'users may call only the five policy helpers');
 select is_empty($$ select p.proname from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
   and not coalesce(p.proconfig::text like '%search_path=%', false) $$, 'every function pins its search path');
 select is_empty($$ select table_name || ' ' || privilege_type from information_schema.role_table_grants
   where table_schema = 'public' and grantee = 'authenticated'
-  and table_name in ('orders', 'balance_entries', 'withdrawals', 'top_ups', 'admins', 'vouchers', 'partner_invites') and (table_name not in ('orders', 'balance_entries', 'withdrawals', 'top_ups') or privilege_type <> 'SELECT') $$,
+  and table_name in ('orders', 'balance_entries', 'withdrawals', 'top_ups', 'admins', 'vouchers', 'partner_invites', 'phone_changes') and (table_name not in ('orders', 'balance_entries', 'withdrawals', 'top_ups') or privilege_type <> 'SELECT') $$,
   'orders, balances, withdrawals and top-ups are read-only, and admins, vouchers and invites are out of reach');
 
 -- ── Reading: rows each actor sees ──
@@ -122,7 +122,8 @@ insert into tests.writes values
   ('courier-new', 'approves self', 'denied', $$ update public.drivers set status = 'APPROVED' $$),
   ('courier-new', 'sets own rating', 'denied', $$ update public.drivers set rating = 5 $$),
   ('courier', 'edits the details the admin checked', '0', $$ update public.drivers set plate = 'DB 1' $$),
-  ('admin', 'puts the details of a courier right', '1', $$ update public.drivers set name = 'X', phone = '1', vehicle = 'X', plate = 'DB 1' where id = 'courier' $$),
+  ('admin', 'puts the details of a courier right', '1', $$ update public.drivers set name = 'X', vehicle = 'X', plate = 'DB 1' where id = 'courier' $$),
+  ('admin', 'changes the phone of a courier without their login', 'denied', $$ update public.drivers set phone = '1' where id = 'courier' $$),
   ('consumer', 'registers as courier with a bank account', '1', $$ insert into public.drivers (id, name, phone, bank, account_number, account_owner) values ('consumer', 'X', '+6281100000001', 'BRI', '123456', 'X') $$),
   ('courier', 'edits the bank account the admin checked', '0', $$ update public.drivers set account_number = '999999' $$),
   ('admin', 'puts the bank account of a courier right', '1', $$ update public.drivers set bank = 'BCA', account_number = '1234567890', account_owner = 'X' where id = 'courier' $$),

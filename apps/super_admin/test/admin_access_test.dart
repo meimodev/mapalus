@@ -29,6 +29,18 @@ class _Session extends CurrentSession {
 
 class _Users extends Fake implements UserRepo {
   Object answer = true;
+
+  /// The numbers that sign in to Warung Satu, each with its account.
+  final shopLogins = {'owner': '+6281200000001'};
+  @override
+  Future<List<UserApp>> readShopLogins(String partnerId) async => [
+    if (partnerId == 'a')
+      for (final MapEntry(:key, :value) in shopLogins.entries)
+        UserApp(id: key, name: 'Ibu Ani', phone: value),
+  ];
+  @override
+  Future<void> changeLoginPhone(String userId, String phone) async =>
+      shopLogins[userId] = phone;
   @override
   Future<void> reload() async {} // the session comes back the same
   @override
@@ -506,6 +518,34 @@ void main() {
     await tester.pumpAndSettle();
     final (shop, phone, email) = partners.created.single;
     expect((shop.name, phone, email), ('Warung', '+6281200000000', null));
+  });
+
+  testWidgets('a shop that lost its number gets a new login', (tester) async {
+    await start(tester);
+    partners.shops = const [
+      Partner(id: 'a', name: 'Warung Satu'),
+      Partner(id: 'b', name: 'Warung Dua'),
+    ];
+    await signedIn(tester, true);
+    await tester.tap(find.byIcon(Icons.storefront_outlined).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warung Dua'));
+    await tester.pumpAndSettle();
+    expect(find.text('Belum ada yang masuk ke toko ini.'), findsOneWidget);
+
+    await tester.tap(find.text('Warung Satu'));
+    await tester.pumpAndSettle();
+    expect(find.text('+6281200000001'), findsOneWidget);
+    await tester.tap(find.text('Ganti nomor'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(AdminTextField, 'Nomor baru'),
+      '0812 0000 0002',
+    );
+    await tester.tap(find.text('Ganti nomor login'));
+    await tester.pumpAndSettle();
+    expect(users.shopLogins, {'owner': '+6281200000002'});
+    expect(find.text('+6281200000002'), findsOneWidget);
   });
 
   testWidgets('a top-up is recorded once, also when the answer is lost', (

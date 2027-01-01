@@ -186,6 +186,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       loading: state.busy && _byGoogle,
       onPressed: state.busy ? null : _signInWithGoogle,
     ),
+    Center(child: _link('Nomor lama tidak aktif?', _showLostNumber)),
     const _Terms(),
   ];
 
@@ -320,6 +321,35 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     ),
     SizedBox(height: 32.h),
   ];
+
+  /// Without the SIM there is no code. ADR-0022.
+  Future<void> _showLostNumber() async {
+    final ask = await showMSheet<bool>(
+      context: context,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MSheetHeader(
+            title: 'Nomor lama tidak aktif?',
+            subtitle:
+                'Jika akunmu terhubung dengan Google, masuk dengan Google lalu '
+                'ganti nomornya. Jika tidak, minta operator menerbitkan ulang '
+                'kartu dengan nomor yang sama. Kurir dan mitra juga bisa '
+                'menghubungi kami untuk mengganti nomor.',
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 4.h, 20.w, 20.h),
+            child: MButton(
+              label: 'Hubungi kami',
+              full: true,
+              onPressed: () => Navigator.of(sheet).pop(true),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ask == true) await contactAdmin();
+  }
 
   Widget _error(SignInState state) => Text(
     state.error,

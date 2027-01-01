@@ -43,7 +43,11 @@ void main() {
   );
 
   /// Opens the sheet for someone who signed in with Google.
-  Future<void> open(WidgetTester tester, {String phone = ''}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    String phone = '',
+    String replaces = '',
+  }) async {
     answer = null;
     final logger = LoggingService(
       minimumLevel: LogLevel.error,
@@ -52,7 +56,11 @@ void main() {
       ..profile = () async => [
         {'id': 'siti', 'name': 'Siti', 'phone': phone},
       ];
-    siti = FakeFirebaseUser('siti', email: 'siti@gmail.com')..smsPhone = number;
+    siti = FakeFirebaseUser(
+      'siti',
+      email: 'siti@gmail.com',
+      phoneNumber: replaces.isEmpty ? null : replaces,
+    )..smsPhone = number;
     firebase = FakeFirebaseAuth()
       ..currentUser = siti
       ..phoneOwner = FakeFirebaseUser('sms', phoneNumber: number);
@@ -76,8 +84,11 @@ void main() {
             theme: appDarkTheme,
             home: Builder(
               builder: (context) => TextButton(
-                onPressed: () async =>
-                    answer = await showLinkPhoneSheet(context, reason: 'Uji'),
+                onPressed: () async => answer = await showLinkPhoneSheet(
+                  context,
+                  reason: 'Uji',
+                  replaces: replaces,
+                ),
                 child: const Text('buka'),
               ),
             ),
@@ -102,7 +113,7 @@ void main() {
     expect(find.textContaining('Kode OTP salah'), findsOneWidget);
     expect(answer, isNull);
 
-    await tap(tester, 'Ganti nomor');
+    await tap(tester, 'Ubah nomor');
     expect(field('Kode OTP'), findsNothing);
     expect(find.text('Kirim kode OTP'), findsNothing);
     expect(find.text('Kirim lagi dalam 60 detik'), findsOneWidget);
@@ -170,6 +181,63 @@ void main() {
     expect(users.session.account?.phone, number);
     users.dispose();
     auth.dispose();
+  });
+
+  group('another number', () {
+    const old = '+628111111111';
+
+    Future<void> type(WidgetTester tester, String label, String text) async {
+      await tester.enterText(field(label), text);
+      await tester.pump();
+    }
+
+    Future<void> openOld(WidgetTester tester) async {
+      await open(tester, phone: old, replaces: old);
+      expect(find.text('Ganti nomor HP'), findsOneWidget);
+      expect(find.text('811 1111 111'), findsNothing);
+    }
+
+    testWidgets('replaces the old one after its code', (tester) async {
+      await openOld(tester);
+      await type(tester, 'Nomor HP baru', '08111111111');
+      await tap(tester, 'Kirim kode OTP');
+      expect(field('Kode OTP'), findsNothing, reason: 'it is the same one');
+
+      await type(tester, 'Nomor HP baru', '08123456789');
+      await tap(tester, 'Kirim kode OTP');
+      expect(answer, isNull, reason: 'having a number is not enough');
+      await type(tester, 'Kode OTP', '000000');
+      await tap(tester, 'Verifikasi');
+      expect(siti.phoneNumber, old);
+      await type(tester, 'Kode OTP', '123456');
+      await tap(tester, 'Verifikasi');
+      expect(answer, isTrue);
+      expect(users.session.account?.phone, number);
+      expect(siti.refreshes, greaterThan(0), reason: 'the login has it too');
+      auth.dispose();
+    });
+
+    testWidgets('not one of another account', (tester) async {
+      await openOld(tester);
+      siti.smsPhoneTaken = true;
+      await type(tester, 'Nomor HP baru', '08123456789');
+      await tap(tester, 'Kirim kode OTP');
+      await type(tester, 'Kode OTP', '123456');
+      await tap(tester, 'Verifikasi');
+      expect(find.textContaining('sudah punya akun'), findsOneWidget);
+      expect((answer, siti.phoneNumber), (null, old));
+      auth.dispose();
+    });
+
+    testWidgets('Android reads the code', (tester) async {
+      await openOld(tester);
+      await type(tester, 'Nomor HP baru', '08123456789');
+      await tap(tester, 'Kirim kode OTP');
+      firebase.readCodeLater!();
+      await settle(tester);
+      expect((answer, siti.phoneNumber), (true, number));
+      auth.dispose();
+    });
   });
 
   testWidgets('closing it is a no', (tester) async {

@@ -6,6 +6,7 @@ import '../../shared/admin_theme.dart';
 import '../../shared/admin_widgets.dart';
 import '../../shared/list_window.dart';
 import 'id_photos.dart';
+import 'login_phone.dart';
 
 final _couriersProvider = StreamProvider.autoDispose<ListPage<Driver>>((ref) {
   final window = ref.watch(listWindowProvider('couriers'));
@@ -119,7 +120,6 @@ class _CourierForm extends ConsumerStatefulWidget {
 
 class _CourierFormState extends ConsumerState<_CourierForm> {
   late final _name = TextEditingController(text: widget.courier.name);
-  late final _phone = TextEditingController(text: widget.courier.phone);
   late final _vehicle = TextEditingController(text: widget.courier.vehicle);
   late final _plate = TextEditingController(text: widget.courier.plate);
   late final _bank = TextEditingController(text: widget.courier.bank);
@@ -136,7 +136,6 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
   @override
   void dispose() {
     _name.dispose();
-    _phone.dispose();
     _vehicle.dispose();
     _plate.dispose();
     _bank.dispose();
@@ -168,16 +167,11 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
 
   void _save() {
     final name = _name.text.trim();
-    final phone = _phone.text.trim();
-    // An old record may have no phone, and stays editable.
-    final samePhone = phone == widget.courier.phone;
     final bank = _bank.text.trim();
     final number = plainAccountNumber(_number.text);
     final owner = _owner.text.trim();
     final problem = name.isEmpty
         ? 'Nama kurir wajib diisi.'
-        : !samePhone && !phone.isValidIdMobileNational
-        ? const AppException('invalid-phone-number').message
         : bankAccountProblem(bank, number, owner);
     if (problem != null) {
       setState(() => _error = problem);
@@ -190,7 +184,6 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
           .updateDetails(
             widget.courier.copyWith(
               name: name,
-              phone: samePhone ? phone : phone.phoneCleanUseCountryCode,
               vehicle: _vehicle.text.trim(),
               plate: _plate.text.trim(),
               bank: bank,
@@ -342,10 +335,10 @@ class _CourierFormState extends ConsumerState<_CourierForm> {
             const SizedBox(height: AdminSpace.x3),
             AdminTextField(controller: _name, label: 'Nama kurir'),
             const SizedBox(height: AdminSpace.x4),
-            AdminTextField(
-              controller: _phone,
-              label: 'Telepon',
-              keyboardType: TextInputType.phone,
+            LoginPhone(
+              userId: courier.id,
+              name: courier.name,
+              phone: courier.phone,
             ),
             const SizedBox(height: AdminSpace.x4),
             Row(

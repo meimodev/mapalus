@@ -27,20 +27,9 @@ class AccountSettingsScreen extends ConsumerWidget {
     });
   }
 
-  /// Adds Google as a second way to sign in to the same account.
-  Future<void> _linkGoogle(BuildContext context, WidgetRef ref) async {
-    final auth = ref.read(authRepoProvider);
-    final users = ref.read(userRepoProvider);
-    await tryOrTell(context, () async {
-      await auth.linkGoogle();
-      await users.reload();
-    });
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
-    final account = ref.watch(currentSessionProvider).account;
     final version =
         ref.watch(accountSettingsProvider).value?.currentVersion ?? '-';
     final addresses = user == null
@@ -144,38 +133,7 @@ class AccountSettingsScreen extends ConsumerWidget {
           SizedBox(height: 16.h),
 
           // ── Cara masuk ──────────────────────────────────────
-          if (user != null && account != null) ...[
-            const ProfilSectionLabel('Cara masuk'),
-            ProfilGroup(
-              children: [
-                ProfilRow(
-                  icon: Icons.phone_rounded,
-                  label: 'Nomor HP',
-                  detail: account.phone.isEmpty
-                      ? 'Hubungkan nomor HP'
-                      : account.phone,
-                  onTap: account.phone.isEmpty
-                      ? () => showLinkPhoneSheet(
-                          context,
-                          reason:
-                              'Setelah ini kamu juga bisa masuk dengan kode SMS.',
-                        )
-                      : null,
-                ),
-                ProfilRow(
-                  icon: Icons.mail_outline_rounded,
-                  label: 'Google',
-                  detail: account.email.isEmpty
-                      ? 'Hubungkan akun Google'
-                      : account.email,
-                  onTap: account.email.isEmpty
-                      ? () => _linkGoogle(context, ref)
-                      : null,
-                ),
-              ],
-            ),
-            SizedBox(height: 16.h),
-          ],
+          if (user != null) ...[const SignInMethods(), SizedBox(height: 16.h)],
 
           // ── Aplikasi ────────────────────────────────────────
           const ProfilSectionLabel('Aplikasi'),

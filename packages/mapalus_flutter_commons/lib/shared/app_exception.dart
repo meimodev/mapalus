@@ -52,6 +52,14 @@ class AppException implements Exception {
 
     // Orders
     'profile_required': 'Lengkapi pendaftaran Anda terlebih dahulu',
+    'phone_taken': 'Nomor ini sudah dipakai akun Mapalus lain',
+    'phone_invalid': 'Nomor HP tidak valid',
+    'phone_change_not_allowed':
+        'Nomor login hanya bisa diganti untuk kurir dan mitra, bukan admin',
+    'phone_change_failed': 'Nomor belum diganti, silakan coba lagi',
+    'phone_change_unfinished':
+        'Nomor login sudah diganti, tetapi datanya belum. Tekan lagi untuk '
+        'menyelesaikan',
     'phone_not_verified': 'Verifikasi nomor HP Anda dulu di Profil',
     'cart_invalid': 'Isi keranjang tidak valid',
     'multiple_partners': 'Satu pesanan hanya bisa dari satu mitra',
