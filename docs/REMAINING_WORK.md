@@ -130,6 +130,8 @@ change that finishes it.
   carriers are unavailable in a region because of poor delivery. The SMS region policy allows Indonesia, so that is probably not it.
   - **Next:** in the customer app, Profil > "Hubungkan nomor HP", send one code to a Telkomsel, Indosat or XL number.
   - **It arrives:** keep SMS, and find another way for Tri numbers, such as a code by WhatsApp.
+  - **Codes by WhatsApp:** the choice is Fazpass (2026-12-31), not built. First ask them the questions in
+    [WHATSAPP_LOGIN_RESEARCH.md](WHATSAPP_LOGIN_RESEARCH.md).
   - **Same refusal:** ask Firebase support, with the project ID, and plan another way to send codes for everyone.
   - Solve it before launch: without the SMS nobody can sign in by phone or become a courier, and on an iPhone nobody with a Google
     login can order.
